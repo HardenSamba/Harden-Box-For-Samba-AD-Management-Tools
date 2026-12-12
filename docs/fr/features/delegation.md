@@ -64,8 +64,82 @@ domaine :
 | **Lecteurs** | lire toutes les informations des utilisateurs et des comptes inetOrgPerson |
 | **Liens de stratégie de groupe** | gérer les liens de stratégie de groupe, le jeu de stratégie résultant (planification et journalisation) |
 | **Annuaire** | lire et écrire le numéro de téléphone, le mobile et le bureau des utilisateurs |
+| **Comptes utilisateurs** | créer, supprimer et gérer les comptes d'utilisateurs |
+| **Groupes** | créer, supprimer et gérer les groupes |
+| **Ordinateurs** | créer, supprimer et gérer les comptes d'ordinateurs |
+| **Gestion des contacts** | créer, supprimer et gérer les contacts |
+| **Jonction au domaine** | joindre des ordinateurs au domaine sur des comptes créés à l'avance : lire et écrire toutes les propriétés de l'unité et de tout ce qu'elle contient, les lister, lire leurs autorisations ; réinitialiser le mot de passe des ordinateurs |
+| **Récupération BitLocker** | contrôle total des informations de récupération BitLocker des ordinateurs (absent quand le schéma n'a pas `msFVE-RecoveryInformation`) |
+| **Expiration LAPS** | faire expirer les mots de passe LAPS des ordinateurs (absent quand le schéma n'a pas LAPS) |
 
-Ils sont nommés dans la langue de l'interface (Helpdesk, Account managers... en anglais).
+Ils sont nommés dans la langue de l'interface (Helpdesk, Account managers... en anglais). Les sept
+derniers sont ceux d'une [administration en tiers](#administration-en-tiers).
+
+### Les rôles d'une administration en tiers { #administration-en-tiers }
+
+Une administration en tiers sépare le Tier 0 (les contrôleurs de domaine et ce qui les contrôle), le
+Tier 1 (les serveurs) et le Tier 2 (les postes de travail et leurs utilisateurs). Ses autorisations
+suivent **AGDLP** : les comptes des administrateurs dans des groupes globaux, un par profil d'un
+tier (Managers, Administrators, Operators) ; ces groupes globaux dans des groupes de domaine local,
+un par fonction d'un tier ; les autorisations données aux seuls groupes de domaine local. Le modèle
+de délégation de [HardenAD](https://github.com/LoicVeirman/HardenAD), de Loïc Veirman, est la
+source de ces rôles (son `Configs/TasksSequence_HardenAD.xml`, lu au commit `19291d0`) : chaque rôle
+prédéfini est l'une de ses fonctions, avec les entrées que HardenAD pose. Une fonction donne les
+mêmes entrées dans chaque tier : le tier, c'est le groupe à qui le rôle est attribué et les unités
+d'organisation où il l'est. Ci-dessous, une unité du Tier 1 ou du Tier 2 est celle de `Harden_T12`
+et de `Harden_TL` (les ressources legacy), sauf mention contraire.
+
+| Rôle | Groupe HardenAD de la fonction (`Tx` : `T1`, `T2`) | Unités de HardenAD où il est attribué |
+|---|---|---|
+| **Comptes utilisateurs** | `L-S-Tx-DELEG_User - Create and Delete` | Tier 1 : `Services` ; Tier 2 : `Users` ; les deux : `Provisioning\Users` |
+| **Comptes utilisateurs** | `L-S-Tx-DELEG_User - Create and Delete (administration)` | `_Administration\UsersTx` et `UsersTxL` |
+| **Groupes** | `L-S-T1-DELEG_Group - Create and Delete` | Tier 1 : `Groups` |
+| **Groupes** | `L-S-Tx-DELEG_Group - Create and Delete (administration)` | `_Administration\GroupsTx` et `GroupsTxL` |
+| **Membres des groupes** | `L-S-T2-DELEG_Group - Manage Membership` | Tier 2 : `Groups` |
+| **Ordinateurs** | `L-S-Tx-DELEG_Computer - Create and Delete` | Tier 1 : `Servers` ; Tier 2 : `Workstations` ; les deux : `Provisioning\Computers` |
+| **Gestion des contacts** | `L-S-T2-DELEG_Contact - Create and Delete` | Tier 2 : `Contacts` (de `Harden_T12` seulement) |
+| **Récupération BitLocker** | `L-S-Tx-DELEG_Group - Manage BitlockerKey` | Tier 1 : `Servers` ; Tier 2 : `Workstations` (de `Harden_T12` seulement) |
+| **Jonction au domaine** | `L-S-T0-DELEG_Computer - Join Domain`, `L-S-Tx-...` | Tier 0 : `Servers` et `Workstations` de `Harden_T0` ; Tier 1 : `Servers`, Tier 2 : `Workstations` (de `Harden_T12` seulement) ; les deux : `Provisioning\Computers` |
+| **Lecteurs LAPS** | `L-S-Tx-DELEG_LAPS_PwdRead` | Tier 1 : `Servers` ; Tier 2 : `Workstations` |
+| **Expiration LAPS** | `L-S-Tx-DELEG_LAPS_PwdReset` | les mêmes |
+
+Les profils de chaque tier détiennent les rôles par les groupes de domaine local dont leur groupe
+global est membre :
+
+| Profil (groupe global) | Rôles |
+|---|---|
+| **Tier 0 Managers** (`G-S-T0_Managers`) | aucun : membres d'Administrateurs de l'entreprise (et de Protected Users), ils contrôlent toute la forêt |
+| **Tier 0 Operators** (`G-S-T0_Operators`) | Jonction au domaine sur les serveurs et postes du Tier 0 ; administrateurs locaux des serveurs du Tier 0, par stratégie de groupe |
+| **Tier 1 et Tier 2 Operators** | Jonction au domaine, Lecteurs LAPS, Expiration LAPS sur les serveurs (Tier 1) ou les postes (Tier 2) ; leurs administrateurs locaux, par stratégie de groupe |
+| **Tier 1 Administrators** | Comptes utilisateurs (les comptes de service), Groupes, Ordinateurs (les serveurs), Récupération BitLocker |
+| **Tier 2 Administrators** | Comptes utilisateurs, Membres des groupes, Ordinateurs (les postes), Gestion des contacts, Récupération BitLocker |
+| **Tier 1 et Tier 2 Managers** | les rôles des Administrators de leur tier, et Comptes utilisateurs et Groupes sur les unités de leur tier dans `_Administration` |
+| **Tier 1 et Tier 2 Legacy Operators** | aucun : administrateurs locaux des serveurs ou postes legacy, par stratégie de groupe |
+
+![Les rôles d'une administration en tiers](../assets/screenshots/52-delegation-tiered-roles.fr.png)
+
+- Les Operators ne créent pas d'ordinateurs : Jonction au domaine n'a pas de création. Ils joignent
+  un ordinateur sur le compte qu'un Administrator a créé (HardenAD met `ms-DS-MachineAccountQuota`
+  à 0).
+- Jonction au domaine donne Lire et Écrire toutes les propriétés sur l'unité et sur tout ce qu'elle
+  contient, comme HardenAD : attribuez-le sur des unités d'ordinateurs seulement. HardenAD écrit
+  aussi trois entrées de contrôle d'accès pour les écritures validées du nom d'hôte DNS et du nom
+  principal de service et pour le jeu de propriétés Restrictions de compte : elles ne donnent rien
+  (une écriture validée se donne par son propre droit, pas par le contrôle d'accès) et Écrire toutes
+  les propriétés donne déjà ce qu'elles nomment ; le rôle les laisse donc de côté. Une unité que
+  HardenAD a déléguée montre Jonction au domaine accordé.
+- HardenAD délègue le LAPS legacy (`ms-Mcs-AdmPwd`) ; les rôles LAPS d'OADUC donnent Windows LAPS et
+  le LAPS legacy, ceux que le schéma a.
+- OADUC définit les rôles ; il ne crée ni les groupes ni les unités : attribuez chaque rôle au groupe
+  de domaine local de son tier sur ses unités (**Déléguer ce rôle...**, ou `Grant-OADUCDelegation`).
+
+```powershell
+New-OADUCDelegationRole -Predefined
+$Tier12 = 'OU=Harden_T12,DC=corp,DC=contoso,DC=com'
+Grant-OADUCDelegation -Identity "OU=Workstations,$Tier12" -Principal 'L-S-T2-DELEG_Computer - Join Domain' -Role 'Jonction au domaine'
+Grant-OADUCDelegation -Identity "OU=Workstations,$Tier12" -Principal 'L-S-T2-DELEG_LAPS_PwdRead' -Role 'Lecteurs LAPS'
+Get-OADUCRoleAssignment -SearchBase $Tier12 | Format-Table Role, Principal, State, DistinguishedName
+```
 
 ## La fenêtre d'un rôle
 

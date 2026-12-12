@@ -31,6 +31,7 @@ $script:OADUCSchemaGuidTable = @(
     'bf967aa8-0de6-11d0-a285-00aa003049e2|Class|printQueue'
     'bf967a8b-0de6-11d0-a285-00aa003049e2|Class|container'
     'f30e3bc2-9ff0-11d1-b603-0000f80367c1|Class|groupPolicyContainer'
+    'ea715d30-8f53-40d0-bd1e-6109186d782c|Class|msFVE-RecoveryInformation'
     # Attributes
     'bf967a0e-0de6-11d0-a285-00aa003049e2|Attribute|name'
     'bf9679c0-0de6-11d0-a285-00aa003049e2|Attribute|member'

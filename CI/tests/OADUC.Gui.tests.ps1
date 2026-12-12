@@ -2231,8 +2231,11 @@ InModuleScope -ModuleName OADUC {
                 & $Ui.UpdateRoleMenu | Should -BeTrue
                 $Ui.rolePredefinedMenuItem.IsVisible | Should -BeTrue
                 Invoke-Click $Ui.rolePredefinedMenuItem
-                @($Ui.rolesList.ItemsSource.Name) | Should -Be @('Helpdesk', 'Account managers', 'Group managers', 'Group members', 'Workstation technicians', 'LAPS readers', 'Readers', 'Group Policy links', 'Phone book')
-                $Ui.statusTextBlock.Text | Should -BeLike '9 predefined roles added: Helpdesk, Account managers, *, Phone book.'
+                @($Ui.rolesList.ItemsSource.Name) | Should -Be @('Helpdesk', 'Account managers', 'Group managers', 'Group members', 'Workstation technicians', 'LAPS readers', 'Readers', 'Group Policy links', 'Phone book',
+                    'User accounts', 'Groups', 'Computers', 'Contact managers', 'Domain join', 'BitLocker recovery', 'LAPS expiration')
+                $Ui.statusTextBlock.Text | Should -BeLike '16 predefined roles added: Helpdesk, Account managers, *, Phone book, User accounts, *, LAPS expiration.'
+                # The sample delegates the management of the computers on the workstations of Paris, an entry removed: Computers, partial.
+                @($Ui.rolesList.ItemsSource | Where-Object Name -EQ 'Computers')[0].Summary | Should -Be '1 task - granted once, 1 partial'
                 $Ui.rolesEmptyTextBlock.IsVisible | Should -BeFalse
                 # The sample delegates two tasks of the helpdesk on the users of Paris: the helpdesk, partial.
                 @($Ui.rolesList.ItemsSource)[0].Summary | Should -Be '3 tasks - granted once, 1 partial'
@@ -2240,7 +2243,7 @@ InModuleScope -ModuleName OADUC {
                 & $Ui.UpdateRoleMenu | Should -BeTrue
                 $Ui.rolePredefinedMenuItem.IsVisible | Should -BeFalse -Because 'the domain has them all'
             }
-            @(Get-OADUCDelegationRole -Directory $Directory).Count | Should -Be 9
+            @(Get-OADUCDelegationRole -Directory $Directory).Count | Should -Be 16
         }
 
         It 'Says who holds what, the drift of a role, and grants its missing entries again or takes it back' {
@@ -3240,7 +3243,7 @@ InModuleScope -ModuleName OADUC {
             }
             $Saved = ConvertFrom-OADUCConfigurationByte -Bytes $Directory.ReadConfigurationFile()
             "$($Saved.Audit.Enabled) $($Saved.Password.Kind) $($Saved.View.HideUnmanagedFor) $($Saved.Log.Count)" | Should -Be 'False Passphrase GG-Tier1-Admins, GG-Paris-Helpdesk 0'
-            @(Get-OADUCDelegationRole -Directory $Directory).Count | Should -Be 9 -Because 'the roles are kept as they are'
+            @(Get-OADUCDelegationRole -Directory $Directory).Count | Should -Be 16 -Because 'the roles are kept as they are'
         }
 
         It 'Asks once more before closing with changes not saved' {

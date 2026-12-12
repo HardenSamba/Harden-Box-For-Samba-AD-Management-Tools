@@ -60,8 +60,80 @@ changed or deleted as the domain needs:
 | **Readers** | read all the information of the users and inetOrgPerson accounts |
 | **Group Policy links** | manage the Group Policy links, Resultant Set of Policy (Planning and Logging) |
 | **Phone book** | read and write the phone number, the mobile and the office of the users |
+| **User accounts** | create, delete and manage the user accounts |
+| **Groups** | create, delete and manage the groups |
+| **Computers** | create, delete and manage the computer accounts |
+| **Contact managers** | create, delete and manage the contacts |
+| **Domain join** | join computers to the domain on accounts created beforehand: read and write all the properties of the unit and of everything below it, list them, read their permissions; reset the password of the computers |
+| **BitLocker recovery** | full control of the BitLocker recovery information of the computers (left out when the schema has no `msFVE-RecoveryInformation`) |
+| **LAPS expiration** | expire the LAPS passwords of the computers (left out when the schema has no LAPS) |
 
-They are named in the language of the interface (Support, Gestion des comptes... in French).
+They are named in the language of the interface (Support, Gestion des comptes... in French). The
+last seven are those of a [tiered administration](#tiered-administration).
+
+### The roles of a tiered administration { #tiered-administration }
+
+A tiered administration separates Tier 0 (the domain controllers and what controls them), Tier 1
+(the servers) and Tier 2 (the workstations and their users). Its permissions follow **AGDLP**: the
+accounts of the administrators in global groups, one for each profile of a tier (Managers,
+Administrators, Operators); these global groups in domain local groups, one for each function of a
+tier; the permissions given to the domain local groups only. The delegation model of
+[HardenAD](https://github.com/LoicVeirman/HardenAD), by Loïc Veirman, is the source of these roles
+(its `Configs/TasksSequence_HardenAD.xml`, read at commit `19291d0`): each predefined role is one of
+its functions, with the entries HardenAD sets. A function gives the same entries in every tier: the
+tier is the group the role is granted to and the organizational units it is granted on. Below, a
+unit of Tier 1 or Tier 2 is that of `Harden_T12` and of `Harden_TL` (the legacy resources), unless
+said otherwise.
+
+| Role | HardenAD group of the function (`Tx`: `T1`, `T2`) | Units of HardenAD it is granted on |
+|---|---|---|
+| **User accounts** | `L-S-Tx-DELEG_User - Create and Delete` | Tier 1: `Services`; Tier 2: `Users`; both: `Provisioning\Users` |
+| **User accounts** | `L-S-Tx-DELEG_User - Create and Delete (administration)` | `_Administration\UsersTx` and `UsersTxL` |
+| **Groups** | `L-S-T1-DELEG_Group - Create and Delete` | Tier 1: `Groups` |
+| **Groups** | `L-S-Tx-DELEG_Group - Create and Delete (administration)` | `_Administration\GroupsTx` and `GroupsTxL` |
+| **Group members** | `L-S-T2-DELEG_Group - Manage Membership` | Tier 2: `Groups` |
+| **Computers** | `L-S-Tx-DELEG_Computer - Create and Delete` | Tier 1: `Servers`; Tier 2: `Workstations`; both: `Provisioning\Computers` |
+| **Contact managers** | `L-S-T2-DELEG_Contact - Create and Delete` | Tier 2: `Contacts` (of `Harden_T12` only) |
+| **BitLocker recovery** | `L-S-Tx-DELEG_Group - Manage BitlockerKey` | Tier 1: `Servers`; Tier 2: `Workstations` (of `Harden_T12` only) |
+| **Domain join** | `L-S-T0-DELEG_Computer - Join Domain`, `L-S-Tx-...` | Tier 0: `Servers` and `Workstations` of `Harden_T0`; Tier 1: `Servers`, Tier 2: `Workstations` (of `Harden_T12` only); both: `Provisioning\Computers` |
+| **LAPS readers** | `L-S-Tx-DELEG_LAPS_PwdRead` | Tier 1: `Servers`; Tier 2: `Workstations` |
+| **LAPS expiration** | `L-S-Tx-DELEG_LAPS_PwdReset` | the same |
+
+The profiles of each tier hold the roles through the domain local groups their global group is a
+member of:
+
+| Profile (global group) | Roles |
+|---|---|
+| **Tier 0 Managers** (`G-S-T0_Managers`) | none: members of Enterprise Admins (and Protected Users), they control the whole forest |
+| **Tier 0 Operators** (`G-S-T0_Operators`) | Domain join on the servers and workstations of Tier 0; local administrators of the servers of Tier 0, by Group Policy |
+| **Tier 1 and Tier 2 Operators** | Domain join, LAPS readers, LAPS expiration on the servers (Tier 1) or the workstations (Tier 2); local administrators of them, by Group Policy |
+| **Tier 1 Administrators** | User accounts (the service accounts), Groups, Computers (the servers), BitLocker recovery |
+| **Tier 2 Administrators** | User accounts, Group members, Computers (the workstations), Contact managers, BitLocker recovery |
+| **Tier 1 and Tier 2 Managers** | the roles of the Administrators of their tier, and User accounts and Groups on the units of their tier in `_Administration` |
+| **Tier 1 and Tier 2 Legacy Operators** | none: local administrators of the legacy servers or workstations, by Group Policy |
+
+![The roles of a tiered administration](../assets/screenshots/52-delegation-tiered-roles.png)
+
+- The Operators do not create computers: Domain join has no Create. They join a computer on the
+  account an Administrator created (HardenAD sets `ms-DS-MachineAccountQuota` to 0).
+- Domain join gives Read and Write all properties on the unit and on everything below it, as
+  HardenAD does: grant it on units of computers only. HardenAD also writes three entries of control
+  access for the validated writes DNS host name and service principal name and for the property set
+  Account Restrictions: they give nothing (a validated write is given by its own right, not by
+  control access) and Write all properties already gives what they name, so the role leaves them
+  out. A unit HardenAD delegated shows Domain join granted.
+- HardenAD delegates legacy LAPS (`ms-Mcs-AdmPwd`); the roles of LAPS of OADUC give Windows LAPS and
+  legacy LAPS, those the schema has.
+- OADUC defines the roles; it creates neither the groups nor the units: grant each role to the
+  domain local group of its tier on its units (**Delegate this role...**, or `Grant-OADUCDelegation`).
+
+```powershell
+New-OADUCDelegationRole -Predefined
+$Tier12 = 'OU=Harden_T12,DC=corp,DC=contoso,DC=com'
+Grant-OADUCDelegation -Identity "OU=Workstations,$Tier12" -Principal 'L-S-T2-DELEG_Computer - Join Domain' -Role 'Domain join'
+Grant-OADUCDelegation -Identity "OU=Workstations,$Tier12" -Principal 'L-S-T2-DELEG_LAPS_PwdRead' -Role 'LAPS readers'
+Get-OADUCRoleAssignment -SearchBase $Tier12 | Format-Table Role, Principal, State, DistinguishedName
+```
 
 ## The window of a role
 

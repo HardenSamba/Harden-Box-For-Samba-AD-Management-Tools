@@ -636,7 +636,11 @@ InModuleScope -ModuleName OADUC {
             New-OADUCDelegationRole -Directory $Directory -Predefined -WhatIf
             @(Get-OADUCDelegationRole -Directory $Directory).Count | Should -Be 1
             $Added = @(New-OADUCDelegationRole -Directory $Directory -Predefined -PassThru)
-            @($Added.Name) | Should -Be @('Account managers', 'Group managers', 'Group members', 'Workstation technicians', 'LAPS readers', 'Readers', 'Group Policy links', 'Phone book') -Because 'Helpdesk is there already'
+            @($Added.Name) | Should -Be @('Account managers', 'Group managers', 'Group members', 'Workstation technicians', 'LAPS readers', 'Readers', 'Group Policy links', 'Phone book',
+                'User accounts', 'Groups', 'Computers', 'Contact managers', 'Domain join', 'BitLocker recovery', 'LAPS expiration') -Because 'Helpdesk is there already'
+            (Get-OADUCDelegationRole -Directory $Directory -Name 'Computers').Tasks | Should -Be @('ManageComputers')
+            @((Get-OADUCDelegationRole -Directory $Directory -Name 'Domain join').Permissions.objectType) | Should -Be @('Reset Password')
+            (Get-OADUCDelegationRole -Directory $Directory -Name 'BitLocker recovery').Permissions.inheritedObjectType | Should -Be 'msFVE-RecoveryInformation'
             (Get-OADUCDelegationRole -Directory $Directory -Name 'Helpdesk').Tasks | Should -Be @('UnlockUsers') -Because 'a role of the domain is kept as it is'
             (Get-OADUCDelegationRole -Directory $Directory -Name 'Workstation technicians').Description | Should -Be 'Creates and manages the computers, reads and expires their LAPS passwords'
             @((Get-OADUCDelegationRole -Directory $Directory -Name 'Phone book').Permissions.objectType) | Should -Be @('telephoneNumber', 'mobile', 'physicalDeliveryOfficeName')
@@ -649,9 +653,50 @@ InModuleScope -ModuleName OADUC {
                 $Names = @(New-OADUCDelegationRole -Directory $French -Predefined -PassThru).Name
                 $Names[0] | Should -Be 'Support'
                 $Names | Should -Contain 'Techniciens postes'
+                $Names | Should -Contain 'Jonction au domaine'
+                (Get-OADUCDelegationRole -Directory $French -Name "R$([char]0xE9)cup$([char]0xE9)ration BitLocker").Description | Should -Be "Lit et g$([char]0xE8)re les informations de r$([char]0xE9)cup$([char]0xE9)ration BitLocker des ordinateurs"
                 (Get-OADUCDelegationRole -Directory $French -Name 'Annuaire').Description | Should -Be "Modifie les num$([char]0xE9)ros de t$([char]0xE9)l$([char]0xE9)phone et le bureau des utilisateurs"
             } finally {
                 $null = Set-OADUCLanguage -Language 'en-US'
+            }
+        }
+
+        It 'Finds the roles of a tiered administration granted where a script of the model wrote their entries with ActiveDirectoryAccessRule' -Skip:(-not $IsWindows) {
+            # The entries the domain local groups of a tiered administration (AGDLP) are given, made as
+            # its script makes them (System.DirectoryServices, Windows only), one group a function:
+            # each role finds all its entries there; Domain join leaves out the control access the
+            # script also writes for two validated writes and a property set (they give nothing,
+            # Write all properties gives what they name).
+            $Directory = Import-OADUCDirectory -Path $SamplePath
+            $Class = @{ user = $UserClass; group = [guid]'bf967a9c-0de6-11d0-a285-00aa003049e2'; computer = [guid]'bf967a86-0de6-11d0-a285-00aa003049e2'; contact = [guid]'5cb41ed0-0e4c-11d0-a286-00aa003049e2' }
+            $Recovery = [guid]'ea715d30-8f53-40d0-bd1e-6109186d782c'
+            $Lines = @(
+                foreach ($Each in @(@{ Role = 'User accounts'; Class = 'user' }, @{ Role = 'Groups'; Class = 'group' }, @{ Role = 'Computers'; Class = 'computer' }, @{ Role = 'Contact managers'; Class = 'contact' })) {
+                    @{ Role = $Each.Role; Rights = 'CreateChild, DeleteChild'; Inheritance = 'All'; Object = $Class[$Each.Class]; Inherited = [guid]::Empty }
+                    @{ Role = $Each.Role; Rights = 'GenericAll'; Inheritance = 'Descendents'; Object = [guid]::Empty; Inherited = $Class[$Each.Class] }
+                }
+                @{ Role = 'BitLocker recovery'; Rights = 'GenericAll'; Inheritance = 'All'; Object = [guid]::Empty; Inherited = $Recovery }
+                @{ Role = 'Domain join'; Rights = 'ReadProperty, WriteProperty, GenericExecute'; Inheritance = 'All'; Object = [guid]::Empty; Inherited = [guid]::Empty }
+                @{ Role = 'Domain join'; Rights = 'ExtendedRight'; Inheritance = 'Descendents'; Object = $ResetPassword; Inherited = $Class.computer }
+                foreach ($Ineffective in '72e39547-7b18-11d1-adef-00c04fd8d5cd', 'f3a64788-5306-11d1-a9c5-0000f80367c1', '4c164200-20c0-11d0-a768-00aa006e0529') {
+                    @{ Role = 'Domain join'; Rights = 'ExtendedRight'; Inheritance = 'Descendents'; Object = [guid]$Ineffective; Inherited = $Class.computer }
+                }
+            )
+            $Roles = @(Get-OADUCDelegationRolePreset -Directory $Directory | Where-Object { $_.Name -in $Lines.Role })
+            @($Roles.Name) | Should -Be @('User accounts', 'Groups', 'Computers', 'Contact managers', 'Domain join', 'BitLocker recovery')
+            $Rid = 1600
+            foreach ($Role in $Roles) {
+                $Rid++
+                $Sid = "$DomainSid-$Rid"
+                $Security = [System.DirectoryServices.ActiveDirectorySecurity]::new()
+                foreach ($Line in @($Lines | Where-Object Role -EQ $Role.Name)) {
+                    $Security.AddAccessRule([System.DirectoryServices.ActiveDirectoryAccessRule]::new([System.Security.Principal.SecurityIdentifier]::new($Sid),
+                            [System.DirectoryServices.ActiveDirectoryRights]$Line.Rights, 'Allow', $Line.Object, [System.DirectoryServices.ActiveDirectorySecurityInheritance]$Line.Inheritance, $Line.Inherited))
+                }
+                $Written = @([OADUCSecurityDescriptor]::Parse($Security.GetSecurityDescriptorBinaryForm()).Dacl)
+                $Needed = @(Get-OADUCDelegationRoleAce -Directory $Directory -Role $Role -Sid $Sid)
+                $Missing = @($Needed | Where-Object { $Wanted = $_; -not @($Written | Where-Object { Test-OADUCSameAce -Left $_ -Right $Wanted }).Count })
+                $Missing.Count | Should -Be 0 -Because "$($Role.Name) is granted where the script wrote its entries"
             }
         }
 
@@ -664,8 +709,8 @@ InModuleScope -ModuleName OADUC {
             @(Get-OADUCRoleAssignment -Directory $Directory | ForEach-Object { "$($_.Role) $($_.State) $($_.Missing) $($_.DistinguishedName)" }) | Should -Be @(
                 "Account managers Granted 0 $LyonUsers"
                 "Helpdesk Partial 1 $ParisUsers"
-                "Workstation technicians Partial 8 OU=Workstations,OU=Paris,OU=Sites,$Domain"
-            ) -Because 'the helpdesk is within the account managers in Lyon; in Paris it is closer than the account managers'
+                "Computers Partial 1 OU=Workstations,OU=Paris,OU=Sites,$Domain"
+            ) -Because 'the helpdesk is within the account managers in Lyon; in Paris it is closer than the account managers, Computers closer than the workstation technicians'
             @(Get-OADUCRoleAssignment -Directory $Directory -Role 'Helpdesk').DistinguishedName | Should -Be $ParisUsers
             Use-OADUCDomainConfiguration -Directory $Directory
             $Report = @(Read-OADUCDelegationReport -Directory $Directory | Where-Object { $_.DistinguishedName -in $LyonUsers, $ParisUsers })

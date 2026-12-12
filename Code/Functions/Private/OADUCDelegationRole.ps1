@@ -71,6 +71,16 @@ function Get-OADUCDelegationRoleByName {
 # The predefined roles OADUC offers (New-OADUCDelegationRole -Predefined, Add the predefined roles
 # of the console Delegation and Roles): their name and description in English, written in the
 # language of the interface when they are added; once added, roles as the others.
+# After the roles of a helpdesk and its teams come those of a tiered administration, one for each
+# function a domain local group of the tiers is given (AGDLP: the accounts in global groups, these
+# in the domain local groups the roles are granted to): the same entries in every tier, the tier
+# being the group and the organizational units it is granted on.
+# - User accounts, Groups, Computers: Create, delete, and manage, the task alone;
+# - Contact managers: the same for the contacts;
+# - Domain join: on computer accounts created beforehand, read and write the properties of the
+#   objects of the unit (listed, their permissions read) and reset the password of its computers;
+# - BitLocker recovery: full control of the BitLocker recovery information below the computers;
+# - LAPS expiration: expire the LAPS passwords of the computers (LAPS readers reads them).
 $script:OADUCDelegationRolePreset = @(
     @{ Name = 'Helpdesk'; Description = 'Resets the passwords of the users and unlocks them, reads their information'; Tasks = @('ResetUserPasswords', 'UnlockUsers', 'ReadUsers') }
     @{ Name = 'Account managers'; Description = 'Creates, deletes and manages the user accounts and their passwords'; Tasks = @('ManageUsers', 'ResetUserPasswords', 'UnlockUsers') }
@@ -84,6 +94,24 @@ $script:OADUCDelegationRolePreset = @(
             foreach ($attribute in 'telephoneNumber', 'mobile', 'physicalDeliveryOfficeName') { @{ rights = @('ReadProperty', 'WriteProperty'); objectType = $attribute; appliesTo = 'Descendants'; inheritedObjectType = 'user' } }
         )
     }
+    @{ Name = 'User accounts'; Description = 'Creates, deletes and manages the user accounts'; Tasks = @('ManageUsers') }
+    @{ Name = 'Groups'; Description = 'Creates, deletes and manages the groups'; Tasks = @('ManageGroups') }
+    @{ Name = 'Computers'; Description = 'Creates, deletes and manages the computer accounts'; Tasks = @('ManageComputers') }
+    @{ Name = 'Contact managers'; Description = 'Creates, deletes and manages the contacts'; Permissions = @(
+            @{ rights = @('CreateChild', 'DeleteChild'); objectType = 'contact'; appliesTo = 'ThisAndDescendants' }
+            @{ rights = @('GenericAll'); appliesTo = 'Descendants'; inheritedObjectType = 'contact' }
+        )
+    }
+    @{ Name = 'Domain join'; Description = 'Joins the computers to the domain on accounts created beforehand: writes the properties, resets the password of the computers'; Permissions = @(
+            @{ rights = @('ReadProperty', 'WriteProperty', 'ListChildren', 'ReadControl'); appliesTo = 'ThisAndDescendants' }
+            @{ rights = @('ControlAccess'); objectType = 'Reset Password'; appliesTo = 'Descendants'; inheritedObjectType = 'computer' }
+        )
+    }
+    @{ Name = 'BitLocker recovery'; Description = 'Reads and manages the BitLocker recovery information of the computers'; Permissions = @(
+            @{ rights = @('GenericAll'); appliesTo = 'ThisAndDescendants'; inheritedObjectType = 'msFVE-RecoveryInformation' }
+        )
+    }
+    @{ Name = 'LAPS expiration'; Description = 'Expires the LAPS passwords of the computers'; Tasks = @('ExpireLapsPasswords') }
 )
 
 # The predefined roles in the language of the interface, those that give something in the domain

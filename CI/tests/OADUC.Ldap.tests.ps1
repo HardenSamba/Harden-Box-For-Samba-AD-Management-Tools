@@ -573,6 +573,57 @@ InModuleScope -ModuleName OADUC {
             }
         }
 
+        It 'Grants the predefined roles of a tiered administration in the test OU, each one found granted, and takes them back' {
+            # Their entries made with the schema of the forest (BitLocker recovery, the LAPS of the lab),
+            # written by the domain controller and read again; the roles defined for this session only
+            # (the configuration of the domain in SYSVOL is not written); a unit of its own in
+            # OU=OADUC Tests, deleted after.
+            $Read = Get-OADUCDirectory -Server $env:OADUC_TEST_LDAP_SERVER
+            $Tests = "OU=OADUC Tests,$($Read.Domain.DistinguishedName)"
+            $Connection = New-OADUCDirectoryConnection -Directory $Read
+            try {
+                if (-not (Invoke-OADUCLdapSearch -Connection $Connection -SearchBase $Tests -Scope Base -Attribute 'ou' -AllowMissing)) {
+                    [void]$Connection.SendRequest([System.DirectoryServices.Protocols.AddRequest]::new($Tests, 'organizationalUnit'))
+                }
+            } finally {
+                $Connection.Dispose()
+            }
+            $Unit = "OU=oaduc-test-tiering,$Tests"
+            $Names = @('User accounts', 'Groups', 'Computers', 'Contact managers', 'Domain join', 'BitLocker recovery')
+            if ($Read.GetLapsSchema()) { $Names += 'LAPS expiration' }
+            $Roles = @(Get-OADUCDelegationRolePreset -Directory $Read | Where-Object { $_.Name -in $Names })
+            @($Roles.Name) | Should -Be $Names -Because 'the schema of the forest names what they give'
+            Use-OADUCDomainConfiguration -Directory $Read
+            $Before = $script:OADUCConfigurationState.Override
+            try {
+                $Override = @{}
+                foreach ($Key in $Before.Keys) { $Override[$Key] = $Before[$Key] }
+                $Override.Delegation = @{ Roles = [object[]]@(foreach ($Role in $Roles) { ConvertTo-OADUCDelegationRoleData -Role $Role }) }
+                $script:OADUCConfigurationState.Override = $Override
+                $null = New-OADUCOrganizationalUnit -Directory $Read -Path $Tests -Name 'oaduc-test-tiering' -ProtectedFromAccidentalDeletion $false
+                $null = New-OADUCGroup -Directory $Read -Path $Unit -Name 'oaduc-test-tier-grp'
+                Grant-OADUCDelegation -Directory $Read -Identity $Unit -Principal 'oaduc-test-tier-grp' -Role $Names
+                $Found = @(Get-OADUCRoleAssignment -Directory $Read -SearchBase $Unit)
+                @($Found | ForEach-Object { "$($_.Role) $($_.State)" }) | Should -Be @($Names | ForEach-Object { "$_ Granted" }) -Because 'read again from the domain controller'
+                @(Get-OADUCObjectPermission -Directory $Read -Identity $Unit -Principal 'oaduc-test-tier-grp' -Explicit).Access | Should -Contain 'Reset Password'
+                Revoke-OADUCDelegation -Directory $Read -Identity $Unit -Principal 'oaduc-test-tier-grp' -Role $Names
+                @(Get-OADUCRoleAssignment -Directory $Read -SearchBase $Unit).Count | Should -Be 0
+                @(Get-OADUCObjectPermission -Directory $Read -Identity $Unit -Principal 'oaduc-test-tier-grp' -Explicit).Count | Should -Be 0
+            } finally {
+                $script:OADUCConfigurationState.Override = $Before
+                $Connection = New-OADUCDirectoryConnection -Directory $Read
+                try {
+                    if (Invoke-OADUCLdapSearch -Connection $Connection -SearchBase $Unit -Scope Base -Attribute 'ou' -AllowMissing) {
+                        $Request = [System.DirectoryServices.Protocols.DeleteRequest]::new($Unit)
+                        [void]$Request.Controls.Add([System.DirectoryServices.Protocols.TreeDeleteControl]::new())
+                        [void]$Connection.SendRequest($Request)
+                    }
+                } finally {
+                    $Connection.Dispose()
+                }
+            }
+        }
+
         It 'Reads what a delegated account manages in the test OU: the unit of its users, the users there, not the rest' {
             # Seen as a group of the test OU would see it (its SID): the DACLs read in one search
             # per container. A unit of its own in OU=OADUC Tests, deleted after.

@@ -12,9 +12,12 @@ function New-OADUCDelegationRole {
 
         -Predefined adds the predefined roles of OADUC the domain has not yet, named in the language
         of the interface: Helpdesk, Account managers, Group managers, Group members, Workstation
-        technicians, LAPS readers (left out when the schema has no LAPS), Readers, Group Policy
-        links, Phone book. Once added, they are roles as the others: Set-OADUCDelegationRole and
-        Remove-OADUCDelegationRole change and delete them.
+        technicians, LAPS readers, Readers, Group Policy links, Phone book; then the roles of a
+        tiered administration, one for each function a domain local group of the tiers is given
+        (AGDLP): User accounts, Groups, Computers, Contact managers, Domain join, BitLocker
+        recovery, LAPS expiration. A role of LAPS is left out when the schema has no LAPS, BitLocker
+        recovery when it has no msFVE-RecoveryInformation. Once added, they are roles as the
+        others: Set-OADUCDelegationRole and Remove-OADUCDelegationRole change and delete them.
 
         Only the administrators of the domain write its configuration; its other settings are
         kept. A name already used is refused. -WhatIf says what would be written.
