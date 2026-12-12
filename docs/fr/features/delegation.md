@@ -118,6 +118,10 @@ global est membre :
 
 ![Les rôles d'une administration en tiers](../assets/screenshots/52-delegation-tiered-roles.fr.png)
 
+Sur un domaine où HardenAD a été appliqué, les rôles prédéfinis ajoutés, **Qui détient quoi** montre
+chacun de ses groupes de délégation détenant son rôle, accordé, sur les unités du tableau ci-dessus :
+chaque entrée de ces groupes est celle d'un rôle.
+
 - Les Operators ne créent pas d'ordinateurs : Jonction au domaine n'a pas de création. Ils joignent
   un ordinateur sur le compte qu'un Administrator a créé (HardenAD met `ms-DS-MachineAccountQuota`
   à 0).
@@ -129,7 +133,9 @@ global est membre :
   les propriétés donne déjà ce qu'elles nomment ; le rôle les laisse donc de côté. Une unité que
   HardenAD a déléguée montre Jonction au domaine accordé.
 - HardenAD délègue le LAPS legacy (`ms-Mcs-AdmPwd`) ; les rôles LAPS d'OADUC donnent Windows LAPS et
-  le LAPS legacy, ceux que le schéma a.
+  le LAPS legacy, ceux que le schéma a. Si le schéma n'a que Windows LAPS, HardenAD ne donne aucune
+  entrée à ses groupes `L-S-Tx-DELEG_LAPS_PwdRead` et `L-S-Tx-DELEG_LAPS_PwdReset` : attribuez-leur
+  **Lecteurs LAPS** et **Expiration LAPS** avec OADUC.
 - OADUC définit les rôles ; il ne crée ni les groupes ni les unités : attribuez chaque rôle au groupe
   de domaine local de son tier sur ses unités (**Déléguer ce rôle...**, ou `Grant-OADUCDelegation`).
 

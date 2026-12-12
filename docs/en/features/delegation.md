@@ -114,6 +114,10 @@ member of:
 
 ![The roles of a tiered administration](../assets/screenshots/52-delegation-tiered-roles.png)
 
+In a domain where HardenAD was applied, with the predefined roles added, **Who holds what** shows
+each of its delegation groups holding its role, granted, on the units of the table above: every
+entry of these groups is one of a role.
+
 - The Operators do not create computers: Domain join has no Create. They join a computer on the
   account an Administrator created (HardenAD sets `ms-DS-MachineAccountQuota` to 0).
 - Domain join gives Read and Write all properties on the unit and on everything below it, as
@@ -123,7 +127,9 @@ member of:
   control access) and Write all properties already gives what they name, so the role leaves them
   out. A unit HardenAD delegated shows Domain join granted.
 - HardenAD delegates legacy LAPS (`ms-Mcs-AdmPwd`); the roles of LAPS of OADUC give Windows LAPS and
-  legacy LAPS, those the schema has.
+  legacy LAPS, those the schema has. Where the schema has Windows LAPS only, HardenAD gives its
+  groups `L-S-Tx-DELEG_LAPS_PwdRead` and `L-S-Tx-DELEG_LAPS_PwdReset` no entry: grant them
+  **LAPS readers** and **LAPS expiration** with OADUC.
 - OADUC defines the roles; it creates neither the groups nor the units: grant each role to the
   domain local group of its tier on its units (**Delegate this role...**, or `Grant-OADUCDelegation`).
 
