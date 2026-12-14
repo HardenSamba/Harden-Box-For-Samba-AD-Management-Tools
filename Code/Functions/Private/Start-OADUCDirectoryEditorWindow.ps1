@@ -6,8 +6,10 @@
     double-click opens a container, the properties of the others). Properties: the Attribute
     Editor and the Security of the entry, as the properties of an object.
 
-    The editor opens read only: Allow changes in the header unlocks it for the session. The schema
-    is never written.
+    The editor opens read only: Allow changes in the header unlocks it for the session. Then the
+    menus give New Object, Rename, Move and Delete (a tree delete says how many entries go with
+    it); never in the schema, and not for an entry the system protects (systemFlags,
+    isCriticalSystemObject) nor for the head of a naming context (OADUCDirectoryEditorChange.ps1).
 
     The functions and handlers live in the scope of this function, its state in the hashtable
     $editor (a handler that assigns a variable changes only its own copy of it). Its variables have
@@ -160,7 +162,7 @@ function Start-OADUCDirectoryEditorWindow {
         if (-not $Row) { return }
         if ((Get-OADUCDirectoryEntryIcon -ObjectClass $Row.Class) -in 'folder', 'organization', 'location', 'server', 'settings', 'library') {
             $null = Select-EditorEntry -DistinguishedName $Row.DistinguishedName
-        } else { Open-EditorProperties -DistinguishedName $Row.DistinguishedName -ObjectClass $Row.Class }
+        } else { Open-EditorProperty -DistinguishedName $Row.DistinguishedName -ObjectClass $Row.Class }
     }
 
     # Whether an entry is of the schema: never written.
@@ -172,7 +174,7 @@ function Start-OADUCDirectoryEditorWindow {
 
     # The properties of an entry: its Attribute Editor and its Security; read only while the
     # changes are locked, and for the schema.
-    function Open-EditorProperties {
+    function Open-EditorProperty {
         param([string]$DistinguishedName, [string]$ObjectClass)
         if (-not $editor.Directory -or -not $DistinguishedName) { return }
         if ($editor.EditorWindow -and $editor.EditorWindow.IsVisible) { $editor.EditorWindow.Activate(); return }
@@ -259,12 +261,26 @@ function Start-OADUCDirectoryEditorWindow {
         @{ DistinguishedName = ''; ObjectClass = ''; Rows = $rows; Node = $node }
     }
 
+    # Whether the changes are allowed: the lock opened, a directory that can be changed.
+    function Test-EditorWritable {
+        [bool]($editor.AllowChanges -and $editor.Directory -and -not $editor.Directory.IsReadOnly)
+    }
+
     # The items of a menu for where it is opened; $false when it has nothing to show.
     function Update-EditorMenu {
         param([string]$Prefix)
         $target = Get-EditorMenuTarget -Prefix $Prefix
         $one = [bool]$target.DistinguishedName
         foreach ($name in 'NewObject', 'Move', 'Rename', 'Delete') { $editorUi["$Prefix$($name)MenuItem"].IsVisible = $false }
+        if ($one -and (Test-EditorWritable)) {
+            $guard = try { Get-OADUCDirectoryEntryGuard -Directory $editor.Directory -DistinguishedName $target.DistinguishedName } catch { $null }
+            $editorUi["$($Prefix)NewObjectMenuItem"].IsVisible = -not (Test-EditorSchema -DistinguishedName $target.DistinguishedName)
+            if ($guard) {
+                $editorUi["$($Prefix)MoveMenuItem"].IsVisible = $guard.Move
+                $editorUi["$($Prefix)RenameMenuItem"].IsVisible = $guard.Rename
+                $editorUi["$($Prefix)DeleteMenuItem"].IsVisible = $guard.Delete
+            }
+        }
         $editorUi["$($Prefix)RefreshMenuItem"].IsVisible = $Prefix -eq 'tree' -and $one
         $editorUi["$($Prefix)CopyMenuItem"].IsVisible = $one
         $editorUi["$($Prefix)PropertiesMenuItem"].IsVisible = $one
@@ -279,14 +295,100 @@ function Start-OADUCDirectoryEditorWindow {
         Show-EditorStatus -Text (Get-OADUCText 'Copied: {0}' $DistinguishedName)
     }
 
+    # The tree read again after a change, the entry $DistinguishedName shown; what was done said.
+    function Update-EditorAfterChange {
+        param([string]$DistinguishedName, [string]$Text)
+        Update-EditorTree -DistinguishedName $DistinguishedName
+        Show-EditorStatus -Text $Text
+    }
+
+    # The entry shown after a change of $Old (now $New, or deleted): the same, unless it was $Old
+    # or below it.
+    function Get-EditorShownAfter {
+        param([string]$Old, [string]$New)
+        $shown = if ($editor.Node) { $editor.Node.Tag.DistinguishedName } else { '' }
+        if (-not $shown) { return $New }
+        if ([string]::Equals($shown, $Old, [System.StringComparison]::OrdinalIgnoreCase) -or $shown.EndsWith(",$Old", [System.StringComparison]::OrdinalIgnoreCase)) {
+            if ($New) { return $shown.Substring(0, $shown.Length - $Old.Length) + $New }
+            return [OADUCDirectory]::GetParentDistinguishedName($Old)
+        }
+        $shown
+    }
+
+    # New Object below an entry: its class, its name, what its class must have.
+    function Show-EditorNew {
+        param([string]$Parent)
+        Show-EditorStatus -Text ''
+        $window = New-OADUCDirectoryEntryWindow -Directory $editor.Directory -Parent $Parent -Context @{ Parent = $Parent } -OnCreated {
+            param($DistinguishedName, $Context)
+            Update-EditorAfterChange -DistinguishedName $Context.Parent -Text (Get-OADUCText 'Created: {0}.' $DistinguishedName)
+        }
+        $editor.ActionWindow = $window
+        $window.add_Closed({ param($closed) if ([object]::ReferenceEquals($editor.ActionWindow, $closed)) { $editor.ActionWindow = $null } })
+        $window.Show($editorWindow)
+    }
+
+    # Rename of an entry: the value of its RDN.
+    function Show-EditorRename {
+        param([string]$DistinguishedName)
+        Show-EditorStatus -Text ''
+        $name = [OADUCDirectory]::GetRdnValue($DistinguishedName)
+        $action = New-OADUCObjectActionWindow -Kind Rename -Icon 'rename' -Title (Get-OADUCText 'Rename') -Name $name -Message (Get-OADUCText 'The new name of {0}:' $name) -Context @{ DistinguishedName = $DistinguishedName } -OnAccept {
+            param($Answer, $Context)
+            $new = Rename-OADUCDirectoryEditorEntry -Directory $editor.Directory -DistinguishedName $Context.DistinguishedName -NewName $Answer
+            Update-EditorAfterChange -DistinguishedName (Get-EditorShownAfter -Old $Context.DistinguishedName -New $new) -Text (Get-OADUCText 'Renamed: {0}.' $Answer)
+        }
+        $editor.ActionWindow = $action
+        $action.add_Closed({ param($closed) if ([object]::ReferenceEquals($editor.ActionWindow, $closed)) { $editor.ActionWindow = $null } })
+        $action.Show($editorWindow)
+    }
+
+    # Move of an entry: the DN of the entry to move it below, in its naming context.
+    function Show-EditorMove {
+        param([string]$DistinguishedName)
+        Show-EditorStatus -Text ''
+        $name = [OADUCDirectory]::GetRdnValue($DistinguishedName)
+        $action = New-OADUCObjectActionWindow -Kind Rename -Icon 'folder' -Title (Get-OADUCText 'Move') -Name ([OADUCDirectory]::GetParentDistinguishedName($DistinguishedName)) -Message (Get-OADUCText 'The distinguished name of the container to move {0} to:' $name) -Context @{ DistinguishedName = $DistinguishedName } -OnAccept {
+            param($Answer, $Context)
+            $new = Move-OADUCDirectoryEditorEntry -Directory $editor.Directory -DistinguishedName $Context.DistinguishedName -Target $Answer
+            Update-EditorAfterChange -DistinguishedName (Get-EditorShownAfter -Old $Context.DistinguishedName -New $new) -Text (Get-OADUCText 'Moved: {0}.' $new)
+        }
+        $editor.ActionWindow = $action
+        $action.add_Closed({ param($closed) if ([object]::ReferenceEquals($editor.ActionWindow, $closed)) { $editor.ActionWindow = $null } })
+        $action.Show($editorWindow)
+    }
+
+    # Delete of an entry once confirmed; a tree delete says how many entries go with it.
+    function Show-EditorDelete {
+        param([string]$DistinguishedName)
+        Show-EditorStatus -Text ''
+        $name = [OADUCDirectory]::GetRdnValue($DistinguishedName)
+        $below = 0
+        try { $below = Get-OADUCDirectoryEntryChildCount -Directory $editor.Directory -DistinguishedName $DistinguishedName }
+        catch { Show-EditorStatus -Text (Get-OADUCText '{0} cannot be read: {1}' $DistinguishedName $_.Exception.GetBaseException().Message) -Problem; return }
+        $message = if ($below) { Get-OADUCText 'Do you want to delete {0} and the {1} entries below it? They are deleted with it.' $name $below } else { Get-OADUCText 'Do you want to delete {0}?' $name }
+        $action = New-OADUCObjectActionWindow -Kind Confirm -Icon 'delete' -Title (Get-OADUCText 'Directory Editor') -Message $message -Context @{ DistinguishedName = $DistinguishedName; Name = $name } -OnAccept {
+            param($Answer, $Context)
+            Remove-OADUCDirectoryEditorEntry -Directory $editor.Directory -DistinguishedName $Context.DistinguishedName
+            Update-EditorAfterChange -DistinguishedName (Get-EditorShownAfter -Old $Context.DistinguishedName) -Text (Get-OADUCText 'Deleted: {0}.' $Context.Name)
+        }
+        $editor.ActionWindow = $action
+        $action.add_Closed({ param($closed) if ([object]::ReferenceEquals($editor.ActionWindow, $closed)) { $editor.ActionWindow = $null } })
+        $action.Show($editorWindow)
+    }
+
     # A click on an item of a menu: what it does where the menu was opened.
     function Invoke-EditorMenu {
         param([string]$Prefix, [string]$Action)
         $target = Get-EditorMenuTarget -Prefix $Prefix
         switch ($Action) {
+            'NewObject' { Show-EditorNew -Parent $target.DistinguishedName }
+            'Rename' { Show-EditorRename -DistinguishedName $target.DistinguishedName }
+            'Move' { Show-EditorMove -DistinguishedName $target.DistinguishedName }
+            'Delete' { Show-EditorDelete -DistinguishedName $target.DistinguishedName }
             'Refresh' { if ($target.Node) { Show-EditorNode -Node $target.Node -Force } }
             'Copy' { Copy-EditorName -DistinguishedName $target.DistinguishedName }
-            'Properties' { Open-EditorProperties -DistinguishedName $target.DistinguishedName -ObjectClass $target.ObjectClass }
+            'Properties' { Open-EditorProperty -DistinguishedName $target.DistinguishedName -ObjectClass $target.ObjectClass }
         }
     }
 
@@ -294,7 +396,8 @@ function Start-OADUCDirectoryEditorWindow {
     Register-OADUCThemeWindow -Window $editorWindow -ToggleText $editorUi.themeToggleText -ToggleIcon $editorUi.themeToggleIcon
     $editorUi.themeToggleButton.Add_Click({ Switch-OADUCTheme })
     $editorUi.refreshButton.Add_Click({ Invoke-EditorRefresh })
-    $editorUi.allowChangesToggle.Add_Click({
+    $editorUi.allowChangesToggle.add_IsCheckedChanged({
+            if ([bool]$editorUi.allowChangesToggle.IsChecked -eq $editor.AllowChanges) { return }
             $editor.AllowChanges = [bool]$editorUi.allowChangesToggle.IsChecked
             Update-EditorLock
             Show-EditorStatus -Text $(if ($editor.AllowChanges) { Get-OADUCText 'The changes are allowed for this session: the schema stays read only.' } else { Get-OADUCText 'The editor is read only.' })

@@ -1191,4 +1191,111 @@ InModuleScope -ModuleName OADUC {
             }
         }
     }
+
+    Describe 'Sites and Services and the Directory Editor against a domain controller' -Skip:(-not $LdapServer) {
+        # The test objects of the configuration allowed on both labs (2026-12-12): the site
+        # oaduc-test-site, the subnet 192.0.2.0/24, a site link and a bridge, deleted at the end;
+        # nothing of the servers, their NTDS Settings nor DEFAULTIPSITELINK is changed. The entries
+        # of the Directory Editor are written in OU=OADUC Tests only.
+        BeforeAll {
+            $TestSite = 'oaduc-test-site'
+            $TestSubnet = '192.0.2.0/24'
+            $TestLink = 'oaduc-test-link'
+            $TestBridge = 'oaduc-test-bridge'
+            function Remove-TestTopology {
+                $Read = Get-OADUCDirectory -Server $env:OADUC_TEST_LDAP_SERVER -WarningAction SilentlyContinue
+                foreach ($Each in @(
+                        @{ Command = 'Remove-OADUCReplicationSiteLinkBridge'; Name = $TestBridge }
+                        @{ Command = 'Remove-OADUCReplicationSiteLink'; Name = $TestLink }
+                        @{ Command = 'Remove-OADUCReplicationSubnet'; Name = $TestSubnet }
+                        @{ Command = 'Remove-OADUCReplicationSite'; Name = "$TestSite-renamed" }
+                        @{ Command = 'Remove-OADUCReplicationSite'; Name = $TestSite })) {
+                    try { & $Each.Command -Directory $Read -Identity $Each.Name -Confirm:$false -ErrorAction Stop } catch { Write-Verbose "$($Each.Name): $($_.Exception.Message)" }
+                }
+            }
+            # What a run stopped before its end left.
+            Remove-TestTopology
+            $Directory = Get-OADUCDirectory -Server $env:OADUC_TEST_LDAP_SERVER -WarningAction SilentlyContinue
+            $Domain = $Directory.Domain.DistinguishedName
+            $Tests = "OU=OADUC Tests,$Domain"
+        }
+        AfterAll { Remove-TestTopology }
+
+        It 'Reads the topology of the forest: its sites, DEFAULTIPSITELINK, its domain controllers' {
+            $Sites = @(Get-OADUCReplicationSite -Directory $Directory)
+            $Sites.Count | Should -BeGreaterThan 0
+            (Get-OADUCReplicationSiteLink -Directory $Directory -Name DEFAULTIPSITELINK).Cost | Should -BeGreaterThan 0
+            @(Get-OADUCReplicationServer -Directory $Directory | Where-Object IsDomainController).Count | Should -BeGreaterThan 0
+            @(Get-OADUCReplicationTransport -Directory $Directory).Name | Should -Contain 'IP'
+        }
+
+        It 'Creates the test site, its subnet, a site link and a bridge; changes and renames them; deletes them' {
+            $Other = @((Get-OADUCReplicationSiteLink -Directory $Directory -Name DEFAULTIPSITELINK).Sites)[0]
+            $null = New-OADUCReplicationSite -Directory $Directory -Name $TestSite -Description 'OADUC tests' -Location 'Lab' -Confirm:$false
+            $null = New-OADUCReplicationSubnet -Directory $Directory -Name $TestSubnet -Site $TestSite -Confirm:$false
+            $null = New-OADUCReplicationSiteLink -Directory $Directory -Name $TestLink -Site $TestSite, $Other -Cost 250 -ReplicationInterval 60 -Schedule @{ hours = @(@{ days = 1..5; from = 8; to = 18; value = 0 }) } -Confirm:$false
+            $null = New-OADUCReplicationSiteLinkBridge -Directory $Directory -Name $TestBridge -SiteLink $TestLink, DEFAULTIPSITELINK -Confirm:$false
+
+            # As the domain controller gives them again.
+            $Read = Get-OADUCDirectory -Server $env:OADUC_TEST_LDAP_SERVER -WarningAction SilentlyContinue
+            $Site = Get-OADUCReplicationSite -Directory $Read -Name $TestSite
+            @($Site.Subnets) | Should -Be @($TestSubnet)
+            @($Site.SiteLinks) | Should -Contain $TestLink
+            $Site.Location | Should -Be 'Lab'
+            $Link = Get-OADUCReplicationSiteLink -Directory $Read -Name $TestLink
+            @($Link.Cost, $Link.ReplicationInterval) | Should -Be @(250, 60)
+            $Link.Schedule.GetHour(1, 9) | Should -Be 0 -Because 'not available on Monday at 9:00 UTC'
+            $Link.Schedule.GetHour(0, 9) | Should -Be 15
+            @((Get-OADUCReplicationSiteLinkBridge -Directory $Read -Name $TestBridge).SiteLinks | Sort-Object) | Should -Be @('DEFAULTIPSITELINK', $TestLink)
+            (Get-OADUCReplicationSiteLink -Directory $Read -Name DEFAULTIPSITELINK).Sites | Should -Not -Contain $TestSite -Because 'DEFAULTIPSITELINK is not changed'
+
+            # Changed, renamed: its subnet and its site link follow it.
+            Set-OADUCReplicationSiteLink -Directory $Read -Identity $TestLink -Cost 300 -Confirm:$false
+            Set-OADUCReplicationSite -Directory $Read -Identity $TestSite -NewName "$TestSite-renamed" -Confirm:$false
+            $Again = Get-OADUCDirectory -Server $env:OADUC_TEST_LDAP_SERVER -WarningAction SilentlyContinue
+            (Get-OADUCReplicationSiteLink -Directory $Again -Name $TestLink).Cost | Should -Be 300
+            (Get-OADUCReplicationSubnet -Directory $Again -Name $TestSubnet).Site | Should -Be "$TestSite-renamed"
+            @((Get-OADUCReplicationSiteLink -Directory $Again -Name $TestLink).Sites) | Should -Contain "$TestSite-renamed"
+
+            # Deleted, the bridge first.
+            Remove-OADUCReplicationSiteLinkBridge -Directory $Again -Identity $TestBridge -Confirm:$false
+            Remove-OADUCReplicationSiteLink -Directory $Again -Identity $TestLink -Confirm:$false
+            Remove-OADUCReplicationSubnet -Directory $Again -Identity $TestSubnet -Confirm:$false
+            Remove-OADUCReplicationSite -Directory $Again -Identity "$TestSite-renamed" -Confirm:$false
+            $Last = Get-OADUCDirectory -Server $env:OADUC_TEST_LDAP_SERVER -WarningAction SilentlyContinue
+            @(Get-OADUCReplicationSite -Directory $Last).Name | Should -Not -Contain "$TestSite-renamed"
+            @(Get-OADUCReplicationSubnet -Directory $Last).Name | Should -Not -Contain $TestSubnet
+            @(Get-OADUCReplicationSiteLink -Directory $Last).Name | Should -Not -Contain $TestLink
+        }
+
+        It 'Reads every naming context; writes entries in OU=OADUC Tests, never the schema' {
+            $Contexts = $Directory.GetNamingContexts()
+            @(Get-OADUCDirectoryEntry -Directory $Directory -SearchBase Configuration -Scope OneLevel).Name | Should -Contain 'Sites'
+            $Container = @(Get-OADUCDirectoryEntry -Directory $Directory -SearchBase Schema -Scope OneLevel -Filter '(lDAPDisplayName=container)' -Property lDAPDisplayName, schemaIDGUID)[0]
+            [guid]::new([byte[]]$Container.GetValue('schemaIDGUID')) | Should -Be ([guid]'bf967a8b-0de6-11d0-a285-00aa003049e2')
+            (Get-OADUCDirectoryEntryMandatory -Directory $Directory -ObjectClass container).RdnAttribute | Should -Be 'cn'
+            @(Get-OADUCDirectoryEntryChildClass -Directory $Directory -Parent $Tests) | Should -Contain 'container'
+            $System = Get-OADUCDirectoryEntryGuard -Directory $Directory -DistinguishedName "CN=System,$Domain"
+            @($System.Delete, $System.Rename, $System.Move) | Should -Be @($false, $false, $false) -Because 'the system needs it (isCriticalSystemObject)'
+            (Get-OADUCDirectoryEntryGuard -Directory $Directory -DistinguishedName $Contexts.Configuration).Move | Should -BeFalse
+            { New-OADUCDirectoryEditorEntry -Directory $Directory -Parent $Contexts.Schema -ObjectClass container -Name oaduc-never } | Should -Throw 'The schema is read only here.'
+
+            $Box = New-OADUCDirectoryEditorEntry -Directory $Directory -Parent $Tests -ObjectClass container -Name 'oaduc-editor-box'
+            try {
+                $null = New-OADUCDirectoryEditorEntry -Directory $Directory -Parent $Box -ObjectClass container -Name 'inside'
+                $Renamed = Rename-OADUCDirectoryEditorEntry -Directory $Directory -DistinguishedName $Box -NewName 'oaduc-editor-boxes'
+                $Renamed | Should -Be "CN=oaduc-editor-boxes,$Tests"
+                @(Get-OADUCDirectoryEntry -Directory $Directory -SearchBase $Renamed -Scope OneLevel).Name | Should -Be @('inside')
+                Get-OADUCDirectoryEntryChildCount -Directory $Directory -DistinguishedName $Renamed | Should -Be 1
+                Remove-OADUCDirectoryEditorEntry -Directory $Directory -DistinguishedName $Renamed
+                @(Get-OADUCDirectoryEntry -Directory $Directory -SearchBase $Tests -Scope OneLevel -Filter '(name=oaduc-editor-box*)') | Should -BeNullOrEmpty
+            } finally {
+                foreach ($Left in "CN=oaduc-editor-box,$Tests", "CN=oaduc-editor-boxes,$Tests") {
+                    if (@(Get-OADUCDirectoryEntry -Directory $Directory -SearchBase $Tests -Scope OneLevel -Filter "(distinguishedName=$Left)").Count) {
+                        $Directory.ChangeEntries('RemoveObject', $Left, 'container', 'cleanup', [hashtable[]]@(New-OADUCEntryChange -Kind Delete -DistinguishedName $Left -Recursive $true), @{})
+                    }
+                }
+            }
+        }
+    }
 }

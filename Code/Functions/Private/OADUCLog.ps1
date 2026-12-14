@@ -50,6 +50,8 @@ $script:OADUCAuditEventId = @{
     NewReplicationSiteLink = 1207; SetReplicationSiteLink = 1208; RemoveReplicationSiteLink = 1209
     NewReplicationSiteLinkBridge = 1210; SetReplicationSiteLinkBridge = 1211; RemoveReplicationSiteLinkBridge = 1212; MoveReplicationServer = 1213; SetReplicationServer = 1214
     NewReplicationConnection = 1215; SetReplicationConnection = 1216; RemoveReplicationConnection = 1217; SetReplicationTransport = 1218
+    # The Directory Editor: an entry created (renamed, moved, deleted: as the objects, 1121-1123).
+    NewDirectoryObject = 1221
 }
 
 # The folder of the data of the user: OADUC_DATA_PATH (the tests), else %LOCALAPPDATA%\OADUC or

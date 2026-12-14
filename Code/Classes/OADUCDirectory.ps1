@@ -389,7 +389,19 @@ class OADUCDirectory {
     # CN=Sites (New-OADUCEntryChange) written in order, those done undone when one is refused; the
     # audit log says $Action of $Target. The topology is read again on its next use.
     [void] ChangeReplicationTopology([string]$Action, [string]$Target, [string]$ObjectClass, [string]$ObjectName, [hashtable[]]$Change, [System.Collections.IDictionary]$Details) {
+        $this.ChangeEntries($Action, $Target, $ObjectClass, $ObjectName, $Change, $Details)
+    }
+
+    # Changes entries of any naming context, as ADSI Edit does: $Change (New-OADUCEntryChange)
+    # written in order, those done undone when one is refused; never in the schema. The audit log
+    # says $Action of $Target; the topology of the replication is read again on its next use.
+    [void] ChangeEntries([string]$Action, [string]$Target, [string]$ObjectClass, [string]$ObjectName, [hashtable[]]$Change, [System.Collections.IDictionary]$Details) {
         if (-not @($Change).Count) { throw 'The changes of the entries are required.' }
+        foreach ($Each in $Change) {
+            foreach ($Dn in @($Each.DistinguishedName, $Each.NewDistinguishedName)) {
+                if (Test-OADUCSchemaEntry -Directory $this -DistinguishedName $Dn) { throw 'The schema is read only here.' }
+            }
+        }
         $this.AssertWritable()
         try { $this.SaveEntries([hashtable[]]$Change, $Action) } finally { $this.ReplicationTopology = $null }
         Write-OADUCAuditEntry -Directory $this -Action $Action -Target $Target -ObjectClass $ObjectClass -ObjectName $ObjectName -Details $Details

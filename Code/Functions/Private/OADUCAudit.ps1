@@ -48,6 +48,7 @@ $script:OADUCAuditActionText = [ordered]@{
     MoveReplicationServer = 'Server moved to another site'; SetReplicationServer = 'Server changed'
     NewReplicationConnection = 'Connection created'; SetReplicationConnection = 'Connection changed'; RemoveReplicationConnection = 'Connection deleted'
     SetReplicationTransport = 'Inter-site transport changed'
+    NewDirectoryObject = 'Directory entry created'
 }
 
 # What an action is, in the language of the interface; the action itself when unknown.

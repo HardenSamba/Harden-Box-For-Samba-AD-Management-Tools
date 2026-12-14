@@ -265,7 +265,8 @@ InModuleScope -ModuleName OADUC {
                     $Ui.Tiles[4].Content.Children[1].Text | Should -Be 'DHCP'
                     $Ui.Tiles[4].Content.Children[2].Text | Should -Be "Les serveurs DHCP de Windows, Kea et ISC dhcpd : leurs `u{E9}tendues, baux, r`u{E9}servations et options"
                     $Ui.Tiles[5].Content.Children[1].Text | Should -Be 'Sites et services'
-                    $Ui.Tiles[6].Content.Children[1].Text | Should -Be "Journal d'audit"
+                    $Ui.Tiles[6].Content.Children[1].Text | Should -Be "`u{C9}diteur de l'annuaire"
+                    $Ui.Tiles[7].Content.Children[1].Text | Should -Be "Journal d'audit"
                     $Ui.themeToggleText.Text | Should -BeIn 'Mode sombre', 'Mode clair'
                 }
             } finally { $null = Set-OADUCLanguage -Language 'en-US' }
@@ -3381,6 +3382,68 @@ InModuleScope -ModuleName OADUC {
                 & $Ui.OpenRow @($Ui.entryGrid.ItemsSource | Where-Object Name -EQ 'CN=user')[0]
                 $Ui.Editor.EditorWindow.Title | Should -Be 'Properties of user'
                 $Ui.Editor.EditorWindow.Close()
+            }
+        }
+
+        It 'Unlocks the changes for the session: creates, renames and deletes an entry of the configuration, never the schema' {
+            $Directory = Import-OADUCDirectory -Path $SamplePath
+            Mock Write-OADUCAuditEntry { }
+            Start-OADUCDirectoryEditorWindow -Directory $Directory -OnShown {
+                param($Ui)
+                $Configuration = 'CN=Configuration,DC=corp,DC=contoso,DC=com'
+                $Ui.allowChangesToggle.IsChecked = $true
+                $Ui.Editor.AllowChanges | Should -BeTrue
+                $Ui.allowChangesText.Text | Should -Be 'Changes allowed'
+                $null = & $Ui.SelectEntry -DistinguishedName $Configuration
+                & $Ui.UpdateMenu -Prefix 'tree' | Should -BeTrue
+                $Ui.treeNewObjectMenuItem.IsVisible | Should -BeTrue
+                $Ui.treeDeleteMenuItem.IsVisible | Should -BeFalse -Because 'the head of a naming context'
+
+                # New Object: its class, its name.
+                & $Ui.InvokeMenu -Prefix 'tree' -Action 'NewObject'
+                $New = $Ui.Editor.ActionWindow.Tag
+                $New.Ui.newEntryClassComboBox.SelectedItem | Should -Be 'container'
+                $New.Ui.newEntryNameLabel.Text | Should -Be 'Value of cn:'
+                $New.Ui.newEntryNameTextBox.Text = 'OADUC Box'
+                Invoke-Click $New.Ui.newEntryOkButton
+                $New.Done | Should -BeTrue
+                $Row = @($Ui.entryGrid.ItemsSource | Where-Object Name -EQ 'CN=OADUC Box')[0]
+                $Row.Class | Should -Be 'container'
+                $Ui.errorBannerTextBlock.Text | Should -Be "Created: CN=OADUC Box,$Configuration."
+
+                # Rename from its row.
+                $Ui.entryGrid.SelectedItem = $Row
+                & $Ui.UpdateMenu -Prefix 'row' | Should -BeTrue
+                @('NewObject', 'Move', 'Rename', 'Delete' | Where-Object { $Ui["row$($_)MenuItem"].IsVisible }) | Should -Be @('NewObject', 'Move', 'Rename', 'Delete')
+                & $Ui.InvokeMenu -Prefix 'row' -Action 'Rename'
+                $Rename = $Ui.Editor.ActionWindow.Tag
+                $Rename.Ui.actionNameTextBox.Text = 'OADUC Boxes'
+                Invoke-Click $Rename.Ui.actionOkButton
+                @($Ui.entryGrid.ItemsSource.Name) | Should -Contain 'CN=OADUC Boxes'
+
+                # Delete, with the count of what goes with it.
+                $null = New-OADUCDirectoryEditorEntry -Directory $Directory -Parent "CN=OADUC Boxes,$Configuration" -ObjectClass container -Name 'Inside'
+                $Ui.entryGrid.SelectedItem = @($Ui.entryGrid.ItemsSource | Where-Object Name -EQ 'CN=OADUC Boxes')[0]
+                & $Ui.InvokeMenu -Prefix 'row' -Action 'Delete'
+                $Confirm = $Ui.Editor.ActionWindow.Tag
+                $Confirm.Ui.actionMessageTextBlock.Text | Should -Be 'Do you want to delete OADUC Boxes and the 1 entries below it? They are deleted with it.'
+                Invoke-Click $Confirm.Ui.actionOkButton
+                @($Ui.entryGrid.ItemsSource.Name) | Should -Not -Contain 'CN=OADUC Boxes'
+                $Ui.errorBannerTextBlock.Text | Should -Be 'Deleted: OADUC Boxes.'
+
+                # The schema: nothing to change there, its properties read only.
+                $null = & $Ui.SelectEntry -DistinguishedName "CN=Schema,$Configuration"
+                & $Ui.UpdateMenu -Prefix 'tree' | Should -BeTrue
+                @('NewObject', 'Move', 'Rename', 'Delete' | Where-Object { $Ui["tree$($_)MenuItem"].IsVisible }) | Should -BeNullOrEmpty
+                & $Ui.InvokeMenu -Prefix 'tree' -Action 'Properties'
+                $Ui.Editor.EditorWindow.Tag.Editable | Should -BeFalse -Because 'the schema stays read only'
+                $Ui.Editor.EditorWindow.Close()
+
+                # Locked again: no change offered.
+                $Ui.allowChangesToggle.IsChecked = $false
+                $null = & $Ui.SelectEntry -DistinguishedName "CN=Sites,$Configuration"
+                & $Ui.UpdateMenu -Prefix 'tree' | Should -BeTrue
+                $Ui.treeNewObjectMenuItem.IsVisible | Should -BeFalse
             }
         }
 
