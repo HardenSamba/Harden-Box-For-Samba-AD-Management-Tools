@@ -30,6 +30,7 @@ OADUC is built in lots:
 | 3 | The delegation by roles (RBAC): the editor of the permissions of an object, the delegation of control, its roles and the console Delegation and Roles | 0.1.0-alpha |
 | 4 | DNS, over LDAP: the DNS Manager, its zones and records read and written, their permissions, the delegation of the DNS | 0.1.0-alpha |
 | 5 | DHCP: the DHCP console, the scopes, leases, reservations and options of Windows Server (MS-DHCPM), Kea (REST) and ISC dhcpd (OMAPI), the authorization of the servers | 0.1.0-alpha |
+| 6 | Sites and Services, as dssite.msc: the sites, subnets, site links and their schedules, bridges, servers and connections; the Directory Editor, the equivalent of ADSI Edit: every naming context, its entries and their attributes | next version |
 
 What version 0.1.0 has:
 
@@ -53,6 +54,12 @@ What version 0.1.0 has:
   Windows Server (over their RPC, from Windows and Linux), Kea and ISC dhcpd; their scopes, address
   pools, leases, reservations and options, made, changed and deleted; the authorization of the
   servers in the domain.
+- **Sites and Services**: `Show-OADUCSitesAndServices`, the topology of the replication of the forest
+  as Active Directory Sites and Services: its sites, subnets, site links and their schedules,
+  bridges, servers and connections, made, changed and deleted over LDAP.
+- **Directory Editor**: `Show-OADUCDirectoryEditor`, the equivalent of ADSI Edit: every entry of every
+  naming context and its attributes, read only until the changes are allowed for the session, the
+  schema never written.
 - **The directory of a domain**: `Get-OADUCDirectory` reads the domain, its organizational units,
   its containers and its builtin domain as Active Directory Users and Computers shows them, with
   the rights of the account (the classes of objects it may create in each container).
@@ -68,7 +75,7 @@ What version 0.1.0 has:
 - **Add-ons**: modules `OADUC.<name>` that give the logo of the windows, refuse a change (a ticket
   first) or complete the lines of the audit log.
 - **Launcher**: `Start-OADUC`, a tile for each console: the users and computers, the password settings,
-  the delegation, the DNS, the DHCP, the audit log, the configuration.
+  the delegation, the DNS, the DHCP, the sites, the Directory Editor, the audit log, the configuration.
 
 Everything is also a PowerShell command (`Get-OADUCDirectory`, `Get-OADUCConfiguration`,
 `Get-OADUCAuditLog`...): see the

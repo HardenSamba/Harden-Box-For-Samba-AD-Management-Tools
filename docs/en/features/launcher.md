@@ -23,6 +23,8 @@ Start-OADUC -Language fr-FR      # the launcher and the consoles in French
 | [Delegation and Roles](delegation.md) | `Show-OADUCDelegation` | The roles of the domain, who holds them and where, the tasks delegated and their drift |
 | [DNS Manager](dns.md) | `Show-OADUCDnsManager` | The DNS zones of the domain integrated in Active Directory and their records, as the DNS Manager |
 | [DHCP](dhcp.md) | `Show-OADUCDhcpManager` | The DHCP servers of Windows, Kea and ISC dhcpd: their scopes, leases, reservations and options, as the DHCP console |
+| [Sites and Services](sites-and-services.md) | `Show-OADUCSitesAndServices` | The sites of the forest, their subnets, the site links and the replication of the domain controllers, as Active Directory Sites and Services |
+| [Directory Editor](directory-editor.md) | `Show-OADUCDirectoryEditor` | Every entry of the forest and its attributes, in every naming context, as ADSI Edit |
 | [Audit Log](audit-log.md) | `Show-OADUCAuditLog` | What the consoles and the commands changed in the domain: who, when, from where, on which object |
 | [Configuration](../reference/configuration.md#configuration-window) | `Show-OADUCConfiguration` | The settings of OADUC for the domain: the audit log, the passwords, what the accounts that manage a part of it see |
 

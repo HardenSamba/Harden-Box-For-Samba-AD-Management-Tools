@@ -110,7 +110,8 @@ function New-OADUCScheduleWindow {
     }
     & $header (Get-OADUCText 'All') 0 0 @{ State = $state; Days = 0..6; Hours = 0..23 } ''
     for ($hour = 0; $hour -lt 24; $hour++) { & $header "$hour" 0 ($hour + 1) @{ State = $state; Days = 0..6; Hours = @($hour) } (Get-OADUCText '{0}:00 to {1}:00 UTC' $hour ($hour + 1)) }
-    $days = [cultureinfo]::CurrentUICulture.DateTimeFormat.DayNames
+    # The days in the language of the interface (lundi, not Monday), capitalized as a header.
+    $days = @(foreach ($name in [cultureinfo]::GetCultureInfo($script:OADUCLanguage).DateTimeFormat.DayNames) { $name.Substring(0, 1).ToUpperInvariant() + $name.Substring(1) })
     for ($day = 0; $day -lt 7; $day++) {
         & $header $days[$day] ($day + 1) 0 @{ State = $state; Days = @($day); Hours = 0..23 } ''
         for ($hour = 0; $hour -lt 24; $hour++) {

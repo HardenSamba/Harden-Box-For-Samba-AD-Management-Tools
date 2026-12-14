@@ -10,7 +10,8 @@ a domain, in the spirit of Active Directory Users and Computers, written in Powe
     the logs, the audit log, the add-ons, the updates and the launcher; the consoles of the users
     and computers and of the password settings (lot 1); LAPS (lot 2); the permissions, the
     delegation of control and its roles (lot 3); the DNS of the domain, over LDAP (lot 4); the DHCP
-    servers of Windows, Kea and ISC dhcpd (lot 5): see [the roadmap](#roadmap).
+    servers of Windows, Kea and ISC dhcpd (lot 5); Sites and Services and the Directory Editor (lot 6):
+    see [the roadmap](#roadmap).
 
 ![The launcher](assets/screenshots/01-launcher.png)
 
@@ -103,6 +104,7 @@ the same share ([beside HGPM](features/audit-log.md#beside-hgpm)).
 | 3 | The delegation by roles (RBAC): the Security page and its editor, the delegation of control, what an account manages, the roles of the domain and the console Delegation and Roles | this version |
 | 4 | DNS, over LDAP: the DNS Manager, its zones and records read and written, their permissions, the delegation of the DNS | this version |
 | 5 | DHCP: the DHCP console, the scopes, leases, reservations and options of Windows Server (MS-DHCPM), Kea (REST) and ISC dhcpd (OMAPI), the authorization of the servers | this version |
+| 6 | Sites and Services, as dssite.msc: the sites, subnets, site links and their schedules, bridges, servers and connections; the Directory Editor, the equivalent of ADSI Edit: every naming context, its entries and their attributes | this version |
 
 Each console comes as a tile of the launcher, and as a command.
 

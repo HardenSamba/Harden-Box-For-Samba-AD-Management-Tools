@@ -48,6 +48,7 @@ function Show-OADUCSitesAndServices {
         Start-OADUC
     #>
     [CmdletBinding(DefaultParameterSetName = 'Domain')]
+    [Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSUseSingularNouns', '', Justification = 'The name of the console of Windows: Sites and Services')]
     param(
         [Parameter(ParameterSetName = 'Domain')]
         [string]$Server,

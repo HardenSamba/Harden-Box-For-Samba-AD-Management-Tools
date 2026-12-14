@@ -106,9 +106,12 @@ function Start-OADUCSitesWindow {
             $column = $siteUi.siteGrid.Columns[$index + 1]
             $column.Header = $headers[$index]
             $column.IsVisible = [bool]$headers[$index]
-            $column.Width = [Avalonia.Controls.DataGridLength]::new($widths[$index + 1], [Avalonia.Controls.DataGridLengthUnitType]::Star)
         }
-        $siteUi.siteGrid.Columns[0].Width = [Avalonia.Controls.DataGridLength]::new($widths[0], [Avalonia.Controls.DataGridLengthUnitType]::Star)
+        # The widths once the columns shown are known, the first one first: the DataGrid gives a
+        # star column set last only what the others leave.
+        for ($index = 0; $index -lt 5; $index++) {
+            $siteUi.siteGrid.Columns[$index].Width = [Avalonia.Controls.DataGridLength]::new($widths[$index], [Avalonia.Controls.DataGridLengthUnitType]::Star)
+        }
         $rows = [AvaloniaSiteRow[]]@(Get-OADUCSiteRow -Tag $Node.Tag -Topology $sites.Topology)
         $siteUi.siteGrid.ItemsSource = $rows
         $siteUi.nodeTitleTextBlock.Text = $Node.Header

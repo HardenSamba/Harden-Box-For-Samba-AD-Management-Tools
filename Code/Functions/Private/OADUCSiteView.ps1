@@ -113,7 +113,7 @@ function Get-OADUCSiteRow {
     $row = {
         param([string]$Icon, [string]$Name, [string]$Kind, [object]$Item, [string[]]$Column, [double]$Opacity = 1.0)
         $made = [AvaloniaSiteRow]@{ IconData = Get-OADUCIconData -Name $Icon; IconBrush = $script:OADUCIconBrush[$Icon]; Name = $Name; Kind = $Kind; Item = $Item; Opacity = $Opacity }
-        for ($i = 0; $i -lt [Math]::Min(4, @($Column).Count); $i++) { $made."Column$($i + 1)" = $Column[$i] }
+        for ($i = 0; $i -lt [Math]::Min(4, @($Column).Count); $i++) { $made.PSObject.Properties["Column$($i + 1)"].Value = $Column[$i] }
         $made
     }
     $folder = Get-OADUCText 'Folder'
