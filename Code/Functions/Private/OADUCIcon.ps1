@@ -35,6 +35,8 @@ $script:OADUCIconBrush = @{
     'settings'          = '#8A8886'
     'document-settings' = '#8A8886'
     'tree'              = '#107C10'
+    # The Directory Editor: the schema, its classes and attributes
+    'code'              = '#5C2E91'
 }
 
 # Path data of an icon of Resources/Icons ('folder' for folder.svg).

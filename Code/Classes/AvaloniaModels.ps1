@@ -166,6 +166,22 @@ class AvaloniaSiteRow {
     [double]$Opacity = 1.0
 }
 
+# A row of the Directory Editor: an entry of a naming context, a child of the node selected.
+class AvaloniaDirectoryEntryRow {
+    [string]$IconData
+    [string]$IconBrush
+    # Its RDN (CN=Users), as ADSI Edit names it
+    [string]$Name
+    # Its class: the last value of its objectClass
+    [string]$Class
+    [string]$DistinguishedName
+    # The OADUCDirectoryEntry it shows
+    [object]$Entry
+    # Default, Configuration, Schema, Application: the naming context it is in
+    [string]$Context
+    [double]$Opacity = 1.0
+}
+
 # A role of the domain in the console of the delegation (Start-OADUCDelegationConsole): its name,
 # what it gives, its description
 class AvaloniaRoleRow {

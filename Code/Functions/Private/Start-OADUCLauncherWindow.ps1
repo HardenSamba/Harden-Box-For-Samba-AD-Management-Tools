@@ -339,6 +339,12 @@ function Get-OADUCLauncherTool {
         Icon        = 'location'
     }
     @{
+        Command     = 'Show-OADUCDirectoryEditor'
+        Title       = Get-OADUCText 'Directory Editor'
+        Description = Get-OADUCText 'Every entry of the forest and its attributes, in every naming context, as ADSI Edit shows them'
+        Icon        = 'code'
+    }
+    @{
         Command     = 'Show-OADUCAuditLog'
         Title       = Get-OADUCText 'Audit Log'
         Description = Get-OADUCText 'What the consoles and the commands changed in the domain: who, when, from where, on which object'

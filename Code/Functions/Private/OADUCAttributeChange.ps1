@@ -95,6 +95,16 @@ function Set-OADUCMemoryAttribute {
 
     $current = $Directory.ReadAttributes($Item.DistinguishedName)
     $after = Get-OADUCAttributeChange -Current $current -Replace $Replace -Add $Add -Remove $Remove
+    # An entry of the configuration, of the schema or of an application partition: the entry kept
+    # in memory changed, its new values replacing the old ones.
+    if ($null -ne $Directory.MemoryEntries -and $Directory.MemoryEntries.ContainsKey($Item.DistinguishedName)) {
+        $values = [ordered]@{}
+        foreach ($name in $after.Keys) { $values[$name] = [string[]]@($after[$name]) }
+        Set-OADUCMemoryEntryChange -Directory $Directory -Change ([hashtable[]]@(New-OADUCEntryChange -Kind Modify -DistinguishedName $Item.DistinguishedName -Replace $values))
+        $Directory.ReplicationTopology = $null
+        Write-OADUCAuditEntry -Directory $Directory -Action 'SetAttributes' -Target $Item.DistinguishedName -ObjectClass $Directory.MemoryEntries[$Item.DistinguishedName].ObjectClass -ObjectName $Item.Name -Details (Get-OADUCAttributeAuditDetail -Current $current -After $after)
+        return
+    }
     foreach ($name in $after.Keys) {
         $value = @($after[$name])
         if ($name -in 'sAMAccountName', 'userPrincipalName' -and $value.Count) {

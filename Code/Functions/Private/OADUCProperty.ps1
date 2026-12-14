@@ -15,7 +15,10 @@
 $script:OADUCBinaryAttribute = @(
     'objectGUID', 'objectSid', 'sIDHistory', 'mS-DS-CreatorSID', 'securityIdentifier', 'msExchMailboxGuid', 'msExchMasterAccountSid',
     'mS-DS-ConsistencyGuid', 'msDS-GenerationId', 'thumbnailPhoto', 'jpegPhoto', 'userCertificate', 'cACertificate', 'logonHours',
-    'msDS-ManagedPasswordId', 'msDS-AllowedToActOnBehalfOfOtherIdentity', 'dSASignature', 'userSMIMECertificate'
+    'msDS-ManagedPasswordId', 'msDS-AllowedToActOnBehalfOfOtherIdentity', 'dSASignature', 'userSMIMECertificate',
+    # The configuration and the schema, as the Directory Editor reads them
+    'schedule', 'schemaIDGUID', 'attributeSecurityGUID', 'invocationId', 'repsFrom', 'repsTo', 'replUpToDateVector', 'replPropertyMetaData',
+    'partialAttributeSet', 'oMObjectClass'
 )
 
 # A value of an attribute read as bytes, as text: the GUID of a GUID, the SID of a SID, else the

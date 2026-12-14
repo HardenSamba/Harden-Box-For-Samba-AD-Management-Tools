@@ -344,6 +344,25 @@ New-OADUCReplicationSiteLink -Name Lyon-Marseille -Site Lyon, Marseille -Cost 20
 Set-OADUCReplicationServer -Identity DC02 -GlobalCatalog $true
 ```
 
+## Éditeur de l'annuaire
+
+Chaque entrée de la forêt, dans chaque contexte de nommage, comme ADSI Edit (adsiedit.msc) les
+montre, en LDAP, pour les forêts Windows et Samba AD de la même façon : le domaine, Configuration,
+Schéma et les partitions d'application (DomainDnsZones, ForestDnsZones). La console s'ouvre en
+lecture seule ; Autoriser les modifications, dans son en-tête, la déverrouille pour la session, et le
+schéma n'est jamais écrit.
+
+| Commande | Fait |
+|---|---|
+| [`Get-OADUCDirectoryEntry`](commands/get-oaducdirectoryentry.md) `-SearchBase [-Scope] [-Filter] [-Property]` `[-Directory] [-Server] [-Credential] [-UseSsl]` | recherche les entrées de n'importe quel contexte de nommage (Default, Configuration, Schema, ou un DN) : leur nom, leur classe et leurs attributs, les octets en tableaux d'octets |
+| [`Show-OADUCDirectoryEditor`](commands/show-oaducdirectoryeditor.md) `[-Server] [-Credential] [-UseSsl] [-Directory] [-Path] [-Language]` | ouvre l'Éditeur de l'annuaire, comme ADSI Edit : l'arborescence des contextes de nommage, les enfants de l'entrée sélectionnée, l'Éditeur d'attributs et la Sécurité d'une entrée |
+
+```powershell
+Get-OADUCDirectoryEntry -SearchBase Configuration -Scope OneLevel | Format-Table Name, ObjectClass
+Get-OADUCDirectoryEntry -SearchBase Schema -Scope OneLevel -Filter '(lDAPDisplayName=ms-Mcs-AdmPwd*)' -Property lDAPDisplayName, schemaIDGUID
+Show-OADUCDirectoryEditor -Path 'CN=Sites,CN=Configuration,DC=corp,DC=contoso,DC=com'
+```
+
 ## DHCP
 
 Les serveurs DHCP du domaine et de son réseau, comme la console DHCP de Windows les montre : leurs

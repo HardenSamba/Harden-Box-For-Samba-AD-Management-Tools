@@ -54,8 +54,10 @@ function ConvertTo-OADUCDirectoryEntry {
 }
 
 # The entries of a directory in memory below $SearchBase, as a domain controller searches them:
-# Base (the entry itself), OneLevel (its children), Subtree (it and all below it); those $Filter
-# matches; with the attributes asked (* or none: all of them). Copies: changing them changes nothing.
+# Base (the entry itself), OneLevel (its children), Subtree (it and all below it), in the naming
+# context of the base only; those $Filter matches; with the attributes asked (* or none: all of
+# them). The entries of its configuration and schema, and its containers and objects as entries of
+# its domain. Copies: changing them changes nothing.
 function Search-OADUCMemoryEntry {
     [CmdletBinding()]
     [OutputType([OADUCDirectoryEntry])]
@@ -67,29 +69,74 @@ function Search-OADUCMemoryEntry {
         [AllowEmptyCollection()] [string[]]$Attribute = @()
     )
 
-    if ($null -eq $Directory.MemoryEntries) { return }
     $parsed = [OADUCLdapFilter]::Parse($(if ($Filter) { $Filter } else { '(objectClass=*)' }))
     $all = -not @($Attribute | Where-Object { $_ -and $_ -ne '*' }).Count
     $wanted = [System.Collections.Generic.HashSet[string]]::new([string[]]@($Attribute | Where-Object { $_ }), [System.StringComparer]::OrdinalIgnoreCase)
-    if (-not $Directory.MemoryEntries.ContainsKey($SearchBase)) { throw "$SearchBase is not in the directory." }
+    $contexts = Get-OADUCMemoryNamingContext -Directory $Directory
+    # The naming context of a DN: the longest one it ends with.
+    $heads = @($contexts.All | Sort-Object Length -Descending)
+    $contextOf = { param([string]$Dn) foreach ($head in $heads) { if ([string]::Equals($Dn, $head, [System.StringComparison]::OrdinalIgnoreCase) -or $Dn.EndsWith(",$head", [System.StringComparison]::OrdinalIgnoreCase)) { return $head } } '' }
+    $baseContext = & $contextOf $SearchBase
+    # The schema and the heads of the application partitions, made when they are first searched:
+    # the sample imports faster without them.
+    if ($baseContext -and $baseContext -ne $contexts.Default -and $baseContext -ne $contexts.Configuration) { Initialize-OADUCMemoryPartitionEntry -Directory $Directory -NamingContext $baseContext }
+    # The containers and the objects of the domain, by DN: entries made of their attributes when
+    # they are in scope.
+    $domainNames = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::OrdinalIgnoreCase)
+    if ($Directory.Domain -and $baseContext -eq $contexts.Default) {
+        foreach ($container in $Directory.GetContainers()) { $null = $domainNames.Add($container.DistinguishedName) }
+        foreach ($list in @(if ($Directory.MemoryObjects) { $Directory.MemoryObjects.Values })) { foreach ($object in $list) { $null = $domainNames.Add($object.DistinguishedName) } }
+    }
+    $stored = if ($null -ne $Directory.MemoryEntries) { $Directory.MemoryEntries } else { @{} }
+    if (-not $stored.ContainsKey($SearchBase) -and -not $domainNames.Contains($SearchBase)) { throw "$SearchBase is not in the directory." }
     $suffix = ",$SearchBase"
-    foreach ($dn in @($Directory.MemoryEntries.Keys)) {
+    $names = @($stored.Keys) + @($domainNames | Where-Object { -not $stored.ContainsKey($_) })
+    foreach ($dn in $names) {
         $inScope = switch ($Scope) {
             'Base' { [string]::Equals($dn, $SearchBase, [System.StringComparison]::OrdinalIgnoreCase) }
             'OneLevel' { [string]::Equals([OADUCDirectory]::GetParentDistinguishedName($dn), $SearchBase, [System.StringComparison]::OrdinalIgnoreCase) }
             default { [string]::Equals($dn, $SearchBase, [System.StringComparison]::OrdinalIgnoreCase) -or $dn.EndsWith($suffix, [System.StringComparison]::OrdinalIgnoreCase) }
         }
         if (-not $inScope) { continue }
-        $stored = $Directory.MemoryEntries[$dn]
-        if (-not $parsed.Test($stored.Attributes)) { continue }
+        # Another naming context below the base (the configuration below the domain): not searched.
+        if ((& $contextOf $dn) -ne $baseContext) { continue }
+        $entry = if ($stored.ContainsKey($dn)) { $stored[$dn] } else { New-OADUCDirectoryEntry -DistinguishedName $dn -Attributes $Directory.LoadAttributes($dn) }
+        if (-not $parsed.Test($entry.Attributes)) { continue }
         $copy = [OADUCDirectoryEntry]::new()
-        $copy.DistinguishedName = $stored.DistinguishedName
-        foreach ($name in $stored.Attributes.Keys) {
-            if ($all -or $wanted.Contains($name)) { $copy.Attributes[$name] = [object[]]@($stored.Attributes[$name]) }
+        $copy.DistinguishedName = $entry.DistinguishedName
+        foreach ($name in $entry.Attributes.Keys) {
+            if ($all -or $wanted.Contains($name)) { $copy.Attributes[$name] = [object[]]@($entry.Attributes[$name]) }
         }
         # As a domain controller gives it: its class only when objectClass was asked for.
         $copy.UpdateIdentity()
         $copy
+    }
+}
+
+# A naming context of a directory in memory, made once, when it is first searched: the schema
+# (its head, dMD, and an entry by class and by attribute OADUC knows: classSchema, attributeSchema,
+# named by their LDAP name), the head of an application partition (DomainDnsZones, ForestDnsZones)
+# and its MicrosoftDNS container.
+function Initialize-OADUCMemoryPartitionEntry {
+    [CmdletBinding()]
+    param([Parameter(Mandatory)] [OADUCDirectory]$Directory, [Parameter(Mandatory)] [string]$NamingContext)
+
+    if ($null -ne $Directory.MemoryEntries -and $Directory.MemoryEntries.ContainsKey($NamingContext)) { return }
+    $schema = (Get-OADUCMemoryNamingContext -Directory $Directory).Schema
+    if (-not [string]::Equals($NamingContext, $schema, [System.StringComparison]::OrdinalIgnoreCase)) {
+        $null = Add-OADUCMemoryEntry -Directory $Directory -DistinguishedName $NamingContext -Attributes ([ordered]@{ objectClass = @('top', 'domain', 'domainDNS'); instanceType = '5' })
+        $null = Add-OADUCMemoryEntry -Directory $Directory -DistinguishedName "CN=MicrosoftDNS,$NamingContext" -Attributes ([ordered]@{ objectClass = @('top', 'container'); showInAdvancedViewOnly = 'TRUE' })
+        return
+    }
+    $null = Add-OADUCMemoryEntry -Directory $Directory -DistinguishedName $schema -Attributes ([ordered]@{ objectClass = @('top', 'dMD'); instanceType = '13' })
+    $seen = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::OrdinalIgnoreCase)
+    foreach ($line in $script:OADUCSchemaGuidTable) {
+        $guid, $kind, $name = "$line" -split '\|', 3
+        if ($kind -notin 'Class', 'Attribute' -or -not $seen.Add($name)) { continue }
+        $class = if ($kind -eq 'Class') { 'classSchema' } else { 'attributeSchema' }
+        $null = Add-OADUCMemoryEntry -Directory $Directory -DistinguishedName "CN=$([OADUCDirectory]::EscapeRdnValue($name)),$schema" -Attributes ([ordered]@{
+                objectClass = @('top', $class); lDAPDisplayName = $name; schemaIDGUID = ([guid]$guid).ToByteArray()
+            })
     }
 }
 

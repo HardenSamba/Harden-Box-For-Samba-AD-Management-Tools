@@ -66,7 +66,8 @@ $(Get-OADUCWindowResourceXaml)
 # The window of the properties of $Sheet, its tabs built, not shown: the console shows it owned by
 # its window. $Type, $IconData and $IconBrush: those of the row of the object in the list;
 # $Directory: the one of the object, for Add and Remove of its members and groups, and its LAPS
-# password; $SelectPage: the page selected (its English name), the first one by default.
+# password; $SelectPage: the page selected (its English name), the first one by default;
+# -ReadOnly: shown, never changed.
 function New-OADUCPropertiesWindow {
     [CmdletBinding()]
     param(
@@ -78,7 +79,9 @@ function New-OADUCPropertiesWindow {
         [string]$SelectPage,
         # Run once a delegation of the container is changed from its Delegation page (the console
         # reads its shields again)
-        [scriptblock]$OnDelegationChanged
+        [scriptblock]$OnDelegationChanged,
+        # Nothing changed, whatever the directory allows (the Directory Editor locked, the schema)
+        [switch]$ReadOnly
     )
 
     $xaml = Get-OADUCPropertiesWindowXaml
@@ -100,7 +103,7 @@ function New-OADUCPropertiesWindow {
     $secondary = [Avalonia.Controls.ResourceNodeExtensions]::GetResourceObservable($properties, 'SecondaryTextBrush', $null)
     # The state of the window in its Tag and in that of its buttons (no closure): the pages that can
     # be changed, their lists.
-    $editable = [bool]($Directory -and -not $Directory.IsReadOnly)
+    $editable = [bool]($Directory -and -not $Directory.IsReadOnly -and -not $ReadOnly)
     # What the account may write: the domain controller says it (allowedAttributesEffective); in memory, all.
     $effective = $null
     if ($Directory -is [OADUCLdapDirectory]) {

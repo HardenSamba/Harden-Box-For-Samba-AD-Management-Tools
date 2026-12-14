@@ -53,22 +53,23 @@ InModuleScope -ModuleName OADUC {
 
     Describe 'Launcher window' -Skip:$AvaloniaMissing {
         It 'Shows a tile for each console, and a click opens it in a process of its own, in the language of the launcher' {
-            @(Get-OADUCLauncherTool).Command | Should -Be @('Show-OADUCUsersAndComputers', 'Show-OADUCPasswordSettings', 'Show-OADUCDelegation', 'Show-OADUCDnsManager', 'Show-OADUCDhcpManager', 'Show-OADUCSitesAndServices', 'Show-OADUCAuditLog', 'Show-OADUCConfiguration') -Because 'the console of the users and computers first'
+            @(Get-OADUCLauncherTool).Command | Should -Be @('Show-OADUCUsersAndComputers', 'Show-OADUCPasswordSettings', 'Show-OADUCDelegation', 'Show-OADUCDnsManager', 'Show-OADUCDhcpManager', 'Show-OADUCSitesAndServices', 'Show-OADUCDirectoryEditor', 'Show-OADUCAuditLog', 'Show-OADUCConfiguration') -Because 'the console of the users and computers first'
             $script:LauncherProcess = [pscustomobject]@{ HasExited = $false; ExitCode = 0 }
             Mock Start-OADUCToolProcess { [pscustomobject]@{ Process = $script:LauncherProcess; ProblemPath = $null } }
             Start-OADUCLauncherWindow -Tools (Get-TestLauncherTool) -OnShown {
                 param($Ui)
                 $Ui.Window.Icon | Should -Not -BeNullOrEmpty -Because 'the logo is the icon of the window'
                 $Ui.logoImage.Source.PixelSize.Width | Should -Be 256
-                @($Ui.Tiles.Tag.Command) | Should -Be @('Show-OADUCUsersAndComputers', 'Show-OADUCPasswordSettings', 'Show-OADUCDelegation', 'Show-OADUCDnsManager', 'Show-OADUCDhcpManager', 'Show-OADUCSitesAndServices', 'Show-OADUCAuditLog', 'Show-OADUCConfiguration', 'Show-OADUCTestConsole')
+                @($Ui.Tiles.Tag.Command) | Should -Be @('Show-OADUCUsersAndComputers', 'Show-OADUCPasswordSettings', 'Show-OADUCDelegation', 'Show-OADUCDnsManager', 'Show-OADUCDhcpManager', 'Show-OADUCSitesAndServices', 'Show-OADUCDirectoryEditor', 'Show-OADUCAuditLog', 'Show-OADUCConfiguration', 'Show-OADUCTestConsole')
                 $Ui.Tiles[0].Content.Children[1].Text | Should -Be 'Users and Computers'
                 $Ui.Tiles[1].Content.Children[1].Text | Should -Be 'Password Settings'
                 $Ui.Tiles[2].Content.Children[1].Text | Should -Be 'Delegation and Roles'
                 $Ui.Tiles[3].Content.Children[1].Text | Should -Be 'DNS Manager'
                 $Ui.Tiles[4].Content.Children[1].Text | Should -Be 'DHCP'
                 $Ui.Tiles[5].Content.Children[1].Text | Should -Be 'Sites and Services'
-                $Ui.Tiles[6].Content.Children[1].Text | Should -Be 'Audit Log'
-                $Ui.Tiles[7].Content.Children[1].Text | Should -Be 'Configuration'
+                $Ui.Tiles[6].Content.Children[1].Text | Should -Be 'Directory Editor'
+                $Ui.Tiles[7].Content.Children[1].Text | Should -Be 'Audit Log'
+                $Ui.Tiles[8].Content.Children[1].Text | Should -Be 'Configuration'
                 Invoke-Click $Ui.Tiles[0]
                 $Ui.Tiles[0].IsEnabled | Should -BeFalse -Because 'its console runs'
                 $Ui.Tiles[1].IsEnabled | Should -BeTrue -Because 'the other consoles open beside it'
@@ -3338,6 +3339,61 @@ InModuleScope -ModuleName OADUC {
                     $Ui.nodeTitleTextBlock.Text | Should -Be 'Lyon'
                     $Ui.nodePathTextBlock.Text | Should -Be "Lyon - office - Emplacement : FR/Lyon - Sous-r`u{E9}seaux : 10.0.3.0/24 - Liens de sites : Datacenter-Lyon"
                     @($Ui.siteGrid.ItemsSource)[1].Column2 | Should -Be "G`u{E9}n`u{E9}rateur de topologie intersite : (aucun) - Mise en cache de l'appartenance aux groupes universels : Oui" -Because 'a site without a domain controller has no generator'
+                }
+            } finally { $null = Set-OADUCLanguage -Language 'en-US' }
+        }
+    }
+
+    Describe 'Directory Editor window' -Skip:$AvaloniaMissing {
+        It 'Shows the naming contexts of the forest, the children of an entry read when it is opened, as ADSI Edit does' {
+            $Directory = Import-OADUCDirectory -Path $SamplePath
+            Start-OADUCDirectoryEditorWindow -Directory $Directory -OnShown {
+                param($Ui)
+                $Configuration = 'CN=Configuration,DC=corp,DC=contoso,DC=com'
+                $Ui.Window.Title | Should -Be 'Directory Editor'
+                @($Ui.entryTreeView.ItemsSource.Header) | Should -Be @('Default naming context', 'Configuration', 'Schema', 'DC=DomainDnsZones,DC=corp,DC=contoso,DC=com', 'DC=ForestDnsZones,DC=corp,DC=contoso,DC=com')
+                $Ui.entryTreeView.SelectedItem.Header | Should -Be 'Default naming context' -Because 'the editor opens on the domain'
+                $Ui.nodePathTextBlock.Text | Should -Be 'DC=corp,DC=contoso,DC=com'
+                @($Ui.entryGrid.ItemsSource | Where-Object Name -EQ 'CN=Users' | ForEach-Object { "$($_.Class)|$($_.DistinguishedName)" }) | Should -Be @('container|CN=Users,DC=corp,DC=contoso,DC=com')
+                $Ui.allowChangesToggle.IsChecked | Should -BeFalse -Because 'the editor opens read only'
+
+                # An entry of the configuration: its parents read and opened.
+                $Lyon = & $Ui.SelectEntry -DistinguishedName "CN=Lyon,CN=Sites,$Configuration"
+                $Lyon.Header | Should -Be 'CN=Lyon'
+                $Lyon.Parent.IsExpanded | Should -BeTrue
+                $Ui.nodePathTextBlock.Text | Should -Be "CN=Lyon,CN=Sites,$Configuration"
+                @($Ui.entryGrid.ItemsSource | ForEach-Object { "$($_.Name)|$($_.Class)" }) | Should -Be @('CN=NTDS Site Settings|nTDSSiteSettings', 'CN=Servers|serversContainer')
+
+                # Its menu, read only: no change offered; its properties, not changed.
+                & $Ui.UpdateMenu -Prefix 'tree' | Should -BeTrue
+                @('NewObject', 'Move', 'Rename', 'Delete' | Where-Object { $Ui["tree$($_)MenuItem"].IsVisible }) | Should -BeNullOrEmpty
+                $Ui.treePropertiesMenuItem.IsVisible | Should -BeTrue
+                & $Ui.InvokeMenu -Prefix 'tree' -Action 'Properties'
+                $Properties = $Ui.Editor.EditorWindow
+                $Properties.Title | Should -Be 'Properties of Lyon'
+                $Properties.Tag.Editable | Should -BeFalse
+                @($Properties.Tag.Ui.propertyTabs.Items | ForEach-Object { $_.Header }) | Should -Be @('Attributes', 'Security')
+                $Properties.Close()
+
+                # The schema, made in memory when it is opened.
+                $null = & $Ui.SelectEntry -DistinguishedName "CN=Schema,$Configuration"
+                @($Ui.entryGrid.ItemsSource | Where-Object Name -EQ 'CN=user' | ForEach-Object Class) | Should -Be @('classSchema')
+                & $Ui.OpenRow @($Ui.entryGrid.ItemsSource | Where-Object Name -EQ 'CN=user')[0]
+                $Ui.Editor.EditorWindow.Title | Should -Be 'Properties of user'
+                $Ui.Editor.EditorWindow.Close()
+            }
+        }
+
+        It 'Opens on an entry, and speaks French' {
+            $Directory = Import-OADUCDirectory -Path $SamplePath
+            try {
+                $null = Set-OADUCLanguage -Language 'fr-FR'
+                Start-OADUCDirectoryEditorWindow -Directory $Directory -Path 'CN=Sites,CN=Configuration,DC=corp,DC=contoso,DC=com' -Language 'fr-FR' -OnShown {
+                    param($Ui)
+                    $Ui.Window.Title | Should -Be "`u{C9}diteur de l'annuaire"
+                    $Ui.nodeTitleTextBlock.Text | Should -Be 'CN=Sites'
+                    @($Ui.entryTreeView.ItemsSource.Header)[0] | Should -Be "Contexte de nommage par d`u{E9}faut"
+                    $Ui.allowChangesText.Text | Should -Be 'Autoriser les modifications'
                 }
             } finally { $null = Set-OADUCLanguage -Language 'en-US' }
         }
