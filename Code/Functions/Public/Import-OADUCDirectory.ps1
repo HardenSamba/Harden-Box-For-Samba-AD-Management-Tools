@@ -48,6 +48,23 @@ function Import-OADUCDirectory {
                                  record; static without), preference (MX), priority, weight, port
                                  (SRV), text (TXT), and for the SOA serial, primaryServer,
                                  responsiblePerson, refresh, retry, expire, minimumTtl } ] } ] }
+            sites                the topology of the replication, as Active Directory Sites and
+                                 Services shows it: { sites: [ { name, description, location,
+                                 universalGroupCaching, servers: [ { name, computer (the name of its
+                                 computer object), dnsHostName, description, domainController (true
+                                 by default), globalCatalog, readOnly, bridgehead (IP, SMTP),
+                                 connections: [ { name, from (a server), generated, enabled (true
+                                 by default), description, schedule } ] } ] } ], subnets: [ { name
+                                 (10.1.0.0/16), site, description, location } ], transports: { IP:
+                                 { bridgeAllSiteLinks, ignoreSchedules }, SMTP: {...} }, siteLinks:
+                                 [ { name, transport (IP, the default, or SMTP), sites, cost (100),
+                                 replicationInterval (minutes: 180), changeNotification,
+                                 description, schedule } ], siteLinkBridges: [ { name, transport,
+                                 siteLinks, description } ] }; a schedule is { default (the
+                                 quarters of each hour it replicates in, 0 to 15: 15), hours: [ {
+                                 days (0 Sunday to 6 Saturday), from, to (hours UTC), value } ] }.
+                                 Without it, one site, Default-First-Site-Name, with the domain
+                                 controllers, in the site link DEFAULTIPSITELINK
             owner, permissions, inheritanceDisabled
                                  the permissions of the domain (at the top), of a container, an
                                  organizational unit or an object (in its entry): its owner (an
@@ -198,6 +215,7 @@ function Import-OADUCDirectory {
     }
     try { Import-OADUCMemoryDnsData -Directory $directory -Data $data.dns } catch { throw "'$Path': $($_.Exception.Message)" }
     try { Import-OADUCMemoryDhcpData -Directory $directory -Data $data.dhcp } catch { throw "'$Path': $($_.Exception.Message)" }
+    try { Import-OADUCMemorySiteData -Directory $directory -Data $data.sites } catch { throw "'$Path': $($_.Exception.Message)" }
     $directory.LapsSchema = [string[]]@($data.lapsSchema | Where-Object { $_ } | ForEach-Object { "$_" })
     foreach ($kind in $directory.LapsSchema) { if ($kind -notin 'Windows', 'Legacy') { throw "'$Path': the LAPS of the schema is of kind ${kind}: Windows or Legacy." } }
     $directory

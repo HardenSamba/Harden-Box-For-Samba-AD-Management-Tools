@@ -53,21 +53,22 @@ InModuleScope -ModuleName OADUC {
 
     Describe 'Launcher window' -Skip:$AvaloniaMissing {
         It 'Shows a tile for each console, and a click opens it in a process of its own, in the language of the launcher' {
-            @(Get-OADUCLauncherTool).Command | Should -Be @('Show-OADUCUsersAndComputers', 'Show-OADUCPasswordSettings', 'Show-OADUCDelegation', 'Show-OADUCDnsManager', 'Show-OADUCDhcpManager', 'Show-OADUCAuditLog', 'Show-OADUCConfiguration') -Because 'the console of the users and computers first'
+            @(Get-OADUCLauncherTool).Command | Should -Be @('Show-OADUCUsersAndComputers', 'Show-OADUCPasswordSettings', 'Show-OADUCDelegation', 'Show-OADUCDnsManager', 'Show-OADUCDhcpManager', 'Show-OADUCSitesAndServices', 'Show-OADUCAuditLog', 'Show-OADUCConfiguration') -Because 'the console of the users and computers first'
             $script:LauncherProcess = [pscustomobject]@{ HasExited = $false; ExitCode = 0 }
             Mock Start-OADUCToolProcess { [pscustomobject]@{ Process = $script:LauncherProcess; ProblemPath = $null } }
             Start-OADUCLauncherWindow -Tools (Get-TestLauncherTool) -OnShown {
                 param($Ui)
                 $Ui.Window.Icon | Should -Not -BeNullOrEmpty -Because 'the logo is the icon of the window'
                 $Ui.logoImage.Source.PixelSize.Width | Should -Be 256
-                @($Ui.Tiles.Tag.Command) | Should -Be @('Show-OADUCUsersAndComputers', 'Show-OADUCPasswordSettings', 'Show-OADUCDelegation', 'Show-OADUCDnsManager', 'Show-OADUCDhcpManager', 'Show-OADUCAuditLog', 'Show-OADUCConfiguration', 'Show-OADUCTestConsole')
+                @($Ui.Tiles.Tag.Command) | Should -Be @('Show-OADUCUsersAndComputers', 'Show-OADUCPasswordSettings', 'Show-OADUCDelegation', 'Show-OADUCDnsManager', 'Show-OADUCDhcpManager', 'Show-OADUCSitesAndServices', 'Show-OADUCAuditLog', 'Show-OADUCConfiguration', 'Show-OADUCTestConsole')
                 $Ui.Tiles[0].Content.Children[1].Text | Should -Be 'Users and Computers'
                 $Ui.Tiles[1].Content.Children[1].Text | Should -Be 'Password Settings'
                 $Ui.Tiles[2].Content.Children[1].Text | Should -Be 'Delegation and Roles'
                 $Ui.Tiles[3].Content.Children[1].Text | Should -Be 'DNS Manager'
                 $Ui.Tiles[4].Content.Children[1].Text | Should -Be 'DHCP'
-                $Ui.Tiles[5].Content.Children[1].Text | Should -Be 'Audit Log'
-                $Ui.Tiles[6].Content.Children[1].Text | Should -Be 'Configuration'
+                $Ui.Tiles[5].Content.Children[1].Text | Should -Be 'Sites and Services'
+                $Ui.Tiles[6].Content.Children[1].Text | Should -Be 'Audit Log'
+                $Ui.Tiles[7].Content.Children[1].Text | Should -Be 'Configuration'
                 Invoke-Click $Ui.Tiles[0]
                 $Ui.Tiles[0].IsEnabled | Should -BeFalse -Because 'its console runs'
                 $Ui.Tiles[1].IsEnabled | Should -BeTrue -Because 'the other consoles open beside it'
@@ -262,7 +263,8 @@ InModuleScope -ModuleName OADUC {
                     $Ui.Tiles[3].Content.Children[1].Text | Should -Be 'Gestionnaire DNS'
                     $Ui.Tiles[4].Content.Children[1].Text | Should -Be 'DHCP'
                     $Ui.Tiles[4].Content.Children[2].Text | Should -Be "Les serveurs DHCP de Windows, Kea et ISC dhcpd : leurs `u{E9}tendues, baux, r`u{E9}servations et options"
-                    $Ui.Tiles[5].Content.Children[1].Text | Should -Be "Journal d'audit"
+                    $Ui.Tiles[5].Content.Children[1].Text | Should -Be 'Sites et services'
+                    $Ui.Tiles[6].Content.Children[1].Text | Should -Be "Journal d'audit"
                     $Ui.themeToggleText.Text | Should -BeIn 'Mode sombre', 'Mode clair'
                 }
             } finally { $null = Set-OADUCLanguage -Language 'en-US' }
@@ -3174,6 +3176,75 @@ InModuleScope -ModuleName OADUC {
                 @(@($Ui.dhcpTreeView.ItemsSource)[0].Children) | Should -BeNullOrEmpty
                 $Ui.rowEmptyTextBlock.IsVisible | Should -BeTrue
             }
+        }
+    }
+
+    Describe 'Sites and Services window' -Skip:$AvaloniaMissing {
+        It 'Shows the sites of the forest, their transports, subnets, servers and connections as Active Directory Sites and Services does' {
+            $Directory = Import-OADUCDirectory -Path $SamplePath
+            Start-OADUCSitesWindow -Directory $Directory -OnShown {
+                param($Ui)
+                $Ui.Window.Title | Should -Be 'Active Directory Sites and Services'
+                $Root = @($Ui.siteTreeView.ItemsSource)[0]
+                $Root.Header | Should -Be 'corp.contoso.com'
+                @($Root.Children.Header) | Should -Be @('Sites')
+                @($Root.Children[0].Children.Header) | Should -Be @('Inter-Site Transports', 'Subnets', 'Default-First-Site-Name', 'Lyon', 'Paris')
+                $Ui.siteTreeView.SelectedItem.Header | Should -Be 'Sites' -Because 'the console opens on the sites'
+                $Ui.nodePathTextBlock.Text | Should -Be '3 sites, 6 subnets, 2 site links, 2 servers'
+                @($Ui.siteGrid.ItemsSource | ForEach-Object { "$($_.Name)|$($_.Column1)|$($_.Column2)" }) | Should -Be @(
+                    'Inter-Site Transports|Folder|', 'Subnets|Folder|', 'Default-First-Site-Name|Site|FR/Paris/Datacenter', 'Lyon|Site|FR/Lyon', 'Paris|Site|FR/Paris')
+                @($Ui.siteGrid.Columns | Where-Object IsVisible | ForEach-Object Header) | Should -Be @('Name', 'Type', 'Location', 'Description')
+
+                # A transport: its site links and its bridge, their sites, cost and interval.
+                & $Ui.OpenRow @($Ui.siteGrid.ItemsSource)[0]
+                $Ui.nodeTitleTextBlock.Text | Should -Be 'Inter-Site Transports'
+                & $Ui.OpenRow @($Ui.siteGrid.ItemsSource | Where-Object Name -EQ 'IP')[0]
+                $Ui.nodePathTextBlock.Text | Should -Be 'Bridge all site links: No - Ignore schedules: No'
+                @($Ui.siteGrid.ItemsSource | ForEach-Object { "$($_.Name)|$($_.Column1)|$($_.Column2)|$($_.Column3)|$($_.Column4)" }) | Should -Be @(
+                    'Datacenter-Lyon|Site Link|Default-First-Site-Name, Lyon|200|60 min', 'DEFAULTIPSITELINK|Site Link|Default-First-Site-Name, Paris|100|180 min'
+                    'Paris-Lyon|Site Link Bridge|Datacenter-Lyon, DEFAULTIPSITELINK||')
+
+                # The subnets: one in no site greyed.
+                $null = & $Ui.SelectNode -Key 'Subnets'
+                @($Ui.siteGrid.Columns | Where-Object IsVisible | ForEach-Object Header) | Should -Be @('Name', 'Site', 'Location', 'Description')
+                @($Ui.siteGrid.ItemsSource | Where-Object Name -EQ '10.0.9.0/24' | ForEach-Object { "$($_.Column1) $($_.Opacity)" }) | Should -Be @('(no site) 0.6')
+
+                # A site, its servers, a domain controller and its connections.
+                $Site = & $Ui.SelectNode -Key 'Site|CN=Default-First-Site-Name,CN=Sites,CN=Configuration,DC=corp,DC=contoso,DC=com'
+                $Ui.nodePathTextBlock.Text | Should -Be 'Paris - datacenter - Location: FR/Paris/Datacenter - Subnets: 10.0.0.0/24, fd00:10::/64 - Site links: Datacenter-Lyon, DEFAULTIPSITELINK'
+                @($Ui.siteGrid.ItemsSource | ForEach-Object { "$($_.Name)|$($_.Column2)" }) | Should -Be @('Servers|', 'NTDS Site Settings|Inter-site topology generator: DC01 - Universal group membership caching: No')
+                & $Ui.OpenRow @($Ui.siteGrid.ItemsSource)[0]
+                @($Ui.siteGrid.ItemsSource | ForEach-Object { "$($_.Name)|$($_.Column1)|$($_.Column2)|$($_.Column3)" }) | Should -Be @(
+                    'DC01|Domain controller, global catalog|dc01.corp.contoso.com|IP', 'DC02|Domain controller, global catalog|dc02.corp.contoso.com|')
+                & $Ui.OpenRow @($Ui.siteGrid.ItemsSource)[1]
+                $Ui.nodeTitleTextBlock.Text | Should -Be 'DC02'
+                & $Ui.OpenRow @($Ui.siteGrid.ItemsSource)[0]
+                $Ui.nodeTitleTextBlock.Text | Should -Be 'NTDS Settings'
+                @($Ui.siteGrid.Columns | Where-Object IsVisible | ForEach-Object Header) | Should -Be @('Name', 'From Server', 'From Site', 'Transport', 'Schedule')
+                @($Ui.siteGrid.ItemsSource | ForEach-Object { "$($_.Name)|$($_.Column1)|$($_.Column2)|$($_.Column3)|$($_.Column4)" }) | Should -Be @(
+                    'From DC01 (by hand)|DC01|Default-First-Site-Name|(same site)|Always')
+                $Ui.siteTreeView.SelectedItem.Parent.Header | Should -Be 'DC02'
+
+                # Refresh: the node shown stays.
+                & $Ui.Refresh
+                $Ui.nodeTitleTextBlock.Text | Should -Be 'NTDS Settings'
+                $Ui.siteTreeView.SelectedItem.Parent.Header | Should -Be 'DC02'
+                $Ui.demoBanner.IsVisible | Should -BeFalse
+            }
+        }
+
+        It 'Opens on a site, and speaks French' {
+            $Directory = Import-OADUCDirectory -Path $SamplePath
+            try {
+                $null = Set-OADUCLanguage -Language 'fr-FR'
+                Start-OADUCSitesWindow -Directory $Directory -Site 'lyon' -Language 'fr-FR' -OnShown {
+                    param($Ui)
+                    $Ui.Window.Title | Should -Be 'Sites et services Active Directory'
+                    $Ui.nodeTitleTextBlock.Text | Should -Be 'Lyon'
+                    $Ui.nodePathTextBlock.Text | Should -Be "Lyon - office - Emplacement : FR/Lyon - Sous-r`u{E9}seaux : 10.0.3.0/24 - Liens de sites : Datacenter-Lyon"
+                    @($Ui.siteGrid.ItemsSource)[1].Column2 | Should -Be "G`u{E9}n`u{E9}rateur de topologie intersite : (aucun) - Mise en cache de l'appartenance aux groupes universels : Oui" -Because 'a site without a domain controller has no generator'
+                }
+            } finally { $null = Set-OADUCLanguage -Language 'en-US' }
         }
     }
 

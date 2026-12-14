@@ -26,6 +26,8 @@ InModuleScope -ModuleName OADUC {
             # names of the options.
             foreach ($Kind in 'Root', 'Server', 'Scope', 'Pool', 'Leases', 'Reservations', 'Policies', 'Definitions', 'Classes', 'Options') { foreach ($Key in (Get-OADUCDhcpColumn -Kind $Kind)) { if ($Key) { [void]$Keys.Add($Key) } } }
             foreach ($Key in 'Active', 'Inactive', 'Server', 'Scope', 'Reservation') { [void]$Keys.Add($Key) }
+            # The sites: the columns of each kind of node.
+            foreach ($Kind in 'Root', 'Sites', 'Transports', 'Transport', 'Subnets', 'Site', 'Servers', 'Server', 'NtdsSettings') { foreach ($Key in (Get-OADUCSiteColumn -Kind $Kind)) { if ($Key) { [void]$Keys.Add($Key) } } }
             foreach ($Definition in $script:OADUCDhcpOptionDefinition) { [void]$Keys.Add($Definition.Name) }
             # The checks of the settings of a PSO, said in the language of the interface
             # (Test-OADUCPasswordPolicy -Localized).

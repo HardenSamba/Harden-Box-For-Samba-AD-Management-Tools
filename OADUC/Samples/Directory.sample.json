@@ -137,6 +137,45 @@
             }
         ]
     },
+    "sites": {
+        "sites": [
+            {
+                "name": "Default-First-Site-Name", "description": "Paris - datacenter", "location": "FR/Paris/Datacenter",
+                "servers": [
+                    {
+                        "name": "DC01", "computer": "DC01", "globalCatalog": true, "bridgehead": [ "IP" ],
+                        "connections": [ { "from": "DC02", "generated": true } ]
+                    },
+                    {
+                        "name": "DC02", "computer": "DC02", "globalCatalog": true,
+                        "connections": [ { "name": "From DC01 (by hand)", "from": "DC01", "description": "Made by hand: replicates every 15 minutes", "schedule": 15 } ]
+                    }
+                ]
+            },
+            { "name": "Paris", "description": "Paris - offices", "location": "FR/Paris" },
+            { "name": "Lyon", "description": "Lyon - office", "location": "FR/Lyon", "universalGroupCaching": true }
+        ],
+        "subnets": [
+            { "name": "10.0.0.0/24", "site": "Default-First-Site-Name", "description": "Servers", "location": "FR/Paris/Datacenter" },
+            { "name": "10.0.1.0/24", "site": "Paris", "description": "Paris - Workstations", "location": "FR/Paris" },
+            { "name": "10.0.2.0/24", "site": "Paris", "description": "Paris - Guests", "location": "FR/Paris" },
+            { "name": "10.0.3.0/24", "site": "Lyon", "description": "Lyon - Workstations", "location": "FR/Lyon" },
+            { "name": "10.0.9.0/24", "description": "Lab: in no site yet" },
+            { "name": "fd00:10::/64", "site": "Default-First-Site-Name", "description": "Servers (IPv6)" }
+        ],
+        "transports": { "IP": { "bridgeAllSiteLinks": false } },
+        "siteLinks": [
+            { "name": "DEFAULTIPSITELINK", "sites": [ "Default-First-Site-Name", "Paris" ], "cost": 100, "replicationInterval": 180 },
+            {
+                "name": "Datacenter-Lyon", "sites": [ "Default-First-Site-Name", "Lyon" ], "cost": 200, "replicationInterval": 60,
+                "description": "Not during the office hours of Lyon",
+                "schedule": { "hours": [ { "days": [ 1, 2, 3, 4, 5 ], "from": 7, "to": 17, "value": 0 } ] }
+            }
+        ],
+        "siteLinkBridges": [
+            { "name": "Paris-Lyon", "siteLinks": [ "DEFAULTIPSITELINK", "Datacenter-Lyon" ], "description": "From the offices of Paris to Lyon" }
+        ]
+    },
     "owner": "Domain Admins",
     "permissions": [
         { "principal": "NT AUTHORITY\\SYSTEM", "rights": [ "GenericAll" ] },

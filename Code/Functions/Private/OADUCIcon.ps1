@@ -27,6 +27,14 @@ $script:OADUCIconBrush = @{
     'key'               = '#CA5010'
     'shield'            = '#107C10'
     'delete'            = '#8A8886'
+    # The sites: a site, a site link, a transport, a connection, the settings of a site or a server
+    'location'          = '#0F6CBD'
+    'link'              = '#0F6CBD'
+    'arrow-sync'        = '#5C2E91'
+    'arrow-import'      = '#107C10'
+    'settings'          = '#8A8886'
+    'document-settings' = '#8A8886'
+    'tree'              = '#107C10'
 }
 
 # Path data of an icon of Resources/Icons ('folder' for folder.svg).

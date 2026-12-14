@@ -145,6 +145,27 @@ class AvaloniaDhcpRow {
     [double]$Opacity = 1.0
 }
 
+# A row of the list of the console of the sites (Show-OADUCSitesAndServices): a folder, a site, a
+# transport, a site link or bridge, a subnet, the NTDS Site Settings of a site, a server, its NTDS
+# Settings, a connection; its four columns after the name those of the node listed
+# (Get-OADUCSiteColumn)
+class AvaloniaSiteRow {
+    [string]$IconData
+    [string]$IconBrush
+    [string]$Name
+    [string]$Column1
+    [string]$Column2
+    [string]$Column3
+    [string]$Column4
+    # Folder, Site, Transport, SiteLink, SiteLinkBridge, Subnet, SiteSettings, Server, NtdsSettings,
+    # Connection
+    [string]$Kind
+    # The OADUCReplication* object it shows; the kind of the node a folder opens
+    [object]$Item
+    # Greyed: a subnet in no site, a connection disabled
+    [double]$Opacity = 1.0
+}
+
 # A role of the domain in the console of the delegation (Start-OADUCDelegationConsole): its name,
 # what it gives, its description
 class AvaloniaRoleRow {

@@ -333,6 +333,12 @@ function Get-OADUCLauncherTool {
         Icon        = 'server'
     }
     @{
+        Command     = 'Show-OADUCSitesAndServices'
+        Title       = Get-OADUCText 'Sites and Services'
+        Description = Get-OADUCText 'The sites of the forest, their subnets, the site links and the replication of the domain controllers'
+        Icon        = 'location'
+    }
+    @{
         Command     = 'Show-OADUCAuditLog'
         Title       = Get-OADUCText 'Audit Log'
         Description = Get-OADUCText 'What the consoles and the commands changed in the domain: who, when, from where, on which object'

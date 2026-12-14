@@ -288,6 +288,32 @@ New-OADUCDnsZone -NetworkId 10.0.2.0/24
 Set-OADUCDnsZone -Zone corp.contoso.com -AgingEnabled $true -NoRefreshInterval 168 -RefreshInterval 168
 ```
 
+## Sites et services
+
+La topologie de la réplication de la forêt, comme Sites et services Active Directory la montre, lue
+en LDAP dans `CN=Sites` de la partition de configuration, pour les forêts Windows et Samba AD de la
+même façon : les sites et leurs sous-réseaux, les transports intersites, les liens de sites et leurs
+ponts, les serveurs des sites avec leurs NTDS Settings, et les connexions des contrôleurs de domaine.
+Les plannings sont en UTC, comme l'annuaire les garde.
+
+| Commande | Fait |
+|---|---|
+| [`Get-OADUCReplicationSite`](commands/get-oaducreplicationsite.md) `[-Name]` `[-Directory] [-Server] [-Credential] [-UseSsl]` | les sites : leur description et leur emplacement, leurs sous-réseaux, serveurs et liens de sites, la mise en cache des groupes universels de leurs NTDS Site Settings |
+| [`Get-OADUCReplicationSubnet`](commands/get-oaducreplicationsubnet.md) `[-Name] [-Site]` `[-Directory] [-Server] [-Credential] [-UseSsl]` | les sous-réseaux et leur site, IPv4 d'abord, par adresse |
+| [`Get-OADUCReplicationTransport`](commands/get-oaducreplicationtransport.md) `[-Name]` `[-Directory] [-Server] [-Credential] [-UseSsl]` | les transports intersites IP et SMTP : s'ils relient tous leurs liens de sites, s'ils ignorent les plannings |
+| [`Get-OADUCReplicationSiteLink`](commands/get-oaducreplicationsitelink.md) `[-Name] [-Site] [-Transport]` `[-Directory] [-Server] [-Credential] [-UseSsl]` | les liens de sites : leurs sites, coût, intervalle de réplication, planning (UTC), notification des modifications |
+| [`Get-OADUCReplicationSiteLinkBridge`](commands/get-oaducreplicationsitelinkbridge.md) `[-Name] [-Transport]` `[-Directory] [-Server] [-Credential] [-UseSsl]` | les ponts de liens de sites et leurs liens |
+| [`Get-OADUCReplicationServer`](commands/get-oaducreplicationserver.md) `[-Name] [-Site]` `[-Directory] [-Server] [-Credential] [-UseSsl]` | les serveurs des sites : leur ordinateur, s'ils sont contrôleurs de domaine, catalogues globaux, en lecture seule, serveurs têtes de pont préférés |
+| [`Get-OADUCReplicationConnection`](commands/get-oaducreplicationconnection.md) `[-Name] [-ReplicatingServer] [-FromServer]` `[-Directory] [-Server] [-Credential] [-UseSsl]` | les connexions des contrôleurs de domaine : depuis lequel chacun réplique, son transport, créée par le KCC ou à la main, activée, son planning |
+| [`Show-OADUCSitesAndServices`](commands/show-oaducsitesandservices.md) `[-Server] [-Credential] [-UseSsl] [-Directory] [-Site] [-Language]` | ouvre la console des sites, comme Sites et services Active Directory : l'arbre des sites, transports, sous-réseaux et serveurs, ce que contient le nœud sélectionné |
+
+```powershell
+Get-OADUCReplicationSite | Format-Table Name, Description, Subnets, Servers, SiteLinks
+Get-OADUCReplicationSubnet -Site Paris
+Get-OADUCReplicationSiteLink | Format-Table Name, Sites, Cost, ReplicationInterval, Schedule
+Get-OADUCReplicationConnection | Format-Table Server, FromServer, FromSite, Transport, IsGenerated
+```
+
 ## DHCP
 
 Les serveurs DHCP du domaine et de son réseau, comme la console DHCP de Windows les montre : leurs

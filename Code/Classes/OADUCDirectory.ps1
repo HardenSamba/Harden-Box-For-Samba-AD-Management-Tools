@@ -348,6 +348,47 @@ class OADUCDirectory {
     hidden [OADUCDhcpServer[]]$DhcpServers
     # In memory: the DHCP servers authorized in the domain (its dhcp: authorized).
     hidden [System.Collections.Generic.List[OADUCDhcpAuthorizedServer]]$DhcpAuthorized
+    # In memory: the entries of the directory that are not those of the domain (its configuration
+    # partition: the sites of the JSON description), by DN.
+    hidden [System.Collections.Generic.Dictionary[string, OADUCDirectoryEntry]]$MemoryEntries
+    # The naming contexts of the forest (GetNamingContexts), read once.
+    hidden [hashtable]$NamingContexts
+    # The topology of the replication of the forest (GetReplicationTopology), read once.
+    hidden [OADUCReplicationTopology]$ReplicationTopology
+
+    # The naming contexts of the forest, as the rootDSE of a domain controller gives them: Default
+    # (the domain), Configuration, Schema, RootDomain (the root domain of the forest), All (every
+    # one, the application partitions of the DNS too). Read once.
+    [hashtable] GetNamingContexts() {
+        if ($null -eq $this.NamingContexts) { $this.NamingContexts = $this.LoadNamingContexts() }
+        return $this.NamingContexts
+    }
+
+    # The entries of the directory below $SearchBase, as LDAP searches them: Base (the entry), OneLevel
+    # (its children), Subtree (it and all below it); those $Filter (RFC 4515) matches, with the
+    # attributes asked (none: all of them), those of $BinaryAttribute as bytes. Read each time.
+    [OADUCDirectoryEntry[]] SearchEntries([string]$SearchBase, [string]$Scope, [string]$Filter, [string[]]$Attribute, [string[]]$BinaryAttribute) {
+        if ($Scope -notin 'Base', 'OneLevel', 'Subtree') { throw "The scope of a search is Base, OneLevel or Subtree, not '$Scope'." }
+        return [OADUCDirectoryEntry[]]@($this.LoadEntries($SearchBase, $Scope, $Filter, [string[]]@($Attribute | Where-Object { $_ }), [string[]]@($BinaryAttribute | Where-Object { $_ })))
+    }
+
+    # The topology of the replication of the forest, as Active Directory Sites and Services shows
+    # it: its sites, subnets, transports, site links and bridges, servers and connections. Read
+    # once; ReadReplicationTopology reads it again.
+    [OADUCReplicationTopology] GetReplicationTopology() {
+        if ($null -eq $this.ReplicationTopology) { $this.ReplicationTopology = Read-OADUCReplicationTopology -Directory $this }
+        return $this.ReplicationTopology
+    }
+
+    [OADUCReplicationTopology] ReadReplicationTopology() {
+        $this.ReplicationTopology = $null
+        return $this.GetReplicationTopology()
+    }
+
+    hidden [hashtable] LoadNamingContexts() { return Get-OADUCMemoryNamingContext -Directory $this }
+    hidden [OADUCDirectoryEntry[]] LoadEntries([string]$SearchBase, [string]$Scope, [string]$Filter, [string[]]$Attribute, [string[]]$BinaryAttribute) {
+        return [OADUCDirectoryEntry[]]@(Search-OADUCMemoryEntry -Directory $this -SearchBase $SearchBase -Scope $Scope -Filter $Filter -Attribute $Attribute)
+    }
 
     # The DNS zones of the domain: forward and reverse, and those of the root hints and of the
     # trust anchors (their Kind).
@@ -1128,6 +1169,10 @@ class OADUCLdapDirectory : OADUCDirectory {
     }
     hidden [string[]] LoadLapsSchema() {
         return [string[]]@(Read-OADUCLdapLapsSchema -Directory $this)
+    }
+    hidden [hashtable] LoadNamingContexts() { return Read-OADUCLdapNamingContext -Directory $this }
+    hidden [OADUCDirectoryEntry[]] LoadEntries([string]$SearchBase, [string]$Scope, [string]$Filter, [string[]]$Attribute, [string[]]$BinaryAttribute) {
+        return [OADUCDirectoryEntry[]]@(Search-OADUCLdapEntry -Directory $this -SearchBase $SearchBase -Scope $Scope -Filter $Filter -Attribute $Attribute -BinaryAttribute $BinaryAttribute)
     }
     hidden [OADUCDnsZone[]] LoadDnsZones() { return [OADUCDnsZone[]]@(Read-OADUCLdapDnsZone -Directory $this) }
     hidden [OADUCDnsRecord[]] LoadDnsRecords([OADUCDnsZone]$Zone) { return [OADUCDnsRecord[]]@(Read-OADUCLdapDnsRecord -Directory $this -Zone $Zone) }
