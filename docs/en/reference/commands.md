@@ -298,12 +298,41 @@ The schedules are in UTC, as the directory keeps them.
 | [`Get-OADUCReplicationServer`](commands/get-oaducreplicationserver.md) `[-Name] [-Site]` `[-Directory] [-Server] [-Credential] [-UseSsl]` | the servers of the sites: their computer, whether they are domain controllers, global catalogs, read-only, preferred bridgehead servers |
 | [`Get-OADUCReplicationConnection`](commands/get-oaducreplicationconnection.md) `[-Name] [-ReplicatingServer] [-FromServer]` `[-Directory] [-Server] [-Credential] [-UseSsl]` | the connections of the domain controllers: from which one each replicates, its transport, made by the KCC or by hand, enabled, its schedule |
 | [`Show-OADUCSitesAndServices`](commands/show-oaducsitesandservices.md) `[-Server] [-Credential] [-UseSsl] [-Directory] [-Site] [-Language]` | opens the console of the sites, as Active Directory Sites and Services: the tree of the sites, transports, subnets and servers, what the node selected holds |
+| [`New-OADUCReplicationSite`](commands/new-oaducreplicationsite.md) `-Name [-SiteLink] [-Description] [-Location]` | creates a site with its NTDS Site Settings and its Servers, in the site links given |
+| [`Set-OADUCReplicationSite`](commands/set-oaducreplicationsite.md) `-Identity [-NewName] [-Description] [-Location] [-UniversalGroupCaching] [-PassThru]` | changes a site; renamed, its subnets, site links and servers follow it |
+| [`Remove-OADUCReplicationSite`](commands/remove-oaducreplicationsite.md) `-Identity` | deletes a site out of its site links, its subnets left in no site; refused while it has domain controllers |
+| [`New-OADUCReplicationSubnet`](commands/new-oaducreplicationsubnet.md) `-Name [-Site] [-Description] [-Location]` | creates a subnet (IPv4 or IPv6), in a site or in none |
+| [`Set-OADUCReplicationSubnet`](commands/set-oaducreplicationsubnet.md) `-Identity [-Site] [-Description] [-Location] [-PassThru]` | changes the site, the description, the location of a subnet |
+| [`Remove-OADUCReplicationSubnet`](commands/remove-oaducreplicationsubnet.md) `-Identity` | deletes a subnet |
+| [`New-OADUCReplicationSiteLink`](commands/new-oaducreplicationsitelink.md) `-Name -Site [-Transport] [-Cost] [-ReplicationInterval] [-ChangeNotification] [-Schedule] [-Description]` | creates a site link between two sites at least, its schedule in UTC |
+| [`Set-OADUCReplicationSiteLink`](commands/set-oaducreplicationsitelink.md) `-Identity [-NewName] [-Site] [-Cost] [-ReplicationInterval] [-ChangeNotification] [-Schedule] [-Description] [-PassThru]` | changes a site link: its sites, cost, interval, schedule, notification, name |
+| [`Remove-OADUCReplicationSiteLink`](commands/remove-oaducreplicationsitelink.md) `-Identity` | deletes a site link, out of its bridges |
+| [`New-OADUCReplicationSiteLinkBridge`](commands/new-oaducreplicationsitelinkbridge.md) `-Name -SiteLink [-Transport] [-Description]` | creates a bridge of two site links of a transport at least |
+| [`Set-OADUCReplicationSiteLinkBridge`](commands/set-oaducreplicationsitelinkbridge.md) `-Identity [-NewName] [-SiteLink] [-Description] [-PassThru]` | changes the site links, the description, the name of a bridge |
+| [`Remove-OADUCReplicationSiteLinkBridge`](commands/remove-oaducreplicationsitelinkbridge.md) `-Identity` | deletes a bridge, its site links kept |
+| [`Set-OADUCReplicationTransport`](commands/set-oaducreplicationtransport.md) `-Identity [-BridgeAllSiteLinks] [-IgnoreSchedules] [-PassThru]` | sets whether a transport bridges all its site links, whether it ignores their schedules |
+| [`Set-OADUCReplicationServer`](commands/set-oaducreplicationserver.md) `-Identity [-Description] [-GlobalCatalog] [-BridgeheadTransport] [-PassThru]` | makes a domain controller a global catalog or not, a preferred bridgehead server |
+| [`Move-OADUCReplicationServer`](commands/move-oaducreplicationserver.md) `-Identity -Site [-PassThru]` | moves a server to another site, with its NTDS Settings and connections |
+| [`New-OADUCReplicationConnection`](commands/new-oaducreplicationconnection.md) `-ReplicatingServer -FromServer [-Name] [-Enabled] [-Schedule] [-Description]` | creates a connection by hand: a domain controller replicates from another one |
+| [`Set-OADUCReplicationConnection`](commands/set-oaducreplicationconnection.md) `-Identity [-ReplicatingServer] [-NewName] [-FromServer] [-Enabled] [-Schedule] [-Description] [-PassThru]` | changes a connection; one of the KCC becomes one made by hand |
+| [`Remove-OADUCReplicationConnection`](commands/remove-oaducreplicationconnection.md) `-Identity [-ReplicatingServer]` | deletes a connection |
 
 ```powershell
 Get-OADUCReplicationSite | Format-Table Name, Description, Subnets, Servers, SiteLinks
 Get-OADUCReplicationSubnet -Site Paris
 Get-OADUCReplicationSiteLink | Format-Table Name, Sites, Cost, ReplicationInterval, Schedule
 Get-OADUCReplicationConnection | Format-Table Server, FromServer, FromSite, Transport, IsGenerated
+```
+
+The changes are asked first to the add-ons, then written to the audit log (event IDs 1201-1218),
+and reach the other domain controllers by the replication of the configuration partition:
+
+```powershell
+New-OADUCReplicationSite -Name Marseille -SiteLink DEFAULTIPSITELINK
+New-OADUCReplicationSubnet -Name 10.0.4.0/24 -Site Marseille
+New-OADUCReplicationSiteLink -Name Lyon-Marseille -Site Lyon, Marseille -Cost 200 -ReplicationInterval 60 `
+    -Schedule @{ hours = @(@{ days = 1..5; from = 7; to = 17; value = 0 }) }   # not during the working hours (UTC)
+Set-OADUCReplicationServer -Identity DC02 -GlobalCatalog $true
 ```
 
 ## DHCP

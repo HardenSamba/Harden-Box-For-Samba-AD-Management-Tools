@@ -55,7 +55,7 @@ function Start-OADUCSitesWindow {
     # of the tree; Node: the node shown.
     $sites = @{
         Directory = $Directory; DirectoryError = $DirectoryError; DomainParameters = $DomainParameters; Topology = $null; ReadError = $null
-        Root = $null; Node = $null; VersionItems = @(Get-OADUCVersionStatusItem)
+        Root = $null; Node = $null; VersionItems = @(Get-OADUCVersionStatusItem); EditorWindow = $null; ActionWindow = $null; LastKind = $null
     }
 
     # The topology of the forest read again, or why not.
@@ -191,7 +191,9 @@ function Start-OADUCSitesWindow {
             'Server' { "Server|$($Row.Item.DistinguishedName)" }
             'NtdsSettings' { "NtdsSettings|$($Row.Item.DistinguishedName)" }
         }
-        if ($key) { $null = Select-SiteNode -Key $key }
+        if ($key) { $null = Select-SiteNode -Key $key; return }
+        # An object that holds nothing: its properties, as Active Directory Sites and Services.
+        if ($Row.Kind -in 'SiteLink', 'SiteLinkBridge', 'Subnet', 'SiteSettings', 'Connection') { Open-SiteObjectWindow -Kind $Row.Kind -Item $Row.Item }
     }
 
     # The subtitle, the banners and the status bar, for the domain shown.
@@ -242,11 +244,157 @@ function Start-OADUCSitesWindow {
         }
     }
 
-    # The items of a menu for where it is opened; $false when it has nothing to show.
+    # What a menu acts on: Place, the kind of the node where new objects go; Kind and Item, the
+    # object clicked (a row of the list, else the node of the tree); Rows, the rows clicked.
+    function Get-SiteMenuTarget {
+        param([string]$Prefix)
+        $node = if ($Prefix -eq 'tree') { $siteUi.siteTreeView.SelectedItem } else { $sites.Node }
+        $rows = if ($Prefix -eq 'row') { @($siteUi.siteGrid.SelectedItems | Where-Object { $_ -is [AvaloniaSiteRow] }) } else { @() }
+        $place = if ($node -is [AvaloniaTreeNode]) { $node.Tag.Kind }
+        $kind = $null
+        $item = $null
+        if ($rows.Count -eq 1) {
+            $kind = $rows[0].Kind
+            $item = $rows[0].Item
+            # A folder clicked: the new objects go in it.
+            if ($kind -eq 'Folder') { $place = $item }
+        } elseif ($Prefix -eq 'tree' -and $node -is [AvaloniaTreeNode]) {
+            $kind = $node.Tag.Kind
+            $item = switch ($kind) { 'Site' { $node.Tag.Site } 'Transport' { $node.Tag.Transport } { $_ -in 'Server', 'NtdsSettings' } { $node.Tag.Server } }
+        }
+        # The transport where new site links go; the domain controller where new connections go.
+        $transport = if ($kind -eq 'Transport') { $item } elseif ($place -eq 'Transport' -and $node.Tag.Transport) { $node.Tag.Transport }
+        $server = if ($kind -eq 'NtdsSettings') { $item } elseif ($place -eq 'NtdsSettings' -and $node.Tag.Server) { $node.Tag.Server }
+        @{ Node = $node; Place = $place; Kind = $kind; Item = $item; Rows = $rows; Transport = $transport; Server = $server }
+    }
+
+    # The items of a menu for where it is opened: the new objects where they go, what can be done
+    # to the object clicked; $false when it has nothing to show.
     function Update-SiteMenu {
         param([string]$Prefix)
-        foreach ($name in 'NewSite', 'NewSubnet', 'NewSiteLink', 'NewSiteLinkBridge', 'NewConnection', 'Move', 'Rename', 'Delete', 'Properties') { $siteUi["$Prefix$($name)MenuItem"].IsVisible = $false }
+        $target = Get-SiteMenuTarget -Prefix $Prefix
+        $writable = [bool]($sites.Directory -and -not $sites.Directory.IsReadOnly -and $sites.Topology)
+        $one = $Prefix -eq 'tree' -or $target.Rows.Count -le 1
+        $siteUi["$($Prefix)NewSiteMenuItem"].IsVisible = $writable -and $one -and $target.Place -eq 'Sites' -and $target.Kind -notin 'Subnets', 'Transports'
+        $siteUi["$($Prefix)NewSubnetMenuItem"].IsVisible = $writable -and $one -and $target.Place -eq 'Subnets'
+        $siteUi["$($Prefix)NewSiteLinkMenuItem"].IsVisible = $writable -and $one -and [bool]$target.Transport
+        $siteUi["$($Prefix)NewSiteLinkBridgeMenuItem"].IsVisible = $writable -and $one -and [bool]$target.Transport
+        $siteUi["$($Prefix)NewConnectionMenuItem"].IsVisible = $writable -and $one -and [bool]$target.Server
+        $siteUi["$($Prefix)MoveMenuItem"].IsVisible = $writable -and $target.Kind -eq 'Server'
+        $siteUi["$($Prefix)RenameMenuItem"].IsVisible = $writable -and $target.Kind -in 'Site', 'SiteLink', 'SiteLinkBridge', 'Connection'
+        $siteUi["$($Prefix)DeleteMenuItem"].IsVisible = $writable -and $target.Kind -in 'Site', 'Subnet', 'SiteLink', 'SiteLinkBridge', 'Connection'
+        $siteUi["$($Prefix)PropertiesMenuItem"].IsVisible = [bool]$sites.Topology -and $target.Kind -in 'Site', 'Subnet', 'SiteLink', 'SiteLinkBridge', 'Transport', 'SiteSettings', 'Server', 'NtdsSettings', 'Connection'
         Update-OADUCMenuSeparator -Menu $siteUi["$($Prefix)ContextMenu"]
+    }
+
+    # The topology read again after a change, the node of $Key selected again; what was done said.
+    function Update-SiteAfterChange {
+        param([string]$Key, [string]$Text)
+        Read-SiteTopology
+        Update-SiteTree -Key $Key
+        Show-SiteStatus -Text $Text
+    }
+
+    # The key of the node to show after a change of an object: the node of the object when it is
+    # one (renamed: its new DN), else the node shown.
+    function Get-SiteNodeKey {
+        param([string]$Kind, [string]$DistinguishedName)
+        if ($Kind -eq 'MoveServer') { $Kind = 'Server' }
+        if ($Kind -in 'Site', 'Server', 'Transport' -and $DistinguishedName) {
+            $shown = if ($sites.Node) { $sites.Node.Tag.Kind }
+            # The list of the parent stays when the object was changed from it.
+            if ($shown -ne $Kind) { return $sites.Node.Tag.Key }
+            return "$Kind|$DistinguishedName"
+        }
+        if ($sites.Node) { $sites.Node.Tag.Key }
+    }
+
+    # The window of an object of the sites: new, its properties, or the move of a server.
+    function Open-SiteObjectWindow {
+        param([string]$Kind, [object]$Item, [object]$Context)
+        if (-not $sites.Directory -or -not $sites.Topology) { return }
+        if ($sites.EditorWindow -and $sites.EditorWindow.IsVisible) { $sites.EditorWindow.Activate(); return }
+        Show-SiteStatus -Text ''
+        $window = New-OADUCSiteObjectWindow -Directory $sites.Directory -Kind $Kind -Item $Item -Context $Context -OnSaved {
+            param($Saved)
+            Update-SiteAfterChange -Key (Get-SiteNodeKey -Kind $sites.LastKind -DistinguishedName $Saved) -Text (Get-OADUCText 'Saved: {0}.' ([OADUCDirectory]::GetRdnValue($Saved)))
+        }
+        $sites.LastKind = $Kind
+        $sites.EditorWindow = $window
+        $window.add_Closed({ param($closed) if ([object]::ReferenceEquals($sites.EditorWindow, $closed)) { $sites.EditorWindow = $null } })
+        $window.Show($siteWindow)
+    }
+
+    # Rename of a site, a site link, a bridge or a connection.
+    function Show-SiteRename {
+        param([string]$Kind, [object]$Item)
+        Show-SiteStatus -Text ''
+        $action = New-OADUCObjectActionWindow -Kind Rename -Icon 'rename' -Title (Get-OADUCText 'Rename') -Name $Item.Name -Message (Get-OADUCText 'The new name of {0}:' $Item.Name) -Context @{ Kind = $Kind; Item = $Item } -OnAccept {
+            param($Answer, $Context)
+            $topology = $sites.Directory.ReadReplicationTopology()
+            $found = Resolve-OADUCReplicationItem -Topology $topology -Kind $Context.Kind -Identity $Context.Item.DistinguishedName
+            $setting = @{ NewName = $Answer }
+            $plan = switch ($Context.Kind) {
+                'Site' { Get-OADUCSetReplicationSitePlan -Topology $topology -Site $found -Setting $setting }
+                'SiteLink' { Get-OADUCSetReplicationSiteLinkPlan -Topology $topology -SiteLink $found -Setting $setting }
+                'SiteLinkBridge' { Get-OADUCSetReplicationSiteLinkBridgePlan -Topology $topology -SiteLinkBridge $found -Setting $setting }
+                'Connection' { Get-OADUCSetReplicationConnectionPlan -Topology $topology -Connection $found -Setting $setting }
+            }
+            Invoke-OADUCReplicationPlan -Directory $sites.Directory -Plan $plan
+            Update-SiteAfterChange -Key (Get-SiteNodeKey -Kind $Context.Kind -DistinguishedName (Get-OADUCReplicationPlanResult -Plan $plan)) -Text (Get-OADUCText 'Renamed: {0}.' $Answer)
+        }
+        $sites.ActionWindow = $action
+        $action.add_Closed({ param($closed) if ([object]::ReferenceEquals($sites.ActionWindow, $closed)) { $sites.ActionWindow = $null } })
+        $action.Show($siteWindow)
+    }
+
+    # Delete of a site, a subnet, a site link, a bridge or a connection, once confirmed.
+    function Show-SiteDelete {
+        param([string]$Kind, [object]$Item)
+        Show-SiteStatus -Text ''
+        $name = if ($Kind -eq 'Connection' -and $Item.IsGenerated) { Get-OADUCText 'the connection from {0}' $Item.FromServer } else { $Item.Name }
+        $message = switch ($Kind) {
+            'Site' { Get-OADUCText 'Do you want to delete the site {0}? It is taken out of its site links, its subnets are left in no site, and its NTDS Site Settings and Servers are deleted with it.' $name }
+            'SiteLink' { Get-OADUCText 'Do you want to delete the site link {0}? Its sites no longer replicate through it.' $name }
+            'Connection' { Get-OADUCText 'Do you want to delete {0}? The domain controller no longer replicates by it (the KCC makes again the connections it needs).' $name }
+            default { Get-OADUCText 'Do you want to delete {0}?' $name }
+        }
+        $action = New-OADUCObjectActionWindow -Kind Confirm -Icon 'delete' -Title (Get-OADUCText 'Active Directory Sites and Services') -Message $message -Context @{ Kind = $Kind; Item = $Item } -OnAccept {
+            param($Answer, $Context)
+            $topology = $sites.Directory.ReadReplicationTopology()
+            $found = Resolve-OADUCReplicationItem -Topology $topology -Kind $Context.Kind -Identity $Context.Item.DistinguishedName
+            $plan = switch ($Context.Kind) {
+                'Site' { Get-OADUCRemoveReplicationSitePlan -Topology $topology -Site $found }
+                'Subnet' { Get-OADUCRemoveReplicationSubnetPlan -Subnet $found }
+                'SiteLink' { Get-OADUCRemoveReplicationSiteLinkPlan -Topology $topology -SiteLink $found }
+                'SiteLinkBridge' { Get-OADUCRemoveReplicationSiteLinkBridgePlan -SiteLinkBridge $found }
+                'Connection' { Get-OADUCRemoveReplicationConnectionPlan -Connection $found }
+            }
+            Invoke-OADUCReplicationPlan -Directory $sites.Directory -Plan $plan
+            # The node of a site deleted: the sites shown.
+            $key = if ($Context.Kind -eq 'Site' -and $sites.Node -and $sites.Node.Tag.Key -like "*|$($Context.Item.DistinguishedName.ToLowerInvariant())") { 'Sites' } elseif ($sites.Node) { $sites.Node.Tag.Key }
+            Update-SiteAfterChange -Key $key -Text (Get-OADUCText 'Deleted: {0}.' $Context.Item.Name)
+        }
+        $sites.ActionWindow = $action
+        $action.add_Closed({ param($closed) if ([object]::ReferenceEquals($sites.ActionWindow, $closed)) { $sites.ActionWindow = $null } })
+        $action.Show($siteWindow)
+    }
+
+    # A click on an item of a menu: what it does where the menu was opened.
+    function Invoke-SiteMenu {
+        param([string]$Prefix, [string]$Action)
+        $target = Get-SiteMenuTarget -Prefix $Prefix
+        switch ($Action) {
+            'NewSite' { Open-SiteObjectWindow -Kind Site }
+            'NewSubnet' { Open-SiteObjectWindow -Kind Subnet }
+            'NewSiteLink' { Open-SiteObjectWindow -Kind SiteLink -Context $target.Transport.Name }
+            'NewSiteLinkBridge' { Open-SiteObjectWindow -Kind SiteLinkBridge -Context $target.Transport.Name }
+            'NewConnection' { Open-SiteObjectWindow -Kind Connection -Context $target.Server }
+            'Move' { Open-SiteObjectWindow -Kind MoveServer -Item $target.Item }
+            'Rename' { Show-SiteRename -Kind $target.Kind -Item $target.Item }
+            'Delete' { Show-SiteDelete -Kind $target.Kind -Item $target.Item }
+            'Properties' { Open-SiteObjectWindow -Kind $target.Kind -Item $target.Item }
+        }
     }
 
     # Theme: the one of the session, the same in every window (OADUCTheme.ps1).
@@ -262,6 +410,11 @@ function Start-OADUCSitesWindow {
     foreach ($prefix in 'tree', 'row') {
         $siteUi["$($prefix)ContextMenu"].Tag = $prefix
         $siteUi["$($prefix)ContextMenu"].add_Opening({ param($menu, $e) if (-not (Update-SiteMenu -Prefix $menu.Tag)) { $e.Cancel = $true } })
+        foreach ($action in 'NewSite', 'NewSubnet', 'NewSiteLink', 'NewSiteLinkBridge', 'NewConnection', 'Move', 'Rename', 'Delete', 'Properties') {
+            $item = $siteUi["$prefix$($action)MenuItem"]
+            $item.Tag = @{ Prefix = $prefix; Action = $action }
+            $item.Add_Click({ param($control) Invoke-SiteMenu -Prefix $control.Tag.Prefix -Action $control.Tag.Action })
+        }
     }
 
     Read-SiteTopology
@@ -277,7 +430,7 @@ function Start-OADUCSitesWindow {
     if ($OnShown) {
         $controls = @{
             Window = $siteWindow; Sites = $sites; Refresh = ${function:Invoke-SiteRefresh}; SelectNode = ${function:Select-SiteNode}; OpenRow = ${function:Open-SiteRow}
-            ShowNode = ${function:Show-SiteNode}; UpdateMenu = ${function:Update-SiteMenu}
+            ShowNode = ${function:Show-SiteNode}; UpdateMenu = ${function:Update-SiteMenu}; InvokeMenu = ${function:Invoke-SiteMenu}; MenuTarget = ${function:Get-SiteMenuTarget}
         }
         foreach ($controlName in $siteUi.Keys) { $controls[$controlName] = $siteUi[$controlName] }
         [Avalonia.Threading.Dispatcher]::UIThread.Post([System.Action] {

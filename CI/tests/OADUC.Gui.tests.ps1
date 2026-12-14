@@ -3233,6 +3233,101 @@ InModuleScope -ModuleName OADUC {
             }
         }
 
+        It 'Shows in its menus what can be done where they are opened' {
+            $Directory = Import-OADUCDirectory -Path $SamplePath
+            Start-OADUCSitesWindow -Directory $Directory -OnShown {
+                param($Ui)
+                $Shown = { param([string]$Prefix) @(foreach ($Name in 'NewSite', 'NewSubnet', 'NewSiteLink', 'NewSiteLinkBridge', 'NewConnection', 'Move', 'Rename', 'Delete', 'Properties') { if ($Ui["$Prefix$($Name)MenuItem"].IsVisible) { $Name } }) }
+                $null = & $Ui.SelectNode -Key 'Sites'
+                $null = & $Ui.UpdateMenu -Prefix 'tree'
+                & $Shown 'tree' | Should -Be @('NewSite')
+                $Ui.siteGrid.SelectedItem = @($Ui.siteGrid.ItemsSource | Where-Object Name -EQ 'Lyon')[0]
+                $null = & $Ui.UpdateMenu -Prefix 'row'
+                & $Shown 'row' | Should -Be @('NewSite', 'Rename', 'Delete', 'Properties')
+                $null = & $Ui.SelectNode -Key 'Transport|CN=IP,CN=Inter-Site Transports,CN=Sites,CN=Configuration,DC=corp,DC=contoso,DC=com'
+                $null = & $Ui.UpdateMenu -Prefix 'tree'
+                & $Shown 'tree' | Should -Be @('NewSiteLink', 'NewSiteLinkBridge', 'Properties')
+                $Ui.siteGrid.SelectedItem = @($Ui.siteGrid.ItemsSource | Where-Object Name -EQ 'DEFAULTIPSITELINK')[0]
+                $null = & $Ui.UpdateMenu -Prefix 'row'
+                & $Shown 'row' | Should -Be @('NewSiteLink', 'NewSiteLinkBridge', 'Rename', 'Delete', 'Properties')
+                $null = & $Ui.SelectNode -Key 'Server|CN=DC02,CN=Servers,CN=Default-First-Site-Name,CN=Sites,CN=Configuration,DC=corp,DC=contoso,DC=com'
+                $null = & $Ui.UpdateMenu -Prefix 'tree'
+                & $Shown 'tree' | Should -Be @('Move', 'Properties')
+                $null = & $Ui.SelectNode -Key 'NtdsSettings|CN=DC02,CN=Servers,CN=Default-First-Site-Name,CN=Sites,CN=Configuration,DC=corp,DC=contoso,DC=com'
+                $null = & $Ui.UpdateMenu -Prefix 'tree'
+                & $Shown 'tree' | Should -Be @('NewConnection', 'Properties')
+                $Directory.IsReadOnly = $true
+                $null = & $Ui.UpdateMenu -Prefix 'tree'
+                & $Shown 'tree' | Should -Be @('Properties') -Because 'a directory read only is changed in no way'
+            }
+        }
+
+        It 'Creates a site in its window, changes a site link and its schedule, deletes the site' {
+            $Directory = Import-OADUCDirectory -Path $SamplePath
+            Mock Write-OADUCAuditEntry { }
+            Start-OADUCSitesWindow -Directory $Directory -OnShown {
+                param($Ui)
+                $null = & $Ui.SelectNode -Key 'Sites'
+                & $Ui.InvokeMenu -Prefix 'tree' -Action 'NewSite'
+                $Editor = $Ui.Sites.EditorWindow.Tag
+                $Editor.Window.Title | Should -Be 'New Object - Site'
+                $Editor.Controls.Name.Text = 'Marseille'
+                $Editor.Controls.Description.Text = 'Marseille - office'
+                @($Editor.Controls.SiteLink.Tag.Children | Where-Object IsChecked | ForEach-Object Content) | Should -Be @('DEFAULTIPSITELINK (IP)') -Because 'a new site is in DEFAULTIPSITELINK by default'
+                Invoke-Click $Editor.Ui.siteObjectOkButton
+                $Editor.Ui.siteObjectErrorTextBlock.Text | Should -BeNullOrEmpty
+                @($Ui.siteGrid.ItemsSource | Where-Object Name -EQ 'Marseille').Count | Should -Be 1
+                $Ui.errorBannerTextBlock.Text | Should -Be 'Saved: Marseille.'
+                (Get-OADUCReplicationSiteLink -Directory $Directory -Name DEFAULTIPSITELINK).Sites | Should -Contain 'Marseille'
+
+                # A site link: its cost and its schedule, by the editor of the schedule.
+                $null = & $Ui.SelectNode -Key 'Transport|CN=IP,CN=Inter-Site Transports,CN=Sites,CN=Configuration,DC=corp,DC=contoso,DC=com'
+                & $Ui.OpenRow @($Ui.siteGrid.ItemsSource | Where-Object Name -EQ 'DEFAULTIPSITELINK')[0]
+                $Editor = $Ui.Sites.EditorWindow.Tag
+                $Editor.Window.Title | Should -Be 'DEFAULTIPSITELINK Properties'
+                $Editor.Controls.Cost.Value = 50
+                $Button = $Editor.Controls.Schedule.Children[0]
+                Invoke-Click $Button
+                $Schedule = $Editor.ScheduleWindow.Tag
+                $Schedule.Window.Title | Should -Be 'Schedule for the Site Link'
+                $Schedule.Paint = [byte]0
+                Set-OADUCScheduleCell -State $Schedule -Day 1 -Hour 9
+                Invoke-OADUCScheduleHeader -Tag @{ State = $Schedule; Days = @(0); Hours = 0..23 }
+                $Schedule.Ui.scheduleSummaryTextBlock.Text | Should -Be '143 hours of 168 a week'
+                Invoke-Click $Schedule.Ui.scheduleOkButton
+                $Editor.Controls.Schedule.Children[1].Text | Should -Be '143 hours of 168 a week'
+                Invoke-Click $Editor.Ui.siteObjectOkButton
+                $Link = Get-OADUCReplicationSiteLink -Directory $Directory -Name DEFAULTIPSITELINK
+                @($Link.Cost, $Link.Schedule.GetHour(1, 9), $Link.Schedule.GetHour(1, 10)) | Should -Be @(50, 0, 15)
+                Should -Invoke Write-OADUCAuditEntry -Times 1 -Exactly -ParameterFilter { $Action -eq 'SetReplicationSiteLink' -and $Details.Cost -eq 50 -and $Details.Schedule -eq '143 hours of 168' }
+
+                # The site deleted, once confirmed.
+                $null = & $Ui.SelectNode -Key 'Sites'
+                $Ui.siteGrid.SelectedItem = @($Ui.siteGrid.ItemsSource | Where-Object Name -EQ 'Marseille')[0]
+                & $Ui.InvokeMenu -Prefix 'row' -Action 'Delete'
+                $Action = $Ui.Sites.ActionWindow.Tag
+                $Action.Ui.actionMessageTextBlock.Text | Should -BeLike 'Do you want to delete the site Marseille?*'
+                Invoke-Click $Action.Ui.actionOkButton
+                @($Ui.siteGrid.ItemsSource | Where-Object Name -EQ 'Marseille').Count | Should -Be 0
+                $Ui.errorBannerTextBlock.Text | Should -Be 'Deleted: Marseille.'
+            }
+        }
+
+        It 'Says in its window why a change is refused, and keeps it open' {
+            $Directory = Import-OADUCDirectory -Path $SamplePath
+            Start-OADUCSitesWindow -Directory $Directory -OnShown {
+                param($Ui)
+                $null = & $Ui.SelectNode -Key 'Subnets'
+                & $Ui.InvokeMenu -Prefix 'tree' -Action 'NewSubnet'
+                $Editor = $Ui.Sites.EditorWindow.Tag
+                $Editor.Controls.Name.Text = '10.0.4.1/24'
+                Invoke-Click $Editor.Ui.siteObjectOkButton
+                $Editor.Ui.siteObjectErrorTextBlock.Text | Should -BeLike 'Not saved: *not the address of its network*'
+                $Editor.Window.IsVisible | Should -BeTrue
+                $Editor.Window.Close()
+            }
+        }
+
         It 'Opens on a site, and speaks French' {
             $Directory = Import-OADUCDirectory -Path $SamplePath
             try {

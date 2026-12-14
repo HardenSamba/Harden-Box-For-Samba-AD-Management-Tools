@@ -41,6 +41,13 @@ $script:OADUCAuditActionText = [ordered]@{
     AddDhcpOptionDefinition = 'DHCP option defined'; SetDhcpOptionDefinition = 'DHCP option definition changed'; RemoveDhcpOptionDefinition = 'DHCP option definition deleted'
     AddDhcpClass = 'DHCP class added'; SetDhcpClass = 'DHCP class changed'; RemoveDhcpClass = 'DHCP class deleted'
     NewDhcpPolicy = 'DHCP policy created'; SetDhcpPolicy = 'DHCP policy changed'; RemoveDhcpPolicy = 'DHCP policy deleted'
+    NewReplicationSite = 'Site created'; SetReplicationSite = 'Site changed'; RemoveReplicationSite = 'Site deleted'
+    NewReplicationSubnet = 'Subnet created'; SetReplicationSubnet = 'Subnet changed'; RemoveReplicationSubnet = 'Subnet deleted'
+    NewReplicationSiteLink = 'Site link created'; SetReplicationSiteLink = 'Site link changed'; RemoveReplicationSiteLink = 'Site link deleted'
+    NewReplicationSiteLinkBridge = 'Site link bridge created'; SetReplicationSiteLinkBridge = 'Site link bridge changed'; RemoveReplicationSiteLinkBridge = 'Site link bridge deleted'
+    MoveReplicationServer = 'Server moved to another site'; SetReplicationServer = 'Server changed'
+    NewReplicationConnection = 'Connection created'; SetReplicationConnection = 'Connection changed'; RemoveReplicationConnection = 'Connection deleted'
+    SetReplicationTransport = 'Inter-site transport changed'
 }
 
 # What an action is, in the language of the interface; the action itself when unknown.

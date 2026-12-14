@@ -306,12 +306,42 @@ Les plannings sont en UTC, comme l'annuaire les garde.
 | [`Get-OADUCReplicationServer`](commands/get-oaducreplicationserver.md) `[-Name] [-Site]` `[-Directory] [-Server] [-Credential] [-UseSsl]` | les serveurs des sites : leur ordinateur, s'ils sont contrôleurs de domaine, catalogues globaux, en lecture seule, serveurs têtes de pont préférés |
 | [`Get-OADUCReplicationConnection`](commands/get-oaducreplicationconnection.md) `[-Name] [-ReplicatingServer] [-FromServer]` `[-Directory] [-Server] [-Credential] [-UseSsl]` | les connexions des contrôleurs de domaine : depuis lequel chacun réplique, son transport, créée par le KCC ou à la main, activée, son planning |
 | [`Show-OADUCSitesAndServices`](commands/show-oaducsitesandservices.md) `[-Server] [-Credential] [-UseSsl] [-Directory] [-Site] [-Language]` | ouvre la console des sites, comme Sites et services Active Directory : l'arbre des sites, transports, sous-réseaux et serveurs, ce que contient le nœud sélectionné |
+| [`New-OADUCReplicationSite`](commands/new-oaducreplicationsite.md) `-Name [-SiteLink] [-Description] [-Location]` | crée un site avec ses NTDS Site Settings et son conteneur Servers, dans les liens de sites donnés |
+| [`Set-OADUCReplicationSite`](commands/set-oaducreplicationsite.md) `-Identity [-NewName] [-Description] [-Location] [-UniversalGroupCaching] [-PassThru]` | modifie un site ; renommé, ses sous-réseaux, liens de sites et serveurs le suivent |
+| [`Remove-OADUCReplicationSite`](commands/remove-oaducreplicationsite.md) `-Identity` | supprime un site, retiré de ses liens de sites, ses sous-réseaux dans aucun site ; refusé tant qu'il a des contrôleurs de domaine |
+| [`New-OADUCReplicationSubnet`](commands/new-oaducreplicationsubnet.md) `-Name [-Site] [-Description] [-Location]` | crée un sous-réseau (IPv4 ou IPv6), dans un site ou dans aucun |
+| [`Set-OADUCReplicationSubnet`](commands/set-oaducreplicationsubnet.md) `-Identity [-Site] [-Description] [-Location] [-PassThru]` | modifie le site, la description, l'emplacement d'un sous-réseau |
+| [`Remove-OADUCReplicationSubnet`](commands/remove-oaducreplicationsubnet.md) `-Identity` | supprime un sous-réseau |
+| [`New-OADUCReplicationSiteLink`](commands/new-oaducreplicationsitelink.md) `-Name -Site [-Transport] [-Cost] [-ReplicationInterval] [-ChangeNotification] [-Schedule] [-Description]` | crée un lien entre deux sites au moins, son planning en UTC |
+| [`Set-OADUCReplicationSiteLink`](commands/set-oaducreplicationsitelink.md) `-Identity [-NewName] [-Site] [-Cost] [-ReplicationInterval] [-ChangeNotification] [-Schedule] [-Description] [-PassThru]` | modifie un lien de sites : ses sites, son coût, son intervalle, son planning, sa notification, son nom |
+| [`Remove-OADUCReplicationSiteLink`](commands/remove-oaducreplicationsitelink.md) `-Identity` | supprime un lien de sites, retiré de ses ponts |
+| [`New-OADUCReplicationSiteLinkBridge`](commands/new-oaducreplicationsitelinkbridge.md) `-Name -SiteLink [-Transport] [-Description]` | crée un pont entre deux liens de sites d'un transport au moins |
+| [`Set-OADUCReplicationSiteLinkBridge`](commands/set-oaducreplicationsitelinkbridge.md) `-Identity [-NewName] [-SiteLink] [-Description] [-PassThru]` | modifie les liens de sites, la description, le nom d'un pont |
+| [`Remove-OADUCReplicationSiteLinkBridge`](commands/remove-oaducreplicationsitelinkbridge.md) `-Identity` | supprime un pont, ses liens de sites gardés |
+| [`Set-OADUCReplicationTransport`](commands/set-oaducreplicationtransport.md) `-Identity [-BridgeAllSiteLinks] [-IgnoreSchedules] [-PassThru]` | indique si un transport relie tous ses liens de sites, s'il ignore leurs plannings |
+| [`Set-OADUCReplicationServer`](commands/set-oaducreplicationserver.md) `-Identity [-Description] [-GlobalCatalog] [-BridgeheadTransport] [-PassThru]` | fait d'un contrôleur de domaine un catalogue global ou non, un serveur tête de pont préféré |
+| [`Move-OADUCReplicationServer`](commands/move-oaducreplicationserver.md) `-Identity -Site [-PassThru]` | déplace un serveur vers un autre site, avec ses NTDS Settings et ses connexions |
+| [`New-OADUCReplicationConnection`](commands/new-oaducreplicationconnection.md) `-ReplicatingServer -FromServer [-Name] [-Enabled] [-Schedule] [-Description]` | crée une connexion à la main : un contrôleur de domaine réplique depuis un autre |
+| [`Set-OADUCReplicationConnection`](commands/set-oaducreplicationconnection.md) `-Identity [-ReplicatingServer] [-NewName] [-FromServer] [-Enabled] [-Schedule] [-Description] [-PassThru]` | modifie une connexion ; une connexion du KCC devient une connexion créée à la main |
+| [`Remove-OADUCReplicationConnection`](commands/remove-oaducreplicationconnection.md) `-Identity [-ReplicatingServer]` | supprime une connexion |
 
 ```powershell
 Get-OADUCReplicationSite | Format-Table Name, Description, Subnets, Servers, SiteLinks
 Get-OADUCReplicationSubnet -Site Paris
 Get-OADUCReplicationSiteLink | Format-Table Name, Sites, Cost, ReplicationInterval, Schedule
 Get-OADUCReplicationConnection | Format-Table Server, FromServer, FromSite, Transport, IsGenerated
+```
+
+Les modifications sont d'abord soumises aux modules complémentaires, puis écrites dans le journal
+d'audit (ID d'événement 1201-1218), et atteignent les autres contrôleurs de domaine par la
+réplication de la partition de configuration :
+
+```powershell
+New-OADUCReplicationSite -Name Marseille -SiteLink DEFAULTIPSITELINK
+New-OADUCReplicationSubnet -Name 10.0.4.0/24 -Site Marseille
+New-OADUCReplicationSiteLink -Name Lyon-Marseille -Site Lyon, Marseille -Cost 200 -ReplicationInterval 60 `
+    -Schedule @{ hours = @(@{ days = 1..5; from = 7; to = 17; value = 0 }) }   # pas pendant les heures de travail (UTC)
+Set-OADUCReplicationServer -Identity DC02 -GlobalCatalog $true
 ```
 
 ## DHCP

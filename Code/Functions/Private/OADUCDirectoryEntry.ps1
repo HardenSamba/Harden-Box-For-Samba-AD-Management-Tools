@@ -27,7 +27,13 @@ function New-OADUCDirectoryEntry {
         $value = $Attributes[$name]
         # A byte array is one value, not a list of numbers.
         if ($value -is [byte[]]) { $values.Add($value) }
-        else { foreach ($each in @($value)) { if ($null -ne $each -and "$each" -ne '') { $values.Add($(if ($each -is [byte[]]) { $each } else { "$each" })) } } }
+        else {
+            # Not through $(): it would unroll a byte array into numbers.
+            foreach ($each in @($value)) {
+                if ($each -is [byte[]]) { $values.Add($each) }
+                elseif ($null -ne $each -and "$each" -ne '') { $values.Add("$each") }
+            }
+        }
         if ($values.Count) { $entry.Attributes["$name"] = $values.ToArray() }
     }
     $entry.UpdateIdentity()
@@ -181,4 +187,296 @@ function Read-OADUCLdapNamingContext {
         RootDomain = $(if (Get-OADUCLdapValue -Entry $root -Name 'rootDomainNamingContext') { "$(Get-OADUCLdapValue -Entry $root -Name 'rootDomainNamingContext')" } else { $Directory.Domain.DistinguishedName })
         All = [string[]]@($root.Attributes['namingContexts'] | Where-Object { $_ })
     }
+}
+
+# A change of entries, as LDAP makes it: Kind Add (DistinguishedName, Attributes), Modify (Replace,
+# Add, Remove: the values of each attribute; Replace without a value clears it), Delete (Recursive:
+# with what is below it), Move (NewDistinguishedName: a rename, a move, or both). The values are
+# texts or byte arrays.
+function New-OADUCEntryChange {
+    [CmdletBinding()]
+    [Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSUseShouldProcessForStateChangingFunctions', '', Justification = 'The description of a change, made.')]
+    [OutputType([hashtable])]
+    param(
+        [Parameter(Mandatory)] [ValidateSet('Add', 'Modify', 'Delete', 'Move')] [string]$Kind,
+        [Parameter(Mandatory)] [string]$DistinguishedName,
+        [System.Collections.IDictionary]$Attributes = @{},
+        [System.Collections.IDictionary]$Replace = @{},
+        [System.Collections.IDictionary]$Add = @{},
+        [System.Collections.IDictionary]$Remove = @{},
+        [bool]$Recursive,
+        [string]$NewDistinguishedName,
+        # What undoes it when a later change of the same action fails
+        [hashtable]$Undo
+    )
+
+    @{ Kind = $Kind; DistinguishedName = $DistinguishedName; Attributes = $Attributes; Replace = $Replace; Add = $Add; Remove = $Remove; Recursive = $Recursive; NewDistinguishedName = $NewDistinguishedName; Undo = $Undo }
+}
+
+# The values of an attribute of a change: texts, or byte arrays kept whole.
+function Get-OADUCEntryChangeValue {
+    [CmdletBinding()]
+    [OutputType([object[]])]
+    param([AllowNull()] [object]$Value)
+
+    if ($null -eq $Value) { return , [object[]]@() }
+    if ($Value -is [byte[]]) { return , [object[]]@(, $Value) }
+    , [object[]]@(foreach ($each in @($Value)) { if ($null -ne $each -and "$each" -ne '') { if ($each -is [byte[]]) { , $each } else { "$each" } } })
+}
+
+# A value equals another: texts without case, byte arrays byte for byte.
+function Test-OADUCEntryValueEqual {
+    [CmdletBinding()]
+    [OutputType([bool])]
+    param([AllowNull()] [object]$Left, [AllowNull()] [object]$Right)
+
+    if ($Left -is [byte[]] -or $Right -is [byte[]]) { return ($Left -is [byte[]] -and $Right -is [byte[]] -and [System.Linq.Enumerable]::SequenceEqual([byte[]]$Left, [byte[]]$Right)) }
+    [string]::Equals("$Left", "$Right", [System.StringComparison]::OrdinalIgnoreCase)
+}
+
+# Changes made to the entries of a directory in memory, as a domain controller would make them:
+# an entry added below one that is there, never twice; an entry deleted with what is below it only
+# when asked; an entry moved below one that is there; the values of the other entries that name an
+# entry deleted removed, those that name an entry moved changed (the linked attributes).
+function Set-OADUCMemoryEntry {
+    [CmdletBinding()]
+    [Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSUseShouldProcessForStateChangingFunctions', '', Justification = 'Private: the commands that call it support -WhatIf.')]
+    param([Parameter(Mandatory)] [OADUCDirectory]$Directory, [Parameter(Mandatory)] [hashtable]$Change)
+
+    $entries = $Directory.MemoryEntries
+    if ($null -eq $entries) { throw "$($Change.DistinguishedName) is not in the directory." }
+    $dn = $Change.DistinguishedName
+    $below = { param([string]$Base) @($entries.Keys | Where-Object { $_.EndsWith(",$Base", [System.StringComparison]::OrdinalIgnoreCase) }) }
+    switch ($Change.Kind) {
+        'Add' {
+            if ($entries.ContainsKey($dn)) { throw "An object named '$([OADUCDirectory]::GetRdnValue($dn))' already exists in $([OADUCDirectory]::GetParentDistinguishedName($dn))." }
+            $parent = [OADUCDirectory]::GetParentDistinguishedName($dn)
+            if (-not $entries.ContainsKey($parent)) { throw "$parent is not in the directory: $dn cannot be made below it." }
+            $values = [ordered]@{}
+            foreach ($name in $Change.Attributes.Keys) { $values[$name] = Get-OADUCEntryChangeValue -Value $Change.Attributes[$name] }
+            $values['whenCreated'] = [datetime]::UtcNow.ToString('yyyyMMddHHmmss.0Z', [cultureinfo]::InvariantCulture)
+            $null = Add-OADUCMemoryEntry -Directory $Directory -DistinguishedName $dn -Attributes $values
+        }
+        'Modify' {
+            $entry = $null
+            if (-not $entries.TryGetValue($dn, [ref]$entry)) { throw "$dn is not in the directory." }
+            foreach ($name in $Change.Replace.Keys) {
+                $values = Get-OADUCEntryChangeValue -Value $Change.Replace[$name]
+                if ($values.Count) { $entry.Attributes[$name] = $values } else { $null = $entry.Attributes.Remove($name) }
+            }
+            foreach ($name in $Change.Add.Keys) {
+                $list = [System.Collections.Generic.List[object]]::new([object[]]$entry.GetValues($name))
+                foreach ($value in (Get-OADUCEntryChangeValue -Value $Change.Add[$name])) {
+                    if (@($list | Where-Object { Test-OADUCEntryValueEqual $_ $value }).Count) { throw "$name of $dn has the value '$value' already." }
+                    $list.Add($value)
+                }
+                $entry.Attributes[$name] = $list.ToArray()
+            }
+            foreach ($name in $Change.Remove.Keys) {
+                $gone = Get-OADUCEntryChangeValue -Value $Change.Remove[$name]
+                $kept = @($entry.GetValues($name) | Where-Object { $value = $_; -not @($gone | Where-Object { Test-OADUCEntryValueEqual $_ $value }).Count })
+                if ($kept.Count) { $entry.Attributes[$name] = [object[]]$kept } else { $null = $entry.Attributes.Remove($name) }
+            }
+            $entry.UpdateIdentity()
+        }
+        'Delete' {
+            if (-not $entries.ContainsKey($dn)) { throw "$dn is not in the directory." }
+            $children = & $below $dn
+            if ($children.Count -and -not $Change.Recursive) { throw "$([OADUCDirectory]::GetRdnValue($dn)) contains other objects: delete them first, or delete it with all of the objects it contains." }
+            $gone = @($dn) + $children
+            foreach ($each in $gone) { $null = $entries.Remove($each) }
+            # The other entries no longer name them.
+            foreach ($entry in $entries.Values) {
+                foreach ($name in @($entry.Attributes.Keys)) {
+                    if ($name -in 'distinguishedName') { continue }
+                    $values = @($entry.Attributes[$name])
+                    $kept = @($values | Where-Object { $value = $_; $value -is [byte[]] -or -not @($gone | Where-Object { [string]::Equals($_, "$value", [System.StringComparison]::OrdinalIgnoreCase) }).Count })
+                    if ($kept.Count -ne $values.Count) { if ($kept.Count) { $entry.Attributes[$name] = [object[]]$kept } else { $null = $entry.Attributes.Remove($name) } }
+                }
+            }
+        }
+        'Move' {
+            $entry = $null
+            if (-not $entries.TryGetValue($dn, [ref]$entry)) { throw "$dn is not in the directory." }
+            $new = $Change.NewDistinguishedName
+            $parent = [OADUCDirectory]::GetParentDistinguishedName($new)
+            if (-not $entries.ContainsKey($parent)) { throw "$parent is not in the directory: $([OADUCDirectory]::GetRdnValue($dn)) cannot be moved there." }
+            if ($entries.ContainsKey($new) -and -not [string]::Equals($new, $dn, [System.StringComparison]::OrdinalIgnoreCase)) { throw "An object named '$([OADUCDirectory]::GetRdnValue($new))' already exists in $parent." }
+            if ($parent.EndsWith(",$dn", [System.StringComparison]::OrdinalIgnoreCase) -or [string]::Equals($parent, $dn, [System.StringComparison]::OrdinalIgnoreCase)) { throw "$([OADUCDirectory]::GetRdnValue($dn)) cannot be moved below itself." }
+            $moved = @($dn) + (& $below $dn)
+            $rename = { param([string]$Value) if ([string]::Equals($Value, $dn, [System.StringComparison]::OrdinalIgnoreCase)) { $new } elseif ($Value.EndsWith(",$dn", [System.StringComparison]::OrdinalIgnoreCase)) { $Value.Substring(0, $Value.Length - $dn.Length) + $new } else { $Value } }
+            foreach ($old in $moved) {
+                $each = $entries[$old]
+                $null = $entries.Remove($old)
+                $each.DistinguishedName = & $rename $old
+                $each.Attributes['distinguishedName'] = [object[]]@($each.DistinguishedName)
+                $entries[$each.DistinguishedName] = $each
+            }
+            $entry.Attributes['name'] = [object[]]@([OADUCDirectory]::GetRdnValue($new))
+            $entry.UpdateIdentity()
+            foreach ($other in $entries.Values) {
+                foreach ($name in @($other.Attributes.Keys)) {
+                    if ($name -eq 'distinguishedName') { continue }
+                    $values = @($other.Attributes[$name])
+                    $changed = $false
+                    $after = foreach ($value in $values) { if ($value -is [byte[]]) { , $value; continue }; $renamed = & $rename "$value"; if ($renamed -ne "$value") { $changed = $true }; $renamed }
+                    if ($changed) { $other.Attributes[$name] = [object[]]@($after) }
+                }
+            }
+        }
+    }
+}
+
+# A value of an attribute of an LDAP request: a text, or bytes.
+function Add-OADUCLdapAttributeValue {
+    [CmdletBinding()]
+    param([Parameter(Mandatory)] [AllowEmptyCollection()] [System.DirectoryServices.Protocols.DirectoryAttribute]$Attribute, [AllowNull()] [object]$Value)
+
+    foreach ($each in (Get-OADUCEntryChangeValue -Value $Value)) {
+        if ($each -is [byte[]]) { [void]$Attribute.Add([byte[]]$each) } else { [void]$Attribute.Add([string]$each) }
+    }
+}
+
+# The request of LDAP of a change: an AddRequest, a ModifyRequest, a DeleteRequest (the tree delete
+# control when Recursive), a ModifyDNRequest; $null for a change of nothing.
+function New-OADUCLdapEntryRequest {
+    [CmdletBinding()]
+    [Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSUseShouldProcessForStateChangingFunctions', '', Justification = 'A request made, not sent.')]
+    [OutputType([System.DirectoryServices.Protocols.DirectoryRequest])]
+    param([Parameter(Mandatory)] [hashtable]$Change)
+
+    switch ($Change.Kind) {
+        'Add' {
+            # Attributes added one by one: a DirectoryAttribute is a collection, which @() would unroll.
+            $add = [System.DirectoryServices.Protocols.AddRequest]::new()
+            $add.DistinguishedName = $Change.DistinguishedName
+            foreach ($name in $Change.Attributes.Keys) {
+                $attribute = [System.DirectoryServices.Protocols.DirectoryAttribute]::new()
+                $attribute.Name = $name
+                Add-OADUCLdapAttributeValue -Attribute $attribute -Value $Change.Attributes[$name]
+                if ($attribute.Count) { [void]$add.Attributes.Add($attribute) }
+            }
+            return $add
+        }
+        'Modify' {
+            $modify = [System.DirectoryServices.Protocols.ModifyRequest]::new()
+            $modify.DistinguishedName = $Change.DistinguishedName
+            foreach ($operation in @(
+                    @{ Values = $Change.Replace; Operation = [System.DirectoryServices.Protocols.DirectoryAttributeOperation]::Replace }
+                    @{ Values = $Change.Add; Operation = [System.DirectoryServices.Protocols.DirectoryAttributeOperation]::Add }
+                    @{ Values = $Change.Remove; Operation = [System.DirectoryServices.Protocols.DirectoryAttributeOperation]::Delete })) {
+                if (-not $operation.Values) { continue }
+                foreach ($name in $operation.Values.Keys) {
+                    $modification = [System.DirectoryServices.Protocols.DirectoryAttributeModification]::new()
+                    $modification.Name = $name
+                    $modification.Operation = $operation.Operation
+                    Add-OADUCLdapAttributeValue -Attribute $modification -Value $operation.Values[$name]
+                    # A Replace without a value clears the attribute; an Add or a Delete without one is nothing.
+                    if ($operation.Operation -ne [System.DirectoryServices.Protocols.DirectoryAttributeOperation]::Replace -and -not $modification.Count) { continue }
+                    [void]$modify.Modifications.Add($modification)
+                }
+            }
+            if ($modify.Modifications.Count) { return $modify }
+            return $null
+        }
+        'Delete' {
+            $delete = [System.DirectoryServices.Protocols.DeleteRequest]::new($Change.DistinguishedName)
+            if ($Change.Recursive) { [void]$delete.Controls.Add([System.DirectoryServices.Protocols.TreeDeleteControl]::new()) }
+            return $delete
+        }
+        'Move' {
+            $new = $Change.NewDistinguishedName
+            return [System.DirectoryServices.Protocols.ModifyDNRequest]::new($Change.DistinguishedName, [OADUCDirectory]::GetParentDistinguishedName($new), (Get-OADUCRelativeDistinguishedName -DistinguishedName $new))
+        }
+    }
+    $null
+}
+
+# Changes made to the entries of the domain controller of a directory, in order, on one connection;
+# when one is refused, those done undone (their Undo), last first, and why it was refused said in
+# words ($Action: what was being done).
+function Set-OADUCLdapEntry {
+    [CmdletBinding()]
+    [Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSUseShouldProcessForStateChangingFunctions', '', Justification = 'Private: the commands that call it support -WhatIf.')]
+    param(
+        [Parameter(Mandatory)] [OADUCLdapDirectory]$Directory,
+        [Parameter(Mandatory)] [hashtable[]]$Change,
+        [string]$Action = 'The change'
+    )
+
+    $connection = New-OADUCDirectoryConnection -Directory $Directory
+    $done = [System.Collections.Generic.List[hashtable]]::new()
+    try {
+        foreach ($each in $Change) {
+            $request = New-OADUCLdapEntryRequest -Change $each
+            if (-not $request) { continue }
+            try {
+                [void]$connection.SendRequest($request)
+                $done.Add($each)
+            } catch {
+                Write-OADUCLogEntry -Level Error -Source 'LDAP' -Message "$($each.Kind) of $($each.DistinguishedName) failed on $($Directory.Server)." -ErrorRecord $_
+                $failure = $_
+                for ($index = $done.Count - 1; $index -ge 0; $index--) {
+                    $undo = $done[$index].Undo
+                    if (-not $undo) { continue }
+                    try {
+                        $back = New-OADUCLdapEntryRequest -Change $undo
+                        if ($back) { [void]$connection.SendRequest($back) }
+                    } catch {
+                        Write-OADUCLogEntry -Level Error -Source 'LDAP' -Message "$($undo.Kind) of $($undo.DistinguishedName) could not undo a change on $($Directory.Server)." -ErrorRecord $_
+                    }
+                }
+                $base = $failure.Exception.GetBaseException()
+                if ($base.PSObject.Properties['Response'] -and $base.Response) { throw (Get-OADUCLdapChangeErrorMessage -ErrorRecord $failure -Change $Action -Directory $Directory) }
+                throw $failure
+            }
+        }
+    } finally {
+        $connection.Dispose()
+    }
+}
+
+# Changes made to the entries of a directory in memory, all or none: the entries as they were when
+# one is refused.
+function Set-OADUCMemoryEntryChange {
+    [CmdletBinding()]
+    [Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSUseShouldProcessForStateChangingFunctions', '', Justification = 'Private: the commands that call it support -WhatIf.')]
+    param([Parameter(Mandatory)] [OADUCDirectory]$Directory, [Parameter(Mandatory)] [hashtable[]]$Change)
+
+    $before = $null
+    if ($null -ne $Directory.MemoryEntries) {
+        $before = [System.Collections.Generic.Dictionary[string, OADUCDirectoryEntry]]::new([System.StringComparer]::OrdinalIgnoreCase)
+        foreach ($entry in $Directory.MemoryEntries.Values) {
+            $copy = [OADUCDirectoryEntry]@{ Name = $entry.Name; DistinguishedName = $entry.DistinguishedName; ObjectClass = $entry.ObjectClass }
+            foreach ($name in $entry.Attributes.Keys) { $copy.Attributes[$name] = [object[]]@($entry.Attributes[$name]) }
+            $before[$copy.DistinguishedName] = $copy
+        }
+    }
+    try {
+        foreach ($each in $Change) { Set-OADUCMemoryEntry -Directory $Directory -Change $each }
+    } catch {
+        $Directory.MemoryEntries = $before
+        throw
+    }
+}
+
+# An object for an entry of a directory in memory (its permissions, its properties): made once by
+# DN; the configuration partition is the head of its own permissions, as on a domain controller.
+function Get-OADUCMemoryEntryItem {
+    [CmdletBinding()]
+    [OutputType([OADUCObject])]
+    param([Parameter(Mandatory)] [OADUCDirectory]$Directory, [Parameter(Mandatory)] [string]$DistinguishedName)
+
+    $entry = $null
+    if ($null -eq $Directory.MemoryEntries -or -not $Directory.MemoryEntries.TryGetValue($DistinguishedName, [ref]$entry)) { return $null }
+    if ($null -eq $Directory.DnsSecurityItems) { $Directory.DnsSecurityItems = @{} }
+    $key = "entry:$($entry.DistinguishedName.ToLowerInvariant())"
+    if ($Directory.DnsSecurityItems.ContainsKey($key)) { return $Directory.DnsSecurityItems[$key] }
+    $item = [OADUCObject]@{ Name = $entry.Name; DistinguishedName = $entry.DistinguishedName; ObjectClass = $entry.ObjectClass; ObjectGuid = "$($entry.GetValue('objectGUID'))" }
+    $contexts = Get-OADUCMemoryNamingContext -Directory $Directory
+    if ([string]::Equals($entry.DistinguishedName, $contexts.Configuration, [System.StringComparison]::OrdinalIgnoreCase)) {
+        $item.MemorySecurity = @{ Owner = 'Enterprise Admins'; Permissions = @(); Aces = $null; InheritanceDisabled = $true }
+    }
+    $Directory.DnsSecurityItems[$key] = $item
+    $item
 }

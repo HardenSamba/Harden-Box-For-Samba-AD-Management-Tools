@@ -385,10 +385,21 @@ class OADUCDirectory {
         return $this.GetReplicationTopology()
     }
 
+    # Changes the topology of the replication of the forest: $Change, the changes of the entries of
+    # CN=Sites (New-OADUCEntryChange) written in order, those done undone when one is refused; the
+    # audit log says $Action of $Target. The topology is read again on its next use.
+    [void] ChangeReplicationTopology([string]$Action, [string]$Target, [string]$ObjectClass, [string]$ObjectName, [hashtable[]]$Change, [System.Collections.IDictionary]$Details) {
+        if (-not @($Change).Count) { throw 'The changes of the entries are required.' }
+        $this.AssertWritable()
+        try { $this.SaveEntries([hashtable[]]$Change, $Action) } finally { $this.ReplicationTopology = $null }
+        Write-OADUCAuditEntry -Directory $this -Action $Action -Target $Target -ObjectClass $ObjectClass -ObjectName $ObjectName -Details $Details
+    }
+
     hidden [hashtable] LoadNamingContexts() { return Get-OADUCMemoryNamingContext -Directory $this }
     hidden [OADUCDirectoryEntry[]] LoadEntries([string]$SearchBase, [string]$Scope, [string]$Filter, [string[]]$Attribute, [string[]]$BinaryAttribute) {
         return [OADUCDirectoryEntry[]]@(Search-OADUCMemoryEntry -Directory $this -SearchBase $SearchBase -Scope $Scope -Filter $Filter -Attribute $Attribute)
     }
+    hidden [void] SaveEntries([hashtable[]]$Change, [string]$Action) { Set-OADUCMemoryEntryChange -Directory $this -Change $Change }
 
     # The DNS zones of the domain: forward and reverse, and those of the root hints and of the
     # trust anchors (their Kind).
@@ -856,7 +867,17 @@ class OADUCDirectory {
                 foreach ($Object in $List) { if ([string]::Equals($Object.DistinguishedName, $DistinguishedName, [System.StringComparison]::OrdinalIgnoreCase)) { $Item = $Object } }
             }
         }
-        if (-not $Item) { throw "$DistinguishedName is not in the directory." }
+        if (-not $Item) {
+            # An entry of the configuration partition: its attributes, the bytes as their text.
+            $Entry = $null
+            if ($null -ne $this.MemoryEntries -and $this.MemoryEntries.TryGetValue($DistinguishedName, [ref]$Entry)) {
+                foreach ($Name in $Entry.Attributes.Keys) {
+                    $Values[$Name] = [object[]]@(foreach ($Value in $Entry.Attributes[$Name]) { if ($Value -is [byte[]]) { ConvertFrom-OADUCBinaryAttribute -Name $Name -Bytes $Value } else { "$Value" } })
+                }
+                return $Values
+            }
+            throw "$DistinguishedName is not in the directory."
+        }
         $Values['distinguishedName'] = [object[]]@($DistinguishedName)
         $Values['name'] = [object[]]@($Item.Name)
         if ($Item.Description) { $Values['description'] = [object[]]@($Item.Description) }
@@ -964,6 +985,8 @@ class OADUCDirectory {
         }
         # An object of the DNS (a zone, a node, their containers), for its permissions.
         if (-not $Found.Count -and $Identity -match '^\w+=') { $Dns = Get-OADUCMemoryDnsItem -Directory $this -DistinguishedName $Identity; if ($Dns -is [OADUCObject]) { $Found.Add($Dns) } }
+        # An entry of the configuration partition (a site, a subnet...).
+        if (-not $Found.Count -and $Identity -match '^\w+=') { $Entry = Get-OADUCMemoryEntryItem -Directory $this -DistinguishedName $Identity; if ($Entry -is [OADUCObject]) { $Found.Add($Entry) } }
         $Exact = @($Found | Where-Object { [string]::Equals($_.DistinguishedName, $Name, [System.StringComparison]::OrdinalIgnoreCase) -or ($_.PSObject.Properties['SamAccountName'] -and [string]::Equals($_.SamAccountName, $Name, [System.StringComparison]::OrdinalIgnoreCase)) })
         if ($Exact.Count -eq 1) { return [OADUCObject[]]$Exact }
         return $Found.ToArray()
@@ -1174,6 +1197,7 @@ class OADUCLdapDirectory : OADUCDirectory {
     hidden [OADUCDirectoryEntry[]] LoadEntries([string]$SearchBase, [string]$Scope, [string]$Filter, [string[]]$Attribute, [string[]]$BinaryAttribute) {
         return [OADUCDirectoryEntry[]]@(Search-OADUCLdapEntry -Directory $this -SearchBase $SearchBase -Scope $Scope -Filter $Filter -Attribute $Attribute -BinaryAttribute $BinaryAttribute)
     }
+    hidden [void] SaveEntries([hashtable[]]$Change, [string]$Action) { Set-OADUCLdapEntry -Directory $this -Change $Change -Action $Action }
     hidden [OADUCDnsZone[]] LoadDnsZones() { return [OADUCDnsZone[]]@(Read-OADUCLdapDnsZone -Directory $this) }
     hidden [OADUCDnsRecord[]] LoadDnsRecords([OADUCDnsZone]$Zone) { return [OADUCDnsRecord[]]@(Read-OADUCLdapDnsRecord -Directory $this -Zone $Zone) }
     hidden [OADUCDnsRecord] SaveDnsRecord([OADUCDnsZone]$Zone, [OADUCDnsRecord]$Old, [OADUCDnsRecord]$New) {

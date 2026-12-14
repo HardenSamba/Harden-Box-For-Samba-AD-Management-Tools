@@ -43,6 +43,13 @@ $script:OADUCAuditEventId = @{
     RemoveDhcpLease = 1177; SetDhcpOption = 1178; RemoveDhcpOption = 1179; AuthorizeDhcpServer = 1180; UnauthorizeDhcpServer = 1181
     AddDhcpOptionDefinition = 1182; SetDhcpOptionDefinition = 1183; RemoveDhcpOptionDefinition = 1184; AddDhcpClass = 1185; SetDhcpClass = 1186; RemoveDhcpClass = 1187
     NewDhcpPolicy = 1188; SetDhcpPolicy = 1189; RemoveDhcpPolicy = 1190
+    # The sites: a site, a subnet, a site link, a site link bridge created, changed, deleted; a
+    # server moved to another site, changed; a connection created, changed, deleted; an inter-site
+    # transport changed.
+    NewReplicationSite = 1201; SetReplicationSite = 1202; RemoveReplicationSite = 1203; NewReplicationSubnet = 1204; SetReplicationSubnet = 1205; RemoveReplicationSubnet = 1206
+    NewReplicationSiteLink = 1207; SetReplicationSiteLink = 1208; RemoveReplicationSiteLink = 1209
+    NewReplicationSiteLinkBridge = 1210; SetReplicationSiteLinkBridge = 1211; RemoveReplicationSiteLinkBridge = 1212; MoveReplicationServer = 1213; SetReplicationServer = 1214
+    NewReplicationConnection = 1215; SetReplicationConnection = 1216; RemoveReplicationConnection = 1217; SetReplicationTransport = 1218
 }
 
 # The folder of the data of the user: OADUC_DATA_PATH (the tests), else %LOCALAPPDATA%\OADUC or
