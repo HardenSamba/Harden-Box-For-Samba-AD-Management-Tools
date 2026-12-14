@@ -12,9 +12,9 @@ domain, in the spirit of Active Directory Users and Computers, written in PowerS
 
 **Documentation: <https://jm2k69.github.io/OADUC/en/>** ([français](https://jm2k69.github.io/OADUC/fr/))
 
-OADUC is in alpha (0.1.0): its foundation, the consoles of the users and computers, of the password
-settings, of the delegation, of the DNS and of the DHCP, and LAPS are done. It is not on the PowerShell Gallery
-yet.
+OADUC 0.1.0 is its first release: its foundation, the consoles of the users and computers, of the
+password settings, of the delegation, of the DNS, of the DHCP and of the sites, the Directory Editor, and
+LAPS. It is not on the PowerShell Gallery yet.
 
 ![The launcher of OADUC](docs/assets/screenshots/01-launcher.png)
 
@@ -24,13 +24,13 @@ OADUC is built in lots:
 
 | Lot | What | State |
 |---|---|---|
-| 0 | The foundation: LDAP (Windows and Samba domain controllers, from Windows and Linux, Kerberos or LDAPS), SYSVOL, the configuration of the domain, the technical log and the log of the system, the languages (English, French), the audit log, the add-ons, the updates, the directory of a domain in PowerShell classes, the security descriptors and the well-known accounts; the launcher and the audit log window | 0.1.0-alpha |
-| 1 | The users and computers console, as Active Directory Users and Computers (dsa.msc): the tree of the organizational units and containers, the objects, the search, their properties and actions | 0.1.0-alpha |
-| 2 | LAPS: the passwords of Windows LAPS (encrypted ones too) and of legacy LAPS | 0.1.0-alpha |
-| 3 | The delegation by roles (RBAC): the editor of the permissions of an object, the delegation of control, its roles and the console Delegation and Roles | 0.1.0-alpha |
-| 4 | DNS, over LDAP: the DNS Manager, its zones and records read and written, their permissions, the delegation of the DNS | 0.1.0-alpha |
-| 5 | DHCP: the DHCP console, the scopes, leases, reservations and options of Windows Server (MS-DHCPM), Kea (REST) and ISC dhcpd (OMAPI), the authorization of the servers | 0.1.0-alpha |
-| 6 | Sites and Services, as dssite.msc: the sites, subnets, site links and their schedules, bridges, servers and connections; the Directory Editor, the equivalent of ADSI Edit: every naming context, its entries and their attributes | next version |
+| 0 | The foundation: LDAP (Windows and Samba domain controllers, from Windows and Linux, Kerberos or LDAPS), SYSVOL, the configuration of the domain, the technical log and the log of the system, the languages (English, French), the audit log, the add-ons, the updates, the directory of a domain in PowerShell classes, the security descriptors and the well-known accounts; the launcher and the audit log window | 0.1.0 |
+| 1 | The users and computers console, as Active Directory Users and Computers (dsa.msc): the tree of the organizational units and containers, the objects, the search, their properties and actions | 0.1.0 |
+| 2 | LAPS: the passwords of Windows LAPS (encrypted ones too) and of legacy LAPS | 0.1.0 |
+| 3 | The delegation by roles (RBAC): the editor of the permissions of an object, the delegation of control, its roles and the console Delegation and Roles | 0.1.0 |
+| 4 | DNS, over LDAP: the DNS Manager, its zones and records read and written, their permissions, the delegation of the DNS | 0.1.0 |
+| 5 | DHCP: the DHCP console, the scopes, leases, reservations and options of Windows Server (MS-DHCPM), Kea (REST) and ISC dhcpd (OMAPI), the authorization of the servers | 0.1.0 |
+| 6 | Sites and Services, as dssite.msc: the sites, subnets, site links and their schedules, bridges, servers and connections; the Directory Editor, the equivalent of ADSI Edit: every naming context, its entries and their attributes | 0.1.0 |
 
 What version 0.1.0 has:
 
@@ -101,7 +101,7 @@ The details are in
 From the PowerShell Gallery, once OADUC is published there:
 
 ```powershell
-Install-PSResource -Name OADUC -Prerelease -Scope CurrentUser
+Install-PSResource -Name OADUC -Scope CurrentUser
 Start-OADUC
 ```
 

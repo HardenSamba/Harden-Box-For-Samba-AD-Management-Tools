@@ -78,10 +78,11 @@ describes the suite.
 A commit never publishes the module: the CI only tests it. A version is published on the
 [PowerShell Gallery](https://www.powershellgallery.com/packages/OADUC) when its tag is pushed:
 
-1. In `OADUC/OADUC.psd1`, `ModuleVersion` (and `Prerelease`, `alpha` while the module is
-   one); in `CHANGELOG.md`, the changes under `## <ModuleVersion> - <Prerelease>` (`## 0.1.0 - alpha`).
-2. Check it: `./CI/03_Build.ps1; ./CI/04_Publish.ps1 -Tag v0.1.0-alpha` (without `-ApiKey`, nothing is sent).
-3. Tag the commit and push the tag: `git tag v0.1.0-alpha; git push origin v0.1.0-alpha`.
+1. In `OADUC/OADUC.psd1`, `ModuleVersion` (and `Prerelease` for a prerelease: `beta`, `rc`); in
+   `CHANGELOG.md`, the changes under `## <ModuleVersion>` (`## 0.1.0`), or
+   `## <ModuleVersion> - <Prerelease>` for a prerelease (`## 0.2.0 - beta`).
+2. Check it: `./CI/03_Build.ps1; ./CI/04_Publish.ps1 -Tag v0.1.0` (without `-ApiKey`, nothing is sent).
+3. Tag the commit and push the tag: `git tag v0.1.0; git push origin v0.1.0`.
 
 The Release workflow (`.github/workflows/release.yml`) runs every test of the CI on the tagged
 commit, then `CI/04_Publish.ps1`: the tag must be the version of the manifest, the version must have

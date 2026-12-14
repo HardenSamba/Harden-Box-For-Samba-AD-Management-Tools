@@ -6,8 +6,8 @@ en PowerShell 7 avec une interface [Avalonia](https://avaloniaui.net/). Elle fon
 **Windows et Linux**, et travaille aussi bien avec les domaines **Samba AD** qu'avec ceux
 d'**Active Directory**.
 
-!!! warning "Une version alpha : les fondations et les premières consoles"
-    OADUC 0.1.0-alpha a ses fondations (lot 0) : l'accès au domaine, sa configuration, les
+!!! info "La première release : les fondations et les consoles"
+    OADUC 0.1.0 a ses fondations (lot 0) : l'accès au domaine, sa configuration, les
     journaux, le journal d'audit, les add-ons, les mises à jour et le lanceur ; les consoles des
     utilisateurs et des ordinateurs et des paramètres de mot de passe (lot 1) ; LAPS (lot 2) ; les
     autorisations, la délégation de contrôle et ses rôles (lot 3) ; le DNS du domaine, en LDAP

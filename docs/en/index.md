@@ -5,8 +5,8 @@ a domain, in the spirit of Active Directory Users and Computers, written in Powe
 [Avalonia](https://avaloniaui.net/) interface. It runs on **Windows and Linux**, and works with
 **Samba AD** and **Windows Active Directory** domains alike.
 
-!!! warning "An alpha version: the foundation and the first consoles"
-    OADUC 0.1.0-alpha has its foundation (lot 0): the access to the domain, its configuration,
+!!! info "The first release: the foundation and the consoles"
+    OADUC 0.1.0 has its foundation (lot 0): the access to the domain, its configuration,
     the logs, the audit log, the add-ons, the updates and the launcher; the consoles of the users
     and computers and of the password settings (lot 1); LAPS (lot 2); the permissions, the
     delegation of control and its roles (lot 3); the DNS of the domain, over LDAP (lot 4); the DHCP

@@ -6,7 +6,7 @@ attestation : une preuve, signée par GitHub, qu'ils ont été construits par le
 depuis le commit du tag.
 
 !!! info "Pas encore de release"
-    OADUC 0.1.0-alpha n'est pas encore publié : cette page dit ce qu'aura chaque release. D'ici là,
+    OADUC 0.1.0 n'est pas encore publié : cette page dit ce qu'aura chaque release. D'ici là,
     `Avalonia/Get-AvaloniaBinaries.ps1` prépare le runtime à l'avance
     ([installation](installation.md#le-runtime-avalonia)).
 
@@ -27,7 +27,7 @@ sources, sous Windows et sous Linux : la CI le vérifie à chaque commit).
 Le SHA-256 d'une archive, comparé à `SHA256SUMS` :
 
 ```powershell
-$archive = 'OADUC-0.1.0-alpha-win-x64.zip'
+$archive = 'OADUC-0.1.0-win-x64.zip'
 $expected = (Get-Content SHA256SUMS | Where-Object { $_.EndsWith("  $archive") }).Split(' ')[0]
 (Get-FileHash $archive -Algorithm SHA256).Hash.ToLower() -eq $expected
 ```
@@ -35,7 +35,7 @@ $expected = (Get-Content SHA256SUMS | Where-Object { $_.EndsWith("  $archive") }
 Son attestation, avec la CLI GitHub (depuis un ordinateur qui a internet) :
 
 ```bash
-gh attestation verify OADUC-0.1.0-alpha-win-x64.zip --repo JM2K69/OADUC
+gh attestation verify OADUC-0.1.0-win-x64.zip --repo JM2K69/OADUC
 ```
 
 Elle dit que le fichier a été construit par le workflow Release du dépôt, depuis le commit du tag,
@@ -47,7 +47,7 @@ poste d'administration, exigez le workflow de release et le tag attendu : un aut
 fichier attesté par un autre workflow, échoue alors.
 
 ```bash
-gh attestation verify OADUC-0.1.0-alpha-win-x64.zip --repo JM2K69/OADUC --signer-workflow JM2K69/OADUC/.github/workflows/release.yml --source-ref refs/tags/v0.1.0-alpha
+gh attestation verify OADUC-0.1.0-win-x64.zip --repo JM2K69/OADUC --signer-workflow JM2K69/OADUC/.github/workflows/release.yml --source-ref refs/tags/v0.1.0
 ```
 
 ## L'installer
@@ -56,8 +56,8 @@ Windows : débloquez l'archive avant de l'extraire. Téléchargés depuis intern
 seraient marqués, et la stratégie d'exécution `RemoteSigned` refuserait les scripts non signés.
 
 ```powershell
-Unblock-File .\OADUC-0.1.0-alpha-win-x64.zip
-Expand-Archive .\OADUC-0.1.0-alpha-win-x64.zip -DestinationPath $env:TEMP\OADUC-0.1.0
+Unblock-File .\OADUC-0.1.0-win-x64.zip
+Expand-Archive .\OADUC-0.1.0-win-x64.zip -DestinationPath $env:TEMP\OADUC-0.1.0
 $modules = "$env:ProgramFiles\PowerShell\Modules\OADUC"      # tous les utilisateurs ; $HOME\Documents\PowerShell\Modules\OADUC pour un seul
 New-Item -ItemType Directory -Path $modules -Force | Out-Null
 Copy-Item $env:TEMP\OADUC-0.1.0\OADUC "$modules\0.1.0" -Recurse
@@ -66,12 +66,12 @@ Copy-Item $env:TEMP\OADUC-0.1.0\OADUC "$modules\0.1.0" -Recurse
 Linux :
 
 ```bash
-unzip OADUC-0.1.0-alpha-linux-x64.zip -d /tmp/oaduc
+unzip OADUC-0.1.0-linux-x64.zip -d /tmp/oaduc
 mkdir -p ~/.local/share/powershell/Modules/OADUC      # un utilisateur ; /usr/local/share/powershell/Modules pour tous
 cp -r /tmp/oaduc/OADUC ~/.local/share/powershell/Modules/OADUC/0.1.0
 ```
 
-Le dossier d'une version porte son numéro, sans son étiquette (`0.1.0`, pas `0.1.0-alpha`).
+Le dossier d'une version porte son numéro, sans son étiquette (`0.2.0`, pas `0.2.0-beta`, pour une préversion).
 Ensuite, pour que rien ne soit jamais cherché sur internet :
 
 | Variable | Effet |
@@ -122,7 +122,7 @@ organisation (`Set-AuthenticodeSignature`) une fois vérifié comme ci-dessus.
 Chacun peut reconstruire le module depuis le tag, et le comparer à la release :
 
 ```powershell
-git clone --branch v0.1.0-alpha https://github.com/JM2K69/OADUC
+git clone --branch v0.1.0 https://github.com/JM2K69/OADUC
 cd OADUC
 ./CI/03_Build.ps1
 (Get-FileHash OADUC/OADUC.psm1 -Algorithm SHA256).Hash.ToLower()   # la ligne OADUC/OADUC.psm1 de SHA256SUMS

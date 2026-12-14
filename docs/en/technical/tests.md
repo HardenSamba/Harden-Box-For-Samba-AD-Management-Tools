@@ -154,7 +154,7 @@ is written from its help by `CI/Update-CommandReference.ps1`, after `CI/03_Build
 checks that the pages are those of the help.
 
 `.github/workflows/release.yml` publishes the module on the PowerShell Gallery for a tag of a
-version (`v0.1.0-alpha`) only, never for a commit. It runs the jobs of the CI on the tagged commit,
+version (`v0.1.0`) only, never for a commit. It runs the jobs of the CI on the tagged commit,
 then, on Windows, with the rights it needs and those only:
 
 1. `CI/04_Publish.ps1` checks the version (the tag is the version of the manifest, `CHANGELOG.md`

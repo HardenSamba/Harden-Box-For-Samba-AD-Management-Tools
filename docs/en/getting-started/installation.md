@@ -19,10 +19,10 @@ OADUC is not on the PowerShell Gallery yet: build it from the repository (the br
 === "PowerShell Gallery"
 
     Once it is published, with PSResourceGet, the module of PowerShell 7.4 and later that
-    replaces PowerShellGet (`Install-Module`). OADUC is an alpha version: `-Prerelease`.
+    replaces PowerShellGet (`Install-Module`).
 
     ```powershell
-    Install-PSResource -Name OADUC -Prerelease -Scope CurrentUser
+    Install-PSResource -Name OADUC -Scope CurrentUser
     Import-Module OADUC
     ```
 
@@ -119,8 +119,8 @@ PowerShell Gallery has it:
 
 ```text
 PS> Import-Module OADUC
-OADUC 0.1.0-alpha
-OADUC 0.1.1-alpha is available on the PowerShell Gallery: Update-PSResource -Name OADUC -Prerelease, then open a new PowerShell session. (Test-OADUCUpdate for the details; OADUC_SKIP_UPDATE_CHECK=1 skips this check.)
+OADUC 0.1.0
+OADUC 0.1.1 is available on the PowerShell Gallery: Update-PSResource -Name OADUC, then open a new PowerShell session. (Test-OADUCUpdate for the details; OADUC_SKIP_UPDATE_CHECK=1 skips this check.)
 ```
 
 The import reads the Gallery at most once a day (`UpdateCheck.json` in the local data folder of
@@ -137,12 +137,12 @@ prereleases count when the version loaded is one (or with `-Prerelease`).
 ```powershell
 Test-OADUCUpdate
 # Name             : OADUC
-# InstalledVersion : 0.1.0-alpha
-# LatestVersion    : 0.1.1-alpha
+# InstalledVersion : 0.1.0
+# LatestVersion    : 0.1.1
 # UpdateAvailable  : True
-# UpdateCommand    : Update-PSResource -Name OADUC -Prerelease
+# UpdateCommand    : Update-PSResource -Name OADUC
 
-if (Test-OADUCUpdate -Quiet) { Update-PSResource -Name OADUC -Prerelease }
+if (Test-OADUCUpdate -Quiet) { Update-PSResource -Name OADUC }
 ```
 
 The [add-ons](../technical/add-ons.md) installed from the Gallery are updated with OADUC: the
@@ -160,7 +160,7 @@ package: the import does not offer the Gallery, and `Test-OADUCUpdate` names the
     === "PowerShell Gallery"
 
         ```powershell
-        Update-PSResource -Name OADUC -Prerelease
+        Update-PSResource -Name OADUC
         ```
 
         The new version goes beside the old one (a folder per version in `Modules/OADUC`). A

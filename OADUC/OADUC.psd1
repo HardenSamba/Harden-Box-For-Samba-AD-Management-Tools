@@ -177,7 +177,7 @@ PrivateData = @{
         ReleaseNotes = 'https://github.com/JM2K69/OADUC/blob/main/CHANGELOG.md'
 
         # Prerelease string of this module
-        Prerelease = 'alpha'
+        # Prerelease = ''
 
         # Flag to indicate whether the module requires explicit user acceptance for install/update/save
         # RequireLicenseAcceptance = $false

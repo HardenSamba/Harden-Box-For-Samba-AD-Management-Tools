@@ -158,7 +158,7 @@ menu) est écrite à partir de son aide par `CI/Update-CommandReference.ps1`, ap
 `Get-Help <commande> -Online` ouvre. Un test vérifie que les pages sont celles de l'aide.
 
 `.github/workflows/release.yml` publie le module sur la PowerShell Gallery pour un tag de version
-(`v0.1.0-alpha`) seulement, jamais pour un commit. Il lance les jobs de la CI sur le commit tagué,
+(`v0.1.0`) seulement, jamais pour un commit. Il lance les jobs de la CI sur le commit tagué,
 puis, sous Windows, avec les droits dont il a besoin et ceux-là seulement :
 
 1. `CI/04_Publish.ps1` vérifie la version (le tag est la version du manifeste, `CHANGELOG.md` a sa
