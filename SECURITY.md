@@ -30,8 +30,7 @@ reporter first.
 ## Supported versions
 
 Only the latest version of OADUC gets security fixes, the one published on the
-[PowerShell Gallery](https://www.powershellgallery.com/packages/OADUC) (built from `main`) once it
-is published there. Update before reporting, and keep every console of a domain on the same version
+[PowerShell Gallery](https://www.powershellgallery.com/packages/OADUC) (built from `main`). Update before reporting, and keep every console of a domain on the same version
 (`Console.MinimumVersion` in the configuration of the domain: an older console leaves the
 configuration of the domain out).
 

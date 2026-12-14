@@ -5,10 +5,8 @@ the module with the Avalonia runtime of each platform, the SHA-256 of every file
 attestation: a proof, signed by GitHub, that they were built by the workflow of the repository from
 the commit of the tag.
 
-!!! info "No release yet"
-    OADUC 0.1.0 is not released yet: this page says what each release will have. Until then,
-    `Avalonia/Get-AvaloniaBinaries.ps1` stages the runtime ahead of time
-    ([installation](installation.md#the-avalonia-runtime)).
+The releases are on [GitHub](https://github.com/JM2K69/OADUC/releases), the first one
+[v0.1.0](https://github.com/JM2K69/OADUC/releases/tag/v0.1.0).
 
 ## What a release has
 

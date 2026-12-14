@@ -14,7 +14,7 @@ domain, in the spirit of Active Directory Users and Computers, written in PowerS
 
 OADUC 0.1.0 is its first release: its foundation, the consoles of the users and computers, of the
 password settings, of the delegation, of the DNS, of the DHCP and of the sites, the Directory Editor, and
-LAPS. It is not on the PowerShell Gallery yet.
+LAPS. It is on the [PowerShell Gallery](https://www.powershellgallery.com/packages/OADUC).
 
 ![The launcher of OADUC](docs/assets/screenshots/01-launcher.png)
 
@@ -98,7 +98,7 @@ The details are in
 
 ## Quick start
 
-From the PowerShell Gallery, once OADUC is published there:
+From the PowerShell Gallery:
 
 ```powershell
 Install-PSResource -Name OADUC -Scope CurrentUser

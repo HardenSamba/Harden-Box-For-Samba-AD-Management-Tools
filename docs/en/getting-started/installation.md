@@ -5,7 +5,18 @@ else it needs depends on the platform.
 
 ## The module
 
-OADUC is not on the PowerShell Gallery yet: build it from the repository (the branch `main`).
+OADUC is on the [PowerShell Gallery](https://www.powershellgallery.com/packages/OADUC); the
+repository builds it too (the branch `main`).
+
+=== "PowerShell Gallery"
+
+    With PSResourceGet, the module of PowerShell 7.4 and later that replaces PowerShellGet
+    (`Install-Module`).
+
+    ```powershell
+    Install-PSResource -Name OADUC -Scope CurrentUser
+    Import-Module OADUC
+    ```
 
 === "From the repository"
 
@@ -14,16 +25,6 @@ OADUC is not on the PowerShell Gallery yet: build it from the repository (the br
     cd OADUC
     pwsh -File CI/03_Build.ps1          # builds OADUC/OADUC.psm1 from Code/
     Import-Module ./OADUC/OADUC.psd1
-    ```
-
-=== "PowerShell Gallery"
-
-    Once it is published, with PSResourceGet, the module of PowerShell 7.4 and later that
-    replaces PowerShellGet (`Install-Module`).
-
-    ```powershell
-    Install-PSResource -Name OADUC -Scope CurrentUser
-    Import-Module OADUC
     ```
 
 ## The Avalonia runtime { #the-avalonia-runtime }
