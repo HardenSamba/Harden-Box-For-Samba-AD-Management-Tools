@@ -109,5 +109,5 @@ function Show-OADUCUsersAndComputers {
         $sample.IsDemonstration = $true
         $window.Directory = $sample
     }
-    Start-OADUCUsersWindow @window
+    Open-HMADConsole -Name 'Start-OADUCUsersWindow' -Parameter $window
 }

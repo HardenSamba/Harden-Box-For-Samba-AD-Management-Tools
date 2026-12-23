@@ -97,5 +97,5 @@ function Show-OADUCDelegation {
         $sample.IsDemonstration = $true
         $window.Directory = $sample
     }
-    Start-OADUCDelegationConsole @window
+    Open-HMADConsole -Name 'Start-OADUCDelegationConsole' -Parameter $window
 }

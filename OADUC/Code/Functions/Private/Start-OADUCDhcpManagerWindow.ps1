@@ -50,7 +50,7 @@ function Start-OADUCDhcpManagerWindow {
     if ($Directory) { Use-OADUCDomainConfiguration -Directory $Directory }
 
     $xaml = Get-OADUCDhcpManagerWindowXaml
-    $dhcpWindow = [Avalonia.Markup.Xaml.AvaloniaRuntimeXamlLoader]::Parse((ConvertTo-OADUCLocalizedXaml -Xaml $xaml))
+    $dhcpWindow = New-HMADConsoleWindow -Xaml (ConvertTo-OADUCLocalizedXaml -Xaml $xaml)
     Set-OADUCWindowIcon -Window $dhcpWindow
     $dhcpUi = Get-OADUCAvaloniaNamedControl -Root $dhcpWindow -Xaml $xaml
     $dhcpUi.logoImage.Source = New-OADUCLogoBitmap
@@ -749,7 +749,7 @@ function Start-OADUCDhcpManagerWindow {
     Register-OADUCThemeWindow -Window $dhcpWindow -ToggleText $dhcpUi.themeToggleText -ToggleIcon $dhcpUi.themeToggleIcon
     $dhcpUi.themeToggleButton.Add_Click({ Switch-OADUCTheme })
     $dhcpUi.refreshButton.Add_Click({ Invoke-DhcpRefresh })
-    $dhcpWindow.add_KeyDown({
+    (Get-HMADKeyTarget -Window $dhcpWindow).add_KeyDown({
             param($control, $e)
             if ($e.Key -eq [Avalonia.Input.Key]::F5) { Invoke-DhcpRefresh; $e.Handled = $true }
         })

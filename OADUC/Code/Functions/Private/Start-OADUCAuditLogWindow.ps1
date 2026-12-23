@@ -34,7 +34,7 @@ function Start-OADUCAuditLogWindow {
     Initialize-OADUCAvaloniaRuntime
     $null = Set-OADUCLanguage -Language $Language
 
-    $window = [Avalonia.Markup.Xaml.AvaloniaRuntimeXamlLoader]::Parse((ConvertTo-OADUCLocalizedXaml -Xaml (Get-OADUCAuditLogWindowXaml)))
+    $window = New-HMADConsoleWindow -Xaml (ConvertTo-OADUCLocalizedXaml -Xaml (Get-OADUCAuditLogWindowXaml))
     Set-OADUCWindowIcon -Window $window
     $controlNames = @(
         'logoImage', 'subtitleTextBlock', 'themeToggleButton', 'themeToggleIcon', 'themeToggleText',

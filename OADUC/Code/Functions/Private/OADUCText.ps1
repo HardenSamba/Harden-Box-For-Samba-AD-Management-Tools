@@ -30,6 +30,8 @@ function Set-OADUCLanguage {
     [OutputType([string])]
     param([AllowNull()] [AllowEmptyString()] [string]$Language)
 
+    # What the consoles of the directory share with those of the GPOs (the theme) speaks it too.
+    $null = Set-PSGPOLanguage -Language $Language -WarningAction SilentlyContinue
     $script:OADUCLanguage = 'en-US'
     $script:OADUCTexts = $null
     if (-not $Language) { return $script:OADUCLanguage }
@@ -44,7 +46,7 @@ function Set-OADUCLanguage {
     # The names of the catalogs (security settings, preferences: Resources/Strings/Catalogs), then
     # the texts of the interface, which win when both have a text. More than 500 texts: past the
     # limit of a data file without -SkipLimitCheck.
-    foreach ($path in (Join-Path $PSScriptRoot 'OADUC' 'Resources' 'Strings' 'Catalogs' "$file.psd1"), (Join-Path $PSScriptRoot 'Resources' 'Strings' "$file.psd1")) {
+    foreach ($path in (Join-Path $PSScriptRoot 'OADUC' 'Resources' 'Strings' 'Catalogs' "$file.psd1"), (Join-Path $PSScriptRoot 'OADUC' 'Resources' 'Strings' "$file.psd1")) {
         if (-not (Test-Path -LiteralPath $path)) { continue }
         $texts = Import-PowerShellDataFile -LiteralPath $path -SkipLimitCheck
         foreach ($key in $texts.Keys) { $script:OADUCTexts[$key] = $texts[$key] }

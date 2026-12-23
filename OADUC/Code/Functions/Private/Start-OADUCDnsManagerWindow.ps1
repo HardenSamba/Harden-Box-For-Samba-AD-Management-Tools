@@ -45,7 +45,7 @@ function Start-OADUCDnsManagerWindow {
     if ($Directory) { Use-OADUCDomainConfiguration -Directory $Directory }
 
     $xaml = Get-OADUCDnsManagerWindowXaml
-    $dnsWindow = [Avalonia.Markup.Xaml.AvaloniaRuntimeXamlLoader]::Parse((ConvertTo-OADUCLocalizedXaml -Xaml $xaml))
+    $dnsWindow = New-HMADConsoleWindow -Xaml (ConvertTo-OADUCLocalizedXaml -Xaml $xaml)
     Set-OADUCWindowIcon -Window $dnsWindow
     $dnsUi = Get-OADUCAvaloniaNamedControl -Root $dnsWindow -Xaml $xaml
     $dnsUi.logoImage.Source = New-OADUCLogoBitmap
@@ -448,7 +448,7 @@ function Start-OADUCDnsManagerWindow {
     Register-OADUCThemeWindow -Window $dnsWindow -ToggleText $dnsUi.themeToggleText -ToggleIcon $dnsUi.themeToggleIcon
     $dnsUi.themeToggleButton.Add_Click({ Switch-OADUCTheme })
     $dnsUi.refreshButton.Add_Click({ Invoke-DnsRefresh })
-    $dnsWindow.add_KeyDown({
+    (Get-HMADKeyTarget -Window $dnsWindow).add_KeyDown({
             param($control, $e)
             if ($e.Key -eq [Avalonia.Input.Key]::F5) { Invoke-DnsRefresh; $e.Handled = $true }
         })

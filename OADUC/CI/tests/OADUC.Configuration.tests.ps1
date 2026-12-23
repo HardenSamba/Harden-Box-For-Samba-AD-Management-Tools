@@ -1,6 +1,6 @@
 #Requires -Modules @{ ModuleName = 'Pester'; ModuleVersion = '5.5.0' }
 
-# Configuration of OADUC (Get-OADUCConfiguration): the defaults of the module, the configuration of
+# Configuration of HMAD (Get-OADUCConfiguration): the defaults of the module, the configuration of
 # the domain over them (SYSVOL\<domain>\OADUC\Configuration.psd1, here in a directory in memory),
 # checked, and the settings of the add-ons kept as they are.
 BeforeDiscovery {
@@ -50,8 +50,8 @@ InModuleScope -ModuleName HMAD {
         }
 
         It 'Leaves out a configuration that <Case>, and says why' -ForEach @(
-            @{ Case = 'needs a newer console'; Content = "@{ Console = @{ MinimumVersion = '99.0' } }"; Message = '*this console is OADUC *, the domain needs 99.0 at least (Console.MinimumVersion)*' }
-            @{ Case = 'has a wrong minimum version'; Content = "@{ Console = @{ MinimumVersion = 'latest' } }"; Message = "*Console.MinimumVersion must be a version of OADUC (0.2.0), not 'latest'*" }
+            @{ Case = 'needs a newer console'; Content = "@{ Console = @{ MinimumVersion = '99.0' } }"; Message = '*this console is HMAD *, the domain needs 99.0 at least (Console.MinimumVersion)*' }
+            @{ Case = 'has a wrong minimum version'; Content = "@{ Console = @{ MinimumVersion = 'latest' } }"; Message = "*Console.MinimumVersion must be a version of HMAD (0.2.0), not 'latest'*" }
             @{ Case = 'has a table where a value is expected'; Content = "@{ Log = @{ Level = @{ Value = 'Verbose' } } }"; Message = '*Log.Level must be Error, Warning, Information or Verbose*' }
             @{ Case = 'has a wrong level of the technical log'; Content = "@{ Log = @{ Level = 'Debug' } }"; Message = "*Log.Level must be Error, Warning, Information or Verbose, not 'Debug'*" }
             @{ Case = 'has a relative folder of the audit log'; Content = "@{ Audit = @{ Path = 'audit' } }"; Message = "*Audit.Path must be a full path (a share: \\server\ad-audit), not 'audit'*" }
@@ -151,12 +151,12 @@ InModuleScope -ModuleName HMAD {
             { Save-OADUCDomainConfiguration -Directory $Domain -Values @{ 'View.ShowUnmanaged' = 'no' } } | Should -Throw '*View.ShowUnmanaged must be True or False*'
             Save-OADUCDomainConfiguration -Directory $Domain -Values @{ 'Log.Level' = 'Verbose'; 'Audit.Path' = '\\files\ad-audit' }
             $Text = [System.Text.Encoding]::UTF8.GetString($Domain.ReadConfigurationFile())
-            $Text | Should -BeLike '# Configuration of OADUC for the domain corp.contoso.com, for every console of the domain*'
+            $Text | Should -BeLike '# Configuration of HMAD for the domain corp.contoso.com, for every console of the domain*'
             (Get-OADUCConfigurationData).Log.Level | Should -Be 'Verbose'
             (Get-OADUCConfigurationData).Audit.Path | Should -Be '\\files\ad-audit'
             Save-OADUCDomainConfiguration -Directory $Domain -Values @{}
             $Text = [System.Text.Encoding]::UTF8.GetString($Domain.ReadConfigurationFile())
-            $Text | Should -BeLike '# Configuration of OADUC*@{*}*' -Because 'no value: an empty configuration, the file stays'
+            $Text | Should -BeLike '# Configuration of HMAD*@{*}*' -Because 'no value: an empty configuration, the file stays'
             (ConvertFrom-OADUCConfigurationByte -Bytes $Domain.ReadConfigurationFile()).Count | Should -Be 0
             (Get-OADUCConfigurationData).Log.Level | Should -Be 'Warning'
         }

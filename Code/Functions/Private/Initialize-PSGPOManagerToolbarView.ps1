@@ -143,7 +143,7 @@ function Initialize-PSGPOManagerToolbarView {
     $changeDcCancelButton.Add_Click({ $changeDcPanel.IsVisible = $false })
     $changeDcMenuItem.Add_Click({ Open-ChangeDcForm })
     $refreshButton.Add_Click({ Invoke-DirectoryRefresh })
-    $window.add_KeyDown({
+    (Get-HMADKeyTarget -Window $window).add_KeyDown({
         param($control, $e)
         if ($e.Key -eq [Avalonia.Input.Key]::F5 -and $managementView.IsVisible) { Invoke-DirectoryRefresh; $e.Handled = $true }
     })

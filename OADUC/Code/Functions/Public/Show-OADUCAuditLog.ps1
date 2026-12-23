@@ -78,5 +78,5 @@ function Show-OADUCAuditLog {
     $window = @{ DomainParameters = $parameters; Language = $Language }
     if ($Directory) { $window.Directory = $Directory }
     if ($Path) { $window.Path = $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($Path) }
-    Start-OADUCAuditLogWindow @window
+    Open-HMADConsole -Name 'Start-OADUCAuditLogWindow' -Parameter $window
 }

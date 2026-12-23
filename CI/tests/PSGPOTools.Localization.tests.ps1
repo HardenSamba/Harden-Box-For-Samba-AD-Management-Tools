@@ -16,6 +16,8 @@ InModuleScope -ModuleName HMAD {
         BeforeAll {
             . (Join-Path $PSScriptRoot 'PSGPOTextKey.ps1')
             $Keys = Get-PSGPOTextKey -Path (Join-Path $PSScriptRoot '..' '..' 'Code' 'Functions')
+            # What HMAD adds speaks with the same texts.
+            foreach ($Key in Get-PSGPOTextKey -Path (Join-Path $PSScriptRoot '..' '..' 'Code' 'HMAD')) { [void]$Keys.Add($Key) }
             # The keys the code gives by a value (Get-PSGPOText $state).
             foreach ($Key in 'Enabled', 'Disabled', 'NotConfigured', 'Added', 'Changed', 'Removed', 'Category', 'Value', 'Range', 'Values', 'User', 'Machine',
                 'User configuration settings disabled', 'Computer configuration settings disabled', 'All settings disabled',
@@ -47,7 +49,7 @@ InModuleScope -ModuleName HMAD {
 
         It 'Parses the windows once translated in <Language>' -ForEach $Languages {
             $null = Set-PSGPOLanguage -Language $Language
-            foreach ($Xaml in (Get-PSGPOManagerWindowXaml), (Get-PSGPOPasswordPolicyWindowXaml), (Get-PSGPOPasswordPolicyEditorXaml), (Get-PSGPOLauncherWindowXaml), (Get-PSGPOWmiFilterCreatorWindowXaml), (Get-PSGPOPolicyAnalyzerWindowXaml), (Get-PSGPOAuditLogWindowXaml)) {
+            foreach ($Xaml in (Get-PSGPOManagerWindowXaml), (Get-PSGPOPasswordPolicyWindowXaml), (Get-PSGPOPasswordPolicyEditorXaml), (Get-HMADWindowXaml), (Get-PSGPOWmiFilterCreatorWindowXaml), (Get-PSGPOPolicyAnalyzerWindowXaml), (Get-PSGPOAuditLogWindowXaml)) {
                 { [xml](ConvertTo-PSGPOLocalizedXaml -Xaml $Xaml) } | Should -Not -Throw
             }
         }

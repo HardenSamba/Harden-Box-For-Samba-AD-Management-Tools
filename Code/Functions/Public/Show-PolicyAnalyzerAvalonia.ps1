@@ -103,5 +103,5 @@ function Show-PolicyAnalyzerAvalonia {
     $window = @{ DomainParameters = $parameters; Language = $Language }
     if ($Directory) { $window.Directory = $Directory }
     if ($Path) { $window.Path = $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($Path) }
-    Start-PSGPOPolicyAnalyzerWindow @window
+    Open-HMADConsole -Name 'Start-PSGPOPolicyAnalyzerWindow' -Parameter $window
 }

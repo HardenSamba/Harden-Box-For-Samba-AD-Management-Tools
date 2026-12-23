@@ -42,7 +42,7 @@ function Start-OADUCUsersWindow {
     if ($Directory) { Use-OADUCDomainConfiguration -Directory $Directory }
 
     $xaml = Get-OADUCUsersWindowXaml
-    $window = [Avalonia.Markup.Xaml.AvaloniaRuntimeXamlLoader]::Parse((ConvertTo-OADUCLocalizedXaml -Xaml $xaml))
+    $window = New-HMADConsoleWindow -Xaml (ConvertTo-OADUCLocalizedXaml -Xaml $xaml)
     Set-OADUCWindowIcon -Window $window
     # Each named control of the window in a variable of its name, where the views find it.
     $ui = Get-OADUCAvaloniaNamedControl -Root $window -Xaml $xaml

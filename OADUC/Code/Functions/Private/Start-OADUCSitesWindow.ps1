@@ -44,7 +44,7 @@ function Start-OADUCSitesWindow {
     if ($Directory) { Use-OADUCDomainConfiguration -Directory $Directory }
 
     $xaml = Get-OADUCSitesWindowXaml
-    $siteWindow = [Avalonia.Markup.Xaml.AvaloniaRuntimeXamlLoader]::Parse((ConvertTo-OADUCLocalizedXaml -Xaml $xaml))
+    $siteWindow = New-HMADConsoleWindow -Xaml (ConvertTo-OADUCLocalizedXaml -Xaml $xaml)
     Set-OADUCWindowIcon -Window $siteWindow
     $siteUi = Get-OADUCAvaloniaNamedControl -Root $siteWindow -Xaml $xaml
     $siteUi.logoImage.Source = New-OADUCLogoBitmap
@@ -404,7 +404,7 @@ function Start-OADUCSitesWindow {
     Register-OADUCThemeWindow -Window $siteWindow -ToggleText $siteUi.themeToggleText -ToggleIcon $siteUi.themeToggleIcon
     $siteUi.themeToggleButton.Add_Click({ Switch-OADUCTheme })
     $siteUi.refreshButton.Add_Click({ Invoke-SiteRefresh })
-    $siteWindow.add_KeyDown({
+    (Get-HMADKeyTarget -Window $siteWindow).add_KeyDown({
             param($control, $e)
             if ($e.Key -eq [Avalonia.Input.Key]::F5) { Invoke-SiteRefresh; $e.Handled = $true }
         })

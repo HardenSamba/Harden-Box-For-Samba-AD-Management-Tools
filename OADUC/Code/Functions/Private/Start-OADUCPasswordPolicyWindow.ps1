@@ -49,7 +49,7 @@ function Start-OADUCPasswordPolicyWindow {
     if ($Directory) { Use-OADUCDomainConfiguration -Directory $Directory }
 
     $xaml = Get-OADUCPasswordPolicyWindowXaml
-    $psoWindow = [Avalonia.Markup.Xaml.AvaloniaRuntimeXamlLoader]::Parse((ConvertTo-OADUCLocalizedXaml -Xaml $xaml))
+    $psoWindow = New-HMADConsoleWindow -Xaml (ConvertTo-OADUCLocalizedXaml -Xaml $xaml)
     Set-OADUCWindowIcon -Window $psoWindow
     $psoUi = Get-OADUCAvaloniaNamedControl -Root $psoWindow -Xaml $xaml
     $psoUi.logoImage.Source = New-OADUCLogoBitmap
@@ -283,7 +283,7 @@ function Start-OADUCPasswordPolicyWindow {
     $psoUi.policiesButton.Add_Click({ Show-PsoView 'Policies' })
     $psoUi.resultantButton.Add_Click({ Show-PsoView 'Resultant' })
     $psoUi.refreshButton.Add_Click({ Invoke-PsoRefresh })
-    $psoWindow.add_KeyDown({
+    (Get-HMADKeyTarget -Window $psoWindow).add_KeyDown({
             param($control, $e)
             if ($e.Key -eq [Avalonia.Input.Key]::F5) { Invoke-PsoRefresh; $e.Handled = $true }
         })

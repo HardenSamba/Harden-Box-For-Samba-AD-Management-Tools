@@ -94,7 +94,7 @@ function Initialize-PSGPOManagerSearchView {
             })
     }
     # Ctrl+F in the Group Policy Management view.
-    $window.add_KeyDown({
+    (Get-HMADKeyTarget -Window $window).add_KeyDown({
             param($control, $e)
             if ($e.Key -eq [Avalonia.Input.Key]::F -and $e.KeyModifiers -eq [Avalonia.Input.KeyModifiers]::Control -and $managementView.IsVisible -and $Directory) {
                 Open-GpoSearchForm

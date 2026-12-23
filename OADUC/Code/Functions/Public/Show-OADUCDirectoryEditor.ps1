@@ -80,5 +80,5 @@ function Show-OADUCDirectoryEditor {
         $sample.IsDemonstration = $true
         $window.Directory = $sample
     }
-    Start-OADUCDirectoryEditorWindow @window
+    Open-HMADConsole -Name 'Start-OADUCDirectoryEditorWindow' -Parameter $window
 }

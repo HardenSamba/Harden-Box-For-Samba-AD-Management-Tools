@@ -50,7 +50,7 @@ function Start-OADUCDelegationConsole {
     if ($Directory) { Use-OADUCDomainConfiguration -Directory $Directory }
 
     $xaml = Get-OADUCDelegationConsoleXaml
-    $rbacWindow = [Avalonia.Markup.Xaml.AvaloniaRuntimeXamlLoader]::Parse((ConvertTo-OADUCLocalizedXaml -Xaml $xaml))
+    $rbacWindow = New-HMADConsoleWindow -Xaml (ConvertTo-OADUCLocalizedXaml -Xaml $xaml)
     Set-OADUCWindowIcon -Window $rbacWindow
     $rbacUi = Get-OADUCAvaloniaNamedControl -Root $rbacWindow -Xaml $xaml
     $rbacUi.logoImage.Source = New-OADUCLogoBitmap
@@ -363,7 +363,7 @@ function Start-OADUCDelegationConsole {
     $rbacUi.rolesButton.Add_Click({ Show-RbacView 'Roles' })
     $rbacUi.assignmentsButton.Add_Click({ Show-RbacView 'Assignments' })
     $rbacUi.refreshButton.Add_Click({ Invoke-RbacRefresh })
-    $rbacWindow.add_KeyDown({
+    (Get-HMADKeyTarget -Window $rbacWindow).add_KeyDown({
             param($control, $e)
             if ($e.Key -eq [Avalonia.Input.Key]::F5) { Invoke-RbacRefresh; $e.Handled = $true }
         })

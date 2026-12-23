@@ -10,6 +10,8 @@ function Show-OADUCWindow {
     # A window of Avalonia (untyped: the module loads before Avalonia).
     param([Parameter(Mandatory)] $Window)
 
+    # A page of the window of Start-HMAD: it is shown already.
+    if ((Test-HMADConsoleBuilding) -and (Test-HMADHostWindow -Window $Window)) { return }
     $Window.Show()
     if (-not $IsWindows) { return }
     try {

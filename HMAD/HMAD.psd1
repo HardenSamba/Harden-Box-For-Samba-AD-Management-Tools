@@ -170,9 +170,9 @@ FunctionsToExport = 'Add-OADUCDhcpAuthorizedServer', 'Add-OADUCDhcpClass',
                'Show-OADUCDnsManager', 'Show-OADUCPasswordSettings', 
                'Show-OADUCSitesAndServices', 'Show-OADUCUsersAndComputers', 
                'Show-PolicyAnalyzerAvalonia', 'Show-PSOManagerAvalonia', 
-               'Show-WmiFilterCreatorAvalonia', 'Start-HGPM', 'Start-OADUC', 
-               'Test-OADUCUpdate', 'Test-PSGPOHealth', 'Test-PSGPOSecurityPosture', 
-               'Test-PSGPOUpdate', 'Test-PSGPOWmiFilter', 'Unlock-OADUCAccount', 
+               'Show-WmiFilterCreatorAvalonia', 'Start-HMAD', 'Test-OADUCUpdate', 
+               'Test-PSGPOHealth', 'Test-PSGPOSecurityPosture', 'Test-PSGPOUpdate', 
+               'Test-PSGPOWmiFilter', 'Unlock-OADUCAccount', 
                'Unregister-OADUCDhcpServer'
 
 # Cmdlets to export from this module, for best performance, do not use wildcards and do not delete the entry, use an empty array if there are no cmdlets to export.
@@ -182,7 +182,7 @@ CmdletsToExport = @()
 VariablesToExport = @()
 
 # Aliases to export from this module, for best performance, do not use wildcards and do not delete the entry, use an empty array if there are no aliases to export.
-AliasesToExport = @()
+AliasesToExport = 'Start-HGPM', 'Start-OADUC'
 
 # DSC resources to export from this module
 # DscResourcesToExport = @()

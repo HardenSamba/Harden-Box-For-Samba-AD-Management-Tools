@@ -83,5 +83,5 @@ function Show-OADUCDnsManager {
         $sample.IsDemonstration = $true
         $window.Directory = $sample
     }
-    Start-OADUCDnsManagerWindow @window
+    Open-HMADConsole -Name 'Start-OADUCDnsManagerWindow' -Parameter $window
 }

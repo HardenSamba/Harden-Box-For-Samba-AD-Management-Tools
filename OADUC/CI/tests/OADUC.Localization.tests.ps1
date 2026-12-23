@@ -57,7 +57,7 @@ InModuleScope -ModuleName HMAD {
 
         It 'Finds the texts of the code and of the XAML' {
             $Keys.Count | Should -BeGreaterThan 100
-            $Keys | Should -Contain 'Choose a console' -Because 'a text of Get-OADUCText'
+            $Keys | Should -Contain 'Domain {0}' -Because 'a text of Get-OADUCText'
             $Keys | Should -Contain 'Export to CSV...' -Because 'a text of the XAML'
             $Keys | Should -Contain 'Light mode' -Because 'a text an if gives'
             $Keys | Should -Contain 'Account is disabled' -Because 'a label of a page of the properties'
@@ -82,7 +82,7 @@ InModuleScope -ModuleName HMAD {
 
         It 'Parses the windows once translated in <Language>' -ForEach $Languages {
             $null = Set-OADUCLanguage -Language $Language
-            foreach ($Xaml in (Get-OADUCLauncherWindowXaml), (Get-OADUCAuditLogWindowXaml), (Get-OADUCUsersWindowXaml), (Get-OADUCPropertiesWindowXaml), (Get-OADUCResetPasswordWindowXaml), (Get-OADUCNewObjectWindowXaml), (Get-OADUCObjectActionWindowXaml), (Get-OADUCSelectObjectWindowXaml), (Get-OADUCPasswordPolicyWindowXaml), (Get-OADUCPasswordPolicyEditorXaml), (Get-OADUCResultantPasswordWindowXaml), (Get-OADUCConfigurationConsoleXaml), (Get-OADUCDhcpManagerWindowXaml), (Get-OADUCDhcpScopeWindowXaml), (Get-OADUCDhcpReservationWindowXaml), (Get-OADUCDhcpOptionWindowXaml), (Get-OADUCDhcpFieldWindowXaml)) {
+            foreach ($Xaml in (Get-OADUCAuditLogWindowXaml), (Get-OADUCUsersWindowXaml), (Get-OADUCPropertiesWindowXaml), (Get-OADUCResetPasswordWindowXaml), (Get-OADUCNewObjectWindowXaml), (Get-OADUCObjectActionWindowXaml), (Get-OADUCSelectObjectWindowXaml), (Get-OADUCPasswordPolicyWindowXaml), (Get-OADUCPasswordPolicyEditorXaml), (Get-OADUCResultantPasswordWindowXaml), (Get-OADUCConfigurationConsoleXaml), (Get-OADUCDhcpManagerWindowXaml), (Get-OADUCDhcpScopeWindowXaml), (Get-OADUCDhcpReservationWindowXaml), (Get-OADUCDhcpOptionWindowXaml), (Get-OADUCDhcpFieldWindowXaml)) {
                 { [xml](ConvertTo-OADUCLocalizedXaml -Xaml $Xaml) } | Should -Not -Throw
             }
         }

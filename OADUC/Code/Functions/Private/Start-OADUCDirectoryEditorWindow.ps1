@@ -36,7 +36,7 @@ function Start-OADUCDirectoryEditorWindow {
     if ($Directory) { Use-OADUCDomainConfiguration -Directory $Directory }
 
     $xaml = Get-OADUCDirectoryEditorWindowXaml
-    $editorWindow = [Avalonia.Markup.Xaml.AvaloniaRuntimeXamlLoader]::Parse((ConvertTo-OADUCLocalizedXaml -Xaml $xaml))
+    $editorWindow = New-HMADConsoleWindow -Xaml (ConvertTo-OADUCLocalizedXaml -Xaml $xaml)
     Set-OADUCWindowIcon -Window $editorWindow
     $editorUi = Get-OADUCAvaloniaNamedControl -Root $editorWindow -Xaml $xaml
     $editorUi.logoImage.Source = New-OADUCLogoBitmap
@@ -402,7 +402,7 @@ function Start-OADUCDirectoryEditorWindow {
             Update-EditorLock
             Show-EditorStatus -Text $(if ($editor.AllowChanges) { Get-OADUCText 'The changes are allowed for this session: the schema stays read only.' } else { Get-OADUCText 'The editor is read only.' })
         })
-    $editorWindow.add_KeyDown({
+    (Get-HMADKeyTarget -Window $editorWindow).add_KeyDown({
             param($control, $e)
             if ($e.Key -eq [Avalonia.Input.Key]::F5) { Invoke-EditorRefresh; $e.Handled = $true }
         })

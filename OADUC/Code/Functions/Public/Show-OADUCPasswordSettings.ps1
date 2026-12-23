@@ -105,5 +105,5 @@ function Show-OADUCPasswordSettings {
         $sample.IsDemonstration = $true
         $window.Directory = $sample
     }
-    Start-OADUCPasswordPolicyWindow @window
+    Open-HMADConsole -Name 'Start-OADUCPasswordPolicyWindow' -Parameter $window
 }

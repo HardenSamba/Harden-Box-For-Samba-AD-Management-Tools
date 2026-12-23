@@ -182,5 +182,5 @@ function Show-GPOManagerAvalonia {
     if ($Directory -and -not $Directory.IsDemonstration) { $null = Initialize-PSGPODomainConfiguration -Directory $Directory }
 
     $startView = if ($NoDirectory) { 'Editor' } else { 'Management' }
-    Start-PSGPOManagerWindow -Directory $Directory -DirectoryError $directoryError -StartView $startView -Language $Language -AdmxSource $admxSource
+    Open-HMADConsole -Name 'Start-PSGPOManagerWindow' -Parameter @{ Directory = $Directory; DirectoryError = $directoryError; StartView = $startView; Language = $Language; AdmxSource = $admxSource }
 }

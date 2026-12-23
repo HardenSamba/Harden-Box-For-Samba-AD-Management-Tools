@@ -1054,7 +1054,7 @@ public class OADUCTestOmapiServer : IDisposable {
             $Policy.Name | Should -Be 'voip'
             $Policy.Expression | Should -Be "substring(option[60].hex,0,6) == 'Aastra'"
             $Policy.Description | Should -Be 'Phones'
-            { $Policy | Set-OADUCDhcpPolicy -Description 'Other' -ErrorAction Stop } | Should -Throw '*was not written by OADUC*'
+            { $Policy | Set-OADUCDhcpPolicy -Description 'Other' -ErrorAction Stop } | Should -Throw '*was not written by HMAD*'
             { $Kea | New-OADUCDhcpPolicy -Name voip -MacAddress EQ, 00-15-5d* -ErrorAction Stop } | Should -Throw '*has a policy voip already*'
         }
     }
@@ -1245,7 +1245,7 @@ subnet 192.168.252.0 netmask 255.255.255.0 {
                 ))
             $Problems | Should -Contain "The DHCP server 'kea1' of Dhcp.Servers needs the Uri of the API of Kea (http://dhcp1.contoso.com:8000/)."
             $Problems | Should -Contain "The DHCP server 'KEA1' of Dhcp.Servers is there twice."
-            ($Problems -join ' ') | Should -BeLike '*has the setting Password, which OADUC does not know*never a secret*'
+            ($Problems -join ' ') | Should -BeLike '*has the setting Password, which HMAD does not know*never a secret*'
             ($Problems -join ' ') | Should -BeLike '*needs the Host of OMAPI*'
             ($Problems -join ' ') | Should -BeLike '*a Port from 1 to 65535*'
             ($Problems -join ' ') | Should -BeLike '*needs the ConfigurationPath*'
@@ -1784,7 +1784,7 @@ subnet 192.168.252.0 netmask 255.255.255.0 {
             @($rpc.EnumSubnets()).Count | Should -Be 0
 
             $w.U32(1); $w.U32(2); $w.U32(3)
-            { $rpc.EnumSubnets() } | Should -Throw '*not as OADUC reads it*'
+            { $rpc.EnumSubnets() } | Should -Throw '*not as HMAD reads it*'
             $answers['1/3'] = [byte[]](0, 0, 0, 0)
             { $rpc.EnumSubnets() } | Should -Throw '*ends at 4 bytes*'
         }
@@ -2050,7 +2050,7 @@ subnet 192.168.252.0 netmask 255.255.255.0 {
         }
 
         # What Windows wrote itself (.dev/lab-dhcp/win-dhcp-ref.ps1 -Mode Create on the server) read
-        # by OADUC; the same written by OADUC as mirrors, that the script compares as Windows reads
+        # by OADUC; the same written by HMAD as mirrors, that the script compares as Windows reads
         # them (-Mode Show), kept with OADUC_TEST_DHCP_KEEP_MIRROR.
         It 'Reads the policies, classes and definitions Windows wrote, and writes the same as mirrors' -Skip:(-not $env:OADUC_TEST_DHCP_REFERENCE) {
             $Scope = $Windows | Get-OADUCDhcpScope 192.168.250.0
@@ -2086,7 +2086,7 @@ subnet 192.168.252.0 netmask 255.255.255.0 {
             $User.Condition | Should -Be 'OR'
             ($Scope | Get-OADUCDhcpOption -PolicyName 'OADUC Ref User').Value | Should -Be @('userclass.oaduc-tests.lab')
 
-            # The mirrors: the conditions of each reference written by OADUC, read back the same.
+            # The mirrors: the conditions of each reference written by HMAD, read back the same.
             $Platform = if ($IsWindows) { 'Windows' } else { 'Linux' }
             $Range = if ($IsWindows) { '192.168.250.170-192.168.250.172' } else { '192.168.250.173-192.168.250.175' }
             $Mirrors = foreach ($Ref in $A, $B, $Server) {

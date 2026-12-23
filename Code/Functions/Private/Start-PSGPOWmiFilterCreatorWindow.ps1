@@ -40,7 +40,7 @@ function Start-PSGPOWmiFilterCreatorWindow {
     Initialize-PSGPOAvaloniaRuntime
     $null = Set-PSGPOLanguage -Language $Language
 
-    $window = [Avalonia.Markup.Xaml.AvaloniaRuntimeXamlLoader]::Parse((ConvertTo-PSGPOLocalizedXaml -Xaml (Get-PSGPOWmiFilterCreatorWindowXaml)))
+    $window = New-HMADConsoleWindow -Xaml (ConvertTo-PSGPOLocalizedXaml -Xaml (Get-PSGPOWmiFilterCreatorWindowXaml))
     Set-PSGPOWindowIcon -Window $window
     $names = 'logoImage', 'newFilterButton', 'openFilterButton', 'themeToggleButton', 'themeToggleIcon', 'themeToggleText',
     'openPanel', 'openPathTextBox', 'openBrowseButton', 'openConfirmButton', 'openCancelButton', 'openErrorTextBlock',

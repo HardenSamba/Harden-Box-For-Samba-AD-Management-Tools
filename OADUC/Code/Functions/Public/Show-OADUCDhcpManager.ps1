@@ -95,5 +95,5 @@ function Show-OADUCDhcpManager {
         $sample.IsDemonstration = $true
         $window.Directory = $sample
     }
-    Start-OADUCDhcpManagerWindow @window
+    Open-HMADConsole -Name 'Start-OADUCDhcpManagerWindow' -Parameter $window
 }

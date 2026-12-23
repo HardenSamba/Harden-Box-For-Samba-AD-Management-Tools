@@ -127,7 +127,7 @@ InModuleScope -ModuleName HMAD {
         It 'Installs nothing when a file of the runtime is not the one pinned' {
             $script:OADUCAvaloniaPackages.Files.'linux-x64'.'Test.Managed.dll' = '0' * 64
             $Destination = Join-Path $TestDrive 'files' 'linux-x64'
-            { Install-OADUCAvaloniaRuntime -Rid linux-x64 -Destination $Destination } | Should -Throw -ExpectedMessage '*not the one OADUC pinned (Test.Managed.dll differs)*'
+            { Install-OADUCAvaloniaRuntime -Rid linux-x64 -Destination $Destination } | Should -Throw -ExpectedMessage '*not the one HMAD pinned (Test.Managed.dll differs)*'
             Test-Path -LiteralPath $Destination | Should -BeFalse
         }
 
@@ -183,7 +183,7 @@ InModuleScope -ModuleName HMAD {
             Remove-Item -LiteralPath (Join-Path $Runtime 'libSkiaSharp.so')
             [System.IO.File]::WriteAllText((Join-Path $Runtime 'Avalonia.Extra.dll'), 'loaded by probing')
             { Assert-OADUCAvaloniaRuntime -Path $Runtime -Rid linux-x64 } |
-                Should -Throw -ExpectedMessage "The Avalonia runtime in $Runtime is not the one OADUC pinned (Avalonia.dll differs; libSkiaSharp.so is missing; Avalonia.Extra.dll is not part of it): nothing of it is loaded.*"
+                Should -Throw -ExpectedMessage "The Avalonia runtime in $Runtime is not the one HMAD pinned (Avalonia.dll differs; libSkiaSharp.so is missing; Avalonia.Extra.dll is not part of it): nothing of it is loaded.*"
         }
 
         It 'Refuses a runtime whose files are not pinned' {

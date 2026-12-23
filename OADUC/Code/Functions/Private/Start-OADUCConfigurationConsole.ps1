@@ -40,7 +40,7 @@ function Start-OADUCConfigurationConsole {
     $null = Set-OADUCLanguage -Language $Language
 
     $xaml = Get-OADUCConfigurationConsoleXaml
-    $configWindow = [Avalonia.Markup.Xaml.AvaloniaRuntimeXamlLoader]::Parse((ConvertTo-OADUCLocalizedXaml -Xaml $xaml))
+    $configWindow = New-HMADConsoleWindow -Xaml (ConvertTo-OADUCLocalizedXaml -Xaml $xaml)
     Set-OADUCWindowIcon -Window $configWindow
     $configUi = Get-OADUCAvaloniaNamedControl -Root $configWindow -Xaml $xaml
     $configUi.logoImage.Source = New-OADUCLogoBitmap

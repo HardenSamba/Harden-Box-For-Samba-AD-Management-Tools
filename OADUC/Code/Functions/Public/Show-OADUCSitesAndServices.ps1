@@ -86,5 +86,5 @@ function Show-OADUCSitesAndServices {
         $sample.IsDemonstration = $true
         $window.Directory = $sample
     }
-    Start-OADUCSitesWindow @window
+    Open-HMADConsole -Name 'Start-OADUCSitesWindow' -Parameter $window
 }

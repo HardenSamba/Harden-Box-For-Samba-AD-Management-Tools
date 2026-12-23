@@ -2,7 +2,7 @@
 
 # GUI tests: each test opens a real window of OADUC (through the -OnShown hook of its private
 # Start-OADUC*Window function), drives its controls, then the window closes. They are skipped when
-# the Avalonia runtime is not installed (Install-OADUCAvaloniaRuntime, or the first Start-OADUC).
+# the Avalonia runtime is not installed (Install-OADUCAvaloniaRuntime, or the first Start-HMAD).
 BeforeDiscovery {
     $ModuleManifest = Join-Path $PSScriptRoot '..' '..' '..' 'HMAD' 'HMAD.psd1'
     Get-Module HMAD | Remove-Module -Force
@@ -45,165 +45,9 @@ InModuleScope -ModuleName HMAD {
             $Control.RaiseEvent([Avalonia.Interactivity.RoutedEventArgs]::new($ClickEvent))
         }
 
-        # Two consoles for the launcher: the audit log, and another one, to see the tiles apart.
-        function Get-TestLauncherTool {
-            @(Get-OADUCLauncherTool) + @(@{ Command = 'Show-OADUCTestConsole'; Title = 'Test Console'; Description = 'A console of the tests'; Icon = 'people' })
-        }
     }
 
-    Describe 'Launcher window' -Skip:$AvaloniaMissing {
-        It 'Shows a tile for each console, and a click opens it in a process of its own, in the language of the launcher' {
-            @(Get-OADUCLauncherTool).Command | Should -Be @('Show-OADUCUsersAndComputers', 'Show-OADUCPasswordSettings', 'Show-OADUCDelegation', 'Show-OADUCDnsManager', 'Show-OADUCDhcpManager', 'Show-OADUCSitesAndServices', 'Show-OADUCDirectoryEditor', 'Show-OADUCAuditLog', 'Show-OADUCConfiguration') -Because 'the console of the users and computers first'
-            $script:LauncherProcess = [pscustomobject]@{ HasExited = $false; ExitCode = 0 }
-            Mock Start-OADUCToolProcess { [pscustomobject]@{ Process = $script:LauncherProcess; ProblemPath = $null } }
-            Start-OADUCLauncherWindow -Tools (Get-TestLauncherTool) -OnShown {
-                param($Ui)
-                $Ui.Window.Icon | Should -Not -BeNullOrEmpty -Because 'the logo is the icon of the window'
-                $Ui.logoImage.Source.PixelSize.Width | Should -Be 256
-                @($Ui.Tiles.Tag.Command) | Should -Be @('Show-OADUCUsersAndComputers', 'Show-OADUCPasswordSettings', 'Show-OADUCDelegation', 'Show-OADUCDnsManager', 'Show-OADUCDhcpManager', 'Show-OADUCSitesAndServices', 'Show-OADUCDirectoryEditor', 'Show-OADUCAuditLog', 'Show-OADUCConfiguration', 'Show-OADUCTestConsole')
-                $Ui.Tiles[0].Content.Children[1].Text | Should -Be 'Users and Computers'
-                $Ui.Tiles[1].Content.Children[1].Text | Should -Be 'Password Settings'
-                $Ui.Tiles[2].Content.Children[1].Text | Should -Be 'Delegation and Roles'
-                $Ui.Tiles[3].Content.Children[1].Text | Should -Be 'DNS Manager'
-                $Ui.Tiles[4].Content.Children[1].Text | Should -Be 'DHCP'
-                $Ui.Tiles[5].Content.Children[1].Text | Should -Be 'Sites and Services'
-                $Ui.Tiles[6].Content.Children[1].Text | Should -Be 'Directory Editor'
-                $Ui.Tiles[7].Content.Children[1].Text | Should -Be 'Audit Log'
-                $Ui.Tiles[8].Content.Children[1].Text | Should -Be 'Configuration'
-                Invoke-Click $Ui.Tiles[0]
-                $Ui.Tiles[0].IsEnabled | Should -BeFalse -Because 'its console runs'
-                $Ui.Tiles[1].IsEnabled | Should -BeTrue -Because 'the other consoles open beside it'
-                Invoke-UiLoop -TimeoutMilliseconds 700
-                $Ui.Tiles[0].IsEnabled | Should -BeFalse -Because 'its process still runs'
-                $script:LauncherProcess.HasExited = $true
-                Invoke-UiLoop -Until { $Ui.Tiles[0].IsEnabled }
-                $Ui.Tiles[0].IsEnabled | Should -BeTrue -Because 'the tile comes back once the console is closed'
-                $Ui.statusTextBlock.IsVisible | Should -BeFalse
-            }
-            Should -Invoke Start-OADUCToolProcess -Times 1 -Exactly -ParameterFilter { $Command -eq 'Show-OADUCUsersAndComputers' -and $Language -eq 'en-US' }
-        }
-
-        It 'Says in About the version of OADUC installed and where, and links to its documentation and its source code' {
-            $Installed = Get-OADUCModuleVersion
-            try {
-                Start-OADUCLauncherWindow -Tools (Get-OADUCLauncherTool) -OnShown {
-                    param($Ui)
-                    $Ui.aboutPanel.IsVisible | Should -BeFalse
-                    $Ui.aboutButtonText.Text | Should -Be 'About'
-                    Invoke-Click $Ui.aboutButton
-                    $Ui.aboutPanel.IsVisible | Should -BeTrue
-                    $Ui.aboutVersionTextBlock.Text | Should -Be "Version $($Installed.Version)"
-                    $Ui.aboutPathTextBlock.Text | Should -Be "Installed in $($Installed.Path)"
-                    $Ui.aboutRuntimeTextBlock.Text | Should -BeLike "PowerShell $($PSVersionTable.PSVersion) on *"
-                    $Ui.aboutDescriptionTextBlock.Text | Should -BeLike 'The users, groups, computers and organizational units of Samba AD and Active Directory*'
-                    $Ui.aboutDocsLink.NavigateUri | Should -Be ([uri]'https://jm2k69.github.io/OADUC/en/')
-                    $Ui.aboutSourceLink.NavigateUri | Should -Be ([uri]'https://github.com/JM2K69/OADUC')
-                    Invoke-Click $Ui.aboutCloseButton
-                    $Ui.aboutPanel.IsVisible | Should -BeFalse
-
-                    # Escape closes it too; in French, its texts and the documentation in French.
-                    $Ui.languageComboBox.SelectedItem = @($Ui.languageComboBox.Items | Where-Object Tag -EQ 'fr-FR')[0]
-                    Invoke-Click $Ui.aboutButton
-                    $Ui.aboutButtonText.Text | Should -Be ([char]0xC0 + ' propos')
-                    $Ui.aboutDescriptionTextBlock.Text | Should -BeLike 'Les utilisateurs, groupes, ordinateurs*'
-                    $Ui.aboutDocsLink.NavigateUri | Should -Be ([uri]'https://jm2k69.github.io/OADUC/fr/')
-                    $Escape = [Avalonia.Input.KeyEventArgs]::new()
-                    $Escape.RoutedEvent = [Avalonia.Input.InputElement]::KeyDownEvent
-                    $Escape.Key = [Avalonia.Input.Key]::Escape
-                    $Ui.Window.RaiseEvent($Escape)
-                    $Ui.aboutPanel.IsVisible | Should -BeFalse
-                }
-            } finally {
-                # The language chosen is kept for the next start: not for the next tests.
-                Set-OADUCUserSetting -Values @{ Language = $null } -Confirm:$false
-                $null = Set-OADUCLanguage -Language 'en-US'
-            }
-        }
-
-        It 'Starts a console in a PowerShell process of its own, which says why it did not open' {
-            # A command without -Language: the console process stops on its error, and writes it.
-            $Started = Start-OADUCToolProcess -Command 'Get-Date' -Language 'en-US'
-            try {
-                $Started.Process.StartInfo.ArgumentList | Should -Contain '-NoProfile'
-                ($Started.Process.StartInfo.ArgumentList | Select-Object -Last 1) | Should -BeLike "Import-Module -Name '*OADUC.psd1'; & (Get-Module -Name 'OADUC') { Invoke-OADUCLauncherTool @args } 'Get-Date' 'en-US' '*'"
-                $Started.Process.WaitForExit(120000) | Should -BeTrue
-                $Started.Process.ExitCode | Should -Be 1
-                Read-OADUCToolProblem -Path $Started.ProblemPath | Should -BeLike "*parameter*'Language'*"
-                Test-Path -LiteralPath $Started.ProblemPath | Should -BeFalse -Because 'the launcher reads it once'
-            } finally {
-                if (-not $Started.Process.HasExited) { $Started.Process.Kill() }
-            }
-        }
-
-        It 'Gives its theme to every window: those open, and those opened after' {
-            try {
-                $Seen = @{}
-                Start-OADUCLauncherWindow -Tools (Get-OADUCLauncherTool) -OnShown {
-                    param($Ui)
-                    $Before = $Ui.Window.RequestedThemeVariant
-                    Invoke-Click $Ui.themeToggleButton
-                    $Ui.Window.RequestedThemeVariant | Should -Not -Be $Before
-                    $Seen.Theme = $Ui.Window.RequestedThemeVariant
-                    $Seen.Text = $Ui.themeToggleText.Text
-                    # Kept for the consoles the launcher starts in their own processes.
-                    (Get-OADUCUserSetting).Theme | Should -Be "$($Seen.Theme)"
-                }
-                Start-OADUCAuditLogWindow -Path (Join-Path $TestDrive 'NoLog') -OnShown {
-                    param($Ui)
-                    $Ui.Window.RequestedThemeVariant | Should -Be $Seen.Theme -Because 'a console opened after starts on the theme chosen'
-                    $Ui.themeToggleText.Text | Should -Be $Seen.Text
-                    # A window open changes with the theme chosen in another one.
-                    $Other = [Avalonia.Controls.Window]::new()
-                    Register-OADUCThemeWindow -Window $Other
-                    $Other.RequestedThemeVariant | Should -Be $Seen.Theme
-                    Invoke-Click $Ui.themeToggleButton
-                    $Other.RequestedThemeVariant | Should -Be $Ui.Window.RequestedThemeVariant
-                    $Other.RequestedThemeVariant | Should -Not -Be $Seen.Theme
-                    $Other.Close()
-                }
-            } finally {
-                $script:OADUCThemeDark = $null
-                Set-OADUCUserSetting -Values @{ Theme = $null } -Confirm:$false
-            }
-        }
-
-        It 'Follows the theme chosen in the console of another process' {
-            try {
-                Set-OADUCUserSetting -Values @{ Theme = 'Light' } -Confirm:$false
-                $script:OADUCThemeDark = $null
-                Start-OADUCLauncherWindow -Tools (Get-OADUCLauncherTool) -OnShown {
-                    param($Ui)
-                    "$($Ui.Window.RequestedThemeVariant)" | Should -Be 'Light' -Because 'it starts on the theme of the settings'
-                    # Another process writes its choice in the settings of the user.
-                    Start-Sleep -Milliseconds 50
-                    $Settings = Get-OADUCUserSetting
-                    $Settings.Theme = 'Dark'
-                    $Settings | ConvertTo-Json | Set-Content -LiteralPath (Get-OADUCUserSettingPath) -Encoding utf8
-                    Invoke-UiLoop -Until { "$($Ui.Window.RequestedThemeVariant)" -eq 'Dark' } -TimeoutMilliseconds 4000
-                    "$($Ui.Window.RequestedThemeVariant)" | Should -Be 'Dark'
-                    $Ui.themeToggleText.Text | Should -Be 'Light mode'
-                }
-            } finally {
-                $script:OADUCThemeDark = $null
-                Set-OADUCUserSetting -Values @{ Theme = $null } -Confirm:$false
-            }
-        }
-
-        It 'Says why a console did not open' {
-            $script:LauncherProblem = Join-Path $TestDrive "problem-$([guid]::NewGuid()).txt"
-            Set-Content -LiteralPath $script:LauncherProblem -Value 'no display'
-            Mock Start-OADUCToolProcess { [pscustomobject]@{ Process = [pscustomobject]@{ HasExited = $true; ExitCode = 1 }; ProblemPath = $script:LauncherProblem } }
-            Start-OADUCLauncherWindow -Tools (Get-OADUCLauncherTool) -OnShown {
-                param($Ui)
-                Invoke-Click $Ui.Tiles[0]
-                Invoke-UiLoop -Until { $Ui.statusTextBlock.IsVisible }
-                $Ui.statusTextBlock.IsVisible | Should -BeTrue
-                $Ui.statusTextBlock.Text | Should -Be 'Show-OADUCUsersAndComputers did not open: no display'
-                $Ui.Tiles[0].IsEnabled | Should -BeTrue
-            }
-            Test-Path -LiteralPath $script:LauncherProblem | Should -BeFalse
-        }
-
+    Describe 'Loops of the windows' -Skip:$AvaloniaMissing {
         It 'Stops the loop of its own window only: another window opened from its loop keeps running' {
             Initialize-OADUCAvaloniaRuntime
             $A = [Avalonia.Controls.Window]::new()
@@ -240,66 +84,6 @@ InModuleScope -ModuleName HMAD {
             }
             $State.Guarded | Should -BeFalse -Because 'both loops stopped once their windows were closed'
             $State.OpenWhenItsLoopStopped | Should -BeFalse -Because 'closing A stopped the loop of A only: B ran until it was closed'
-        }
-
-        It 'Says why a console was not started' {
-            Mock Start-OADUCToolProcess { throw 'pwsh is not found: /opt/pwsh' }
-            Start-OADUCLauncherWindow -Tools (Get-OADUCLauncherTool) -OnShown {
-                param($Ui)
-                Invoke-Click $Ui.Tiles[0]
-                $Ui.statusTextBlock.IsVisible | Should -BeTrue
-                $Ui.statusTextBlock.Text | Should -Be 'Show-OADUCUsersAndComputers did not open: pwsh is not found: /opt/pwsh'
-                $Ui.Tiles[0].IsEnabled | Should -BeTrue
-            }
-        }
-
-        It 'Speaks French' {
-            try {
-                $null = Set-OADUCLanguage -Language 'fr-FR'
-                Start-OADUCLauncherWindow -Tools (Get-OADUCLauncherTool) -Language 'fr-FR' -OnShown {
-                    param($Ui)
-                    $Ui.Tiles[0].Content.Children[1].Text | Should -Be 'Utilisateurs et ordinateurs'
-                    $Ui.Tiles[1].Content.Children[1].Text | Should -Be "Param`u{E8}tres de mot de passe"
-                    $Ui.Tiles[2].Content.Children[1].Text | Should -Be "D`u{E9}l`u{E9}gation et r`u{F4}les"
-                    $Ui.Tiles[3].Content.Children[1].Text | Should -Be 'Gestionnaire DNS'
-                    $Ui.Tiles[4].Content.Children[1].Text | Should -Be 'DHCP'
-                    $Ui.Tiles[4].Content.Children[2].Text | Should -Be "Les serveurs DHCP de Windows, Kea et ISC dhcpd : leurs `u{E9}tendues, baux, r`u{E9}servations et options"
-                    $Ui.Tiles[5].Content.Children[1].Text | Should -Be 'Sites et services'
-                    $Ui.Tiles[6].Content.Children[1].Text | Should -Be "`u{C9}diteur de l'annuaire"
-                    $Ui.Tiles[7].Content.Children[1].Text | Should -Be "Journal d'audit"
-                    $Ui.themeToggleText.Text | Should -BeIn 'Mode sombre', 'Mode clair'
-                }
-            } finally { $null = Set-OADUCLanguage -Language 'en-US' }
-        }
-
-        It 'Changes its language in its list: its texts at once, the consoles opened after, and the next start' {
-            $SettingsBefore = $env:OADUC_SETTINGS_PATH
-            try {
-                $env:OADUC_SETTINGS_PATH = Join-Path $TestDrive "settings-$([guid]::NewGuid()).json"
-                Mock Start-OADUCToolProcess { [pscustomobject]@{ Process = [pscustomobject]@{ HasExited = $true; ExitCode = 0 }; ProblemPath = $null } }
-                Start-OADUCLauncherWindow -Tools (Get-OADUCLauncherTool) -Language 'en-US' -OnShown {
-                    param($Ui)
-                    @($Ui.languageComboBox.Items.Tag) | Should -Be @('en-US', 'fr-FR')
-                    $Ui.languageComboBox.SelectedItem.Tag | Should -Be 'en-US'
-                    $Ui.languageComboBox.Items[1].Content | Should -Be ('Fran' + [char]0xE7 + 'ais')
-                    $Ui.languageComboBox.SelectedIndex = 1
-                    $Ui.subtitleTextBlock.Text | Should -Be 'Choisissez une console'
-                    $Ui.themeToggleText.Text | Should -BeIn 'Mode sombre', 'Mode clair'
-                    $Ui.toolsPanel.Children[0].Content.Children[1].Text | Should -Be 'Utilisateurs et ordinateurs'
-                    Invoke-Click $Ui.toolsPanel.Children[0]
-                    Invoke-UiLoop -Until { $Ui.toolsPanel.Children[0].IsEnabled }
-                }
-                Should -Invoke Start-OADUCToolProcess -Times 1 -Exactly -ParameterFilter { $Command -eq 'Show-OADUCUsersAndComputers' -and $Language -eq 'fr-FR' }
-                (Get-OADUCUserSetting).Language | Should -Be 'fr-FR'
-                Mock Start-OADUCLauncherWindow { }
-                Start-OADUC
-                Should -Invoke Start-OADUCLauncherWindow -Times 1 -Exactly -ParameterFilter { $Language -eq 'fr-FR' }
-                Start-OADUC -Language en-US
-                Should -Invoke Start-OADUCLauncherWindow -Times 1 -Exactly -ParameterFilter { $Language -eq 'en-US' }
-            } finally {
-                $env:OADUC_SETTINGS_PATH = $SettingsBefore
-                $null = Set-OADUCLanguage -Language 'en-US'
-            }
         }
     }
 

@@ -84,5 +84,5 @@ function Show-PSOManagerAvalonia {
             Write-Warning "No domain discovered and the demonstration policies cannot be read: $($_.Exception.Message)"
         }
     }
-    Start-PSGPOPasswordPolicyWindow -Store $store -StoreError $storeError -StartView $View -Language $Language
+    Open-HMADConsole -Name 'Start-PSGPOPasswordPolicyWindow' -Parameter @{ Store = $store; StoreError = $storeError; StartView = $View; Language = $Language }
 }

@@ -73,5 +73,5 @@ function Show-WmiFilterCreatorAvalonia {
     }
     $domainParameters = @{}
     foreach ($name in 'Server', 'Credential', 'UseSsl') { if ($PSBoundParameters.ContainsKey($name)) { $domainParameters[$name] = $PSBoundParameters[$name] } }
-    Start-PSGPOWmiFilterCreatorWindow -Filter $filter -DomainParameters $domainParameters -Language $Language
+    Open-HMADConsole -Name 'Start-PSGPOWmiFilterCreatorWindow' -Parameter @{ Filter = $filter; DomainParameters = $domainParameters; Language = $Language }
 }

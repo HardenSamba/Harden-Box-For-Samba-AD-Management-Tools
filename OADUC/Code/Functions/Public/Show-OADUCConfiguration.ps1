@@ -89,5 +89,5 @@ function Show-OADUCConfiguration {
         $sample.IsDemonstration = $true
         $window.Directory = $sample
     }
-    Start-OADUCConfigurationConsole @window
+    Open-HMADConsole -Name 'Start-OADUCConfigurationConsole' -Parameter $window
 }
