@@ -292,7 +292,12 @@ function Read-PSGPOMigrationTable {
     if (-not (Test-Path -LiteralPath $Path -PathType Leaf)) { throw "The migration table '$Path' does not exist." }
     $document = [System.Xml.XmlDocument]::new()
     $document.XmlResolver = $null
-    try { $document.Load($Path) } catch { throw "The migration table '$Path' is not XML: $($_.Exception.Message)" }
+    # Read as text by its byte order mark, not by the encoding its XML declaration gives: a script
+    # that rewrites a table (Get-Content, Set-Content) leaves a file in UTF-8 that still declares
+    # utf-16, which GPMC reads and an XML parser refuses.
+    try {
+        $document.LoadXml((ConvertFrom-PSGPOFileByte -Bytes ([System.IO.File]::ReadAllBytes($Path))).Text.TrimStart([char]0xFEFF))
+    } catch { throw "The migration table '$Path' is not XML: $($_.Exception.Message)" }
     if ($document.DocumentElement.LocalName -ne 'MigrationTable') { throw "'$Path' is not a migration table (its root is $($document.DocumentElement.LocalName), not MigrationTable)." }
     foreach ($mapping in @($document.DocumentElement.SelectNodes("*[local-name()='Mapping']"))) {
         $type = Get-PSGPOXmlChildText $mapping 'Type'

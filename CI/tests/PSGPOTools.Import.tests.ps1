@@ -129,6 +129,21 @@ InModuleScope -ModuleName HMAD {
                 Should -Be @(Read-PSGPOMigrationTable -Path (Join-Path $Fixture 'test.migtable') | ForEach-Object { "$($_.Type)|$($_.Source)|$($_.Mode)|$($_.Destination)" })
         }
 
+        It 'Reads a table by its byte order mark, whatever encoding its XML declaration gives: <Case>' -ForEach @(
+            @{ Case = 'UTF-8 without mark, declared utf-16'; Encoding = [System.Text.UTF8Encoding]::new($false); Declared = 'utf-16' }
+            @{ Case = 'UTF-8 with its mark, declared utf-16'; Encoding = [System.Text.UTF8Encoding]::new($true); Declared = 'utf-16' }
+            @{ Case = 'UTF-16 with its mark, declared utf-8'; Encoding = [System.Text.UnicodeEncoding]::new($false, $true); Declared = 'utf-8' }
+        ) {
+            # As a script leaves it that replaces the names in the table of another domain.
+            $Path = Join-Path $TestDrive "$([guid]::NewGuid()).migtable"
+            $Name = "Op$([char]0xE9)rateurs"
+            $Text = "<?xml version=""1.0"" encoding=""$Declared""?>`r`n<MigrationTable xmlns=""http://www.microsoft.com/GroupPolicy/GPOOperations/MigrationTable""><Mapping><Type>GlobalGroup</Type><Source>$Name@contoso.com</Source><Destination>LAB\$Name</Destination></Mapping></MigrationTable>"
+            [System.IO.File]::WriteAllText($Path, $Text, $Encoding)
+            $Table = @(Read-PSGPOMigrationTable -Path $Path)
+            $Table.Count | Should -Be 1
+            "$($Table[0].Source) $($Table[0].Mode) $($Table[0].Destination)" | Should -BeExactly "$Name@contoso.com Explicit LAB\$Name"
+        }
+
         It 'Refuses what GPMC refuses: <Case>' -ForEach @(
             @{ Case = 'a UNC path removed'; Mapping = '<Type>UNCPath</Type><Source>\\a\b</Source><DestinationNone />'; Message = '*UNC path*' }
             @{ Case = 'free text by relative name'; Mapping = '<Type>Unknown</Type><Source>Admins</Source><DestinationByRelativeName />'; Message = '*free text or a SID*' }

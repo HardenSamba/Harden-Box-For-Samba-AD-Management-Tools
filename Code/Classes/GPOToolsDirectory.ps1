@@ -674,7 +674,8 @@ class GPOToolsDirectory {
     # Inherited, Applies, Denied.
     [object[]] GetGpoPermissions([GPOToolsGpo]$Gpo) {
         $Rows = @(Get-PSGPOPermissionFromDescriptor -Descriptor $this.LoadGpoDescriptor($Gpo))
-        $Names = $this.ResolveSidNames([string[]]@($Rows | ForEach-Object Sid))
+        # Not ForEach-Object Sid: it gives nothing when the preference of the script is -WhatIf.
+        $Names = $this.ResolveSidNames([string[]]@($Rows | ForEach-Object { $_.Sid }))
         foreach ($Row in $Rows) { $Row | Add-Member -NotePropertyName Name -NotePropertyValue $Names[$Row.Sid] -Force }
         return $Rows
     }
