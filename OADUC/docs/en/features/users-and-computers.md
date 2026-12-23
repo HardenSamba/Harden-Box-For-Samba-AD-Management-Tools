@@ -1,6 +1,6 @@
 # Users and Computers
 
-`Show-OADUCUsersAndComputers` (or the **Users and Computers** tile of `Start-OADUC`) opens the
+`Show-OADUCUsersAndComputers` (or the tool **Users and computers** of `Start-HMAD`) opens the
 console of the users and computers of a domain, as Active Directory Users and Computers (dsa.msc):
 the tree of the domain on the left, the containers and objects of the selected container on the
 right. It works with Samba AD and Active Directory, from Windows and Linux, over LDAP.
@@ -16,7 +16,7 @@ Show-OADUCUsersAndComputers -Server dc.contoso.com -Credential (Get-Credential) 
 The domain is read before the window opens: `-Server`, else the domain of the computer, from its
 PDC emulator. When it cannot be read, the window says why, and **Refresh** tries again. The status
 bar gives this computer, its domain, the domain controller read and the account it was read with,
-and the version of OADUC.
+and the version of HMAD.
 
 The same console on a Windows Server domain, read from one of its members with the Kerberos ticket
 of an administrator of the domain:
@@ -124,7 +124,7 @@ the [audit log](audit-log.md) (`ReadLapsPassword`), never the password. The page
 account (legacy LAPS does not keep it) and when the password was set.
 
 - An encrypted password of Windows LAPS is decrypted when the account is among the readers the
-  policy of Windows LAPS names: on Windows by the system, on Linux by OADUC with the key the domain
+  policy of Windows LAPS names: on Windows by the system, on Linux by HMAD with the key the domain
   controller gives ([`Get-OADUCLapsPassword`](../reference/commands/get-oaduclapspassword.md) says
   how). **Password history** lists the passwords it kept before, newest first.
 - **Expire now** sets the expiration of the password to now: the computer sets a new one at its
@@ -342,12 +342,12 @@ groups chosen in the window Select. Those already members are left.
   properties, no menu on the Security page (a LAPS password and the permissions can still be
   read).
 - When the computer is in no domain and no `-Server` is given, the console shows **the sample
-  domain of OADUC** (`corp.contoso.com`), as a demonstration: a banner says so. Its changes are
+  domain of HMAD** (`corp.contoso.com`), as a demonstration: a banner says so. Its changes are
   kept in memory, never written to a domain. `-Directory` shows a domain already read, or one read
   from a file ([`Import-OADUCDirectory`](../reference/commands/import-oaducdirectory.md)).
 
 ```powershell
-$sample = Import-OADUCDirectory -Path (Join-Path (Split-Path (Get-Module OADUC).Path) 'Samples' 'Directory.sample.json')
+$sample = Import-OADUCDirectory -Path (Join-Path (Split-Path (Get-Module HMAD).Path) 'OADUC' 'Samples' 'Directory.sample.json')
 Show-OADUCUsersAndComputers -Directory $sample -Language fr-FR
 ```
 

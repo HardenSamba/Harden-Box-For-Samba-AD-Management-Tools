@@ -1,13 +1,23 @@
-# HGPM
+# HMAD
 
-**HGPM** is a Group Policy management console, in the spirit of GPMC, written in
-PowerShell 7 with an [Avalonia](https://avaloniaui.net/) interface. It runs on **Windows and
-Linux**, and manages the GPOs of **Samba AD** and **Windows Active Directory** domains alike.
+**HMAD** (Harden Box for Samba AD - Management Tools) manages a domain, **Samba AD** or **Windows
+Active Directory**, from **Windows and Linux**: its Group Policy, as GPMC, and its directory (users,
+groups, computers, password policies, delegation, DNS, DHCP, sites). It is one PowerShell 7 module,
+with one console, `Start-HMAD`, made with [Avalonia](https://avaloniaui.net/), and a command for
+everything the console does.
 
-!!! info "A product of the Hardenad community"
-    HGPM is a product of the [Hardenad](https://hardenad.net/) community. **About**, in the
-    [launcher](features/launcher.md#about) (`Start-HGPM`), gives the version of the module installed
-    and links to [hardenad.net](https://hardenad.net/).
+This documentation is the one of the module and of the Group Policy. The tools of the directory have
+theirs beside it: [the directory](https://hardensamba.github.io/Harden-Box-For-Samba-AD-Management-Tools/directory/en/).
+
+!!! info "Where HMAD comes from"
+    HMAD is a fork of [HGPM](https://github.com/JM2K69/PSGPOTools) (PSGPOTools), a product of the
+    [Hardenad](https://hardenad.net/) community, into which [OADUC](https://github.com/JM2K69/OADUC)
+    was imported; both are by JM2K69. It replaces the two modules: see
+    [coming from HGPM or OADUC](getting-started/installation.md#coming-from-hgpm-or-oaduc).
+
+![The window of HMAD](assets/screenshots/hmad-window.png)
+
+The Group Policy Management page, on the two domains of the [lab](getting-started/lab.md):
 
 === "Samba AD (Linux)"
 
@@ -21,11 +31,23 @@ Linux**, and manages the GPOs of **Samba AD** and **Windows Active Directory** d
 
 <div class="grid cards" markdown>
 
-- **The launcher**
+- **One window**
 
-    `Start-HGPM`: a tile for each tool of HGPM, in the language and the theme chosen for all of
-    them.
-    [The launcher](features/launcher.md)
+    `Start-HMAD`: every tool of the module in one window, in the same language, the same theme and on
+    the same domain.
+    [The HMAD window](features/start-hmad.md)
+
+- **The directory**
+
+    The users, groups, computers and organizational units, LAPS, the delegation by roles, the DNS, the
+    DHCP, the sites, and every attribute of the directory.
+    [The directory](https://hardensamba.github.io/Harden-Box-For-Samba-AD-Management-Tools/directory/en/)
+
+- **Commands named as those of Microsoft**
+
+    The names of the modules GroupPolicy (`Get-GPO`, `Set-GPRegistryValue`...) and ActiveDirectory
+    (`Get-ADUser`, `New-ADUser`...), for Samba AD and Active Directory, from Windows and Linux.
+    [GroupPolicy](compatibility-grouppolicy.md), [ActiveDirectory](compatibility-activedirectory.md)
 
 - **Group Policy Management view**
 
@@ -53,9 +75,8 @@ Linux**, and manages the GPOs of **Samba AD** and **Windows Active Directory** d
 
 - **Password policies (PSO)**
 
-    A second console, `Show-PSOManagerAvalonia`, for the fine-grained password policies, as the
-    Active Directory Administrative Center: create and apply them, and see which one applies to a
-    user or a group, and why.
+    The fine-grained password policies, as the Active Directory Administrative Center: create and
+    apply them, and see which one applies to a user or a group, and why.
     [Password policies](features/password-policies.md)
 
 - **WMI Filter Creator**
@@ -92,7 +113,7 @@ Linux**, and manages the GPOs of **Samba AD** and **Windows Active Directory** d
 ## Where to start
 
 1. [Install the module](getting-started/installation.md) and what it needs on your platform.
-2. [Start the launcher](getting-started/first-steps.md) and open a tool on your domain.
+2. [Start HMAD](getting-started/first-steps.md) on your domain.
 3. Follow a [workflow](workflows/index.md): create and link a GPO, back it up and restore it,
    approve the GPOs of the Tier 1 technicians.
 

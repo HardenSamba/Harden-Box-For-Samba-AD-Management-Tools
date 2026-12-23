@@ -1,18 +1,23 @@
 # Configuration reference
 
-Every setting, with its default, as `OADUC/Resources/Configuration.psd1` of the module has it. The
-configuration of the domain, `SYSVOL\<domain>\OADUC\Configuration.psd1` on the domain controller the
-domain is read from ([SYSVOL](../technical/sysvol.md)), holds only those it changes: the same for
-every console of the domain, written by the administrators of the domain only. There is no
-configuration of the user. `Get-OADUCConfiguration` shows where it is and the values in use.
+Every setting of the directory part of HMAD, with its default, as `OADUC/Resources/Configuration.psd1`
+of the module has it. The configuration of the domain, `SYSVOL\<domain>\OADUC\Configuration.psd1` on
+the domain controller the domain is read from ([SYSVOL](../technical/sysvol.md)), holds only those it
+changes: the same for every console of the domain, written by the administrators of the domain only.
+There is no configuration of the user. `Get-OADUCConfiguration` shows where it is and the values in
+use.
 
 Both files are read as data (`Import-PowerShellDataFile`), never run. A configuration of the domain
 that cannot be read, holds a wrong value or needs a newer console (`Console.MinimumVersion`) is
 reported and left out: the defaults apply.
 
+The Group Policy part of HMAD has a configuration of its own,
+`SYSVOL\<domain>\PSGPOTools\Configuration.psd1`: its settings are on
+[its page](https://hardensamba.github.io/Harden-Box-For-Samba-AD-Management-Tools/en/reference/configuration/) of the main site.
+
 ## The window of the configuration { #configuration-window }
 
-The tile **Configuration** of the [launcher](../features/launcher.md), or `Show-OADUCConfiguration`,
+The tool **Configuration** of [Start-HMAD](../features/start-hmad.md), or `Show-OADUCConfiguration`,
 shows the configuration of the domain: each setting with its value, its default and where the value
 comes from (**Set for the domain**, or **Default**). The setting selected has its description and
 its value in a check box, a list of its values or a text:
@@ -50,8 +55,8 @@ domain, one line, appended only and chained to the previous one.
 Tier 0 is the administrators of the domain (Domain Admins, Enterprise Admins, Administrators): they
 write in the folder `Tier0` and read every tier. An account in no tier writes in `Unassigned`.
 `Audit.Path` is a full path: a share (`\\server\share`, `//server/share` on Linux too) or a folder
-of the computer. The share of the audit log of HGPM can be used: OADUC writes files of its own
-(`...-oaduc.jsonl`).
+of the computer. The share of the audit log of the Group Policy can be used: the directory writes
+files of its own there (`...-oaduc.jsonl`).
 
 The groups are names of the domain (`sAMAccountName`, with or without `DOMAIN\`), or SIDs (with or
 without `*`); a [well-known account](well-known-accounts.md) the domain names in another language is
@@ -71,9 +76,9 @@ it is left out with a warning.
 
 | Setting | Default | |
 |---|---|---|
-| `Console.MinimumVersion` | empty | version of OADUC a console needs at least (`0.2.0`): an older console does not use the configuration of the domain, the defaults apply; empty: every version |
+| `Console.MinimumVersion` | empty | version of HMAD a console needs at least (`1.0.0`): an older console does not use the configuration of the domain, the defaults apply; empty: every version |
 
-A setting a console does not know (a newer version of OADUC added it) is left out with a warning,
+A setting a console does not know (a newer version of HMAD added it) is left out with a warning,
 the others are used, and it is kept when the configuration is written again. Update every console
 first, then set `Console.MinimumVersion`.
 
@@ -101,7 +106,7 @@ View = @{
 
 ## Password
 
-The passwords OADUC generates: `New-OADUCPassword`, and the reset of a password and the new accounts
+The passwords HMAD generates: `New-OADUCPassword`, and the reset of a password and the new accounts
 of the console. Each one meets the complexity of a domain and has at least the minimum length of its
 password policy, whatever these settings say.
 
@@ -143,7 +148,7 @@ Delegation = @{
 The DHCP servers of Windows are not there: they are those authorized in the domain. The secrets never
 are: the console of the [DHCP](../features/dhcp.md) asks the password of the API of Kea and the secret
 of the key of OMAPI, `Get-OADUCDhcpServer` takes them (`-KeaCredential`, `-OmapiKey`), kept for the
-session only; a setting OADUC does not know is refused. `Register-OADUCDhcpServer` and
+session only; a setting HMAD does not know is refused. `Register-OADUCDhcpServer` and
 `Unregister-OADUCDhcpServer` write them (an administrator of the domain), the other settings as they
 are.
 
@@ -160,7 +165,7 @@ Dhcp = @{
 ## AddOns
 
 The settings of the [add-ons](../technical/add-ons.md) for the domain: a table per add-on, named
-after it without `OADUC.` (`Contoso` for `OADUC.Contoso`), letters and digits. OADUC keeps them as
+after it without `HMAD.` (`Contoso` for `HMAD.Contoso`), letters and digits. HMAD keeps them as
 they are and each add-on checks its own: `Get-OADUCAddOnConfiguration` reads them,
 `Save-OADUCAddOnConfiguration` writes them (an administrator of the domain), the other settings as
 they are.

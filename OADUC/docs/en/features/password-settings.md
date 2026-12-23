@@ -1,9 +1,10 @@
 # Password Settings
 
-`Show-OADUCPasswordSettings` (or the **Password Settings** tile of `Start-OADUC`) opens the console
+`Show-OADUCPasswordSettings` (or the tool **Passwords** of `Start-HMAD`) opens the console
 of the **fine-grained password policies** of the domain (password settings objects, PSO), as the
 *Active Directory Administrative Center* manages them, for Windows and Samba AD domains, from Windows
-or Linux. It comes from the PSO Manager of [HGPM](https://jm2k69.github.io/PSGPOTools/en/features/password-policies/).
+or Linux. It comes from the PSO Manager of HGPM, which HMAD has too (`Show-PSOManagerAvalonia`,
+[its page](https://hardensamba.github.io/Harden-Box-For-Samba-AD-Management-Tools/en/features/password-policies/)).
 
 ```powershell
 Show-OADUCPasswordSettings                                   # the domain of the computer
@@ -106,12 +107,12 @@ PSO concerns them.
 
 By default, only the administrators of the domain read and change the PSOs: another account sees an
 empty container, and **New Password Settings** is greyed. A directory read only shows no change; on a
-computer in no domain, the console shows the sample domain of OADUC as a demonstration, its changes
+computer in no domain, the console shows the sample domain of HMAD as a demonstration, its changes
 kept in memory. An [add-on](../technical/add-ons.md) may refuse a change before it is made.
 
 Each change goes to the [audit log](audit-log.md): `NewPasswordPolicy` (the settings and the
 subjects), `SetPasswordPolicy` (what changed, the subjects added and removed), `RemovePasswordPolicy`;
-event IDs 1050 to 1052, as HGPM.
+event IDs 1050 to 1052, as the PSO Manager.
 
 ## The same, from the command line
 

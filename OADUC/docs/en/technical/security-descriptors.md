@@ -2,7 +2,7 @@
 
 The ACL classes of .NET only work on Windows. The console reads and writes the security
 descriptors of the directory itself, in their self-relative form ([MS-DTYP] 2.4.6), on every
-platform: `OADUCSecurityDescriptor` and `OADUCAce` (`Code/Classes/OADUCAccessControl.ps1`). The
+platform: `OADUCSecurityDescriptor` and `OADUCAce` (`OADUC/Code/Classes/OADUCAccessControl.ps1`). The
 `nTSecurityDescriptor` of an object says who may do what on it, with object ACEs for a property, a
 property set or an extended right.
 
@@ -62,7 +62,7 @@ the DACL ([LDAP](ldap.md#security-descriptors)).
 
 ## The tests
 
-`CI/tests/OADUC.AccessControl.tests.ps1` takes a security descriptor read over LDAP from a Samba
+`OADUC/CI/tests/OADUC.AccessControl.tests.ps1` takes a security descriptor read over LDAP from a Samba
 4.22 domain controller: an owner, a group, a protected DACL of eight ACEs, one of them an object
 ACE. The tests check that:
 

@@ -1,37 +1,51 @@
 # Architecture
 
+HMAD réunit deux modules : HGPM (les stratégies de groupe, `*-PSGPO*`) et OADUC (l'annuaire,
+`*-OADUC*`). Les sources de chacun restent à leurs chemins, pour que ce que publient leurs projets puisse
+encore être fusionné ; ce que HMAD ajoute est à côté. Cette page parle des stratégies de groupe ; la
+[documentation de l'annuaire](https://hardensamba.github.io/Harden-Box-For-Samba-AD-Management-Tools/directory/fr/technical/architecture/) a l'autre
+moitié.
+
 ## Le dépôt
 
 ```text
-Code/
+Code/                 les stratégies de groupe (depuis HGPM)
   Classes/            classes PowerShell : le modèle (GPO, liens, OU, annuaire), ADMX,
                       Registry.pol, GptTmpl.inf, préférences, descripteurs de sécurité, plateforme
   Functions/Private/  l'implémentation : LDAP, SYSVOL, sauvegardes, workflow, fenêtre, arbres…
-  Functions/Public/   les commandes du module
+  Functions/Public/   les commandes *-PSGPO* et les consoles Show-*Avalonia
+  HMAD/               ce que HMAD ajoute : Start-HMAD et sa fenêtre, le magasin central proposé, les
+                      commandes aux noms de celles des modules GroupPolicy et ActiveDirectory
+OADUC/                l'annuaire (depuis OADUC)
+  Code/               ses classes, ses fonctions privées et publiques (*-OADUC*)
+  CI/tests/           ses tests Pester
+  docs/               sa documentation (en, fr, assets)
 CI/
-  03_Build.ps1        construit le module depuis Code/
-  tests/              les tests Pester (et leurs fixtures)
-HGPM/
-  HGPM.psd1           le manifest (FunctionsToExport écrit par le build)
-  HGPM.psm1           construit : les classes, puis les fonctions privées et publiques (jamais modifié à la main)
-  Resources/          Configuration.psd1, Preferences.json, AvaloniaPackages.json, Icons/
+  03_Build.ps1        construit le module depuis Code/, OADUC/Code/ et Code/HMAD/
+  tests/              les tests Pester des stratégies de groupe, et ceux de HMAD (HMAD.*.tests.ps1)
+HMAD/
+  HMAD.psd1           le manifest (FunctionsToExport écrit par le build)
+  HMAD.psm1           construit : les classes, puis les fonctions privées et publiques (jamais modifié à la main)
+  Resources/          Configuration.psd1, Preferences.json, AvaloniaPackages.json, Icons/, Strings/
   Avalonia/           Get-AvaloniaBinaries.ps1, et bin/ (le runtime, non versionné)
   Samples/            Directory.sample.json, PasswordPolicy.sample.json (les environnements de démonstration)
+  OADUC/              les Resources/ et Samples/ de l'annuaire
 docs/                 cette documentation (en, fr, assets)
 ```
 
-`CI/03_Build.ps1` concatène les classes et les fonctions dans `HGPM.psm1` et écrit les
-fonctions publiques dans le manifest. La construction est reproductible : pas de date, les
-fichiers dans l'ordre de leurs noms, des fins de ligne LF, pour que les mêmes sources donnent les
-mêmes octets sur tout ordinateur ([installation hors ligne](../getting-started/offline.md#le-reconstruire)).
-Le module s'appelle toujours `HGPM`, quel que soit le
-nom du dossier du dépôt.
+`CI/03_Build.ps1` concatène les classes et les fonctions des trois sources dans `HMAD.psm1` et écrit
+les fonctions publiques dans le manifest ; il s'arrête quand deux sources définissent le même nom. La
+construction est reproductible : pas de date, les fichiers dans l'ordre de leurs noms, des fins de
+ligne LF, pour que les mêmes sources donnent les mêmes octets sur tout ordinateur
+([installation hors ligne](../getting-started/offline.md#le-reconstruire)). Le module s'appelle
+toujours `HMAD`, quel que soit le nom du dossier du dépôt.
 
 ## Les couches
 
 ```mermaid
 flowchart TB
     subgraph UI[Fenêtre - Avalonia]
+        host[Start-HMAD<br/>une fenêtre, une page par console]
         window[Start-PSGPOManagerWindow<br/>XAML lu à l'exécution]
         trees[New-PSGPODirectoryTree<br/>New-PSGPOPolicyTree<br/>Get-PSGPODirectoryDetail]
     end
@@ -47,7 +61,7 @@ flowchart TB
         sysvol[SYSVOL<br/>UNC / smbclient / bindings Python]
         tools[RSAT / samba-tool]
     end
-    window --> trees --> dir
+    host --> window --> trees --> dir
     cmds --> dir
     ldapdir -. hérite .-> dir
     ldapdir --> ldap

@@ -1,6 +1,6 @@
 # DHCP
 
-`Show-OADUCDhcpManager` (ou la tuile **DHCP** de `Start-OADUC`) ouvre la console des **serveurs
+`Show-OADUCDhcpManager` (ou l'outil **DHCP** de `Start-HMAD`) ouvre la console des **serveurs
 DHCP** du domaine, comme la console *DHCP* de Windows (dhcpmgmt.msc) : leurs étendues, le pool
 d'adresses, les baux, les réservations et les options de chacune, leurs stratégies, les définitions
 de leurs options et leurs classes, pour trois sortes de serveurs, depuis Windows ou Linux.
@@ -121,7 +121,7 @@ l'étendue), **Propriétés** et **Supprimer** (avec ses options, après confirm
 | Serveur | Ses stratégies |
 |---|---|
 | Windows | celles du serveur et de chaque étendue (Windows Server 2012 et suivants) |
-| Kea | ses classes de clients : une stratégie s'écrit comme une classe de clients (son test, ses options, sa durée de bail ; ses plages comme des pools gardés pour elle), que son sous-réseau demande ; une classe de clients qu'OADUC n'a pas écrite est affichée, son test gardé |
+| Kea | ses classes de clients : une stratégie s'écrit comme une classe de clients (son test, ses options, sa durée de bail ; ses plages comme des pools gardés pour elle), que son sous-réseau demande ; une classe de clients que HMAD n'a pas écrite est affichée, son test gardé |
 | ISC dhcpd | ses classes, lues dans `dhcpd.conf` |
 
 ![Une stratégie](../assets/screenshots/50-dhcp-policy.fr.png)
@@ -161,8 +161,9 @@ Chaque changement est d'abord demandé aux add-ons du domaine, puis écrit dans 
 `AuthorizeDhcpServer`, `UnauthorizeDhcpServer`, `AddDhcpOptionDefinition`, `SetDhcpOptionDefinition`,
 `RemoveDhcpOptionDefinition`, `AddDhcpClass`, `SetDhcpClass`, `RemoveDhcpClass`, `NewDhcpPolicy`,
 `SetDhcpPolicy`, `RemoveDhcpPolicy` (ID d'événement 1171-1190). Un serveur hors d'un
-domaine (`-DhcpServer`) n'a pas de journal d'audit : ses changements sont écrits dans le journal
-d'OADUC seulement.
+domaine (`-DhcpServer`) n'a pas de journal d'audit : ses changements sont écrits dans le
+[journal technique](audit-log.md#journal-technique) seulement, quand `Log.Level` vaut `Information` ou
+`Verbose`.
 
 ## Commandes
 

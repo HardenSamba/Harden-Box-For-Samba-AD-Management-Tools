@@ -1,6 +1,6 @@
 # Well-known accounts
 
-The accounts every computer has, and those every domain has by their RID, as OADUC knows them: the
+The accounts every computer has, and those every domain has by their RID, as HMAD knows them: the
 same table gives their names to the SIDs every computer has in a security descriptor (in English:
 Everyone, SYSTEM, Administrators; [security descriptors](../technical/security-descriptors.md)), and
 finds the groups the configuration of the domain names (`Audit.Tiers`, `Audit.Readers`,
@@ -8,7 +8,7 @@ finds the groups the configuration of the domain names (`Audit.Tiers`, `Audit.Re
 
 - A name is found in English or in French, short (`Administrators`) or with what Windows writes
   before it (`BUILTIN\Administrators`, `NT AUTHORITY\SYSTEM`, `AUTORITE NT\Système`).
-- An account of the domain (`DOMAIN`) has the SID of the domain before its RID: OADUC reads it from
+- An account of the domain (`DOMAIN`) has the SID of the domain before its RID: HMAD reads it from
   the domain. When the domain names it in another language (`Admins du domaine` on a French domain
   controller), the name of the other language is found by its RID all the same.
 - Enterprise Admins, Schema Admins, Enterprise Key Admins and Enterprise Read-only Domain

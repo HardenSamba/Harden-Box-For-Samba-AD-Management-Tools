@@ -1,6 +1,6 @@
 # DNS Manager
 
-`Show-OADUCDnsManager` (or the **DNS Manager** tile of `Start-OADUC`) opens the console of the
+`Show-OADUCDnsManager` (or the tool **DNS** of `Start-HMAD`) opens the console of the
 **DNS** of the domain, as the *DNS Manager* of Windows (dnsmgmt.msc): the zones integrated in Active
 Directory and their records, read and written over LDAP, for Windows and Samba AD domains alike, from
 Windows or Linux.
@@ -19,7 +19,7 @@ attribute `dnsRecord` of a `dnsNode` object of the zone, its properties those of
 reads the directory at each query; the one of Windows reads it again regularly, every 3 minutes by
 default.
 
-OADUC writes the directory only, never through the RPC of the DNS server: a change is served at once
+HMAD writes the directory only, never through the RPC of the DNS server: a change is served at once
 by Samba AD, and by Windows once it reads the directory again. The console, its windows and the
 commands say so on a Windows domain. On the Windows lab, a new zone was served after 81 seconds, a
 change of its SOA after 3 minutes, a deleted zone no longer served after 6 minutes; the DNS server of

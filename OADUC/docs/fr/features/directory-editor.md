@@ -1,6 +1,6 @@
 # Éditeur de l'annuaire
 
-`Show-OADUCDirectoryEditor` (ou la tuile **Éditeur de l'annuaire** de `Start-OADUC`) ouvre
+`Show-OADUCDirectoryEditor` (ou l'outil **Éditeur AD** de `Start-HMAD`) ouvre
 l'équivalent d'**ADSI Edit** (adsiedit.msc) : chaque entrée de la forêt et ses attributs, dans chaque
 contexte de nommage, lus et écrits en LDAP, pour les forêts Windows et Samba AD de la même façon,
 depuis Windows ou Linux.
@@ -72,6 +72,6 @@ Get-OADUCDirectoryEntry -SearchBase Schema -Scope OneLevel -Filter '(lDAPDisplay
 ```
 
 Dans un annuaire en mémoire (l'exemple), les entrées de sa configuration, de son schéma (les classes
-et attributs qu'OADUC connaît) et de ses partitions d'application, et ses conteneurs et objets comme
+et attributs que HMAD connaît) et de ses partitions d'application, et ses conteneurs et objets comme
 les entrées de son domaine ; les objets du domaine sont créés depuis la console des utilisateurs et
 ordinateurs.

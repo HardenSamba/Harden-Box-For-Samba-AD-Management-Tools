@@ -1,6 +1,6 @@
 # DHCP
 
-`Show-OADUCDhcpManager` (or the **DHCP** tile of `Start-OADUC`) opens the console of the **DHCP
+`Show-OADUCDhcpManager` (or the tool **DHCP** of `Start-HMAD`) opens the console of the **DHCP
 servers** of the domain, as the *DHCP* console of Windows (dhcpmgmt.msc): their scopes, the address
 pool, the leases, the reservations and the options of each one, their policies, the definitions of
 their options and their classes, for three kinds of servers, from Windows or Linux.
@@ -115,7 +115,7 @@ confirmed).
 | Server | Its policies |
 |---|---|
 | Windows | those of the server and of each scope (Windows Server 2012 and later) |
-| Kea | its client classes: a policy is written as a client class (its test, its options, its lease duration; its ranges as pools kept for it), which its subnet asks for; a client class OADUC did not write is shown, its test kept |
+| Kea | its client classes: a policy is written as a client class (its test, its options, its lease duration; its ranges as pools kept for it), which its subnet asks for; a client class HMAD did not write is shown, its test kept |
 | ISC dhcpd | its classes, read in `dhcpd.conf` |
 
 ![A policy](../assets/screenshots/50-dhcp-policy.png)
@@ -153,7 +153,8 @@ Each change is asked first to the add-ons of the domain, then written to its aud
 `AuthorizeDhcpServer`, `UnauthorizeDhcpServer`, `AddDhcpOptionDefinition`, `SetDhcpOptionDefinition`,
 `RemoveDhcpOptionDefinition`, `AddDhcpClass`, `SetDhcpClass`, `RemoveDhcpClass`, `NewDhcpPolicy`,
 `SetDhcpPolicy`, `RemoveDhcpPolicy` (event IDs 1171-1190). A server outside a domain
-(`-DhcpServer`) has no audit log: its changes are written to the log of OADUC only.
+(`-DhcpServer`) has no audit log: its changes are written to the
+[technical log](audit-log.md#technical-log) only, when `Log.Level` is `Information` or `Verbose`.
 
 ## Commands
 

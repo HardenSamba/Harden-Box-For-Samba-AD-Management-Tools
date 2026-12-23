@@ -1,63 +1,70 @@
 # Add-ons
 
-An add-on is a module installed beside HGPM that adds to it. HGPM never needs one: an add-on that
+An add-on is a module installed beside HMAD that adds to it. HMAD never needs one: an add-on that
 is missing, or that cannot be loaded, leaves the consoles as they are.
 
 They are called add-ons, not extensions: a GPO already has client-side extensions.
 
 ## What makes a module an add-on
 
-- Its name is `HGPM.<name>` (`HGPM.Contoso`).
-- Its manifest tags it `HGPMAddOn` (`PrivateData.PSData.Tags`).
-- It requires HGPM (`RequiredModules`): the version that has the hooks it uses, or later. How it
+- Its name is `HMAD.<name>` (`HMAD.Contoso`).
+- Its manifest tags it `HMADAddOn` (`PrivateData.PSData.Tags`).
+- It requires HMAD (`RequiredModules`): the version that has the hooks it uses, or later. How it
   requires it says how both are updated (see [Versions](#versions)).
 - When it is imported, it registers itself with
   [`Register-PSGPOAddOn`](../reference/commands/register-psgpoaddon.md), with the **contract** of
-  the add-on points it was built for, and its hooks.
+  the add-on points it was built for, and its hooks. This page is about the add-ons of the Group
+  Policy; those of the directory register with `Register-OADUCAddOn`
+  ([add-ons of the directory](https://hardensamba.github.io/Harden-Box-For-Samba-AD-Management-Tools/directory/en/technical/add-ons/)). One
+  module can do both.
+
+An add-on made for HGPM or OADUC (`HGPM.<name>`, `OADUC.<name>`) is not loaded: rename the module to
+`HMAD.<name>`, with the tag `HMADAddOn` and HMAD in `RequiredModules`. Its hooks do not change.
 
 ```powershell
-# HGPM.Contoso.psd1
+# HMAD.Contoso.psd1
 @{
-    RootModule      = 'HGPM.Contoso.psm1'
+    RootModule      = 'HMAD.Contoso.psm1'
     ModuleVersion   = '1.0.0'
-    RequiredModules = @(@{ ModuleName = 'HGPM'; ModuleVersion = '0.3.2' })
-    PrivateData     = @{ PSData = @{ Tags = @('HGPMAddOn') } }
+    RequiredModules = @(@{ ModuleName = 'HMAD'; ModuleVersion = '1.0.0' })
+    PrivateData     = @{ PSData = @{ Tags = @('HMADAddOn') } }
 }
 ```
 
 ```powershell
-# HGPM.Contoso.psm1: its version is read in its manifest
-Register-PSGPOAddOn -Name 'HGPM.Contoso' -Contract 1 -Edition 'Contoso' -WindowLogo {
+# HMAD.Contoso.psm1: its version is read in its manifest
+Register-PSGPOAddOn -Name 'HMAD.Contoso' -Contract 1 -Edition 'Contoso' -WindowLogo {
     param($Kind)
     Join-Path $PSScriptRoot "$Kind.png"
 }
 ```
 
-## How HGPM loads them
+## How HMAD loads them
 
-HGPM looks for the add-ons installed (`Get-Module -ListAvailable HGPM.*`, the newest version of
-each one tagged `HGPMAddOn`) the first time something needs them: a window, a report, the
-status bar. It does so in each process, as each console of `Start-HGPM` runs in its own, and
-imports them in the session.
+HMAD looks for the add-ons installed (`Get-Module -ListAvailable HMAD.*`, the newest version of
+each one tagged `HMADAddOn`) the first time something needs them: a window, a report, the
+status bar. It does so once in a PowerShell session, for all the consoles of the window of
+`Start-HMAD`, and imports them in that session.
 
 | State | Why | What the consoles do |
 |---|---|---|
-| Loaded | it registered itself with the contract of this HGPM | they call its hooks, and show its version |
-| Refused | built for another contract, or for another version of HGPM than the one loaded (see [Versions](#versions)): never imported | they open without it |
+| Loaded | it registered itself with the contract of this HMAD | they call its hooks, and show its version |
+| Refused | built for another contract, or for another version of HMAD than the one loaded (see [Versions](#versions)): never imported | they open without it |
 | Failed | it cannot be imported (an error), or did not register | they open without it |
 
-An add-on left out is said in the technical log and in the **About** of the launcher, with the
-reason why. `PSGPOTOOLS_NO_ADDON=1` loads none (the tests set it).
+An add-on left out is said in the technical log and in the **About** of the
+[window of HMAD](../features/start-hmad.md#about), with the reason why. `PSGPOTOOLS_NO_ADDON=1` loads none (the tests set it).
 
 The first contract, that of HGPM 0.3.0, which brings the add-ons, is **1**. It changes
 when a hook changes or goes away, so that an add-on built for it would not work: an add-on built
 for another contract is refused with a message that says which package to install, never with an
 error inside a console. A hook **added** keeps the contract: the add-ons built before it work as
-they did, and one that uses it requires the version of HGPM that has it.
+they did, and one that uses it requires the version of HMAD that has it. HMAD has had every hook below
+since its first version; the version of HGPM that brought one is given beside it.
 
 ## The hooks of the contract 1
 
-Each hook is a scriptblock, called in a try: an error, or nothing returned, leaves what HGPM does
+Each hook is a scriptblock, called in a try: an error, or nothing returned, leaves what HMAD does
 as it is.
 
 | Hook | Called with | Returns | Where |
@@ -80,17 +87,17 @@ page.
 ### Formats of report
 
 `ReportFormat` gives the formats of file an add-on writes the reports in, besides the HTML page
-and the XML document of HGPM. Each one is a hashtable:
+and the XML document of HMAD. Each one is a hashtable:
 
 | Key | What |
 |---|---|
 | `Name` | its name (`Text`), in the technical log |
-| `Extension` | its extension, letters and digits (`txt`); not `html`, `htm` nor `xml`, those of HGPM |
+| `Extension` | its extension, letters and digits (`txt`); not `html`, `htm` nor `xml`, those of HMAD |
 | `TypeName` | the type of file of the save dialog: a text, or a text per language (`@{ 'en-US' = 'Text file'; 'fr-FR' = 'Fichier texte' }`, English when the language of the interface has none) |
 | `Save` | `param($Html, $Path)`: writes the HTML report to `$Path` in that format |
 
 ```powershell
-Register-PSGPOAddOn -Name 'HGPM.Contoso' -Contract 1 -ReportFormat @{
+Register-PSGPOAddOn -Name 'HMAD.Contoso' -Contract 1 -ReportFormat @{
     Name      = 'Text'
     Extension = 'txt'
     TypeName  = @{ 'en-US' = 'Text file'; 'fr-FR' = 'Fichier texte' }
@@ -101,7 +108,7 @@ Register-PSGPOAddOn -Name 'HGPM.Contoso' -Contract 1 -ReportFormat @{
 **Save report...** offers each type, and the report is written by the extension of the file
 chosen; `Get-PSGPOReport -ReportType Html -Path ./gpo.txt` does the same. Unlike the other hooks,
 the error of `Save` is the one of the save: the console says the report is not saved, with it, and
-a `Save` that writes no file is an error too. A format that does not fit (an extension of HGPM,
+a `Save` that writes no file is an error too. A format that does not fit (an extension of HMAD,
 no `Save`...) stops the registration: the add-on is not loaded, and the technical log says why.
 
 ### A value of the console, before each change
@@ -119,7 +126,7 @@ instance. A field is a hashtable:
 | `Set` | `param($Value)`: the value typed (Enter, or the field left); its error is said in the console, in red, and the field shows the value the add-on keeps |
 
 ```powershell
-Register-PSGPOAddOn -Name 'HGPM.Contoso' -Contract 1 -ConsoleField @{
+Register-PSGPOAddOn -Name 'HMAD.Contoso' -Contract 1 -ConsoleField @{
     Name  = 'Ticket'
     Label = @{ 'en-US' = 'Ticket'; 'fr-FR' = 'Ticket' }
     Get   = { $env:CONTOSO_TICKET }
@@ -154,7 +161,7 @@ hashtable:
 | `All` | the first item of that list: a text, or a text per language (`<title>: all` when not given) |
 
 ```powershell
-Register-PSGPOAddOn -Name 'HGPM.Contoso' -Contract 1 -AuditColumn @{
+Register-PSGPOAddOn -Name 'HMAD.Contoso' -Contract 1 -AuditColumn @{
     Name   = 'Ticket'
     Header = 'Ticket'
     Filter = $true
@@ -174,7 +181,7 @@ what it knows of a pending GPO (`ApprovalNote`: its request, its ticket...) and 
 approval (`BeforeApproval`): both are called with the directory and the GPO.
 
 ```powershell
-Register-PSGPOAddOn -Name 'HGPM.Contoso' -Contract 1 -ApprovalNote {
+Register-PSGPOAddOn -Name 'HMAD.Contoso' -Contract 1 -ApprovalNote {
     param($Directory, $Gpo)
     "Ticket of this session: $env:CONTOSO_TICKET"
 } -BeforeApproval {
@@ -197,13 +204,13 @@ only an administrator of the domain writes them.
 gives a copy of them (`-Directory`: those of its domain), and
 [`Save-PSGPOAddOnConfiguration -Directory $Directory -Name Contoso -Settings @{ ... }`](../reference/commands/save-psgpoaddonconfiguration.md)
 writes them (`$null` removes them), the other settings as the domain has them, in the audit log as
-every configuration saved. HGPM keeps them as they are: the add-on checks its own.
+every configuration saved. HMAD keeps them as they are: the add-on checks its own.
 
 ### The language of the interface
 
 An add-on gives its texts in the language of the console:
 [`Get-PSGPOInterfaceLanguage`](../reference/commands/get-psgpointerfacelanguage.md) gives it
-(`en-US`, `fr-FR`), and `-ListAvailable` the languages HGPM has. The lines of `ApprovalNote` and the
+(`en-US`, `fr-FR`), and `-ListAvailable` the languages HMAD has. The lines of `ApprovalNote` and the
 message of the error of `BeforeChange` or `BeforeApproval` are shown in the console as the add-on
 writes them. Outside a console, the commands stay in English, as those of PowerShell.
 
@@ -214,40 +221,40 @@ if (-not $Text) { $Text = $Texts['en-US'] }
 ```
 
 These three commands and `Register-PSGPOAddOn` are the API of the add-ons, besides their hooks
-and the commands of HGPM: an add-on that follows the PowerShell Gallery uses only them, never the
-inside of the module, so that an update of HGPM leaves it working.
+and the commands of HMAD: an add-on that takes any newer version of HMAD uses only them, never the
+inside of the module, so that an update of HMAD leaves it working.
 
 ## Versions
 
-An add-on never stops the updates of HGPM. How its manifest requires HGPM says how both are
+An add-on never stops the updates of HMAD. How its manifest requires HMAD says how both are
 updated:
 
 | Its manifest requires | The add-on | The updates |
 |---|---|---|
-| a minimum version: `@{ ModuleName = 'HGPM'; ModuleVersion = '0.3.2' }` | follows the PowerShell Gallery, as HGPM | HGPM offers those of the Gallery, and its command updates the add-ons installed from the Gallery with it: `Update-PSResource -Name HGPM, HGPM.Contoso` |
-| one version only: `@{ ModuleName = 'HGPM'; RequiredVersion = '0.3.2' }` | comes in a package that brings that HGPM, tested with it | HGPM is updated with the package of the add-on: the consoles never offer the Gallery |
+| a minimum version: `@{ ModuleName = 'HMAD'; ModuleVersion = '1.0.0' }` | follows a repository of PSResourceGet: the PowerShell Gallery, or the one of your company | HMAD offers its own releases, and its command updates the add-ons installed with PSResourceGet too: `...; Update-PSResource -Name HMAD.Contoso` |
+| one version only: `@{ ModuleName = 'HMAD'; RequiredVersion = '1.0.0' }` | comes in a package that brings that HMAD, tested with it | HMAD is updated with the package of the add-on: the consoles never offer a release |
 
-An add-on published on the PowerShell Gallery requires a **minimum** version: the first version of
-HGPM that has the hooks it uses. A hook added keeps the contract, so the versions of HGPM after it
-keep the add-on working. `MaximumVersion` is honoured too, for an add-on that knows the version of
-HGPM it no longer takes.
+An add-on published in a repository requires a **minimum** version: the first version of HMAD that
+has the hooks it uses. A hook added keeps the contract, so the versions of HMAD after it keep the
+add-on working. `MaximumVersion` is honoured too, for an add-on that knows the version of HMAD it no
+longer takes. HMAD is not on the PowerShell Gallery: install it first, `Install-PSResource` does not
+find it there for the add-on (`-SkipDependencyCheck`).
 
-An add-on that comes in a package requires **one** version of HGPM. Its own version is that of
-HGPM with a fourth number of its own: `HGPM.Contoso` `0.3.2.1` is made for HGPM `0.3.2`, and a new
-version of HGPM brings a new package of the add-on.
+An add-on that comes in a package requires **one** version of HMAD. Its own version is that of
+HMAD with a fourth number of its own: `HMAD.Contoso` `1.0.0.1` is made for HMAD `1.0.0`, and a new
+version of HMAD brings a new package of the add-on.
 
-An add-on that does not take the HGPM loaded is refused **before** it is imported, with the reason
-in the technical log and in the **About** of the launcher:
+An add-on that does not take the HMAD loaded is refused **before** it is imported, with the reason
+in the technical log and in the **About** of the window of HMAD:
 
 - one version only, another than the one loaded: install the package of the add-on made for it;
-- a minimum version newer than the one loaded: update HGPM;
+- a minimum version newer than the one loaded: update HMAD;
 - a maximum version older than the one loaded: update the add-on.
 
-Imported, such an add-on would make PowerShell load the HGPM it requires beside the one of the
-session, as `Update-PSResource` keeps the versions before beside the new one: two HGPM in one
-session.
+Imported, such an add-on would make PowerShell load the HMAD it requires beside the one of the
+session, when the two versions are installed: two HMAD in one session.
 
-With add-ons loaded, the consoles show their versions beside that of HGPM
-(`HGPM 0.3.2 + Contoso 1.0.0`). [`Test-PSGPOUpdate`](../reference/commands/test-psgpoupdate.md)
-gives the add-ons that follow the Gallery in `AddOns`, each with its version installed and the
-latest one, and the add-on whose package brings HGPM in `Package`.
+With add-ons loaded, the consoles show their versions beside that of HMAD
+(`HMAD 1.0.0 + Contoso 1.0.0`). [`Test-PSGPOUpdate`](../reference/commands/test-psgpoupdate.md)
+gives the add-ons that follow a repository in `AddOns`, each with its version installed and the
+latest one, and the add-on whose package brings HMAD in `Package`.

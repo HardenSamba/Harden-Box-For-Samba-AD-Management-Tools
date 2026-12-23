@@ -1,45 +1,53 @@
 # First steps
 
-## Start with the launcher
-
-```powershell
-Import-Module HGPM
-Start-HGPM
-```
-
-[The launcher](../features/launcher.md) has a tile for each tool of HGPM: Group Policy Management,
-Password Settings, WMI Filter Creator, Policy Analyzer and Audit Log. A click opens the tool on the domain of
-the computer, in the language chosen in its list. Each tool is also a command, which takes the
-parameters the tile does not give, as below.
-
-![The launcher](../assets/screenshots/56-launcher.png)
-
-## Open the console on your domain
-
-```powershell
-Import-Module HGPM
-Show-GPOManagerAvalonia
-```
-
-Without parameters, the console finds the domain itself: the domain of the computer (Windows,
-or `smb.conf` / `krb5.conf` on Linux), or the computer itself when it is a domain controller.
-Give the domain controller when it cannot:
+## Open HMAD
 
 ```powershell
 # Linux: a Kerberos ticket first
 kinit administrator@HARDENBOX.LABO
-Show-GPOManagerAvalonia -Server dc.hardenbox.labo
+
+Import-Module HMAD
+Start-HMAD
+```
+
+[The window of HMAD](../features/start-hmad.md) has every tool of the module, in the navigation bar on
+the left: the Group Policy, the users and computers, the passwords, the delegation, the DNS, the DHCP,
+the sites, the AD editor, the audit log and the configuration. A tool opens on the domain of the
+computer the first time it is chosen, and stays as you left it when you go to another one. The language
+and the theme, in the header, are those of every tool.
+
+![The window of HMAD](../assets/screenshots/hmad-window.png)
+
+This page goes on with the Group Policy; the tools of the directory have
+[their own first steps](https://hardensamba.github.io/Harden-Box-For-Samba-AD-Management-Tools/directory/en/getting-started/first-steps/).
+
+## Choose the domain
+
+Without parameters, HMAD finds the domain itself: the domain of the computer (Windows,
+or `smb.conf` / `krb5.conf` on Linux), or the computer itself when it is a domain controller.
+Give the domain controller when it cannot:
+
+```powershell
+Start-HMAD -Server dc.hardenbox.labo
 ```
 
 When the domain cannot be read (no ticket, server unreachable...), the window still opens and
 says why. When no domain is found at all, it shows a sample directory under a
 **demonstration environment** banner, to discover the console offline.
 
+Each tool is also a command, which opens it in a window of its own and takes the parameters
+`Start-HMAD` does not have. For the Group Policy:
+
+```powershell
+Show-GPOManagerAvalonia -Server dc.hardenbox.labo
+```
+
 ## The administrative templates
 
-The policy editor needs the ADMX and ADML files. The first time, when no central store of the
-domain is found, a window asks for the `PolicyDefinitions` folder (the local one on Windows, a copy
-or the central store of SYSVOL on Linux) and the language of its ADML files, detected from the
+The policy editor needs the ADMX and ADML files. When the domain has no central store and your account
+administers it, a window [proposes to create it](installation.md#central-store-proposed), with the files
+of Windows and of the products you choose. Otherwise, the first time, a window asks for the
+`PolicyDefinitions` folder (the local one on Windows, a copy or the central store of SYSVOL on Linux) and the language of its ADML files, detected from the
 names of its language folders; the choice is remembered, and asked for again after a load that
 failed. After that, the console opens at once and reads them the first time it needs them (the
 editor, the **Settings** and **History** tabs, a report), under a banner: a few seconds once, then
@@ -71,21 +79,14 @@ then, and its tooltip gives the folder the ADMX files come from.
 - **Right**: the details of what is selected, and for a GPO its **Settings** and **History** tabs.
 - **Right click**: what you can do there, as GPMC (create and link, link an existing GPO, edit,
   delete a link, delete, restore, approve...). Only what your account may do is offered.
-- **Top**: the ADMX browser, the **Settings** window (configuration of the domain), light and dark
-  themes.
+- **Top**: Refresh, the ADMX browser, the **Settings** window (configuration of the domain).
 - **Bottom**: this computer, its domain, and the domain controller with its directory service.
 
-## The console of the password policies
+## The password policies
 
-`Show-PSOManagerAvalonia` opens the second console of HGPM, for the fine-grained password policies
-(PSO) of the domain, as the Active Directory Administrative Center: the same `-Server`, `-Credential`,
-`-UseSsl` and `-Language`.
-
-```powershell
-Show-PSOManagerAvalonia -Server dc.hardenbox.labo
-```
-
-![The console of the password policies](../assets/screenshots/29-pso-list.png)
+**Passwords**, in the navigation bar, manages the fine-grained password policies (PSO) of the domain,
+as the Active Directory Administrative Center: create and apply them, and see which one a user or a
+group gets, and why.
 
 See [password policies](../features/password-policies.md).
 

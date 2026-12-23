@@ -1,31 +1,38 @@
 # Tests
 
 Les tests sont des tests [Pester](https://pester.dev) (5.5 ou plus récent ; la CI épingle la
-6.2.0), dans `CI/tests`, lancés sur le module construit. `CI/Invoke-Tests.ps1` construit le module,
-puis les lance :
+6.2.0), lancés sur le module construit. Ceux de l'annuaire sont dans `OADUC/CI/tests` ; ceux des
+stratégies de groupe et de la fenêtre de `Start-HMAD` sont dans `CI/tests`
+([leur page](https://hardensamba.github.io/Harden-Box-For-Samba-AD-Management-Tools/fr/technical/tests/)).
+`CI/Invoke-Tests.ps1`, à la racine du dépôt, construit le module, puis lance les deux :
 
 ```powershell
-./CI/Invoke-Tests.ps1                                                   # construit, puis tous les tests
-./CI/Invoke-Tests.ps1 -Path ./CI/tests/OADUC.Audit.tests.ps1 -NoBuild   # un fichier, le module déjà construit
-./CI/Invoke-Tests.ps1 -NoBuild -OutputPath TestResults.xml              # les résultats en XML NUnit
+./CI/03_Build.ps1; ./CI/Get-AdmxSource.ps1                                    # une fois : les fichiers ADMX de Windows que lisent les tests
+./CI/Invoke-Tests.ps1                                                         # construit, puis tous les tests
+./CI/Invoke-Tests.ps1 -Path ./OADUC/CI/tests                                  # les tests de l'annuaire seulement
+./CI/Invoke-Tests.ps1 -Path ./OADUC/CI/tests/OADUC.Audit.tests.ps1 -NoBuild   # un fichier, le module déjà construit
+./CI/Invoke-Tests.ps1 -NoBuild -OutputPath TestResults.xml                    # les résultats en XML NUnit
 ```
 
-Chaque fichier de tests importe le module construit : ne reconstruisez jamais pendant qu'une suite
-tourne.
+Les fichiers ADMX servent aux tests des stratégies de groupe, mais le script les demande quoi qu'il
+lance. Chaque fichier de tests importe le module construit : ne reconstruisez jamais pendant qu'une
+suite tourne.
 
 | Fichier | Couvre |
 |---|---|
 | `OADUC.AccessControl.tests.ps1` | les descripteurs de sécurité : lus et réécrits octet pour octet, leur SDDL, les SID en octets et retour |
 | `OADUC.Account.tests.ps1` | les actions sur un compte : activé, désactivé, déverrouillé, son mot de passe réinitialisé (comme la stratégie du compte le demande, jamais écrit dans les journaux), en mémoire, en LDAP (les requêtes simulées) et par les commandes |
-| `OADUC.AddOn.tests.ps1` | les [add-ons](add-ons.md) : trouvés et chargés une fois, refusés (un autre contrat, un autre OADUC), en échec ; leurs versions et les mises à jour d'OADUC ; les points d'accroche `BeforeChange` et `AuditEntry` ; la langue de l'interface |
+| `OADUC.AddOn.tests.ps1` | les [add-ons](add-ons.md) : trouvés et chargés une fois, refusés (un autre contrat, un autre HMAD), en échec ; leurs versions et les mises à jour de HMAD ; les points d'accroche `BeforeChange` et `AuditEntry` ; la langue de l'interface |
 | `OADUC.Audit.tests.ps1` | le journal d'audit : une modification écrite une fois acceptée par le domaine, le journal du système d'abord, le chaînage des lignes, la vérification du tier et du propriétaire, les lignes de HGPM laissées de côté, `Audit.Enabled`, l'export en CSV ; `Audit.Path` ; le journal central, un dossier par tier (les liaisons Python de Samba sous Linux, simulées) ; l'import du journal d'une console ; les permissions du partage |
 | `OADUC.AvaloniaInstall.tests.ps1` | le runtime Avalonia : ses paquets et fichiers épinglés, où il est cherché, son installation (un paquet ou un fichier qui n'est pas celui épinglé, `OADUC_AVALONIA_NO_DOWNLOAD`, `OADUC_NUGET_SOURCE`, trois essais), les vérifications avant son chargement |
 | `OADUC.Configuration.tests.ps1` | la configuration du domaine : les valeurs par défaut, les clés du domaine, une configuration laissée de côté et pourquoi, les réglages qu'une console plus récente a écrits, ceux des add-ons, enregistrée et relue, dans le partage SYSVOL ; un administrateur du domaine reconnu aux SID de ses groupes |
 | `OADUC.GroupMember.tests.ps1` | les membres des groupes : les étendues, un groupe pas dans lui-même, le groupe principal gardé, en mémoire, en LDAP et par les commandes |
-| `OADUC.Gui.tests.ps1` | les vraies fenêtres (`-OnShown`) : le lanceur (ses tuiles, une console dans un processus à elle, **À propos**, le thème de chaque fenêtre et d'un autre processus, la boucle de chaque fenêtre, sa langue), la console des utilisateurs et des ordinateurs (l'arborescence, la liste, la recherche, les propriétés, les menus d'un clic droit, Nouveau, Réinitialiser le mot de passe, Paramètres de mot de passe résultants, Déplacer, Supprimer, Renommer, Ajouter à un groupe, les membres dans les propriétés, les pages protection, LAPS et Sécurité, un annuaire en lecture seule), la console des paramètres de mot de passe (les PSO, leur menu, la fenêtre d'un PSO, Supprimer, les paramètres résultants d'un compte), la console de la délégation (les rôles et qui les détient, leur menu, la fenêtre d'un rôle, Déléguer ce rôle, qui détient quoi et sa dérive, Attribuer de nouveau les entrées manquantes, Retirer, un annuaire en lecture seule, le français), les rôles dans la fenêtre Délégation de contrôle, le Gestionnaire DNS (les zones, les dossiers d'une zone et d'une zone inverse, un dossier ouvert depuis la liste, Actualiser, le français), la fenêtre du journal d'audit, une erreur qu'aucun gestionnaire n'a traitée, les opérations en arrière-plan |
+| `OADUC.Gui.tests.ps1` | les vraies fenêtres (`-OnShown`) : la boucle de chaque fenêtre, la console des utilisateurs et des ordinateurs (l'arborescence, la liste, la recherche, les propriétés, les menus d'un clic droit, Nouveau, Réinitialiser le mot de passe, Paramètres de mot de passe résultants, Déplacer, Supprimer, Renommer, Ajouter à un groupe, les membres dans les propriétés, les pages protection, LAPS et Sécurité, un annuaire en lecture seule), la console des paramètres de mot de passe (les PSO, leur menu, la fenêtre d'un PSO, Supprimer, les paramètres résultants d'un compte), la console de la délégation (les rôles et qui les détient, leur menu, la fenêtre d'un rôle, Déléguer ce rôle, qui détient quoi et sa dérive, Attribuer de nouveau les entrées manquantes, Retirer, un annuaire en lecture seule, le français), les rôles dans la fenêtre Délégation de contrôle, le Gestionnaire DNS (les zones, les dossiers d'une zone et d'une zone inverse, un dossier ouvert depuis la liste, Actualiser, le français), la fenêtre DHCP (ses serveurs en mémoire : les étendues, les réservations, les baux, les options, les stratégies), Sites et services, l'Éditeur d'annuaire, la configuration, la fenêtre du journal d'audit, une erreur qu'aucun gestionnaire n'a traitée, les opérations en arrière-plan |
 | `OADUC.Ldap.tests.ps1` | `smb.conf` et `krb5.conf`, la plateforme, l'annuaire lu en LDAP (à partir d'entrées, sans serveur : l'arbre des conteneurs, leur sorte, ce que le compte peut y créer), l'émulateur PDC, le service d'annuaire, les commandes du système, les erreurs LDAP ; et face à un contrôleur de domaine, ses modifications dans `OU=OADUC Tests` |
+| `OADUC.Dhcp.tests.ps1` | le DHCP : les adresses, masques, plages et options, les serveurs en mémoire (l'exemple), Kea par son API REST (simulée), les fichiers et l'OMAPI d'ISC dhcpd, et face aux serveurs d'un labo |
+| `OADUC.DirectoryEditor.tests.ps1` | l'Éditeur AD : les entrées de chaque contexte de nommage, son arborescence, ses modifications en mémoire et en LDAP (simulé), le schéma jamais écrit |
 | `OADUC.Dns.tests.ps1` | le DNS : les enregistrements comme les écrivent les contrôleurs de domaine (A, AAAA, CNAME, NS, PTR, MX, SRV, TXT, SOA, un autre type ; des valeurs lues sur Samba AD et sur Windows), les propriétés des zones (leur type, leurs mises à jour dynamiques, le vieillissement, la longueur d'un nom ignorée), les zones et enregistrements de l'exemple, en LDAP simulé (les trois partitions, un nœud supprimé laissé de côté) ; les enregistrements écrits octet par octet comme les labos les ont écrits et relus, leurs vérifications, en mémoire (le numéro de série, les conflits, le pointeur d'un hôte) et en LDAP simulé (un nouveau nœud, un nœud ramené, une modification d'un coup, un nœud marqué supprimé avec son dernier enregistrement), les zones créées, modifiées (les propriétés inconnues gardées) et supprimées |
-| `OADUC.Laps.tests.ps1` | LAPS : le type et l'expiration d'un ordinateur, le JSON de Windows LAPS, les mots de passe de chaque type en mémoire et en LDAP (simulé), le journal d'audit des lectures et des expirations (jamais le mot de passe), les commandes ; les mots de passe chiffrés : la dérivation des clés de groupe, l'accord de clé DH et ECDH, le déballage de clé (RFC 3394), des blobs chiffrés par OADUC comme le fait Windows puis déchiffrés, l'historique, GetKey simulé |
+| `OADUC.Laps.tests.ps1` | LAPS : le type et l'expiration d'un ordinateur, le JSON de Windows LAPS, les mots de passe de chaque type en mémoire et en LDAP (simulé), le journal d'audit des lectures et des expirations (jamais le mot de passe), les commandes ; les mots de passe chiffrés : la dérivation des clés de groupe, l'accord de clé DH et ECDH, le déballage de clé (RFC 3394), des blobs chiffrés par HMAD comme le fait Windows puis déchiffrés, l'historique, GetKey simulé |
 | `OADUC.Localization.tests.ps1` | les textes de l'interface : chaque texte du code et du XAML traduit dans chaque fichier de `Resources/Strings`, avec les mêmes valeurs, les fenêtres lues une fois traduites ; la langue choisie |
 | `OADUC.Log.tests.ps1` | le journal technique (`Log.Level`, un fichier par jour, sa rétention, une commande qui échoue), le journal du système (les identifiants d'événement, `logger` sous Linux, `Log.SystemLog` désactivé), la rétention du journal d'audit |
 | `OADUC.NewObject.tests.ps1` | les objets de Nouveau : leurs noms et noms d'ouverture de session, un nom ou un compte en double refusé, un utilisateur supprimé de nouveau quand son mot de passe est refusé, la protection contre la suppression accidentelle d'une unité d'organisation |
@@ -36,31 +43,37 @@ tourne.
 | `OADUC.Permission.tests.ps1` | les autorisations d'un objet : l'accès et ce à quoi il s'applique en mots (en anglais et en français), les noms du schéma et des comptes, les entrées décrites converties en ACE, les autorisations d'un annuaire en mémoire calculées comme le fait un contrôleur de domaine (héritage, héritage désactivé, protection contre la suppression accidentelle), en LDAP simulé (les noms de la forêt, d'où vient une entrée héritée) ; les modifications : une entrée ajoutée une fois et supprimée (jamais une entrée héritée), le propriétaire, l'héritage désactivé et réactivé, `-WhatIf`, la DACL écrite sans ses entrées héritées, les add-ons et le journal d'audit ; la délégation de contrôle : les tâches, leurs entrées accordées et reprises, celles de LAPS et de SELF, les délégations retrouvées accordées ou partielles ; les rôles (définis, modifiés, renommés, supprimés dans la configuration du domaine, refusés et pourquoi, attribués et retirés, retrouvés attribués ou partiels) ; ce qu'un compte gère (un objet, un conteneur, SELF, ses groupes), grisé ou masqué |
 | `OADUC.Property.tests.ps1` | les pages des propriétés de chaque sorte d'objet, leurs valeurs, les membres d'un grand groupe lus par tranches |
 | `OADUC.Public.tests.ps1` | le manifeste, les commandes exportées, `-WhatIf` et `-Confirm` sur les commandes qui écrivent, l'aide de chaque commande et sa page sur le site de la documentation |
-| `OADUC.Release.tests.ps1` | la construction reproductible, le paquet d'une release (`SHA256SUMS`, signature, catalogue), les règles des workflows |
-| `OADUC.StatusBar.tests.ps1` | les éléments de la barre d'état, la version d'OADUC et sa pastille |
-| `OADUC.Update.tests.ps1` | les versions d'OADUC, `Test-OADUCUpdate` (la Gallery simulée), la vérification à l'import |
+| `OADUC.Site.tests.ps1` | les sites et services : les planifications de la réplication comme les écrit un contrôleur de domaine, les filtres LDAP en mémoire, les sous-réseaux, la topologie d'un annuaire en mémoire et en LDAP (simulé), ses modifications |
+| `OADUC.StatusBar.tests.ps1` | les éléments de la barre d'état, la version de HMAD et sa pastille |
+| `OADUC.Update.tests.ps1` | les versions de HMAD, `Test-OADUCUpdate` (les releases sur GitHub et un dépôt simulés), la vérification de la barre d'état |
 | `OADUC.WellKnownSid.tests.ps1` | les comptes bien connus : leur table, les noms saisis |
 | `OADUC.WindowCode.tests.ps1` | le code des fenêtres : aucun contrôle nommé réaffecté dans une vue, où il est une variable de la fenêtre |
+
+La fenêtre de `Start-HMAD` (ses outils, leurs pages, un outil resté tel qu'on l'a laissé,
+**Réessayer**, le thème, la langue, **À propos**, `Start-OADUC`) est testée par
+`CI/tests/HMAD.Gui.tests.ps1` ; la construction et le paquet d'une release par
+`CI/tests/HMAD.Release.tests.ps1`.
 
 `Fixtures/LdapDirectory.ps1` fabrique des entrées LDAP sans serveur ; `OADUCTextKey.ps1` trouve les
 textes du code et du XAML pour les tests de localisation.
 
-`CI/Invoke-Tests.ps1` pose ce qui tient les tests à l'écart de l'ordinateur et de son utilisateur :
+`CI/Invoke-Tests.ps1` pose ce qui tient les tests à l'écart de l'ordinateur et de son utilisateur (et
+les mêmes variables `PSGPOTOOLS_*` pour les stratégies de groupe) :
 
 | Variable | Pourquoi |
 |---|---|
-| `OADUC_SKIP_UPDATE_CHECK=1` | l'import du module ne lit pas la PowerShell Gallery |
+| `OADUC_SKIP_UPDATE_CHECK=1` | les releases sur GitHub ne sont pas lues |
 | `OADUC_NO_ADDON=1` | aucun add-on installé n'est chargé : `OADUC.AddOn.tests.ps1` a les siens |
 | `OADUC_LOG_PATH`, `OADUC_SKIP_SYSTEM_LOG=1` | les erreurs que les tests font exprès vont dans un journal technique à eux, pas dans le journal du système |
 | `OADUC_SETTINGS_PATH` | les paramètres des tests, pas ceux de l'utilisateur |
 
-Les tests de l'interface ont besoin du runtime Avalonia : `./OADUC/Avalonia/Get-AvaloniaBinaries.ps1`
-l'installe (le premier `Start-OADUC` aussi). Sans lui, ils sont sautés, avec un avertissement.
+Les tests de l'interface ont besoin du runtime Avalonia : `./HMAD/Avalonia/Get-AvaloniaBinaries.ps1`
+l'installe dans le module. Sans lui, ils sont sautés, avec un avertissement.
 
 PSScriptAnalyzer tourne sur les sources, avec les réglages du dépôt :
 
 ```powershell
-Invoke-ScriptAnalyzer -Path ./Code -Recurse -Settings ./PSScriptAnalyzerSettings.psd1
+Invoke-ScriptAnalyzer -Path ./OADUC/Code -Recurse -Settings ./PSScriptAnalyzerSettings.psd1
 ```
 
 ## Face à un contrôleur de domaine
@@ -73,7 +86,7 @@ Tier 0) : chaque test y crée une unité d'organisation à lui, et la supprime u
 `oaduc-test-pso`, est créé dans le Password Settings Container, appliqué seulement à des comptes de
 cette unité d'organisation, et supprimé à la fin. Un ordinateur de cette unité d'organisation reçoit
 un mot de passe Windows LAPS écrit comme un client LAPS l'écrit (quand le schéma a Windows LAPS), lu
-et expiré par OADUC, puis un mot de passe chiffré pour les Admins du domaine, déchiffré avec la clé du
+et expiré par HMAD, puis un mot de passe chiffré pour les Admins du domaine, déchiffré avec la clé du
 contrôleur de domaine (un contrôleur Samba AD ne la sert pas : l'erreur qui le dit est vérifiée).
 
 ```powershell
@@ -115,8 +128,9 @@ retirée.
 
 ### Les labos
 
-Les lots sont vérifiés sur deux labos, un domaine Samba AD et un domaine Windows Server, avec un
-administrateur du domaine et avec un compte du Tier 1 :
+Deux labos, un domaine Samba AD et un domaine Windows Server, avec un administrateur du domaine et
+avec un compte du Tier 1. Le tableau dit ce qui y a été vérifié avec OADUC 0.1.0, avant qu'il devienne
+une partie de HMAD :
 
 | Labo | Comptes | Autorisations, délégation, rôles | LAPS | DNS |
 |---|---|---|---|---|
@@ -139,46 +153,29 @@ fichiers (réussis, échoués, sautés, non lancés) dans le résumé de son job
 
 ## CI
 
-`.github/workflows/ci.yml` lance cinq jobs à chaque push sur `main` et à chaque pull request, et
+`.github/workflows/ci.yml` tourne à chaque push sur `master` ou `main` et à chaque pull request, et
 pour le workflow de release (avec le seul droit de lire le dépôt ; les actions épinglées à un
 commit, Pester et PSScriptAnalyzer à une version). Un nouveau push d'une pull request arrête le
-lancement du précédent.
+lancement du précédent. Les tests de l'annuaire tournent dans un job à eux, à côté de ceux des
+stratégies de groupe (la matrice `directory` / `gpo`) :
 
-| Job | Lance |
+| Job | Lance pour l'annuaire |
 |---|---|
 | `build` | construit le module une fois (`CI/03_Build.ps1`, sous Ubuntu), vérifie que son manifeste est celui du dépôt, et le donne aux autres jobs (l'artefact `module`, sans le runtime Avalonia) : ils testent celui-là, et la release le publie |
-| `test` | reconstruit le module sous Windows et vérifie qu'il a les mêmes octets (la construction est reproductible), PSScriptAnalyzer sur `Code/` (aucune erreur, aucun avertissement), prépare le runtime Avalonia (`Get-AvaloniaBinaries.ps1 -Rid win-x64`, en cache), puis tous les tests sur `windows-latest` ; les fenêtres doivent tourner (`-RequireRun '* window', 'Errors of the windows', 'Operations in the background'`) |
-| `test-linux` | tous les tests sur `ubuntu-latest`, ceux de l'interface compris, sur un serveur X virtuel (Xvfb, 1920 x 1080), le runtime `linux-x64` préparé ; les fenêtres doivent tourner |
-| `test-samba` | un contrôleur Samba AD provisionné sur la machine de la CI (`CI.TEST`, `dc.ci.test`) avec son serveur DNS (sur l'adresse de la machine, pour les tests du DNS), un ticket Kerberos de son administrateur, l'OU de test `OU=OADUC Tests` créée par LDAP (les tests qui écrivent créent leurs objets en dessous), le domaine lu une fois (une erreur claire d'abord), puis `OADUC.Ldap.tests.ps1` et `OADUC.Audit.tests.ps1` avec `OADUC_TEST_LDAP_SERVER=dc.ci.test` ; *Get-OADUCDirectory against a domain controller* doit tourner. Sur `ubuntu-24.04` et `ubuntu-26.04`, chacune avec son Samba |
-| `test-dhcp` | Kea (son agent de contrôle, le hook `lease_cmds`, un bail ajouté par son API) et ISC dhcpd (OMAPI avec une clé à lui) sur deux interfaces factices de `ubuntu-24.04`, puis `OADUC.Dhcp.tests.ps1` avec leurs variables ; *Kea of the lab* et *ISC dhcpd of the lab* doivent tourner |
+| `test` | reconstruit le module sous Windows et vérifie qu'il a les mêmes octets (la construction est reproductible), prépare le runtime Avalonia (`Get-AvaloniaBinaries.ps1 -Rid win-x64`, en cache), puis tous les tests de `OADUC/CI/tests` sur `windows-latest` ; les fenêtres doivent tourner (`-RequireRun '* window', 'Errors of the windows', 'Operations in the background'`). PSScriptAnalyzer tourne sur `Code/` et `OADUC/Code/` (aucune erreur, aucun avertissement) dans le job `gpo` |
+| `test-linux` | les mêmes tests sur `ubuntu-latest`, ceux de l'interface compris, sur un serveur X virtuel (Xvfb, 1920 x 1080), le runtime `linux-x64` préparé ; les fenêtres doivent tourner |
+| `test-samba` | `OADUC.Ldap.tests.ps1` et `OADUC.Audit.tests.ps1` face à un contrôleur de domaine Samba AD provisionné sur la machine de la CI (Ubuntu 24.04 et 26.04), après ceux des stratégies de groupe ; les tests face au contrôleur de domaine doivent tourner |
+| `test-dhcp` | `OADUC.Dhcp.tests.ps1` face à Kea (son API REST) et à ISC dhcpd (OMAPI et ses fichiers) installés sur la machine de la CI (Ubuntu 24.04) ; les deux doivent tourner |
 
-La page de chaque commande publique (`docs/<langue>/reference/commands/`, et son entrée dans le
-menu) est écrite à partir de son aide par `CI/Update-CommandReference.ps1`, après
+Aucun job n'a de contrôleur de domaine Windows, ni le serveur DHCP de Windows : pour eux, lancez les
+tests face à un labo, comme ci-dessus.
+
+La page de chaque commande publique (`OADUC/docs/<langue>/reference/commands/`, et son entrée dans le
+menu) est écrite à partir de son aide par `OADUC/CI/Update-CommandReference.ps1`, après
 `CI/03_Build.ps1` ; le premier `.LINK` de l'aide d'une commande est sa page, que
 `Get-Help <commande> -Online` ouvre. Un test vérifie que les pages sont celles de l'aide.
 
-`.github/workflows/release.yml` publie le module sur la PowerShell Gallery pour un tag de version
-(`v0.1.0`) seulement, jamais pour un commit. Il lance les jobs de la CI sur le commit tagué,
-puis, sous Windows, avec les droits dont il a besoin et ceux-là seulement :
-
-1. `CI/04_Publish.ps1` vérifie la version (le tag est la version du manifeste, `CHANGELOG.md` a sa
-   section, la Gallery ne l'a pas encore) ;
-2. `CI/05_Package.ps1` fait le paquet à partir du module que les tests ont exécuté (l'artefact
-   `module`, jamais une construction à lui) : signé avec Authenticode, avec son catalogue
-   `OADUC.cat`, quand les secrets `CODE_SIGNING_PFX` et `CODE_SIGNING_PASSWORD` sont donnés ; son
-   archive, les [archives hors ligne](../getting-started/offline.md) avec le runtime Avalonia de
-   chaque plateforme, et `SHA256SUMS` ;
-3. `actions/attest` atteste chaque fichier de `SHA256SUMS` ;
-4. `CI/04_Publish.ps1` publie le paquet avec le secret `PSGALLERY_API_KEY`, et la release GitHub
-   est créée avec les notes de la version, les archives et `SHA256SUMS`.
-
-Les secrets sont ceux de l'environnement `psgallery`, dont les règles de protection s'appliquent
-avant qu'ils soient donnés.
-
-La documentation est construite et publiée par `.github/workflows/docs.yml` : construite pour
-chaque pull request qui la modifie (une page ou une configuration cassée la fait échouer), publiée
-sur GitHub Pages depuis `main` seulement. Il fait la page Historique des versions à partir de
-`CHANGELOG.md`, et met la version du module et le commit à partir duquel le site est construit en
-pied de chaque page. Il récupère tout l'historique de git : chaque page dit ses auteurs
-(`git-authors`, Zensical 0.1.5) et les dates de sa dernière modification et de sa création
-(`git-revision-date-localized`).
+La release (`.github/workflows/release.yml`) et le site de la documentation
+(`.github/workflows/docs.yml`, qui construit celui-ci à côté du site principal) sont ceux de tout le
+module : [la CI et la release](https://hardensamba.github.io/Harden-Box-For-Samba-AD-Management-Tools/fr/technical/tests/#ci)
+sur le site principal.

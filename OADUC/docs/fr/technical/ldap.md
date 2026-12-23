@@ -93,7 +93,7 @@ imbriqués compris, de son `tokenGroups` (`Get-OADUCAccountGroupSid`).
 - **S'il administre le domaine** (`IsDomainAdministrator`) : Admins du domaine (RID 512) ou
   Administrateurs de l'entreprise (RID 519), par le SID du groupe quel que soit son nom dans la
   langue du contrôleur de domaine, ou Administrateurs (`S-1-5-32-544`), dans ses groupes. Seul un
-  administrateur du domaine modifie la configuration d'OADUC ; quand ses groupes ne peuvent pas
+  administrateur du domaine modifie la configuration de HMAD ; quand ses groupes ne peuvent pas
   être lus, le compte n'en est pas un.
 - **Son tier dans le journal d'audit** (`AuditTier`), lu quand `Audit.Path` est renseigné : `Tier0`
   pour un administrateur du domaine, `Tier1` ou `Tier2` quand l'un de ses groupes est dans

@@ -1,6 +1,6 @@
 # Sites and Services
 
-`Show-OADUCSitesAndServices` (or the **Sites and Services** tile of `Start-OADUC`) opens the console
+`Show-OADUCSitesAndServices` (or the tool **Sites and services** of `Start-HMAD`) opens the console
 of the **topology of the replication** of the forest, as *Active Directory Sites and Services* of
 Windows (dssite.msc): the sites and their subnets, the inter-site transports, the site links and
 their bridges, the servers of the sites with their NTDS Settings, and the connections of the domain
@@ -57,7 +57,7 @@ properties of an object. **Change Schedule...** opens the week of the site link 
 
 ![The schedule of a site link](../assets/screenshots/55-sites-schedule.png)
 
-The directory refuses what dssite.msc refuses, and OADUC says it before:
+The directory refuses what dssite.msc refuses, and HMAD says it before:
 
 - a site name is a DNS label (letters, digits, hyphens, 63 characters at most); a subnet is the
   address of its network (`10.0.4.0/24`, `fd00:10::/64`);

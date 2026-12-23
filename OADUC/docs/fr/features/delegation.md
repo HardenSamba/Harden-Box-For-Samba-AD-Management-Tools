@@ -1,6 +1,6 @@
 # Délégation et rôles
 
-`Show-OADUCDelegation` (ou la tuile **Délégation et rôles** de `Start-OADUC`) ouvre la console de la
+`Show-OADUCDelegation` (ou l'outil **Délégation** de `Start-HMAD`) ouvre la console de la
 **délégation de contrôle** du domaine, son contrôle d'accès par rôles : les **rôles** du domaine, qui
 les détient et où, les tâches déléguées, et la **dérive** de ce qui a été attribué. Pour les domaines
 Windows et Samba AD, depuis Windows ou Linux.
@@ -37,7 +37,7 @@ Un clic droit sur la liste ouvre son menu :
 | Menu | Pour | Fait |
 |---|---|---|
 | **Nouveau rôle...** | un administrateur du domaine | un rôle défini dans la fenêtre d'un rôle |
-| **Ajouter les rôles prédéfinis** | un administrateur du domaine, tant qu'il en manque | les rôles prédéfinis d'OADUC que le domaine n'a pas encore, nommés dans la langue de l'interface |
+| **Ajouter les rôles prédéfinis** | un administrateur du domaine, tant qu'il en manque | les rôles prédéfinis de HMAD que le domaine n'a pas encore, nommés dans la langue de l'interface |
 | **Modifier le rôle...** (ou un double-clic) | un administrateur du domaine | le rôle cliqué modifié dans sa fenêtre |
 | **Supprimer le rôle** | un administrateur du domaine | le rôle supprimé après confirmation ; les conteneurs sur lesquels il a été attribué gardent ses entrées |
 | **Déléguer ce rôle...** | un compte qui peut modifier le domaine | l'unité d'organisation ou le conteneur choisi dans l'arborescence du domaine, puis la fenêtre Délégation de contrôle avec le rôle coché : les utilisateurs ou groupes auxquels le donner |
@@ -49,7 +49,7 @@ autorisations.
 ### Les rôles prédéfinis { #roles-predefinis }
 
 Un domaine commence sans rôle. **Ajouter les rôles prédéfinis** (ou
-`New-OADUCDelegationRole -Predefined`) écrit ceux d'OADUC qu'il n'a pas encore, d'après leur nom ;
+`New-OADUCDelegationRole -Predefined`) écrit ceux de HMAD qu'il n'a pas encore, d'après leur nom ;
 une fois ajoutés, ce sont des rôles comme les autres, modifiés ou supprimés selon les besoins du
 domaine :
 
@@ -132,11 +132,11 @@ chaque entrée de ces groupes est celle d'un rôle.
   (une écriture validée se donne par son propre droit, pas par le contrôle d'accès) et Écrire toutes
   les propriétés donne déjà ce qu'elles nomment ; le rôle les laisse donc de côté. Une unité que
   HardenAD a déléguée montre Jonction au domaine accordé.
-- HardenAD délègue le LAPS legacy (`ms-Mcs-AdmPwd`) ; les rôles LAPS d'OADUC donnent Windows LAPS et
+- HardenAD délègue le LAPS legacy (`ms-Mcs-AdmPwd`) ; les rôles LAPS de HMAD donnent Windows LAPS et
   le LAPS legacy, ceux que le schéma a. Si le schéma n'a que Windows LAPS, HardenAD ne donne aucune
   entrée à ses groupes `L-S-Tx-DELEG_LAPS_PwdRead` et `L-S-Tx-DELEG_LAPS_PwdReset` : attribuez-leur
-  **Lecteurs LAPS** et **Expiration LAPS** avec OADUC.
-- OADUC définit les rôles ; il ne crée ni les groupes ni les unités : attribuez chaque rôle au groupe
+  **Lecteurs LAPS** et **Expiration LAPS** avec HMAD.
+- HMAD définit les rôles ; il ne crée ni les groupes ni les unités : attribuez chaque rôle au groupe
   de domaine local de son tier sur ses unités (**Déléguer ce rôle...**, ou `Grant-OADUCDelegation`).
 
 ```powershell
@@ -175,7 +175,7 @@ les conteneurs des zones y sont aussi, leur dossier un chemin du DNS
 ![Qui détient quoi](../assets/screenshots/25-delegation-assignments.fr.png)
 
 Sur un domaine Windows Server : les ordinateurs de `CN=Computers` écrivent leur propre mot de passe
-LAPS (la tâche pour SELF, attribuée par OADUC), et les administrateurs de chaque tier gèrent les
+LAPS (la tâche pour SELF, attribuée par HMAD), et les administrateurs de chaque tier gèrent les
 liens de stratégie de groupe de leur unité d'organisation.
 
 ![Qui détient quoi sur un domaine Windows](../assets/screenshots/29-delegation-assignments-windows.fr.png)

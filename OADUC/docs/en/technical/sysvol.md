@@ -1,6 +1,6 @@
 # SYSVOL
 
-OADUC keeps one file in SYSVOL: the configuration of the domain,
+The directory part of HMAD keeps one file in SYSVOL: the configuration of the domain,
 `SYSVOL\<domain>\OADUC\Configuration.psd1` (`\\<dc>\SYSVOL\<domain>\OADUC\Configuration.psd1`),
 read and written **on the domain controller the directory was read from**: Samba does not
 replicate SYSVOL between domain controllers. That is why `Get-OADUCDirectory` reads the domain from
@@ -52,7 +52,7 @@ The configuration of the domain holds only the settings it changes; the others h
   file.
 - **A change of the directory**: refused for a directory read only, asked to the add-ons
   (`BeforeChange`) before anything is written, then written to the audit log (`SaveConfiguration`).
-- **Permissions**: OADUC sets none. SYSVOL lets Authenticated Users read the file and only the
+- **Permissions**: HMAD sets none. SYSVOL lets Authenticated Users read the file and only the
   administrators write it: a technician cannot give itself another configuration, and an account
   that is not an administrator of the domain is told so.
 
