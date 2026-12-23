@@ -200,8 +200,8 @@ function Find-HMADActiveDirectoryController {
     if (@($services | Where-Object { $_ -in 'GlobalCatalog', '2' }).Count) { $found = @($found | Where-Object IsGlobalCatalog) }
     if ($BoundParameters['Writable']) { $found = @($found | Where-Object { -not $_.IsReadOnly }) }
     if ($BoundParameters['AvoidSelf']) {
-        $own = [System.Net.Dns]::GetHostName()
-        $found = @($found | Where-Object { $_.Name -ne $own -and $_.HostName -ne $own })
+        $own = @([System.Net.Dns]::GetHostName(), (Get-OADUCPlatform).DomainControllerName)
+        $found = @($found | Where-Object { $_.Name -notin $own -and $_.HostName -notin $own })
     }
     if ($BoundParameters['MinimumDirectoryServiceVersion']) {
         # The version asked, as the functional level of a domain controller

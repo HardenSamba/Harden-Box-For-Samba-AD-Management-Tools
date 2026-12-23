@@ -79,11 +79,30 @@ InModuleScope -ModuleName HMAD {
             $Result.DomainName | Should -Be 'hardenbox.labo'
         }
 
+        It 'Names a Samba domain controller in its domain, whatever the name of the computer: <Case>' -ForEach @(
+            @{ Case = 'the name of the computer'; Computer = 'dc1'; Line = 'netbios name = DC1'; Expected = 'dc1.hardenbox.labo' }
+            @{ Case = 'no name in smb.conf'; Computer = 'dc1'; Line = ''; Expected = 'dc1.hardenbox.labo' }
+            @{ Case = 'a name given to samba-tool'; Computer = 'vm-1234'; Line = 'netbios name = DC'; Expected = 'dc.hardenbox.labo' }
+            @{ Case = 'a name of more than 15 characters'; Computer = 'domain-controller-1'; Line = 'netbios name = DOMAIN-CONTROLL'; Expected = 'domain-controller-1.hardenbox.labo' }
+            @{ Case = 'a computer named in the DNS domain of a cloud'; Computer = 'dc1.internal.cloud.test'; Line = 'netbios name = DC1'; Expected = 'dc1.hardenbox.labo' }
+        ) {
+            $Smb = Write-TestFile 'smb-name.conf' "[global]`n server role = active directory domain controller`n realm = HARDENBOX.LABO`n $Line"
+            $Result = Resolve-OADUCUnixPlatform -SmbConfPath $Smb -Krb5ConfPath (Join-Path $TestDrive 'none.conf') -ComputerName $Computer
+            $Result.DomainControllerName | Should -BeExactly $Expected
+        }
+
+        It 'Reads the domain from the domain controller this computer is, by its name in the domain' {
+            Mock Get-OADUCPlatform { [pscustomobject]@{ LdapAvailable = $true; IsDomainController = $true; DomainName = 'hardenbox.labo'; DomainControllerName = 'dc.hardenbox.labo' } }
+            Resolve-OADUCDomainServer | Should -Be 'dc.hardenbox.labo'
+            Resolve-OADUCDomainServer -Server 'other.hardenbox.labo' | Should -Be 'other.hardenbox.labo'
+        }
+
         It 'Detects a domain member, its realm from smb.conf or else from krb5.conf' {
             $Member = Write-TestFile 'smb-member.conf' "[global]`n security = ads`n realm = corp.contoso.com"
             $Krb5 = Write-TestFile 'krb5-other.conf' "[libdefaults]`n default_realm = OTHER.LAN"
             $Result = Resolve-OADUCUnixPlatform -SmbConfPath $Member -Krb5ConfPath $Krb5
             $Result.IsDomainController | Should -BeFalse
+            $Result.DomainControllerName | Should -BeNullOrEmpty
             $Result.DomainName | Should -Be 'corp.contoso.com'
 
             $Result = Resolve-OADUCUnixPlatform -SmbConfPath (Join-Path $TestDrive 'none.conf') -Krb5ConfPath $Krb5
