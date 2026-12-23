@@ -335,18 +335,19 @@ function Get-OADUCRemoveReplicationSubnetPlan {
     ) -Details ([ordered]@{ Subnet = $Subnet.Name; Site = $Subnet.Site })
 }
 
-# The sites of a site link: two at least, as Active Directory Sites and Services asks.
+# The sites of a site link: two at least, as Active Directory Sites and Services asks. $Minimum 1:
+# as LDAP and the ActiveDirectory module accept it (the DEFAULTIPSITELINK of a forest of one site).
 function Resolve-OADUCSiteLinkSite {
     [CmdletBinding()]
     [OutputType([OADUCReplicationSite[]])]
-    param([Parameter(Mandatory)] [OADUCReplicationTopology]$Topology, [object[]]$Site = @())
+    param([Parameter(Mandatory)] [OADUCReplicationTopology]$Topology, [object[]]$Site = @(), [ValidateRange(1, 2)] [int]$Minimum = 2)
 
     $found = [System.Collections.Generic.List[OADUCReplicationSite]]::new()
     foreach ($each in @($Site | Where-Object { $_ })) {
         $one = Resolve-OADUCReplicationItem -Topology $Topology -Kind Site -Identity $each
         if (-not @($found | Where-Object DistinguishedName -EQ $one.DistinguishedName).Count) { $found.Add($one) }
     }
-    if ($found.Count -lt 2) { throw 'A site link joins two sites at least.' }
+    if ($found.Count -lt $Minimum) { throw $(if ($Minimum -eq 1) { 'A site link has one site at least.' } else { 'A site link joins two sites at least.' }) }
     , [OADUCReplicationSite[]]$found.ToArray()
 }
 
@@ -380,13 +381,14 @@ function Get-OADUCNewReplicationSiteLinkPlan {
         [Parameter(Mandatory)] [AllowEmptyString()] [string]$Name,
         [object]$Transport,
         [object[]]$Site = @(),
-        [hashtable]$Setting = @{}
+        [hashtable]$Setting = @{},
+        [int]$MinimumSite = 2
     )
 
     Test-OADUCReplicationName -Name $Name -Kind SiteLink
     $foundTransport = Resolve-OADUCReplicationTransportName -Topology $Topology -Transport $Transport
     Assert-OADUCReplicationNameFree -List (Get-OADUCTransportChild -Topology $Topology -Transport $foundTransport.Name) -Name $Name -Kind SiteLink -Where $foundTransport.Name
-    $sites = Resolve-OADUCSiteLinkSite -Topology $Topology -Site $Site
+    $sites = Resolve-OADUCSiteLinkSite -Topology $Topology -Site $Site -Minimum $MinimumSite
     Test-OADUCSiteLinkSetting -Setting $Setting
     $dn = "CN=$([OADUCDirectory]::EscapeRdnValue($Name)),$($foundTransport.DistinguishedName)"
     $cost = if ($Setting.ContainsKey('Cost')) { [int]$Setting.Cost } else { 100 }
@@ -409,16 +411,16 @@ function Get-OADUCNewReplicationSiteLinkPlan {
 function Get-OADUCSetReplicationSiteLinkPlan {
     [CmdletBinding()]
     [OutputType([hashtable])]
-    param([Parameter(Mandatory)] [OADUCReplicationTopology]$Topology, [Parameter(Mandatory)] [OADUCReplicationSiteLink]$SiteLink, [Parameter(Mandatory)] [hashtable]$Setting)
+    param([Parameter(Mandatory)] [OADUCReplicationTopology]$Topology, [Parameter(Mandatory)] [OADUCReplicationSiteLink]$SiteLink, [Parameter(Mandatory)] [hashtable]$Setting, [int]$MinimumSite = 2)
 
     Test-OADUCSiteLinkSetting -Setting $Setting
     $replace = [ordered]@{}
     $before = [ordered]@{}
     $details = [ordered]@{ SiteLink = $SiteLink.Name }
     if ($Setting.ContainsKey('Site')) {
-        $sites = Resolve-OADUCSiteLinkSite -Topology $Topology -Site $Setting.Site
+        $sites = Resolve-OADUCSiteLinkSite -Topology $Topology -Site $Setting.Site -Minimum $MinimumSite
         $dns = [string[]]@($sites.DistinguishedName)
-        if (@(Compare-Object @($dns | ForEach-Object ToLowerInvariant) @($SiteLink.SiteDistinguishedNames | ForEach-Object ToLowerInvariant)).Count) {
+        if (@(Compare-Object @($dns | ForEach-Object { $_.ToLowerInvariant() }) @($SiteLink.SiteDistinguishedNames | ForEach-Object { $_.ToLowerInvariant() })).Count) {
             $replace.siteList = $dns
             $before.siteList = [string[]]$SiteLink.SiteDistinguishedNames
             $details.Sites = [string[]]@($sites.Name)
@@ -487,11 +489,11 @@ function Get-OADUCRemoveReplicationSiteLinkPlan {
         })
 }
 
-# The site links of a bridge: two at least, of its transport.
+# The site links of a bridge: two at least ($Minimum), of its transport.
 function Resolve-OADUCBridgeSiteLink {
     [CmdletBinding()]
     [OutputType([OADUCReplicationSiteLink[]])]
-    param([Parameter(Mandatory)] [OADUCReplicationTopology]$Topology, [Parameter(Mandatory)] [string]$Transport, [object[]]$SiteLink = @())
+    param([Parameter(Mandatory)] [OADUCReplicationTopology]$Topology, [Parameter(Mandatory)] [string]$Transport, [object[]]$SiteLink = @(), [ValidateRange(1, 2)] [int]$Minimum = 2)
 
     $found = [System.Collections.Generic.List[OADUCReplicationSiteLink]]::new()
     $ofTransport = [OADUCReplicationTopology]@{ SiteLinks = [OADUCReplicationSiteLink[]]@($Topology.SiteLinks | Where-Object Transport -EQ $Transport) }
@@ -499,7 +501,7 @@ function Resolve-OADUCBridgeSiteLink {
         $one = Resolve-OADUCReplicationItem -Topology $ofTransport -Kind SiteLink -Identity $each
         if (-not @($found | Where-Object DistinguishedName -EQ $one.DistinguishedName).Count) { $found.Add($one) }
     }
-    if ($found.Count -lt 2) { throw "A site link bridge joins two site links of the transport $Transport at least." }
+    if ($found.Count -lt $Minimum) { throw "A site link bridge joins $(if ($Minimum -eq 1) { 'one site link' } else { 'two site links' }) of the transport $Transport at least." }
     , [OADUCReplicationSiteLink[]]$found.ToArray()
 }
 
@@ -512,13 +514,14 @@ function Get-OADUCNewReplicationSiteLinkBridgePlan {
         [Parameter(Mandatory)] [AllowEmptyString()] [string]$Name,
         [object]$Transport,
         [object[]]$SiteLink = @(),
-        [string]$Description
+        [string]$Description,
+        [int]$MinimumSiteLink = 2
     )
 
     Test-OADUCReplicationName -Name $Name -Kind SiteLinkBridge
     $foundTransport = Resolve-OADUCReplicationTransportName -Topology $Topology -Transport $Transport
     Assert-OADUCReplicationNameFree -List (Get-OADUCTransportChild -Topology $Topology -Transport $foundTransport.Name) -Name $Name -Kind SiteLinkBridge -Where $foundTransport.Name
-    $links = Resolve-OADUCBridgeSiteLink -Topology $Topology -Transport $foundTransport.Name -SiteLink $SiteLink
+    $links = Resolve-OADUCBridgeSiteLink -Topology $Topology -Transport $foundTransport.Name -SiteLink $SiteLink -Minimum $MinimumSiteLink
     $dn = "CN=$([OADUCDirectory]::EscapeRdnValue($Name)),$($foundTransport.DistinguishedName)"
     $attributes = [ordered]@{ objectClass = 'siteLinkBridge'; siteLinkList = [string[]]@($links.DistinguishedName) }
     if ($Description) { $attributes.description = $Description }
@@ -531,16 +534,16 @@ function Get-OADUCNewReplicationSiteLinkBridgePlan {
 function Get-OADUCSetReplicationSiteLinkBridgePlan {
     [CmdletBinding()]
     [OutputType([hashtable])]
-    param([Parameter(Mandatory)] [OADUCReplicationTopology]$Topology, [Parameter(Mandatory)] [OADUCReplicationSiteLinkBridge]$SiteLinkBridge, [Parameter(Mandatory)] [hashtable]$Setting)
+    param([Parameter(Mandatory)] [OADUCReplicationTopology]$Topology, [Parameter(Mandatory)] [OADUCReplicationSiteLinkBridge]$SiteLinkBridge, [Parameter(Mandatory)] [hashtable]$Setting, [int]$MinimumSiteLink = 2)
 
     $bridge = $SiteLinkBridge
     $replace = [ordered]@{}
     $before = [ordered]@{}
     $details = [ordered]@{ SiteLinkBridge = $bridge.Name }
     if ($Setting.ContainsKey('SiteLink')) {
-        $links = Resolve-OADUCBridgeSiteLink -Topology $Topology -Transport $bridge.Transport -SiteLink $Setting.SiteLink
+        $links = Resolve-OADUCBridgeSiteLink -Topology $Topology -Transport $bridge.Transport -SiteLink $Setting.SiteLink -Minimum $MinimumSiteLink
         $dns = [string[]]@($links.DistinguishedName)
-        if (@(Compare-Object @($dns | ForEach-Object ToLowerInvariant) @($bridge.SiteLinkDistinguishedNames | ForEach-Object ToLowerInvariant)).Count) {
+        if (@(Compare-Object @($dns | ForEach-Object { $_.ToLowerInvariant() }) @($bridge.SiteLinkDistinguishedNames | ForEach-Object { $_.ToLowerInvariant() })).Count) {
             $replace.siteLinkList = $dns
             $before.siteLinkList = [string[]]$bridge.SiteLinkDistinguishedNames
             $details.SiteLinks = [string[]]@($links.Name)
@@ -714,7 +717,7 @@ function Get-OADUCSetReplicationConnectionPlan {
             $replace.fromServer = $from.NtdsSettingsDistinguishedName
             $before.fromServer = $Connection.FromServerDistinguishedName
             $transport = if ($from.SiteDistinguishedName -ne $to.SiteDistinguishedName) { (Resolve-OADUCReplicationTransportName -Topology $Topology -Transport 'IP').DistinguishedName } else { $null }
-            $now = @($Topology.Transports | Where-Object Name -EQ $Connection.Transport | ForEach-Object DistinguishedName)[0]
+            $now = @($Topology.Transports | Where-Object Name -EQ $Connection.Transport | ForEach-Object { $_.DistinguishedName })[0]
             if ("$transport" -ne "$now") { $replace.transportType = $transport; $before.transportType = $now }
             $details.FromServer = $from.Name
         }
