@@ -99,7 +99,8 @@ function Register-OADUCDhcpServer {
 
     try {
         $Directory = Resolve-OADUCCommandDirectory -Directory $Directory -BoundParameters $PSBoundParameters
-        Use-OADUCDomainConfiguration -Directory $Directory
+        # The servers as the domain has them now: another console may have changed them.
+        Use-OADUCDomainConfiguration -Directory $Directory -Force
         $entry = if ($PSCmdlet.ParameterSetName -like 'Kea*') {
             [ordered]@{ Name = $Name.Trim(); Kind = 'Kea'; Uri = "$KeaUri"; UserName = $UserName }
         } else {

@@ -539,10 +539,11 @@ function Restore-HMADGpoPermission {
         $before = @(Get-PSGPOPermissionFromDescriptor -Descriptor $current | Where-Object { -not $_.Inherited })
         $rows = @($Permission | Where-Object { -not $_.Inherited })
         $text = { param($Of) @($Of | ForEach-Object { "$($_.Sid)|$($_.Permission)|$([bool]$_.Denied)" } | Sort-Object) -join "`n" }
-        # The editors whose security filtering is not the one wanted.
+        # The editors whose security filtering is not the one wanted. A level given to an account takes
+        # its denials away and lets it apply the GPO as before, even where a denial prevented it.
         $filtered = @($rows | Where-Object { $null -ne $_.Applies -and -not $_.Denied -and $_.Permission -in $editors } | Where-Object {
                 $row = $_
-                $row.Applies -ne (@($before | Where-Object { $_.Sid -eq $row.Sid -and -not $_.Denied -and $_.Applies }).Count -gt 0)
+                $row.Applies -ne (@($before | Where-Object { $_.Sid -eq $row.Sid -and $_.Applies }).Count -gt 0)
             })
         if (-not $filtered.Count -and (& $text $before) -eq (& $text $rows)) { return }
     }
@@ -561,8 +562,10 @@ function Restore-HMADGpoPermission {
         }
         # An editor is in the security filtering, or not, whatever its level.
         foreach ($row in $filtered) { $Directory.SetGpoSecurityFiltering($Gpo, $row.Sid, [bool]$row.Applies) }
-        foreach ($row in $before) {
-            if (-not $kept.Contains($row.Sid) -and -not $row.Denied -and $row.Permission -in $levels) { $Directory.SetGpoPermission($Gpo, $row.Sid, 'None') }
+        foreach ($row in @($before | Where-Object { -not $kept.Contains($_.Sid) })) {
+            if (-not $row.Denied -and $row.Permission -in $levels) { $Directory.SetGpoPermission($Gpo, $row.Sid, 'None'); continue }
+            $name = $Directory.ResolveSidNames([string[]]@($row.Sid))[$row.Sid]
+            "the removal of the permission of $name ($($row.Permission)$(if ($row.Denied) { ', denied' })), given since"
         }
         return
     }

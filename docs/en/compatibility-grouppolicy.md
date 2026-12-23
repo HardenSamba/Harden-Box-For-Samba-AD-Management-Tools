@@ -94,6 +94,9 @@ scripts and the preferences.
   `Get-CimInstance`.
 - **`Start-Job` starts a session without the module.** Import HMAD in the script block, or install it in
   a folder of `$env:PSModulePath`.
+- **`ForEach-Object -Parallel` and `Start-ThreadJob`: import HMAD in the session first, then in the
+  block.** A GPO read in the block reads its status, its comment and its WMI filter there: take what you
+  need in the block (`Select-Object DisplayName, GpoStatus`), not from the GPO it returns.
 - **On Linux, `[ADSI]` and `[System.Security.Principal.NTAccount]` do not work.** The commands named
   after those of `ActiveDirectory` do the same work: see
   [Compatibility with the ActiveDirectory module](compatibility-activedirectory.md).

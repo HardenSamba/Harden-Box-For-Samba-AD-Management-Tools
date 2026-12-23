@@ -962,6 +962,8 @@ function Copy-HMADActiveDirectoryValue {
     param([AllowNull()] [object]$Value)
 
     if ($Value -is [array]) { return , $Value.Clone() }
+    # The list a script gave, or the one Import-Clixml makes of an array.
+    if ($Value -is [System.Collections.IList]) { return , @($Value) }
     if ($Value -is [OADUCReplicationSchedule] -or ($null -ne $Value -and $Value.PSObject.Properties['RawSchedule'])) { return (ConvertTo-HMADReplicationScheduleText -Schedule $Value) }
     , $Value
 }

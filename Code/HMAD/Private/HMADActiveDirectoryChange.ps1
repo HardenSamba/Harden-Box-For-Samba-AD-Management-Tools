@@ -81,6 +81,7 @@ function Invoke-HMADActiveDirectoryCommand {
         if ($PassThru) { $result = Get-HMADActiveDirectoryObject -Directory $Target.Directory -Identity $(if ($Target.Guid) { $Target.Guid } else { $Target.DistinguishedName }) -Type $Target.Type }
         if ($null -ne $Target.Instance) { Update-HMADActiveDirectoryInstance -Instance $Target.Instance }
     } catch {
+        if ($null -ne $Target.Instance) { Update-HMADActiveDirectoryInstance -Instance $Target.Instance -Failed }
         Write-HMADActiveDirectoryError -Cmdlet $Cmdlet -ErrorObject $_ -TargetObject $Target.DistinguishedName
         return
     }
@@ -322,6 +323,17 @@ function Add-HMADActiveDirectoryPropertyChange {
     $Change.Replace[$definition.Attribute] = [object[]]@("$Value")
 }
 
+# A value of an object, as a text to compare: whether it was changed.
+function ConvertTo-HMADInstanceText {
+    [CmdletBinding()]
+    [OutputType([string])]
+    param([AllowNull()] [object]$Value)
+
+    if ($Value -is [byte[]]) { return [Convert]::ToHexString($Value) }
+    if ($Value -is [OADUCReplicationSchedule] -or ($null -ne $Value -and $Value.PSObject.Properties['RawSchedule'])) { return (ConvertTo-HMADReplicationScheduleText -Schedule $Value) }
+    @($Value | ForEach-Object { ConvertTo-HMADFilterText -Value $_ }) -join "`n"
+}
+
 # What was changed in an object a command returned, for -Instance: Property (the friendly ones) and
 # Attribute (the others), by name. For a template (New-ADUser -Instance), what it has.
 function Get-HMADActiveDirectoryInstanceChange {
@@ -332,20 +344,18 @@ function Get-HMADActiveDirectoryInstanceChange {
     $original = $Instance.HMADOriginal
     if (-not $original -and -not $Template) { throw [System.ArgumentException]::new("-Instance takes an object Get-AD$($Type -replace '^Object$', 'Object') returned, with its properties changed.", 'Instance') }
     $found = @{ Property = @{}; Attribute = @{} }
-    $text = { param($Value) if ($Value -is [byte[]]) { [Convert]::ToHexString($Value) } elseif ($Value -is [OADUCReplicationSchedule] -or ($null -ne $Value -and $Value.PSObject.Properties['RawSchedule'])) { ConvertTo-HMADReplicationScheduleText -Schedule $Value } else { @($Value | ForEach-Object { ConvertTo-HMADFilterText -Value $_ }) -join "`n" } }
     foreach ($property in $Instance.PSObject.Properties) {
         $name = $property.Name
         $definition = Get-HMADActiveDirectoryProperty -Name $name -Type $Type
         $isFriendly = $definition -and ($name -in $script:HMADActiveDirectoryClass[$Type].Default -or $name -in $script:HMADActiveDirectoryClass[$Type].Extended)
         if ($Template) {
             # The names of an account are its own; the rest is what a template is for.
-            if ($null -eq $property.Value -or "$(& $text $property.Value)" -eq '' -or -not $isFriendly) { continue }
+            if ($null -eq $property.Value -or (ConvertTo-HMADInstanceText -Value $property.Value) -eq '' -or -not $isFriendly) { continue }
             if ($name -in $script:HMADActiveDirectoryFixedProperty -or $name -in 'SamAccountName', 'UserPrincipalName', 'DNSHostName', 'ServicePrincipalNames', 'Certificates', 'Enabled') { continue }
             $found.Property[$name] = $property.Value
             continue
         }
-        $before = & $text $original.Values[$name]
-        if ($before -ceq (& $text $property.Value)) { continue }
+        if ((ConvertTo-HMADInstanceText -Value $original.Values[$name]) -ceq (ConvertTo-HMADInstanceText -Value $property.Value)) { continue }
         if ($name -in $script:HMADActiveDirectoryFixedProperty) { throw (New-HMADActiveDirectoryException -Type 'ADInvalidOperationException' -Message "The property $name of '$($Instance.DistinguishedName)' is not changed by -Instance.") }
         if ($isFriendly) { $found.Property[$name] = $property.Value } else { $found.Attribute[$name] = $property.Value }
     }
@@ -353,16 +363,22 @@ function Get-HMADActiveDirectoryInstanceChange {
 }
 
 # The object of an -Instance once it is written: its values are those of the directory, so that a
-# property put back to what it was is written the next time.
+# property put back to what it was is written the next time. -Failed: the write stopped, perhaps
+# half-way; what the directory has of the properties changed is not known, so that they are written the
+# next time, whatever their value.
 function Update-HMADActiveDirectoryInstance {
     [CmdletBinding()]
     [Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSUseShouldProcessForStateChangingFunctions', '', Justification = 'The object of the caller, after a change that was confirmed.')]
-    param([Parameter(Mandatory)] [object]$Instance)
+    param([Parameter(Mandatory)] [object]$Instance, [switch]$Failed)
 
     $original = $Instance.HMADOriginal
     if (-not $original) { return }
     foreach ($property in $Instance.PSObject.Properties) {
-        if ($property.Name -notin $script:HMADActiveDirectoryFixedProperty) { $original.Values[$property.Name] = Copy-HMADActiveDirectoryValue -Value $property.Value }
+        $name = $property.Name
+        if ($name -in $script:HMADActiveDirectoryFixedProperty) { continue }
+        if (-not $Failed) { $original.Values[$name] = Copy-HMADActiveDirectoryValue -Value $property.Value }
+        # A text no attribute has, and one that shows: -ceq takes "`0" for an empty text.
+        elseif ((ConvertTo-HMADInstanceText -Value $original.Values[$name]) -cne (ConvertTo-HMADInstanceText -Value $property.Value)) { $original.Values[$name] = '(not known: the write failed)' }
     }
 }
 

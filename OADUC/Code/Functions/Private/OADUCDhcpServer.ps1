@@ -215,7 +215,8 @@ function Get-OADUCDhcpServerEntry {
 }
 
 # The entries of Dhcp.Servers written to the configuration of the domain, its other settings kept;
-# checked first.
+# checked first. $Entry is the list as the domain has it now, changed: read again
+# (Use-OADUCDomainConfiguration -Force) before it is made.
 function Save-OADUCDhcpServerEntry {
     [CmdletBinding()]
     [Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSUseShouldProcessForStateChangingFunctions', '', Justification = 'Private: the commands that call it support -WhatIf.')]
@@ -224,8 +225,7 @@ function Save-OADUCDhcpServerEntry {
         [Parameter(Mandatory)] [AllowEmptyCollection()] [object[]]$Entry
     )
 
-    # Its other settings as the domain has them now: another console may have changed them.
-    Use-OADUCDomainConfiguration -Directory $Directory -Force
+    Use-OADUCDomainConfiguration -Directory $Directory
     $state = $script:OADUCConfigurationState
     if ($state.Problem) { throw "The configuration of the domain cannot be read, its DHCP servers are not saved: $($state.Problem)" }
     $override = @{}

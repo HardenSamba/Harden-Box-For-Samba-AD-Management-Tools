@@ -140,6 +140,7 @@ InModuleScope -ModuleName HMAD {
         It 'Reads a table by its byte order mark, whatever encoding its XML declaration gives: <Case>' -ForEach @(
             @{ Case = 'UTF-8 without mark, declared utf-16'; Encoding = [System.Text.UTF8Encoding]::new($false); Declared = 'utf-16' }
             @{ Case = 'UTF-8 with its mark, declared utf-16'; Encoding = [System.Text.UTF8Encoding]::new($true); Declared = 'utf-16' }
+            @{ Case = 'UTF-8 with its mark, declared iso-8859-1'; Encoding = [System.Text.UTF8Encoding]::new($true); Declared = 'iso-8859-1' }
             @{ Case = 'UTF-16 with its mark, declared utf-8'; Encoding = [System.Text.UnicodeEncoding]::new($false, $true); Declared = 'utf-8' }
         ) {
             # As a script leaves it that replaces the names in the table of another domain.

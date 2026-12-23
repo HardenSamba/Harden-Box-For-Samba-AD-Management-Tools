@@ -523,6 +523,14 @@ InModuleScope -ModuleName HMAD {
             $User.otherTelephone[0] = '999'
             Set-ADUser -Instance $User
             (Get-ADUser -Identity amartin -Properties otherTelephone).otherTelephone | Sort-Object | Should -Be @('222', '999')
+            # A list a script gave, and the lists Import-Clixml makes, changed in place after a first write
+            $File = Join-Path $TestDrive 'instance.xml'
+            Get-ADUser -Identity amartin -Properties otherTelephone | Export-Clixml -LiteralPath $File
+            $User.otherTelephone = [System.Collections.Generic.List[string]]@('1', '2')
+            Set-ADUser -Instance $User
+            $User.otherTelephone.Add('3')
+            Set-ADUser -Instance $User
+            (Get-ADUser -Identity amartin -Properties otherTelephone).otherTelephone | Sort-Object | Should -Be @('1', '2', '3')
             $Unit = New-ADOrganizationalUnit -Name 'Instance' -Path $Domain -ProtectedFromAccidentalDeletion $false -PassThru
             $Unit = Get-ADOrganizationalUnit -Identity $Unit -Properties ProtectedFromAccidentalDeletion
             foreach ($Wanted in $true, $false) {
@@ -531,6 +539,39 @@ InModuleScope -ModuleName HMAD {
                 (Get-ADOrganizationalUnit -Identity $Unit -Properties ProtectedFromAccidentalDeletion).ProtectedFromAccidentalDeletion | Should -Be $Wanted
             }
             Remove-ADOrganizationalUnit -Identity $Unit -Confirm:$false
+        }
+
+        It 'Writes the properties again after a write that stopped half-way (-Instance)' {
+            Set-ADUser -Identity amartin -Description 'Office 12' -Clear title
+            $User = Get-ADUser -Identity amartin -Properties Description, Title
+            $User.Title | Should -BeNullOrEmpty
+            $User.Description = 'Migration in progress'
+            $User.Title = 'Moving'
+            $User.Enabled = $false
+            Mock Disable-OADUCAccount { throw 'Refused by an add-on.' }
+            { Set-ADUser -Instance $User -ErrorAction Stop } | Should -Throw '*Refused by an add-on*'
+            (Get-ADUser -Identity amartin -Properties Description).Description | Should -Be 'Migration in progress' -Because 'the description was written before'
+            $User.Description = 'Office 12'
+            $User.Title = $null
+            $User.Enabled = $true
+            Set-ADUser -Instance $User
+            $Now = Get-ADUser -Identity amartin -Properties Description, Title
+            $Now.Description | Should -Be 'Office 12'
+            $Now.Title | Should -BeNullOrEmpty -Because 'an empty value is put back too'
+            $Now.Enabled | Should -BeTrue
+        }
+
+        It 'Keeps the SID of an object made in another runspace' {
+            $Module = (Get-Module HMAD).Path -replace 'psm1$', 'psd1'
+            $Made = 1 | ForEach-Object -Parallel {
+                Import-Module $using:Module 3>$null 6>$null
+                & (Get-Module HMAD) { ConvertTo-HMADSecurityIdentifier -Sid 'S-1-5-21-1-2-3-500' }
+            }
+            "$Made" | Should -Be 'S-1-5-21-1-2-3-500'
+            $Made.CompareTo('S-1-5-21-1-2-3-500') | Should -Be 0
+            $Bytes = [byte[]]::new($Made.BinaryLength)
+            $Made.GetBinaryForm($Bytes, 0)
+            $Bytes | Should -Be ([OADUCSecurityDescriptor]::ConvertSidToBytes('S-1-5-21-1-2-3-500'))
         }
 
         It 'Keeps the bytes of an attribute whole' {

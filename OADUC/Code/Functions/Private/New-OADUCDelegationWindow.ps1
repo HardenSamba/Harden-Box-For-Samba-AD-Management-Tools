@@ -192,6 +192,7 @@ function Show-OADUCDelegationRoleDelete {
     $confirm = New-OADUCObjectActionWindow -Kind Confirm -Icon 'delete' -Title (Get-OADUCText 'Delete role') `
         -Message (Get-OADUCText "Delete the role '{0}' of the domain? The containers it was given on keep their entries." $Role) -Context @{ State = $State; Role = $Role } -OnAccept {
             param($Answer, $Context)
+            Use-OADUCDomainConfiguration -Directory $Context.State.Directory -Force -WarningAction SilentlyContinue
             Save-OADUCDelegationRoleList -Directory $Context.State.Directory -Role @(Get-OADUCDelegationRoleList | Where-Object { $_.Name -ne $Context.Role })
             Update-OADUCDelegationRole -State $Context.State
         }

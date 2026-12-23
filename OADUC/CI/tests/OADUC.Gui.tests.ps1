@@ -3349,6 +3349,32 @@ InModuleScope -ModuleName HMAD {
             }
         }
 
+        It 'Keeps <Case> of the domain as it is, through two saves' -ForEach @(
+            @{ Case = 'the only role and the only DHCP server'; Content = "@{ Delegation = @{ Roles = @(@{ Name = 'Printers'; Tasks = @('ReadUsers') }) }; Dhcp = @{ Servers = @(@{ Name = 'kea1'; Kind = 'Kea'; Uri = 'http://dhcp1.contoso.com:8000/' }) } }"; Expected = 'Printers|kea1' }
+            @{ Case = 'the empty lists of roles and of DHCP servers'; Content = '@{ Delegation = @{ Roles = @() }; Dhcp = @{ Servers = @() } }'; Expected = '|' }
+        ) {
+            $Directory = Import-OADUCDirectory -Path $SamplePath
+            $Directory.WriteConfigurationFile([System.Text.Encoding]::UTF8.GetBytes($Content))
+            Start-OADUCConfigurationConsole -Directory $Directory -OnShown {
+                param($Ui)
+                foreach ($Kind in 'Passphrase', 'Password') {
+                    $Ui.settingsList.SelectedItem = @($Ui.settingsList.ItemsSource) | Where-Object Key -EQ 'Password.Kind'
+                    $Ui.valueComboBox.SelectedItem = $Kind
+                    Invoke-Click $Ui.setButton
+                    Invoke-Click $Ui.saveButton
+                    $Ui.statusTextBlock.Text | Should -BeLike 'Saved: *'
+                    (Get-OADUCConfigurationState).Problem | Should -BeNullOrEmpty
+                }
+            }
+            $Saved = ConvertFrom-OADUCConfigurationByte -Bytes $Directory.ReadConfigurationFile()
+            $Saved.Password.Kind | Should -Be 'Password'
+            , $Saved.Delegation.Roles | Should -BeOfType [array]
+            , $Saved.Dhcp.Servers | Should -BeOfType [array]
+            "$($Saved.Delegation.Roles.Name)|$($Saved.Dhcp.Servers.Name)" | Should -Be $Expected
+            New-OADUCDelegationRole -Directory $Directory -Name 'Another' -Task ReadUsers -Confirm:$false
+            @(Get-OADUCDelegationRole -Directory $Directory).Count | Should -Be $(if ($Expected -eq '|') { 1 } else { 2 })
+        }
+
         It 'Asks once more before closing with changes not saved' {
             $Directory = Import-OADUCDirectory -Path $SamplePath
             Start-OADUCConfigurationConsole -Directory $Directory -OnShown {

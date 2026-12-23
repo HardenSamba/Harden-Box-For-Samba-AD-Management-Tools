@@ -37,6 +37,8 @@ each with the reason.
   A script run with `-WhatIf`, or that sets `$WhatIfPreference` or `$ConfirmPreference`, is obeyed.
 - When Microsoft's module is loaded in the same session, the commands of HMAD come first, whatever the
   order. Write `HMAD\Get-ADUser` or `ActiveDirectory\Get-ADUser` to choose.
+- With `ForEach-Object -Parallel` or `Start-ThreadJob`, import HMAD in the session first, then in the
+  block.
 
 ## Commands of HMAD
 

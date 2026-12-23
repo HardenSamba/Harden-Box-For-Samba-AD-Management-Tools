@@ -297,11 +297,14 @@ function Get-OADUCConfigurationSetting {
     $defaults = ConvertTo-OADUCFlatConfiguration -Data (Import-PowerShellDataFile -LiteralPath $paths.Default)
     foreach ($key in @($defaults.Keys | Sort-Object)) {
         $default = $defaults[$key]
+        # Not "Value = if": the output of if unrolls a list, one role would no longer be one.
+        $value = $default
+        if ($Override.ContainsKey($key)) { $value = $Override[$key] }
         [pscustomobject]@{
             PSTypeName = 'OADUC.ConfigurationSetting'
             Key = $key
             Default = $default
-            Value = if ($Override.ContainsKey($key)) { $Override[$key] } else { $default }
+            Value = $value
             IsSet = $Override.ContainsKey($key)
             Kind = if ($default -is [bool]) { 'Bool' } elseif ($script:OADUCConfigurationChoices.ContainsKey($key)) { 'Choice' } else { 'Text' }
             Choices = $script:OADUCConfigurationChoices[$key]

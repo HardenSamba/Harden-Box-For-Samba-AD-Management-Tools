@@ -317,11 +317,14 @@ function Get-PSGPOConfigurationSetting {
     $defaults = ConvertTo-PSGPOFlatConfiguration -Data (Import-PowerShellDataFile -LiteralPath $paths.Default)
     foreach ($key in @($defaults.Keys | Sort-Object)) {
         $default = $defaults[$key]
+        # Not "Value = if": the output of if unrolls a list, one role would no longer be one.
+        $value = $default
+        if ($Override.ContainsKey($key)) { $value = $Override[$key] }
         [pscustomobject]@{
             PSTypeName = 'PSGPOTools.ConfigurationSetting'
             Key = $key
             Default = $default
-            Value = if ($Override.ContainsKey($key)) { $Override[$key] } else { $default }
+            Value = $value
             IsSet = $Override.ContainsKey($key)
             Kind = if ($default -is [bool]) { 'Bool' } elseif ($script:PSGPOConfigurationChoices.ContainsKey($key)) { 'Choice' } else { 'Text' }
             Choices = $script:PSGPOConfigurationChoices[$key]
@@ -397,6 +400,29 @@ function ConvertTo-PSGPODataValueText {
         return '@(' + (@(foreach ($item in $Value) { ConvertTo-PSGPODataValueText -Value $item -Depth $Depth }) -join ', ') + ')'
     }
     "'" + ("$Value" -replace "'", "''") + "'"
+}
+
+# What a window writes: the settings the domain has now, with those changed in the window ($Changed, by
+# key; their value in $Values, none for a setting taken out). Another console may have written the same
+# file since the window read it. $Problem: why the configuration could not be used then; it was said so,
+# and it is replaced.
+function Get-PSGPOConfigurationValueToSave {
+    [CmdletBinding()]
+    [OutputType([hashtable])]
+    param(
+        [Parameter(Mandatory)] [GPOToolsDirectory]$Directory,
+        [Parameter(Mandatory)] [AllowEmptyCollection()] [hashtable]$Values,
+        [Parameter(Mandatory)] [AllowEmptyCollection()] [hashtable]$Changed,
+        [string]$Problem
+    )
+
+    Use-PSGPODomainConfiguration -Directory $Directory -Force -WarningAction SilentlyContinue
+    $now = $script:PSGPOConfigurationState.Problem
+    if ($now -and -not $Problem) { throw $now }
+    $written = @{}
+    foreach ($setting in @(Get-PSGPOConfigurationSetting)) { if ($setting.IsSet) { $written[$setting.Key] = $setting.Value } }
+    foreach ($key in $Changed.Keys) { if ($Values.ContainsKey($key)) { $written[$key] = $Values[$key] } else { $written.Remove($key) } }
+    $written
 }
 
 # Writes the configuration of the domain of $Directory: the values it sets (by key), checked first

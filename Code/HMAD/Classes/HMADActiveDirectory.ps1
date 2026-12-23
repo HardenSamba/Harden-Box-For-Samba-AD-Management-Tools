@@ -5,7 +5,9 @@
 
 # A SID as the property SID of an account gives it. Windows has its own type
 # (System.Security.Principal.SecurityIdentifier), refused by .NET on Linux and macOS: this one has
-# the same properties, the same text, and compares the same way.
+# the same properties, the same text, and compares the same way. It calls nothing of the module: its
+# methods run in the runspace that asks, for an object made in ForEach-Object -Parallel too.
+[NoRunspaceAffinity()]
 class HMADSecurityIdentifier : System.IComparable {
     [int]$BinaryLength
     # The SID of the domain of an account; $null for a SID of no domain
@@ -20,8 +22,13 @@ class HMADSecurityIdentifier : System.IComparable {
     }
 
     [void] GetBinaryForm([byte[]]$Bytes, [int]$Offset) {
-        $Form = [OADUCSecurityDescriptor]::ConvertSidToBytes($this.Value)
-        [Array]::Copy($Form, 0, $Bytes, $Offset, $Form.Length)
+        $Parts = $this.Value.Split('-')
+        $Bytes[$Offset] = 1
+        $Bytes[$Offset + 1] = $Parts.Count - 3
+        # The authority: 6 bytes, the most significant first; then each sub-authority, 4 bytes, the least first.
+        $Authority = [BitConverter]::GetBytes([uint64]$Parts[2])
+        for ($i = 0; $i -lt 6; $i++) { $Bytes[$Offset + 2 + $i] = $Authority[5 - $i] }
+        for ($i = 3; $i -lt $Parts.Count; $i++) { [BitConverter]::GetBytes([uint32]$Parts[$i]).CopyTo($Bytes, $Offset + 8 + 4 * ($i - 3)) }
     }
 
     [bool] IsAccountSid() { return $null -ne $this.AccountDomainSid }

@@ -222,6 +222,7 @@ function Start-OADUCDelegationConsole {
     function Add-RbacPredefinedRole {
         Show-RbacStatus -Text ''
         try {
+            Use-OADUCDomainConfiguration -Directory $rbac.Directory -Force -WarningAction SilentlyContinue
             $added = @(Get-OADUCMissingDelegationRolePreset -Directory $rbac.Directory)
             if ($added.Count) { Save-OADUCDelegationRoleList -Directory $rbac.Directory -Role (@(Get-OADUCDelegationRoleList) + $added) }
         } catch {
@@ -239,6 +240,7 @@ function Start-OADUCDelegationConsole {
         $action = New-OADUCObjectActionWindow -Kind Confirm -Icon 'delete' -Title (Get-OADUCText 'Delete role') -Context $Role `
             -Message (Get-OADUCText "Delete the role '{0}' of the domain? The containers it was given on keep their entries." $Role.Name) -OnAccept {
                 param($Answer, $Context)
+                Use-OADUCDomainConfiguration -Directory $rbac.Directory -Force -WarningAction SilentlyContinue
                 Save-OADUCDelegationRoleList -Directory $rbac.Directory -Role @(Get-OADUCDelegationRoleList | Where-Object { $_.Name -ne $Context.Name })
                 Update-RbacAll -Text (Get-OADUCText '{0} deleted.' $Context.Name)
             }

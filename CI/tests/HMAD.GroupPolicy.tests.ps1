@@ -750,6 +750,28 @@ InModuleScope -ModuleName HMAD {
                 "$Warnings" | Should -Not -BeLike '*permissions*'
             }
 
+            It 'Gives an editor back its security filtering when it was denied the GPO meanwhile: <Applies>' -ForEach @(@{ Applies = $true }, @{ Applies = $false }) {
+                $Editor = 'S-1-5-21-1-2-3-1500'
+                if ($Applies) { $Directory.SetGpoPermission($Source, $Editor, 'GpoApply') }
+                $Directory.SetGpoPermission($Source, $Editor, 'GpoEdit')
+                $Before = Get-PermissionText $Directory $Source
+                $Before | Should -Contain "$Editor=GpoEdit/$Applies"
+                $null = Backup-PSGPO -Name $Kiosks -Path $Root -Directory $Directory
+                $Directory.SetGpoSecurityFiltering($Source, $Editor, $true)
+                $Directory.LoadGpoDescriptor($Source).AddAce([GPOToolsAce]::new([GPOToolsAce]::AccessDeniedObject, 0, [GPOToolsSecurityDescriptor]::ControlAccess, $Editor, [GPOToolsSecurityDescriptor]::ApplyGroupPolicy))
+                $null = Restore-GPO -Name $Kiosks -Path $Root -WarningVariable Warnings
+                Get-PermissionText $Directory $Source | Should -Be $Before
+                @($Directory.LoadGpoDescriptor($Source).Dacl | Where-Object { $_.Sid -eq $Editor -and $_.IsDeny() }).Count | Should -Be 0
+                $Warnings | Should -BeNullOrEmpty
+            }
+
+            It 'Says the denial given since to an account the backup of HGPM does not know: it stays' {
+                $null = Backup-PSGPO -Name $Kiosks -Path $Root -Directory $Directory
+                $Directory.LoadGpoDescriptor($Source).AddAce([GPOToolsAce]::new([GPOToolsAce]::AccessDenied, 0, 0x14, 'S-1-5-21-1-2-3-1701', [guid]::Empty))
+                $null = Restore-GPO -Name $Kiosks -Path $Root -WarningVariable Warnings -WarningAction SilentlyContinue
+                "$Warnings" | Should -BeLike "Not restored on the GPO '$Kiosks': the removal of the permission of S-1-5-21-1-2-3-1701 (GpoCustom, denied), given since."
+            }
+
             It 'Puts a GPO back from a backup of HGPM' {
                 $null = Backup-PSGPO -Name $Kiosks -Path $Root -Directory $Directory
                 Edit-TestGpo

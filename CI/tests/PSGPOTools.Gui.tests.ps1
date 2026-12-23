@@ -1030,6 +1030,44 @@ InModuleScope -ModuleName HMAD {
             }
         }
 
+        It 'Saves in Settings its changes only: what another console and an add-on wrote since stay' {
+            try {
+                Save-PSGPODomainConfiguration -Directory $Directory -Values @{ 'NewGpo.Status' = 'UserOnly'; 'Audit.RetentionMonths' = 6 } -AddOns @{ Contoso = @{ Level = 1 } } -Confirm:$false
+                Start-PSGPOManagerWindow -Directory $Directory -OnShown {
+                    param($Ui)
+                    $Settings = New-PSGPOConfigurationWindow -Directory $Directory
+                    $Select = { param($Key) $Settings.Controls.keyComboBox.SelectedItem = $Key }
+                    # The same file, written by another console: another directory object.
+                    $Other = Import-PSGPODirectory -Path $SamplePath
+                    Save-PSGPODomainConfiguration -Directory $Other -Values @{ 'NewGpo.Status' = 'UserOnly'; 'Audit.RetentionMonths' = 6; 'NewGpo.DefaultName' = 'C - New' } -AddOns @{ Contoso = @{ Level = 2 } } -Confirm:$false
+                    $Directory.WriteConfigurationFile($Other.ReadConfigurationFile())
+                    & $Select 'NewGpo.Status'
+                    $Settings.Controls.valueComboBox.SelectedItem = 'ComputerOnly'
+                    Invoke-Click $Settings.Controls.setButton
+                    & $Select 'Audit.RetentionMonths'
+                    Invoke-Click $Settings.Controls.removeButton
+                    Invoke-Click $Settings.Controls.saveButton
+                    $Settings.Controls.statusTextBlock.Text | Should -BeLike 'Saved: *'
+                    $Settings.State.Values['NewGpo.DefaultName'] | Should -Be 'C - New' -Because 'what the others changed is shown'
+                    $Saved = ConvertFrom-PSGPOConfigurationByte -Bytes $Directory.ReadConfigurationFile()
+                    "$($Saved.NewGpo.Status) $($Saved.NewGpo.DefaultName) $($Saved.ContainsKey('Audit')) $($Saved.AddOns.Contoso.Level)" | Should -Be 'ComputerOnly C - New False 2'
+
+                    # One that cannot be read any more is not replaced.
+                    $Broken = [System.Text.Encoding]::UTF8.GetBytes('@{ NewGpo = ')
+                    $Directory.WriteConfigurationFile($Broken)
+                    & $Select 'NewGpo.Status'
+                    Invoke-Click $Settings.Controls.removeButton
+                    Invoke-Click $Settings.Controls.saveButton
+                    $Settings.Controls.statusTextBlock.Text | Should -BeLike 'Not saved: *'
+                    $Directory.ReadConfigurationFile() | Should -Be $Broken
+                    $Settings.State.CloseAsked = $true
+                    $Settings.Window.Close()
+                }
+            } finally {
+                Use-PSGPODomainConfiguration -Directory $null
+            }
+        }
+
         It 'Greys Settings for an account that is not an administrator of the domain, and for a directory that cannot be written' {
             try {
                 $Directory.IsDomainAdministrator = $false

@@ -104,7 +104,8 @@ function New-OADUCDelegationRole {
     )
 
     $Directory = Resolve-OADUCCommandDirectory -Directory $Directory -BoundParameters $PSBoundParameters
-    Use-OADUCDomainConfiguration -Directory $Directory
+    # The roles as the domain has them now: another console may have changed them.
+    Use-OADUCDomainConfiguration -Directory $Directory -Force
     $roles = @(Get-OADUCDelegationRoleList)
     if ($Predefined) {
         $added = @(Get-OADUCMissingDelegationRolePreset -Directory $Directory)

@@ -74,10 +74,11 @@ function Set-OADUCDelegationRole {
 
     begin {
         $Directory = Resolve-OADUCCommandDirectory -Directory $Directory -BoundParameters $PSBoundParameters
-        Use-OADUCDomainConfiguration -Directory $Directory
     }
     process {
         try {
+            # The roles as the domain has them now: another console may have changed them.
+            Use-OADUCDomainConfiguration -Directory $Directory -Force
             $roles = @(Get-OADUCDelegationRoleList)
             $role = Get-OADUCDelegationRoleByName -Name $Name
             $changed = [OADUCDelegationRole]@{ Name = $role.Name; Description = $role.Description; Tasks = $role.Tasks; Permissions = $role.Permissions }

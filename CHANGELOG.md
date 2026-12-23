@@ -30,7 +30,7 @@ The first version of Harden Box for Samba AD - Management Tools (HMAD): a fork o
 * A name or a text with a `;` in a Registry.pol is read back as it was written: the GPO could not be read anymore.
 * The previews of `-WhatIf` say everything: names were lost in some of them, and `Import-PSGPO -WhatIf` accepted a folder that holds the backups of several GPOs.
 * `Set-OADUCObject -Add` works on an attribute without a value, and the name of a group may have 256 characters, no longer 20.
-* The configuration of a domain keeps what a console does not show: the settings of the add-ons and those of a newer version were lost when the module had read another directory since, and the window of the directory wrote back the roles and the DHCP servers it had read when it opened. Changes made meanwhile elsewhere are kept.
+* The configuration of a domain keeps what a console does not show: the settings of the add-ons and those of a newer version were lost when the module had read another directory since, and a window wrote back every setting it had read when it opened. The windows and the commands write what they change, over what the domain has at that moment. One role, or one DHCP server, no longer stops being a list once the configuration is saved.
 * The window of the console stays open until a backup, a copy of a GPO or a change of a Starter GPO is done: closed, it stopped them half-way.
 
 ### Kept

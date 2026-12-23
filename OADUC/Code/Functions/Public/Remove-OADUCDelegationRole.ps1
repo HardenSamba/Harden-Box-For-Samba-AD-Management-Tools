@@ -47,10 +47,11 @@ function Remove-OADUCDelegationRole {
 
     begin {
         $Directory = Resolve-OADUCCommandDirectory -Directory $Directory -BoundParameters $PSBoundParameters
-        Use-OADUCDomainConfiguration -Directory $Directory
     }
     process {
         try {
+            # The roles as the domain has them now: another console may have changed them.
+            Use-OADUCDomainConfiguration -Directory $Directory -Force
             $role = Get-OADUCDelegationRoleByName -Name $Name
             if ($PSCmdlet.ShouldProcess($Directory.GetConfigurationPath(), "Delete the role '$($role.Name)'")) {
                 Save-OADUCDelegationRoleList -Directory $Directory -Role @(Get-OADUCDelegationRoleList | Where-Object { $_.Name -ne $role.Name })

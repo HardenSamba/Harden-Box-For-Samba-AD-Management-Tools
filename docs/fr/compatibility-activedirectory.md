@@ -38,6 +38,8 @@ chacune avec sa raison.
   `$ConfirmPreference`, est respecté.
 - Quand le module de Microsoft est chargé dans la même session, les commandes de HMAD passent d'abord,
   quel que soit l'ordre. Écrivez `HMAD\Get-ADUser` ou `ActiveDirectory\Get-ADUser` pour choisir.
+- Avec `ForEach-Object -Parallel` ou `Start-ThreadJob`, importez HMAD d'abord dans la session, puis dans
+  le bloc.
 
 ## Commandes de HMAD
 

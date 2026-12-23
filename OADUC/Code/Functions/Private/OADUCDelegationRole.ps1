@@ -159,6 +159,8 @@ function ConvertTo-OADUCDelegationRoleData {
 }
 
 # The roles of the domain written to its configuration, its other settings kept; checked first.
+# $Role is the list as the domain has it now, changed: read again (Use-OADUCDomainConfiguration -Force)
+# before it is made, for another console may have changed it.
 function Save-OADUCDelegationRoleList {
     [CmdletBinding()]
     [Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSUseShouldProcessForStateChangingFunctions', '', Justification = 'Private: the commands that call it support -WhatIf.')]
@@ -167,8 +169,7 @@ function Save-OADUCDelegationRoleList {
         [Parameter(Mandatory)] [AllowEmptyCollection()] [OADUCDelegationRole[]]$Role
     )
 
-    # Its other settings as the domain has them now: another console may have changed them.
-    Use-OADUCDomainConfiguration -Directory $Directory -Force
+    Use-OADUCDomainConfiguration -Directory $Directory
     $state = $script:OADUCConfigurationState
     if ($state.Problem) { throw "The configuration of the domain cannot be read, its roles are not saved: $($state.Problem)" }
     $override = @{}
