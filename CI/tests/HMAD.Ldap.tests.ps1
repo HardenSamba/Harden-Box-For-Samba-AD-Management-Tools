@@ -2,8 +2,8 @@
 
 # The commands named after the modules GroupPolicy and ActiveDirectory of Microsoft, called as the
 # scripts written for these modules call them, against a real domain controller: only when
-# PSGPOTOOLS_TEST_LDAP_SERVER names one and PSGPOTOOLS_TEST_LDAP_WRITE=1 (with a Kerberos ticket on
-# Linux). They write in one organizational unit only, made then deleted: OU=HMAD Tests at the root of
+# PSGPOTOOLS_TEST_LDAP_SERVER names one of the domain of this computer and PSGPOTOOLS_TEST_LDAP_WRITE=1
+# (with a Kerberos ticket on Linux). They write in one organizational unit only, made then deleted: OU=HMAD Tests at the root of
 # the domain, or OU=HMAD Tests below the unit HMAD_TEST_OU gives (its distinguished name); and GPOs
 # named 'HMAD Tests *', linked to that unit only.
 #   PSGPOTOOLS_TEST_LDAP_SERVER=dc.hardenbox.labo PSGPOTOOLS_TEST_LDAP_WRITE=1 HMAD_TEST_OU='OU=Lab,DC=hardenbox,DC=labo' \
@@ -26,6 +26,9 @@ BeforeAll {
     function New-TestUnit {
         param([string]$Name)
         $Root = (Get-ADDomain).DistinguishedName
+        # These tests give no -Server, as the scripts do: they would write in the domain of this computer.
+        $Asked = (Get-ADDomain -Server $env:PSGPOTOOLS_TEST_LDAP_SERVER).DistinguishedName
+        if ($Asked -ne $Root) { throw "PSGPOTOOLS_TEST_LDAP_SERVER is a domain controller of $Asked, and this computer is in $Root." }
         $Parent = if ($env:HMAD_TEST_OU) { $env:HMAD_TEST_OU } else { $Root }
         $Unit = "OU=$Name,$Parent"
         if (Get-ADOrganizationalUnit -Filter "Name -eq '$Name'" -SearchBase $Parent -SearchScope OneLevel) { Remove-TestUnit $Unit }

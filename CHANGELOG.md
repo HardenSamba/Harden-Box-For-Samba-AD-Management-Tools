@@ -31,6 +31,7 @@ The first version of Harden Box for Samba AD - Management Tools (HMAD): a fork o
 * The previews of `-WhatIf` say everything: names were lost in some of them, and `Import-PSGPO -WhatIf` accepted a folder that holds the backups of several GPOs.
 * `Set-OADUCObject -Add` works on an attribute without a value, and the name of a group may have 256 characters, no longer 20.
 * The configuration of a domain keeps what a console does not show: the settings of the add-ons and those of a newer version were lost when the module had read another directory since, and a window wrote back every setting it had read when it opened. The windows and the commands write what they change, over what the domain has at that moment. One role, or one DHCP server, no longer stops being a list once the configuration is saved.
+* On a Samba domain controller whose computer has another DNS domain than Active Directory (a virtual machine of a cloud), or another name than the one given to `samba-tool domain provision`, the commands and the consoles without `-Server` find the domain: they asked for the name of the computer, for which Kerberos has no ticket.
 * The window of the console stays open until a backup, a copy of a GPO or a change of a Starter GPO is done: closed, it stopped them half-way.
 
 ### Kept
