@@ -9,6 +9,8 @@ The first version of Harden Box for Samba AD - Management Tools (HMAD): a fork o
 
 * One module, HMAD, with every command of HGPM (`*-PSGPO*`) and of OADUC (`*-OADUC*`), under their names and with what they do.
 * `Start-HMAD`: one window for every tool, with a navigation on the left, the language, the theme and the status bar shared by all of them. Group Policy (the GPOs, the WMI filters, Policy Analyzer), users and computers, passwords, delegation, DNS, DHCP, sites and services, the editor of the directory, the audit logs and the configuration: a tool is opened once, and keeps what is done in it when another one is shown. `Start-HGPM` and `Start-OADUC` are aliases of `Start-HMAD`, and `-View` opens a tool.
+* The 26 commands and the 2 aliases of the module GroupPolicy of Microsoft (`Get-GPO`, `New-GPO`, `Import-GPO`, `Backup-GPO` in the format of GPMC, `Set-GPLink`, `Set-GPPermission`, `Set-GPRegistryValue`, `Get-GPOReport`...), with their names, parameters and objects, over those of HGPM: a script written for that module runs on Windows and Linux, against Active Directory and Samba AD ([what differs](docs/en/compatibility-grouppolicy.md)).
+* 77 commands of the module ActiveDirectory of Microsoft (`Get-ADUser`, `New-ADUser`, `Set-ADGroup`, `Get-ADDomain`, `New-ADFineGrainedPasswordPolicy`, `Get-ADReplicationSite`...), over those of OADUC, through LDAP and never ADWS, with the language of `-Filter` ([what differs, and the commands that are not written](docs/en/compatibility-activedirectory.md)).
 * The central store of the ADMX files: when the domain has none, the console of the GPOs proposes to create it and to download the files of Windows, and those of Office, Edge, Chrome, Firefox and Adobe that are chosen, from their publishers (each file checked against its SHA-256). **Later** and **Do not propose it again for this domain** leave the domain as it is; the menu of the window opens it again.
 * The console of the GPOs opens without any ADMX file, and says what is missing.
 
@@ -22,6 +24,11 @@ The first version of Harden Box for Samba AD - Management Tools (HMAD): a fork o
 * A password the policy of the domain refuses is said to be so on Samba 4.25, which answers `UnwillingToPerform`: the message blamed the encryption of the connection.
 * `Install-PSGPOAdmx -CentralStore` and `Install-PSGPOProductAdmx -CentralStore` create the store in one go: written aside, then renamed once whole. A copy that failed left a part of a store, which GPMC then used on every computer.
 * On Windows, a central store that cannot be read is an error, no longer a domain without one; a download whose server stops answering ends with an error, no longer never.
+* An import keeps the comment of the GPO when the backup has none: it was emptied.
+* A migration table is read by its byte order mark: one written again in UTF-8, which still declares utf-16, was refused.
+* A name or a text with a `;` in a Registry.pol is read back as it was written: the GPO could not be read anymore.
+* The previews of `-WhatIf` say everything: names were lost in some of them, and `Import-PSGPO -WhatIf` accepted a folder that holds the backups of several GPOs.
+* `Set-OADUCObject -Add` works on an attribute without a value, and the name of a group may have 256 characters, no longer 20.
 * The window of the console stays open until a backup, a copy of a GPO or a change of a Starter GPO is done: closed, it stopped them half-way.
 
 ### Kept

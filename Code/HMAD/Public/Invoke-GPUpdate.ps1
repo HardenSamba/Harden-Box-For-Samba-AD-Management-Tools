@@ -3,7 +3,7 @@ Function Invoke-GPUpdate {
     .SYNOPSIS
         Makes a computer apply its GPOs now.
     .DESCRIPTION
-        Same name and parameters as Invoke-GPUpdate of the GroupPolicy module of Microsoft, but -AsJob.
+        Same name and parameters as Invoke-GPUpdate of the GroupPolicy module of Microsoft.
 
         What differs: the GPOs are applied at once, the command waits for the end, and says so when it
         failed; nothing is scheduled. On Windows, gpupdate on this computer; on another one, the command
@@ -20,6 +20,8 @@ Function Invoke-GPUpdate {
         Applies all the settings again, not only those that changed.
     .PARAMETER Target
         User or Computer: this part only; the two of them by default.
+    .PARAMETER AsJob
+        Gives a job for each computer, and does not wait: Receive-Job says what failed.
     .PARAMETER Boot
         Not honoured: the computer is not restarted.
     .PARAMETER LogOff
@@ -30,13 +32,15 @@ Function Invoke-GPUpdate {
         Invoke-GPUpdate -Force
     .EXAMPLE
         'srv1.contoso.com', 'srv2.contoso.com' | Invoke-GPUpdate -Target Computer -RandomDelayInMinutes 0
+    .EXAMPLE
+        Get-ADComputer -Filter "Name -like 'SRV*'" | Invoke-GPUpdate -AsJob | Wait-Job | Receive-Job
     .LINK
         https://github.com/HardenSamba/Harden-Box-For-Samba-AD-Management-Tools/blob/master/docs/en/reference/commands/invoke-gpupdate.md
     .LINK
         Invoke-PSGPOUpdate
     #>
     [CmdletBinding(DefaultParameterSetName = 'NonSyncSet', SupportsShouldProcess)]
-    [OutputType([void])]
+    [OutputType([void], [System.Management.Automation.Job])]
     param(
         # DNSHostName: the computers of Get-ADComputer, through the pipeline.
         [Parameter(Position = 0, ValueFromPipeline, ValueFromPipelineByPropertyName)]
@@ -53,6 +57,8 @@ Function Invoke-GPUpdate {
 
         [ValidateSet('User', 'Computer')]
         [string]$Target,
+
+        [switch]$AsJob,
 
         [switch]$Boot,
 
@@ -76,6 +82,17 @@ Function Invoke-GPUpdate {
         $name = if ($Computer) { $Computer } else { [Environment]::MachineName }
         $reached = Resolve-HMADGpoComputer -Name $Computer
         if (-not $PSCmdlet.ShouldProcess($name, "Apply its $(if ($Target) { "$($Target.ToLowerInvariant()) " })GPOs$(if ($Force) { ', all the settings again' })")) { return }
+        if ($AsJob) {
+            $again = @{ Force = [bool]$Force }
+            if ($Computer) { $again.Computer = $Computer }
+            if ($Target) { $again.Target = $Target }
+            Start-ThreadJob -Name "Invoke-GPUpdate $name" -ArgumentList (Join-Path $PSCmdlet.MyInvocation.MyCommand.Module.ModuleBase 'HMAD.psd1'), $again -ScriptBlock {
+                param($Module, $Update)
+                Import-Module -Name $Module -WarningAction SilentlyContinue 6>$null
+                HMAD\Invoke-GPUpdate @Update
+            }
+            return
+        }
         $update = @{ Target = $(if ($Target) { $Target } else { 'All' }); Force = [bool]$Force; Confirm = $false }
         if ($reached) { $update.ComputerName = $reached }
         try {

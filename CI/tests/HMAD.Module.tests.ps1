@@ -48,6 +48,15 @@ Describe 'HMAD, one module' {
         $Used | Should -BeNullOrEmpty
     }
 
+    It 'Names the module of a command that Microsoft has too: inside HMAD, New-GPO is the one of HMAD or of RSAT' {
+        $Used = foreach ($Source in $Sources) {
+            $Ast = [System.Management.Automation.Language.Parser]::ParseFile($Source.FullName, [ref]$null, [ref]$null)
+            $Ast.FindAll({ param($Node) $Node -is [System.Management.Automation.Language.CommandAst] -and $Node.GetCommandName() -cmatch '^[A-Z][a-z]+-(GP|AD)[A-Z][a-zA-Z]+$' }, $true) |
+                ForEach-Object { "$($Source.Name):$($_.Extent.StartLineNumber) $($_.GetCommandName())" }
+        }
+        $Used | Should -BeNullOrEmpty
+    }
+
     It 'Points to this repository, its license and its changes' {
         $Data = (Import-PowerShellDataFile -Path $ModuleManifest).PrivateData.PSData
         foreach ($Name in 'ProjectUri', 'LicenseUri', 'IconUri', 'ReleaseNotes') {

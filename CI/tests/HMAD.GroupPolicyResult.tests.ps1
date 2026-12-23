@@ -164,6 +164,18 @@ InModuleScope -ModuleName HMAD {
             Should -Invoke Invoke-PSGPOUpdate -Times 0
         }
 
+        It 'Gives a job for each computer with -AsJob, whose error is the one of the command' -Skip:$IsWindows {
+            $Jobs = @('pc-1.contoso.com', 'pc-2.contoso.com' | Invoke-GPUpdate -AsJob)
+            $Jobs.Count | Should -Be 2
+            $Jobs[0] | Should -BeOfType ([System.Management.Automation.Job])
+            Should -Invoke Invoke-PSGPOUpdate -Times 0
+            $null = $Jobs | Wait-Job -Timeout 60
+            $Problem = Get-CommandError { $Jobs | Receive-Job }
+            $Problem.Count | Should -Be 2
+            $Problem[0].Exception.Message | Should -BeLike '*run the command there*'
+            $Jobs | Remove-Job -Force
+        }
+
         It 'Reaches the computers of the pipeline on Windows' -Skip:(-not $IsWindows) {
             [pscustomobject]@{ DNSHostName = 'pc-not-me.contoso.com' } | Invoke-GPUpdate
             Should -Invoke Invoke-PSGPOUpdate -Times 1 -Exactly -ParameterFilter { $ComputerName -eq 'pc-not-me.contoso.com' }

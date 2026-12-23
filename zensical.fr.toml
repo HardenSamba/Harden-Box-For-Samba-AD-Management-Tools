@@ -74,6 +74,8 @@ nav = [
   ] },
   { "Référence" = [
     "reference/commands.md",
+    "compatibility-grouppolicy.md",
+    "compatibility-activedirectory.md",
     # The pages of the commands, written by CI/Update-CommandReference.ps1.
     { "Commandes" = [
       "reference/commands/add-psgpofinegrainedpasswordpolicysubject.md",

@@ -25,8 +25,8 @@ DNS, son DHCP et ses sites. C'est un seul module PowerShell 7 avec une seule con
   [ActiveDirectory](docs/fr/compatibility-activedirectory.md).
 
 Elles passent par LDAP et SMB, jamais par ADWS : elles marchent donc de la même façon sur Samba. À côté
-de RSAT ou du module SambaAD, les commandes de HMAD passent d'abord ; les autres gardent leur nom
-qualifié (`GroupPolicy\Get-GPO`, `SambaAD\Get-ADUser`).
+de RSAT ou du module SambaAD, donnez le module pour choisir (`HMAD\Get-GPO`, `GroupPolicy\Get-GPO`,
+`SambaAD\Get-ADUser`) : [lequel passe d'abord](docs/fr/getting-started/installation.md#a-cote-de-rsat).
 
 **Une seule console.** `Start-HMAD` ouvre une fenêtre avec un outil pour chaque partie du domaine :
 

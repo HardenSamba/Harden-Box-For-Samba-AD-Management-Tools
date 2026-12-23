@@ -77,8 +77,12 @@ même configuration. Une fois HMAD sur tous les ordinateurs, `Console.MinimumVer
 HMAD a aussi des commandes aux noms de celles des modules GroupPolicy et ActiveDirectory de Microsoft
 ([GroupPolicy](../compatibility-grouppolicy.md), [ActiveDirectory](../compatibility-activedirectory.md)).
 Elles passent par LDAP et SMB, jamais par ADWS ; sous Windows, créer et supprimer une GPO utilisent les
-outils de RSAT, comme la console ([Windows](#windows)). Quand RSAT ou le module SambaAD est chargé dans la même
-session, les commandes de HMAD passent d'abord ; les autres s'appellent par leur nom qualifié :
+outils de RSAT, comme la console ([Windows](#windows)).
+
+Quand ActiveDirectory ou SambaAD est chargé dans la même session, les commandes de HMAD passent d'abord,
+quel que soit l'ordre. GroupPolicy fait exception : PowerShell 7 le charge par Windows PowerShell, et
+c'est le dernier module importé qui passe d'abord. Un script qui ne doit pas en dépendre donne le module de
+la commande :
 
 ```powershell
 Get-GPO -All                              # HMAD

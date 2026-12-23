@@ -44,9 +44,7 @@ BeforeAll {
     $ModuleManifest = Join-Path $PSScriptRoot '..' '..' 'HMAD' 'HMAD.psd1'
     Get-Module HMAD | Remove-Module -Force
     Import-Module $ModuleManifest -Force
-    $Gaps = @{
-        'Invoke-GPUpdate' = @('-AsJob missing')
-    }
+    $Gaps = @{}
     $Common = [System.Management.Automation.Cmdlet]::CommonParameters
     # What a command of HMAD does not take of the parameters of Microsoft. More is no gap: a parameter
     # that is not mandatory (-Name cannot be, next to a mandatory -Guid, with names in the pipeline), or

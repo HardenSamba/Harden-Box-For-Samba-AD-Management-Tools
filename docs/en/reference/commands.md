@@ -165,8 +165,8 @@ New-PSGPOFineGrainedPasswordPolicy -Name 'PSO - Tier 1 Admins' -Precedence 10 -M
 
 The commands that have the names, the parameters and the objects of the modules of Microsoft, for the
 scripts written for them, on Windows and on Linux, against Active Directory and Samba AD. What each one
-does as Microsoft's, and where it differs: [GroupPolicy](compatibility-grouppolicy.md),
-[ActiveDirectory](compatibility-activedirectory.md).
+does as Microsoft's, and where it differs: [GroupPolicy](../compatibility-grouppolicy.md),
+[ActiveDirectory](../compatibility-activedirectory.md).
 
 <!-- The names of Microsoft: written by CI/Update-CommandReference.ps1 -->
 

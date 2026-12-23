@@ -24,8 +24,8 @@ sites. It is one PowerShell 7 module with one console, written with [Avalonia](h
   [ActiveDirectory](docs/en/compatibility-activedirectory.md).
 
 They work through LDAP and SMB, never through ADWS, so they work the same on Samba. Beside RSAT or the
-module SambaAD, the commands of HMAD come first; the others keep their qualified name
-(`GroupPolicy\Get-GPO`, `SambaAD\Get-ADUser`).
+module SambaAD, give the module to choose (`HMAD\Get-GPO`, `GroupPolicy\Get-GPO`, `SambaAD\Get-ADUser`):
+[which one comes first](docs/en/getting-started/installation.md#beside-rsat).
 
 **One console.** `Start-HMAD` opens a window with a tool for each part of the domain:
 
