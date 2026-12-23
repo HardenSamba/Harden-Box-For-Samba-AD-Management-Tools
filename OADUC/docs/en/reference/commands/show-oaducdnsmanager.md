@@ -15,9 +15,9 @@ Show-OADUCDnsManager -Directory <OADUCDirectory> [-Zone <string>] [-Language <st
 
 The zones of the domain integrated in Active Directory and their records, read over LDAP for Windows and Samba AD domains alike: the tree of the domain (its forward and reverse lookup zones, the folders of a zone as the DNS Manager shows them: _msdcs, _sites, _tcp...) and the list of the node selected (the zones of a group, the folders and records of a zone: Name, Type, Data, Timestamp; a double-click on a zone or a folder opens it). The line under the name of a zone says its type, to which DNS servers it is replicated, its dynamic updates and the aging of its records.
 
-Refresh (F5) reads the domain again. When the computer is in no domain and no -Server is given, the sample domain of OADUC is shown, as a demonstration.
+Refresh (F5) reads the domain again. When the computer is in no domain and no -Server is given, the sample domain of HMAD is shown, as a demonstration.
 
-Hosted on Avalonia UI under PowerShell 7.4+, as Start-OADUC; the call blocks until the window is closed.
+Hosted on Avalonia UI under PowerShell 7.4+, as Start-HMAD; the call blocks until the window is closed.
 
 ## Parameters
 
@@ -89,5 +89,4 @@ Show-OADUCDnsManager -Server dc.hardenbox.labo -Zone hardenbox.labo
 
 - [Get-OADUCDnsZone](get-oaducdnszone.md)
 - [Get-OADUCDnsRecord](get-oaducdnsrecord.md)
-- [Start-OADUC](start-oaduc.md)
 - [All the commands](../commands.md)

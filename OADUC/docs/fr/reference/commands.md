@@ -164,7 +164,7 @@ d'audit, jamais le mot de passe. L'expiration d'un ordinateur est lue avec lui (
 `LapsExpirationTime` de `Get-OADUCObject`).
 
 Un mot de passe chiffré est déchiffré quand le compte fait partie des lecteurs que nomme la stratégie
-de Windows LAPS : sous Windows par le système, sous Linux par OADUC avec la clé que donne le contrôleur
+de Windows LAPS : sous Windows par le système, sous Linux par HMAD avec la clé que donne le contrôleur
 de domaine (le service de distribution des clés de groupe, appelé avec les bindings Python de Samba,
 `python3-samba`, et le ticket Kerberos de la session). Seuls les contrôleurs de domaine Windows
 servent cette clé : un domaine Samba AD n'a pas de mot de passe chiffré.
@@ -444,7 +444,7 @@ Sans `-Directory` ni `-Server`, la configuration du dernier domaine lu. Chaque r
 
 `-Directory` (venant de `Get-OADUCDirectory`) ou `-Server` donne le domaine, dont la configuration
 donne le dossier du journal (`Audit.Path`), ses tiers et sa rétention ; sans eux, le domaine de
-l'ordinateur est lu. Le partage du journal d'audit de HGPM peut servir : OADUC y écrit ses propres
+l'ordinateur est lu. Le partage du journal d'audit des GPO peut servir : l'annuaire y écrit ses propres
 fichiers (`...-oaduc.jsonl`). Les actions sont celles du
 [journal d'audit](../features/audit-log.md#les-modifications).
 
@@ -458,7 +458,7 @@ Get-OADUCAuditLog -Path \\files\ad-audit -After (Get-Date).AddDays(-7) | Format-
 
 | Commande | Fait |
 |---|---|
-| [`Start-OADUC`](commands/start-oaduc.md) `[-Language]` | ouvre le lanceur : une tuile par console d'OADUC : les utilisateurs et les ordinateurs, les paramètres de mot de passe, le journal d'audit |
+| [`Start-HMAD`](https://github.com/HardenSamba/Harden-Box-For-Samba-AD-Management-Tools/blob/master/docs/fr/reference/commands/start-hmad.md) `[-View] [-Server] [-Language]` | ouvre la fenêtre de HMAD, avec tous les outils : les utilisateurs et les ordinateurs, les mots de passe, la délégation, le DNS, le DHCP, les sites, le journal d'audit ; `Start-OADUC` en est un alias |
 | [`Get-OADUCInterfaceLanguage`](commands/get-oaducinterfacelanguage.md) `[-ListAvailable]` | la langue de l'interface des consoles (`en-US`, `fr-FR`), pour les textes d'un add-on |
 
 ## Les add-ons
@@ -481,7 +481,7 @@ Register-OADUCAddOn -Name 'OADUC.Contoso' -Contract 1 -BeforeChange {
 
 | Commande | Fait |
 |---|---|
-| [`Test-OADUCUpdate`](commands/test-oaducupdate.md) `[-Prerelease] [-Quiet] [-Repository]` | dit si une version plus récente d'OADUC, ou de ses add-ons, est sur la PowerShell Gallery, et la commande qui l'installe |
+| [`Test-OADUCUpdate`](commands/test-oaducupdate.md) `[-Prerelease] [-Quiet] [-Repository]` | dit si une version plus récente de HMAD est dans ses versions publiées sur GitHub (ou dans le dépôt indiqué), et comment l'installer |
 | [`Register-OADUCEventSource`](commands/register-oaduceventsource.md) | enregistre la source d'événements OADUC du journal des événements Windows, une fois par ordinateur, en administrateur ; sous Linux les événements vont à syslog/journald, sans rien à enregistrer |
 
 ## Ce qu'elles renvoient

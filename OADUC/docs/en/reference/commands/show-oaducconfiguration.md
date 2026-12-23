@@ -1,6 +1,6 @@
 # Show-OADUCConfiguration
 
-Opens the window of the configuration of OADUC for the domain: its settings, changed and saved in SYSVOL, on Windows and Linux.
+Opens the window of the configuration of HMAD for the domain: its settings, changed and saved in SYSVOL, on Windows and Linux.
 
 _The help of the command, as `Get-Help Show-OADUCConfiguration -Full` gives it._
 
@@ -27,9 +27,9 @@ changes not saved asks once more.
 
 Only the administrators of the domain write its configuration; the other accounts see it. The roles of the delegation are not listed (Show-OADUCDelegation defines them) and are kept as they are, as the settings of the add-ons. The consoles open take the configuration saved when they read the domain again (Refresh).
 
-The domain is read before the window opens (-Server, else the domain of the computer, from its PDC emulator); -Directory gives one already read. When the computer is in no domain and no -Server is given, the sample domain of OADUC is shown, as a demonstration: its changes stay in memory.
+The domain is read before the window opens (-Server, else the domain of the computer, from its PDC emulator); -Directory gives one already read. When the computer is in no domain and no -Server is given, the sample domain of HMAD is shown, as a demonstration: its changes stay in memory.
 
-Hosted on Avalonia UI under PowerShell 7.4+, as Start-OADUC; the call blocks until the window is closed.
+Hosted on Avalonia UI under PowerShell 7.4+, as Start-HMAD; the call blocks until the window is closed.
 
 ## Parameters
 
@@ -92,5 +92,4 @@ Show-OADUCConfiguration -Server dc.hardenbox.labo
 ## Related
 
 - [Get-OADUCConfiguration](get-oaducconfiguration.md)
-- [Start-OADUC](start-oaduc.md)
 - [All the commands](../commands.md)

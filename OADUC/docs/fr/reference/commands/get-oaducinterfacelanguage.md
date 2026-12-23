@@ -1,6 +1,6 @@
 # Get-OADUCInterfaceLanguage
 
-Gives the language of the interface of the consoles: en-US, or that of a translation of OADUC (fr-FR).
+Gives the language of the interface of the consoles: en-US, or that of a translation of HMAD (fr-FR).
 
 _L'aide de la commande, telle que `Get-Help Get-OADUCInterfaceLanguage -Full` la donne (en anglais)._
 
@@ -12,17 +12,17 @@ Get-OADUCInterfaceLanguage [-ListAvailable] [<CommonParameters>]
 
 ## Description
 
-A console shows its texts in the language it was given (-Language), by default the language of the session, when OADUC has a translation for it, in English otherwise. An add-on gives its texts in that language: the message of the error of BeforeChange, which the console shows.
+A console shows its texts in the language it was given (-Language), by default the language of the session, when HMAD has a translation for it, in English otherwise. An add-on gives its texts in that language: the message of the error of BeforeChange, which the console shows.
 
 Outside a console, the commands, their messages and their errors stay in English, as those of PowerShell: en-US, unless a console of this process set another language.
 
--ListAvailable gives the languages OADUC has: en-US, and one per translation.
+-ListAvailable gives the languages HMAD has: en-US, and one per translation.
 
 ## Paramètres
 
 ### -ListAvailable
 
-Gives the languages OADUC has, instead of the one in use.
+Gives the languages HMAD has, instead of the one in use.
 
 | Type | Obligatoire | Position | Valeur par défaut | Accepte le pipeline |
 |---|---|---|---|---|

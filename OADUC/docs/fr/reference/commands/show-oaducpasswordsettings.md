@@ -28,9 +28,9 @@ order of priority, how it reaches the account (directly, through which groups), 
 that applies and why the others do not; for a user, the domain controller has the last
 word (msDS-ResultantPSO).
 
-Refresh (F5) reads the domain again. Each change is written to the domain controller the domain is read from, then to the audit log; an add-on may refuse it. Windows and Samba AD (4.9 and later) domains alike; by default, only the administrators of the domain read and change the PSOs. When the computer is in no domain and no -Server is given, the sample domain of OADUC is shown, as a demonstration: its changes stay in memory.
+Refresh (F5) reads the domain again. Each change is written to the domain controller the domain is read from, then to the audit log; an add-on may refuse it. Windows and Samba AD (4.9 and later) domains alike; by default, only the administrators of the domain read and change the PSOs. When the computer is in no domain and no -Server is given, the sample domain of HMAD is shown, as a demonstration: its changes stay in memory.
 
-Hosted on Avalonia UI under PowerShell 7.4+, as Start-OADUC; the call blocks until the window is closed.
+Hosted on Avalonia UI under PowerShell 7.4+, as Start-HMAD; the call blocks until the window is closed.
 
 ## Paramètres
 
@@ -117,5 +117,4 @@ Show-OADUCPasswordSettings -Identity adm-t0-amartin -Language fr-FR
 
 - [Get-OADUCFineGrainedPasswordPolicy](get-oaducfinegrainedpasswordpolicy.md)
 - [Get-OADUCResultantPasswordPolicy](get-oaducresultantpasswordpolicy.md)
-- [Start-OADUC](start-oaduc.md)
 - [Toutes les commandes](../commands.md)

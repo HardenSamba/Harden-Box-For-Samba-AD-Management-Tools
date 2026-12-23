@@ -1,6 +1,6 @@
 # Register-OADUCAddOn
 
-Registers an add-on of OADUC: called by the add-on itself when it is imported, with the contract of the add-on points it was built for and its hooks.
+Registers an add-on of HMAD: called by the add-on itself when it is imported, with the contract of the add-on points it was built for and its hooks.
 
 _L'aide de la commande, telle que `Get-Help Register-OADUCAddOn -Full` la donne (en anglais)._
 
@@ -12,14 +12,14 @@ Register-OADUCAddOn [-Name] <string> [[-Version] <version>] [-Contract] <int> [[
 
 ## Description
 
-An add-on of OADUC is a module named OADUC.<name>, tagged OADUCAddOn in its manifest (PrivateData.PSData.Tags), that requires OADUC (RequiredModules). OADUC loads the add-ons installed the first time a console or the status bar needs them, in each process; the add-on then calls this command from its module, once.
+An add-on of HMAD is a module named HMAD.<name>, tagged HMADAddOn in its manifest (PrivateData.PSData.Tags), that requires HMAD (RequiredModules). HMAD loads the add-ons installed the first time a console or the status bar needs them, in each process; the add-on then calls this command from its module, once.
 
-How the manifest requires OADUC says how both are updated. A minimum version (ModuleVersion): the add-on follows the PowerShell Gallery, and the update of OADUC updates it too. One version only (RequiredVersion): the package of the add-on brings that OADUC, and OADUC no longer offers the updates of the Gallery. An add-on that does not take the OADUC loaded is refused before it is imported, so that PowerShell never loads a second OADUC for it.
+How the manifest requires HMAD says how both are updated. A minimum version (ModuleVersion): the add-on follows the PowerShell Gallery, and the update of HMAD updates it too. One version only (RequiredVersion): the package of the add-on brings that HMAD, and HMAD no longer offers the updates of the Gallery. An add-on that does not take the HMAD loaded is refused before it is imported, so that PowerShell never loads a second HMAD for it.
 
--Contract is the version of the add-on points the add-on was built for. An add-on built for another contract than the one of this version of OADUC is refused: the command throws, its import fails, the technical log says why, and the consoles open without it.
+-Contract is the version of the add-on points the add-on was built for. An add-on built for another contract than the one of this version of HMAD is refused: the command throws, its import fails, the technical log says why, and the consoles open without it.
 
 The hooks of the contract 1, each called in a try: an error, or nothing returned, leaves
-what OADUC does as it is.
+what HMAD does as it is.
 - WindowLogo, param($Kind): the path of the image of the windows, Icon (their icon, in
 the title bar and the task bar) or Header (the image of their header, shown in 44 x 44).
 - BeforeChange, param($Directory): called before each change of the directory (the
@@ -29,13 +29,13 @@ account: nothing is written.
 add-on knows of the change goes in $Entry.Details.
 The settings of an add-on for the domain are in AddOns.<name> of the configuration of the
 domain (Get-OADUCAddOnConfiguration, Save-OADUCAddOnConfiguration), kept as they are by
-OADUC. A hook added to the contract keeps it: an add-on built before it works as it did.
+HMAD. A hook added to the contract keeps it: an add-on built before it works as it did.
 
 ## Paramètres
 
 ### -Name
 
-The name of the module of the add-on (OADUC.Contoso).
+The name of the module of the add-on (HMAD.Contoso).
 
 | Type | Obligatoire | Position | Valeur par défaut | Accepte le pipeline |
 |---|---|---|---|---|
@@ -59,7 +59,7 @@ The version of the add-on points it was built for.
 
 ### -Edition
 
-The name the consoles show after that of OADUC (Contoso): OADUC 0.1.0 + Contoso 1.0.0. The name of the module by default.
+The name the consoles show after that of HMAD (Contoso): HMAD 0.1.0 + Contoso 1.0.0. The name of the module by default.
 
 | Type | Obligatoire | Position | Valeur par défaut | Accepte le pipeline |
 |---|---|---|---|---|
@@ -94,15 +94,15 @@ The hook that completes a line of the audit log: param($Entry), in $Entry.Detail
 ### Exemple 1
 
 ```powershell
-# In the module of the add-on (OADUC.Contoso.psm1):
-Register-OADUCAddOn -Name 'OADUC.Contoso' -Contract 1 -Edition 'Contoso' -WindowLogo { param($Kind) Join-Path $PSScriptRoot "$Kind.png" }
+# In the module of the add-on (HMAD.Contoso.psm1):
+Register-OADUCAddOn -Name 'HMAD.Contoso' -Contract 1 -Edition 'Contoso' -WindowLogo { param($Kind) Join-Path $PSScriptRoot "$Kind.png" }
 ```
 
 ### Exemple 2
 
 ```powershell
 # A ticket needed before each change, written in the audit log.
-Register-OADUCAddOn -Name 'OADUC.Contoso' -Contract 1 -BeforeChange {
+Register-OADUCAddOn -Name 'HMAD.Contoso' -Contract 1 -BeforeChange {
     param($Directory)
     if (-not $env:CONTOSO_TICKET) { throw 'Type the ticket of the change first.' }
 } -AuditEntry {

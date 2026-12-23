@@ -1,6 +1,6 @@
 # Get-OADUCConfiguration
 
-Shows the configuration of OADUC for the domain, and where it comes from.
+Shows the configuration of HMAD for the domain, and where it comes from.
 
 _L'aide de la commande, telle que `Get-Help Get-OADUCConfiguration -Full` la donne (en anglais)._
 
@@ -16,7 +16,7 @@ The configuration is the Resources/Configuration.psd1 of the module (every setti
 
 The configuration in use is the one of the last domain read (Get-OADUCDirectory, the window, or a command given -Directory); -Directory or -Server reads another one.
 
-It sets the central audit log (Audit), the technical log (Log), the version of OADUC the consoles need (Console), what the consoles show (View), and the settings of the add-ons (AddOns).
+It sets the central audit log (Audit), the technical log (Log), the version of HMAD the consoles need (Console), what the consoles show (View), and the settings of the add-ons (AddOns).
 
 ## Paramètres
 

@@ -106,7 +106,7 @@ Path of the JSON file.
 ### Exemple 1
 
 ```powershell
-Import-OADUCDirectory -Path (Join-Path (Split-Path (Get-Module OADUC).Path) 'Samples' 'Directory.sample.json')
+Import-OADUCDirectory -Path (Join-Path (Split-Path (Get-Module HMAD).Path) 'OADUC' 'Samples' 'Directory.sample.json')
 ```
 
 ## Sorties

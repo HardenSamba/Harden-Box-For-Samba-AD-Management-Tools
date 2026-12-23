@@ -160,7 +160,7 @@ them, and each read that gives a password goes to the audit log, never the passw
 of a computer is read with it (`LapsKind`, `LapsExpirationTime` of `Get-OADUCObject`).
 
 An encrypted password is decrypted when the account is among the readers the policy of Windows LAPS
-names: on Windows by the system, on Linux by OADUC with the key the domain controller gives (the
+names: on Windows by the system, on Linux by HMAD with the key the domain controller gives (the
 Group Key Distribution Service, called with the Samba Python bindings, `python3-samba`, and the
 Kerberos ticket of the session). Only Windows domain controllers serve that key: a Samba AD domain
 has no encrypted password.
@@ -433,7 +433,7 @@ the [configuration reference](configuration.md).
 
 `-Directory` (from `Get-OADUCDirectory`) or `-Server` gives the domain, whose configuration gives the
 folder of the log (`Audit.Path`), its tiers and its retention; without them, the domain of the
-computer is read. The share of the audit log of HGPM can be used: OADUC writes files of its own
+computer is read. The share of the audit log of the GPOs can be used: the directory writes files of its own
 (`...-oaduc.jsonl`). The actions are those of [the audit log](../features/audit-log.md#the-changes).
 
 ```powershell
@@ -446,7 +446,7 @@ Get-OADUCAuditLog -Path \\files\ad-audit -After (Get-Date).AddDays(-7) | Format-
 
 | Command | Does |
 |---|---|
-| [`Start-OADUC`](commands/start-oaduc.md) `[-Language]` | opens the launcher: a tile for each console of OADUC: the users and computers, the password settings, the audit log |
+| [`Start-HMAD`](https://github.com/HardenSamba/Harden-Box-For-Samba-AD-Management-Tools/blob/master/docs/en/reference/commands/start-hmad.md) `[-View] [-Server] [-Language]` | opens the window of HMAD, with every tool: the users and computers, the passwords, the delegation, DNS, DHCP, the sites, the audit log; `Start-OADUC` is its alias |
 | [`Get-OADUCInterfaceLanguage`](commands/get-oaducinterfacelanguage.md) `[-ListAvailable]` | the language of the interface of the consoles (`en-US`, `fr-FR`), for the texts of an add-on |
 
 ## The add-ons
@@ -469,7 +469,7 @@ Register-OADUCAddOn -Name 'OADUC.Contoso' -Contract 1 -BeforeChange {
 
 | Command | Does |
 |---|---|
-| [`Test-OADUCUpdate`](commands/test-oaducupdate.md) `[-Prerelease] [-Quiet] [-Repository]` | tells whether a newer version of OADUC, or of its add-ons, is on the PowerShell Gallery, and the command that installs it |
+| [`Test-OADUCUpdate`](commands/test-oaducupdate.md) `[-Prerelease] [-Quiet] [-Repository]` | tells whether a newer version of HMAD is in its releases on GitHub (or in the repository given), and how to install it |
 | [`Register-OADUCEventSource`](commands/register-oaduceventsource.md) | registers the event source OADUC of the Windows event log, once per computer, as an administrator; on Linux the events go to syslog/journald, with nothing to register |
 
 ## What they return

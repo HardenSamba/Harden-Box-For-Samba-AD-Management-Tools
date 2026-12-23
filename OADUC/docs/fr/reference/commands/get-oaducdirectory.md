@@ -14,7 +14,7 @@ Get-OADUCDirectory [[-Server] <string>] [[-Credential] <pscredential>] [[-Port] 
 
 Reads the domain as Active Directory Users and Computers shows it: the domain, its organizational units, its containers (CN=Users, CN=Computers...) and its builtin domain, by name below each parent; the containers shown only in the advanced view (showInAdvancedViewOnly: CN=System and what is in it) are not read. Works with Windows and Samba domain controllers, from Windows and Linux, through System.DirectoryServices.Protocols.
 
-The rights of the account are read with it: the classes of objects it may create in each container (allowedChildClassesEffective), and whether it is an administrator of the domain. The configuration of OADUC for the domain (Get-OADUCConfiguration: SYSVOL\<domain>\OADUC\ Configuration.psd1) is read with it, and used from then on.
+The rights of the account are read with it: the classes of objects it may create in each container (allowedChildClassesEffective), and whether it is an administrator of the domain. The configuration of HMAD for the domain (Get-OADUCConfiguration: SYSVOL\<domain>\OADUC\ Configuration.psd1) is read with it, and used from then on.
 
 The domain is read from its PDC emulator (the fSMORoleOwner of the domain), where the configuration of the domain is written, unless -Server gives another domain controller (Samba does not replicate SYSVOL).
 

@@ -13,7 +13,7 @@ Show-OADUCAuditLog -Directory <OADUCDirectory> [-Path <string>] [-Language <stri
 
 ## Description
 
-The audit log of OADUC (Get-OADUCAuditLog) in a window: each change the domain accepted, from a console or a command, newest first, with when, which account, from which computer, on which domain controller, what and on what (a user, a group, a computer, an organizational unit, the configuration).
+The audit log of HMAD (Get-OADUCAuditLog) in a window: each change the domain accepted, from a console or a command, newest first, with when, which account, from which computer, on which domain controller, what and on what (a user, a group, a computer, an organizational unit, the configuration).
 
 - Filters: the period (the last 24 hours, 7 days, 30 days, everything), the domain, the
 action, a search in every text of a change (account, object, computer, details).
@@ -23,7 +23,7 @@ of its line found (verified, altered, another tier, another owner).
 
 The log is read from Audit.Path of the configuration of the domain (a share the administrators write, the same for every console): the domain is read once the window is shown (-Server, else the domain of the computer); without a domain, or when its configuration sets no folder, the folder Audit of the data of the account. -Path reads another folder. The log is on by default: Audit.Enabled = $false in the configuration of the domain stops it.
 
-Hosted on Avalonia UI under PowerShell 7.4+, as Start-OADUC; the call blocks until the window is closed.
+Hosted on Avalonia UI under PowerShell 7.4+, as Start-HMAD; the call blocks until the window is closed.
 
 ## Paramètres
 

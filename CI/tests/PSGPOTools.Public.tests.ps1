@@ -73,7 +73,8 @@ Describe 'Help of the commands' {
         # In another session: the script imports the module again.
         $null = pwsh -NoProfile -NonInteractive -File $Script -OutputPath $Generated
         $LASTEXITCODE | Should -Be 0
-        $Commands = @((Get-Module HMAD).ExportedFunctions.Keys | Where-Object { $_ -match 'PSGPO|Avalonia$' })
+        # Those of the directory have their own site (OADUC.Public.tests.ps1).
+        $Commands = @((Get-Module HMAD).ExportedFunctions.Keys | Where-Object { $_ -notmatch 'OADUC' })
         foreach ($Language in 'en', 'fr') {
             $Pages = Join-Path $PSScriptRoot '..' '..' 'docs' $Language 'reference' 'commands'
             @(Get-ChildItem -LiteralPath $Pages -Filter '*.md').Count | Should -Be $Commands.Count

@@ -41,11 +41,11 @@ Account, Reset Password (a password generated as long as the policy of the user 
 Add to a group, Move, Delete (once confirmed; the protection from accidental deletion),
 Rename. Each change goes to the audit log; a directory read only shows none.
 - The status bar gives this computer, its domain, the domain controller read and the account
-it was read with, and the version of OADUC.
+it was read with, and the version of HMAD.
 
-The domain is read before the window opens (-Server, else the domain of the computer, from its PDC emulator); -Directory gives one already read. When the computer is in no domain and no -Server is given, the sample domain of OADUC is shown, as a demonstration: its changes stay in memory. When the domain cannot be read, the window says why, and Refresh tries again.
+The domain is read before the window opens (-Server, else the domain of the computer, from its PDC emulator); -Directory gives one already read. When the computer is in no domain and no -Server is given, the sample domain of HMAD is shown, as a demonstration: its changes stay in memory. When the domain cannot be read, the window says why, and Refresh tries again.
 
-Hosted on Avalonia UI under PowerShell 7.4+, as Start-OADUC; the call blocks until the window is closed.
+Hosted on Avalonia UI under PowerShell 7.4+, as Start-HMAD; the call blocks until the window is closed.
 
 ## Parameters
 
@@ -114,5 +114,4 @@ Show-OADUCUsersAndComputers -Directory (Import-OADUCDirectory -Path ./contoso.js
 ## Related
 
 - [Get-OADUCObject](get-oaducobject.md)
-- [Start-OADUC](start-oaduc.md)
 - [All the commands](../commands.md)

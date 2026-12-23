@@ -15,9 +15,9 @@ Show-OADUCSitesAndServices -Directory <OADUCDirectory> [-Site <string>] [-Langua
 
 The topology of the replication of the forest, read over LDAP from CN=Sites of its configuration partition for Windows and Samba AD forests alike: the tree (Sites, its Inter-Site Transports IP and SMTP, its Subnets, each site, its Servers, each server and its NTDS Settings) and the list of the node selected (the sites, the site links and bridges of a transport with their sites, cost and interval, the subnets and their site, the servers of a site, the connections of a domain controller with the server they replicate from and their schedule; a double-click on a folder, a site, a transport or a server opens it). The schedules are in UTC, as the directory keeps them.
 
-Refresh (F5) reads the forest again. When the computer is in no domain and no -Server is given, the sample domain of OADUC is shown, as a demonstration.
+Refresh (F5) reads the forest again. When the computer is in no domain and no -Server is given, the sample domain of HMAD is shown, as a demonstration.
 
-Hosted on Avalonia UI under PowerShell 7.4+, as Start-OADUC; the call blocks until the window is closed.
+Hosted on Avalonia UI under PowerShell 7.4+, as Start-HMAD; the call blocks until the window is closed.
 
 ## Parameters
 
@@ -89,5 +89,4 @@ Show-OADUCSitesAndServices -Server dc.hardenbox.labo -Site Default-First-Site-Na
 
 - [Get-OADUCReplicationSite](get-oaducreplicationsite.md)
 - [Get-OADUCReplicationSiteLink](get-oaducreplicationsitelink.md)
-- [Start-OADUC](start-oaduc.md)
 - [All the commands](../commands.md)

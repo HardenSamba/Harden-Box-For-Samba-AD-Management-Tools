@@ -15,9 +15,9 @@ Show-OADUCDirectoryEditor -Directory <OADUCDirectory> [-Path <string>] [-Languag
 
 Every entry of the forest over LDAP, for Windows and Samba AD forests alike: the tree of its naming contexts (the domain, Configuration, Schema, the application partitions such as DomainDnsZones), the children of an entry read when it is opened, and the list of the children of the entry selected (Name, Class, Distinguished Name). Properties gives the Attribute Editor and the Security of an entry, as the properties of an object.
 
-The editor opens read only: Allow changes in its header unlocks it for the session. The schema is never written. Refresh (F5) reads the forest again. When the computer is in no domain and no -Server is given, the sample domain of OADUC is shown, as a demonstration.
+The editor opens read only: Allow changes in its header unlocks it for the session. The schema is never written. Refresh (F5) reads the forest again. When the computer is in no domain and no -Server is given, the sample domain of HMAD is shown, as a demonstration.
 
-Hosted on Avalonia UI under PowerShell 7.4+, as Start-OADUC; the call blocks until the window is closed.
+Hosted on Avalonia UI under PowerShell 7.4+, as Start-HMAD; the call blocks until the window is closed.
 
 ## Paramètres
 
@@ -88,5 +88,4 @@ Show-OADUCDirectoryEditor -Server dc.hardenbox.labo -Path 'CN=Sites,CN=Configura
 ## Voir aussi
 
 - [Get-OADUCDirectoryEntry](get-oaducdirectoryentry.md)
-- [Start-OADUC](start-oaduc.md)
 - [Toutes les commandes](../commands.md)
