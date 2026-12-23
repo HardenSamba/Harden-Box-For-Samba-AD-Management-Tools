@@ -14,7 +14,7 @@
     An add-on that does not take the HMAD loaded is refused before it is imported: PowerShell would
     load the HMAD it requires beside this one (Update-PSResource keeps the versions before).
     The core loads the add-ons installed the first time something needs them (a window, a report,
-    the status bar), in every process: each console of Start-HGPM runs in its own. An add-on that
+    the status bar), in every process: Start-HMAD, and a worker of a console. An add-on that
     cannot be loaded, or that was built for another contract, is left out and said in the
     technical log: the consoles open without it, and the management of the GPOs never depends on
     it. PSGPOTOOLS_NO_ADDON=1 loads none (the tests).

@@ -55,7 +55,7 @@ $(Get-PSGPOWindowResourceXaml)
             <!-- The tools, one button each -->
             <Border Grid.Column='0' Background='{DynamicResource SecondaryBackgroundBrush}' BorderThickness='0,0,1,0'
                     BorderBrush='{DynamicResource BorderBrush}'>
-                <ListBox Name='hmadToolList' Width='208' Background='Transparent' Margin='0,8' SelectionMode='Single'/>
+                <ListBox Name='hmadToolList' Width='236' Background='Transparent' Margin='0,8' SelectionMode='Single'/>
             </Border>
 
             <Grid Grid.Column='1' RowDefinitions='Auto,*'>

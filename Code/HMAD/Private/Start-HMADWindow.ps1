@@ -274,7 +274,13 @@ function Show-HMADWindow {
             try { Set-PSGPOUserSetting -Values @{ Language = $chosen } -Confirm:$false } catch { Write-Verbose "Language not saved: $($_.Exception.Message)" }
             $hmad.Next = @{ Language = $chosen; View = $(if ($hmad.Page) { $hmad.Page.Name } else { $hmad.Tools[0].Name }) }
             $hmadWindow.Close()
+            # A window of a tool that waits (the central store being written) keeps this one open.
+            if ($hmadWindow.IsVisible) { Restore-HMADLanguage }
         })
+    function Restore-HMADLanguage {
+        $hmad.Next = $null
+        $hmadUi.hmadLanguageComboBox.SelectedItem = @($hmadUi.hmadLanguageComboBox.Items | Where-Object Tag -EQ $hmad.Language)[0]
+    }
 
     # About: the version, where it is installed, the add-ons left out, PowerShell and the system.
     $hmadModule = Get-PSGPOModuleVersion
@@ -292,8 +298,7 @@ function Show-HMADWindow {
     $hmadWindow.add_Closing({
             [Avalonia.Threading.Dispatcher]::UIThread.Post([System.Action] {
                     if (-not $hmadWindow.IsVisible) { return }
-                    $hmad.Next = $null
-                    $hmadUi.hmadLanguageComboBox.SelectedItem = @($hmadUi.hmadLanguageComboBox.Items | Where-Object Tag -EQ $hmad.Language)[0]
+                    Restore-HMADLanguage
                     if ($hmad.Pages.ContainsKey('Configuration')) { Show-HMADPage -Name 'Configuration' }
                 }, [Avalonia.Threading.DispatcherPriority]::Background)
         })

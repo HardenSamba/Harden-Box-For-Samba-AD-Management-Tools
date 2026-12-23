@@ -59,7 +59,7 @@ InModuleScope -ModuleName HMAD {
             $Keys.Count | Should -BeGreaterThan 100
             $Keys | Should -Contain 'Domain {0}' -Because 'a text of Get-OADUCText'
             $Keys | Should -Contain 'Export to CSV...' -Because 'a text of the XAML'
-            $Keys | Should -Contain 'Light mode' -Because 'a text an if gives'
+            $Keys | Should -Contain 'Changes allowed' -Because 'a text an if gives'
             $Keys | Should -Contain 'Account is disabled' -Because 'a label of a page of the properties'
         }
 

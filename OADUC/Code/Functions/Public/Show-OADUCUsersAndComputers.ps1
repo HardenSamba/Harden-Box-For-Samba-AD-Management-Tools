@@ -44,7 +44,7 @@ function Show-OADUCUsersAndComputers {
         stay in memory. When the domain cannot be read, the window says why, and Refresh tries
         again.
 
-        Hosted on Avalonia UI under PowerShell 7.4+, as Start-OADUC; the call blocks until the
+        Hosted on Avalonia UI under PowerShell 7.4+, as Start-HMAD; the call blocks until the
         window is closed.
     .PARAMETER Server
         Domain controller to read the domain from: its DNS name. By default, the domain of the
@@ -71,7 +71,7 @@ function Show-OADUCUsersAndComputers {
     .LINK
         Get-OADUCObject
     .LINK
-        Start-OADUC
+        Start-HMAD
     #>
     [Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSUseSingularNouns', '', Justification = 'The name of the console of Windows: Users and Computers')]
     [CmdletBinding(DefaultParameterSetName = 'Domain')]

@@ -22,7 +22,7 @@ function Show-OADUCAuditLog {
         another folder. The log is on by default: Audit.Enabled = $false in the configuration of
         the domain stops it.
 
-        Hosted on Avalonia UI under PowerShell 7.4+, as Start-OADUC; the call blocks until the
+        Hosted on Avalonia UI under PowerShell 7.4+, as Start-HMAD; the call blocks until the
         window is closed.
     .PARAMETER Path
         Folder of the audit log, instead of Audit.Path of the configuration of the domain.

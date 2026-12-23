@@ -33,6 +33,9 @@ function Start-PSGPOManagerWindow {
         # of before it opens.
         [hashtable]$AdmxSource,
 
+        # The domain has no central store: the window that creates it, over the console once open.
+        [switch]$ProposeCentralStore,
+
         [scriptblock]$OnShown
     )
 
@@ -72,6 +75,7 @@ function Start-PSGPOManagerWindow {
     . Initialize-PSGPOManagerStarterGpoView
     . Initialize-PSGPOManagerWmiFilterView
     . Initialize-PSGPOManagerToolbarView
+    . Initialize-PSGPOManagerCentralStoreView
     . Initialize-PSGPOManagerSomView
     . Initialize-PSGPOManagerStatusView
 
@@ -95,6 +99,8 @@ function Start-PSGPOManagerWindow {
     $statusBarList.ItemsSource = @(Get-PSGPOStatusBarItem -Platform (Get-PSGPOPlatform) -Directory $Directory -DirectoryError $DirectoryError) + $versionStatusItems
 
     Show-PSGPOWindow -Window $window
+    # Posted: the console is drawn first.
+    if ($ProposeCentralStore) { [Avalonia.Threading.Dispatcher]::UIThread.Post([System.Action] { Open-CentralStoreWindow -Proposed }) }
 
     # A hashtable, because assigning a variable inside the posted action would only set a child-scope copy.
     $onShownState = @{ Error = $null }

@@ -25,7 +25,7 @@ function Show-OADUCPasswordSettings {
         change the PSOs. When the computer is in no domain and no -Server is given, the sample
         domain of HMAD is shown, as a demonstration: its changes stay in memory.
 
-        Hosted on Avalonia UI under PowerShell 7.4+, as Start-OADUC; the call blocks until the
+        Hosted on Avalonia UI under PowerShell 7.4+, as Start-HMAD; the call blocks until the
         window is closed.
     .PARAMETER Server
         Domain controller to read the domain from and write to: its DNS name. By default, the domain
@@ -61,7 +61,7 @@ function Show-OADUCPasswordSettings {
     .LINK
         Get-OADUCResultantPasswordPolicy
     .LINK
-        Start-OADUC
+        Start-HMAD
     #>
     [Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSUseSingularNouns', '', Justification = 'The name of the view of the Active Directory Administrative Center: Password Settings')]
     [CmdletBinding(DefaultParameterSetName = 'Domain')]

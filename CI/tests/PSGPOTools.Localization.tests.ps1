@@ -17,7 +17,7 @@ InModuleScope -ModuleName HMAD {
             . (Join-Path $PSScriptRoot 'PSGPOTextKey.ps1')
             $Keys = Get-PSGPOTextKey -Path (Join-Path $PSScriptRoot '..' '..' 'Code' 'Functions')
             # What HMAD adds speaks with the same texts.
-            foreach ($Key in Get-PSGPOTextKey -Path (Join-Path $PSScriptRoot '..' '..' 'Code' 'HMAD')) { [void]$Keys.Add($Key) }
+            $Keys.UnionWith((Get-PSGPOTextKey -Path (Join-Path $PSScriptRoot '..' '..' 'Code' 'HMAD')))
             # The keys the code gives by a value (Get-PSGPOText $state).
             foreach ($Key in 'Enabled', 'Disabled', 'NotConfigured', 'Added', 'Changed', 'Removed', 'Category', 'Value', 'Range', 'Values', 'User', 'Machine',
                 'User configuration settings disabled', 'Computer configuration settings disabled', 'All settings disabled',

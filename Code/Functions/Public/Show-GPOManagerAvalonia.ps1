@@ -25,7 +25,10 @@ function Show-GPOManagerAvalonia {
         policies) with their setting form and details. When no ADMX file is loaded, a window asks
         for the PolicyDefinitions folder and the language of its ADML files (detected from the
         names of its language folders), remembering the choice for the next time; the console does
-        not open without them. The central store of the domain shown (as GPMC), or the folder chosen
+        not open without them. When the domain has no central store and the account administers it,
+        the console opens and proposes to create the store, with the ADMX files of Windows and of
+        the products chosen (as Install-PSGPOAdmx -CentralStore and Install-PSGPOProductAdmx do);
+        the menu of the domain does it later (Central Store (ADMX)...). The central store of the domain shown (as GPMC), or the folder chosen
         instead in that window, is not asked for again: the console opens at once and reads them
         the first time it needs them (the policy editor, the Settings and History tabs, a report).
         The window asks again at the next start when that load fails. -PolicyDefinitions loads a
@@ -150,6 +153,7 @@ function Show-GPOManagerAvalonia {
     # tabs, a report); a console that only links or approves never waits for them. Asked for in
     # a window when there is none, or when the last load of the console failed.
     $admxSource = $null
+    $centralStore = 'None'
     if ([GPOToolsUtility]::Policies.Count -eq 0) {
         # The store of the domain read, through its domain controller too; of the computer for a
         # description (Import-PSGPODirectory).
@@ -165,7 +169,10 @@ function Show-GPOManagerAvalonia {
                 $admxSource = $null
             }
         }
-        if (-not $admxSource -and [GPOToolsUtility]::Policies.Count -eq 0) {
+        # No central store in the domain: the console proposes to create it, and opens without any
+        # ADMX file meanwhile when this computer has none.
+        if (-not $NoDirectory) { $centralStore = Get-HMADCentralStoreState -Directory $Directory -Source $source }
+        if (-not $admxSource -and [GPOToolsUtility]::Policies.Count -eq 0 -and $centralStore -eq 'None') {
             $window = @{}
             if ($null -ne $source.CentralStore) { $window.CentralStore = $source.CentralStore }
             if ($source.StoreProblem) { $window.StoreProblem = $source.StoreProblem }
@@ -182,5 +189,5 @@ function Show-GPOManagerAvalonia {
     if ($Directory -and -not $Directory.IsDemonstration) { $null = Initialize-PSGPODomainConfiguration -Directory $Directory }
 
     $startView = if ($NoDirectory) { 'Editor' } else { 'Management' }
-    Open-HMADConsole -Name 'Start-PSGPOManagerWindow' -Parameter @{ Directory = $Directory; DirectoryError = $directoryError; StartView = $startView; Language = $Language; AdmxSource = $admxSource }
+    Open-HMADConsole -Name 'Start-PSGPOManagerWindow' -Parameter @{ Directory = $Directory; DirectoryError = $directoryError; StartView = $startView; Language = $Language; AdmxSource = $admxSource; ProposeCentralStore = $centralStore -eq 'Propose' }
 }

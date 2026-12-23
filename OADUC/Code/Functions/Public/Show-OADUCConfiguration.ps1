@@ -27,7 +27,7 @@ function Show-OADUCConfiguration {
         no -Server is given, the sample domain of HMAD is shown, as a demonstration: its changes
         stay in memory.
 
-        Hosted on Avalonia UI under PowerShell 7.4+, as Start-OADUC; the call blocks until the
+        Hosted on Avalonia UI under PowerShell 7.4+, as Start-HMAD; the call blocks until the
         window is closed.
     .PARAMETER Server
         Domain controller to read the domain from: its DNS name. By default, the domain of the
@@ -52,7 +52,7 @@ function Show-OADUCConfiguration {
     .LINK
         Get-OADUCConfiguration
     .LINK
-        Start-OADUC
+        Start-HMAD
     #>
     [CmdletBinding(DefaultParameterSetName = 'Domain')]
     param(

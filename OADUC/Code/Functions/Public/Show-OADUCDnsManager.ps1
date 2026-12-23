@@ -14,7 +14,7 @@ function Show-OADUCDnsManager {
         Refresh (F5) reads the domain again. When the computer is in no domain and no -Server is
         given, the sample domain of HMAD is shown, as a demonstration.
 
-        Hosted on Avalonia UI under PowerShell 7.4+, as Start-OADUC; the call blocks until the
+        Hosted on Avalonia UI under PowerShell 7.4+, as Start-HMAD; the call blocks until the
         window is closed.
     .PARAMETER Server
         Domain controller to read the domain from: its DNS name. By default, the domain of the
@@ -43,7 +43,7 @@ function Show-OADUCDnsManager {
     .LINK
         Get-OADUCDnsRecord
     .LINK
-        Start-OADUC
+        Start-HMAD
     #>
     [CmdletBinding(DefaultParameterSetName = 'Domain')]
     param(
