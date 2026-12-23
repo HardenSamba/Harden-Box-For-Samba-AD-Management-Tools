@@ -11,7 +11,8 @@ function Start-HMAD {
 
         The language and the theme are chosen in the header, for every tool, and kept for the next
         time. The keys Ctrl+1 to Ctrl+0 show the tools in their order; F5 reads the domain of the
-        tool shown again, Ctrl+F searches in it.
+        tool shown again when it has a Refresh button, Ctrl+F searches in Group Policy and in the
+        users and computers.
 
         When the domain has no central store, the Group Policy tool offers to create it and to
         download the ADMX files of Microsoft and of the products chosen.
@@ -58,7 +59,9 @@ function Start-HMAD {
     [CmdletBinding()]
     [Alias('Start-HGPM', 'Start-OADUC')]
     param(
-        [ValidateSet('Gpo', 'Users', 'Passwords', 'Delegation', 'Dns', 'Dhcp', 'Sites', 'Editor', 'Audit', 'Configuration')]
+        # Checked below, not by a ValidateSet: the language was the first argument of Start-HGPM and
+        # Start-OADUC.
+        [ArgumentCompletions('Gpo', 'Users', 'Passwords', 'Delegation', 'Dns', 'Dhcp', 'Sites', 'Editor', 'Audit', 'Configuration')]
         [string]$View,
 
         [string]$Server,
@@ -70,7 +73,13 @@ function Start-HMAD {
         [string]$Language
     )
 
-    if (-not $View) { $View = if ($MyInvocation.InvocationName -match '(^|\\)Start-OADUC$') { 'Users' } else { 'Gpo' } }
+    $alias = if ($MyInvocation.InvocationName -match '(?:^|\\)(Start-HGPM|Start-OADUC)$') { $Matches[1] }
+    if ($alias -and -not $Language -and $View -match '^[a-z]{2}(-[a-z]{2})?$') { $Language, $View = $View, '' }
+    $tools = 'Gpo', 'Users', 'Passwords', 'Delegation', 'Dns', 'Dhcp', 'Sites', 'Editor', 'Audit', 'Configuration'
+    if ($View -and $View -notin $tools) {
+        $PSCmdlet.ThrowTerminatingError([System.Management.Automation.ErrorRecord]::new([System.ArgumentException]::new("HMAD has no tool '$View': give one of $($tools -join ', ').", 'View'), 'ToolNotFound', 'InvalidArgument', $View))
+    }
+    if (-not $View) { $View = if ($alias -eq 'Start-OADUC') { 'Users' } else { 'Gpo' } }
     if (-not $Language) {
         $Language = (Get-PSGPOUserSetting).Language
         if (-not $Language) { $Language = [cultureinfo]::CurrentUICulture.Name }

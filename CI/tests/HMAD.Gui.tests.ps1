@@ -185,6 +185,19 @@ InModuleScope -ModuleName HMAD {
             }
         }
 
+        It 'Says what a tool that opens nothing said, in the language of the window' {
+            Mock Show-GPOManagerAvalonia {
+                Write-Warning 'The domain could not be read: the ticket has expired.'
+                Write-Warning 'No ADMX file loaded: the console is not opened. Choose a PolicyDefinitions folder, give -PolicyDefinitions, or install the ADMX files of Windows with Install-PSGPOAdmx (from the package of Microsoft).'
+            }
+            Start-HMADWindow -View 'Gpo' -Language 'fr-FR' -OnShown {
+                param($Ui)
+                Invoke-UiLoop -Until { $Ui.State.Page.State -ne 'Opening' }
+                $Text = @($Ui.State.Page.Container.Child.Children)[1].Text
+                $Text | Should -BeLike 'The domain could not be read: the ticket has expired.*Aucun fichier ADMX charg* : la console n''est pas ouverte*'
+            }
+        }
+
         It 'Changes the theme of the window, of its tools and of the windows they open, and keeps it' {
             try {
                 Start-HMADWindow -View 'Users' -OnShown {
@@ -335,6 +348,30 @@ InModuleScope -ModuleName HMAD {
             }
         }
 
+        It 'Asks about the changes of the configuration after the operation that kept the window open' {
+            Start-HMADWindow -View 'Configuration' -OnShown {
+                param($Ui)
+                Invoke-UiLoop -Until { $Ui.State.Page.State -ne 'Opening' }
+                $Config = Get-PageVariable $Ui.State.Page 'config'
+                $Config.Dirty = $true
+                $null = Open-Page $Ui 'GpoManager'
+                $Operation = Get-PageVariable $Ui.State.Page 'consoleOperation'
+                $Operation.Running = $true
+                $Operation.NoCancel = $true
+                $Ui.Window.Close()
+                $Ui.Window.IsVisible | Should -BeTrue
+                Invoke-UiLoop -Until { -not $Config.CloseAsked } -TimeoutMilliseconds 5000
+                $Ui.State.Page.Name | Should -Be 'GpoManager'
+                $Operation.Running = $false
+                $Ui.Window.Close()
+                $Ui.Window.IsVisible | Should -BeTrue -Because 'the changes were not asked about yet'
+                Invoke-UiLoop -Until { $Ui.State.Page.Name -eq 'Configuration' } -TimeoutMilliseconds 5000
+                $Ui.State.Page.Name | Should -Be 'Configuration'
+                $Ui.Window.Close()
+                $Ui.Window.IsVisible | Should -BeFalse
+            }
+        }
+
         It 'Says in About the version, where it is installed and where it comes from; Escape closes it' {
             Start-HMADWindow -View 'Audit' -OnShown {
                 param($Ui)
@@ -359,6 +396,14 @@ InModuleScope -ModuleName HMAD {
             Should -Invoke Start-HMADWindow -Times 2 -Exactly -ParameterFilter { $View -eq 'Users' }
             Start-OADUC -View Dns -Server 'dc1.contoso.com' -UseSsl
             Should -Invoke Start-HMADWindow -Times 1 -Exactly -ParameterFilter { $View -eq 'Dns' -and $DomainParameters.Server -eq 'dc1.contoso.com' -and $DomainParameters.UseSsl }
+            # The language was their first argument.
+            Start-HGPM it-IT
+            Should -Invoke Start-HMADWindow -Times 1 -Exactly -ParameterFilter { $View -eq 'Gpo' -and $Language -eq 'it-IT' }
+            Start-OADUC it-IT
+            Should -Invoke Start-HMADWindow -Times 1 -Exactly -ParameterFilter { $View -eq 'Users' -and $Language -eq 'it-IT' }
+            { Start-HMAD it-IT } | Should -Throw "*no tool 'it-IT'*Gpo, Users*"
+            { Start-OADUC Nowhere } | Should -Throw "*no tool 'Nowhere'*"
+            foreach ($Name in @(Get-HMADTool).Name) { { Start-HMAD -View $Name } | Should -Not -Throw }
             (Get-Command Start-HGPM).ResolvedCommand.Name | Should -Be 'Start-HMAD'
             (Get-Command Start-OADUC).ResolvedCommand.Name | Should -Be 'Start-HMAD'
         }

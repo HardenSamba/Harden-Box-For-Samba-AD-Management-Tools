@@ -87,6 +87,14 @@ InModuleScope -ModuleName HMAD {
             { Save-OADUCDomainConfiguration -Directory $script:Domain -Values @{ 'Future.Mode' = 'Loose' } } | Should -Throw '*Unknown setting Future.Mode*' -Because 'this console does not set them'
         }
 
+        It 'Keeps them, and the settings of a newer console, when another directory was read since' {
+            $Domain = Set-DomainConfiguration "@{ Log = @{ Level = 'Error' }; AddOns = @{ Contoso = @{ Required = `$true } }; Future = @{ Mode = 'Strict' } }" 3>$null
+            Use-OADUCDomainConfiguration -Directory (Set-DomainConfiguration '@{ }')
+            Save-OADUCDomainConfiguration -Directory $Domain -Values @{ 'Log.Level' = 'Information' } 3>$null
+            $Saved = ConvertFrom-OADUCConfigurationByte -Bytes $Domain.ReadConfigurationFile()
+            "$($Saved.Log.Level) $($Saved.AddOns.Contoso.Required) $($Saved.Future.Mode)" | Should -Be 'Information True Strict'
+        }
+
         It 'Keeps the settings of the add-ons as they are, when the configuration is saved too' {
             $Domain = Set-DomainConfiguration "@{ Log = @{ Level = 'Error' }; AddOns = @{ Contoso = @{ Required = `$true; Pattern = '^CHG\d+$' } } }"
             (Get-OADUCConfiguration).Problem | Should -BeNullOrEmpty

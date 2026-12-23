@@ -419,15 +419,17 @@ function Save-PSGPODomainConfiguration {
         if (-not $flatDefaults.ContainsKey($key)) { throw "Unknown setting $key." }
         if ($flatDefaults[$key] -is [bool] -and $Values[$key] -isnot [bool]) { throw "$key must be True or False." }
     }
+    # What is kept as it is (the settings of the add-ons, those of a newer console) is that of this
+    # domain: the module may have read another directory since.
+    if (-not [object]::ReferenceEquals($script:PSGPOConfigurationState.Directory, $Directory)) { Use-PSGPODomainConfiguration -Directory $Directory -Force -WarningAction SilentlyContinue }
     $state = $script:PSGPOConfigurationState
-    $same = [object]::ReferenceEquals($state.Directory, $Directory)
-    if (-not $PSBoundParameters.ContainsKey('AddOns')) { $AddOns = if ($same -and $state.Override.AddOns -is [hashtable]) { $state.Override.AddOns } else { @{} } }
+    if (-not $PSBoundParameters.ContainsKey('AddOns')) { $AddOns = if ($state.Override.AddOns -is [hashtable]) { $state.Override.AddOns } else { @{} } }
     $override = ConvertFrom-PSGPOFlatConfiguration -Flat $Values
     if ($AddOns.Count) { $override['AddOns'] = $AddOns }
     $problems = @(Test-PSGPOConfiguration -Configuration (Merge-PSGPOConfiguration -Base $defaults -Override $override))
     if ($problems.Count) { throw ($problems -join ' ') }
     # The settings of a newer console this one does not know: kept as they are, not checked.
-    if ($state.Unknown.Count -and $same) {
+    if ($state.Unknown.Count) {
         $all = @{}
         foreach ($key in $Values.Keys) { $all[$key] = $Values[$key] }
         foreach ($key in $state.Unknown.Keys) { $all[$key] = $state.Unknown[$key] }

@@ -48,11 +48,12 @@ function Start-OADUCConfigurationConsole {
     $configGreen = [Avalonia.Media.SolidColorBrush]::new([Avalonia.Media.Color]::Parse('#107C10'))
 
     # Directory: the domain; Values: the settings the domain sets, by key, as changed (Save writes
-    # them); Settings: each setting with its value; CanSave: the account writes the configuration;
+    # them); Changed: the keys changed since they were read; Problem: why the configuration read is not
+    # used; Settings: each setting with its value; CanSave: the account writes the configuration;
     # Dirty: changes not saved; CloseAsked: closing asked once with changes not saved; Saved: saved
     # once; Closing: the tests close it; SelectWindow: the window Select of the groups, open.
     $config = @{
-        Directory = $Directory; DirectoryError = $DirectoryError; Values = @{}; Settings = @(); CanSave = $false; Dirty = $false; CloseAsked = $false; Saved = $false
+        Directory = $Directory; DirectoryError = $DirectoryError; Values = @{}; Changed = @{}; Problem = $null; Settings = @(); CanSave = $false; Dirty = $false; CloseAsked = $false; Saved = $false
         Closing = $false; SelectWindow = $null; VersionItems = @(Get-OADUCVersionStatusItem)
     }
 
@@ -74,9 +75,11 @@ function Start-OADUCConfigurationConsole {
     # The configuration of the domain read again, as it has it now: its values.
     function Read-ConfigValue {
         $config.Values = @{}
+        $config.Changed = @{}
         $config.Dirty = $false
         if (-not $config.Directory) { return }
         Use-OADUCDomainConfiguration -Directory $config.Directory -Force
+        $config.Problem = (Get-OADUCConfigurationState).Problem
         foreach ($setting in @(Get-OADUCConfigurationSetting)) { if ($setting.IsSet) { $config.Values[$setting.Key] = $setting.Value } }
     }
 
@@ -178,6 +181,7 @@ function Start-OADUCConfigurationConsole {
         $problems = @(Test-OADUCConfiguration -Configuration (Merge-OADUCConfiguration -Base $defaults -Override (ConvertFrom-OADUCFlatConfiguration -Flat $values)))
         if ($problems.Count) { Show-ConfigStatus -Text ($problems -join ' ') -Problem; return }
         $config.Values[$setting.Key] = $value
+        $config.Changed[$setting.Key] = $true
         $config.Dirty = $true
         $config.CloseAsked = $false
         Update-ConfigList -Select $setting.Key
@@ -189,6 +193,7 @@ function Start-OADUCConfigurationConsole {
         $setting = Get-ConfigSelected
         if (-not $setting -or -not $config.CanSave -or -not $config.Values.ContainsKey($setting.Key)) { return }
         $config.Values.Remove($setting.Key)
+        $config.Changed[$setting.Key] = $true
         $config.Dirty = $true
         $config.CloseAsked = $false
         Update-ConfigList -Select $setting.Key
@@ -213,17 +218,30 @@ function Start-OADUCConfigurationConsole {
         $select.Show($configWindow)
     }
 
+    # What Save writes: the settings the domain has now, with those changed here. Another tool may have
+    # written the same file since it was read: a role in Delegation, a server in DHCP.
+    function Get-ConfigValueToSave {
+        Use-OADUCDomainConfiguration -Directory $config.Directory -Force
+        $problem = (Get-OADUCConfigurationState).Problem
+        # One that could not be used when it was read was said so, and is replaced.
+        if ($problem -and -not $config.Problem) { throw $problem }
+        $values = @{}
+        foreach ($setting in @(Get-OADUCConfigurationSetting)) { if ($setting.IsSet) { $values[$setting.Key] = $setting.Value } }
+        foreach ($key in $config.Changed.Keys) { if ($config.Values.ContainsKey($key)) { $values[$key] = $config.Values[$key] } else { $values.Remove($key) } }
+        $values
+    }
+
     # Save: the configuration of the domain written with the values as changed, then read again.
     function Save-ConfigValue {
         if (-not $config.CanSave) { return }
         try {
-            Save-OADUCDomainConfiguration -Directory $config.Directory -Values $config.Values -Confirm:$false
+            Save-OADUCDomainConfiguration -Directory $config.Directory -Values (Get-ConfigValueToSave) -Confirm:$false
         } catch {
             Write-OADUCLogEntry -Level Error -Source 'Configuration' -Message "The configuration of $($config.Directory.DomainName) is not saved." -ErrorRecord $_
             Show-ConfigStatus -Text (Get-OADUCText 'Not saved: {0}' $_.Exception.GetBaseException().Message) -Problem
             return
         }
-        Write-OADUCLogEntry -Level Information -Source 'Configuration' -Message "The configuration of $($config.Directory.DomainName) is saved: $(@($config.Values.Keys | Sort-Object) -join ', ')."
+        Write-OADUCLogEntry -Level Information -Source 'Configuration' -Message "The configuration of $($config.Directory.DomainName) is saved: $(@($config.Changed.Keys | Sort-Object) -join ', ')."
         $selected = Get-ConfigSelected
         Read-ConfigValue
         $config.Saved = $true

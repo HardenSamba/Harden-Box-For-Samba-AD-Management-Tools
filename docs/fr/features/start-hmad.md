@@ -36,7 +36,8 @@ Start-HMAD -Server dc.hardenbox.labo -Language en-US
   recherche, ce qui est saisi et pas enregistré.
 - **Un outil qui ne s'ouvre pas** dit pourquoi dans sa page, avec **Réessayer** ; les autres
   continuent.
-- F5 relit le domaine de l'outil affiché, Ctrl+F y cherche.
+- F5 relit le domaine de l'outil affiché quand il a un bouton **Actualiser** ; Ctrl+F cherche dans
+  **Gestion de stratégie de groupe** et dans **Utilisateurs et ordinateurs**.
 - Fermer la fenêtre ferme tous les outils. Des modifications de l'outil **Configuration** non
   enregistrées la gardent ouverte une première fois et le disent ; un magasin central en cours
   d'écriture la garde ouverte jusqu'à la fin. Ce qui est saisi et pas enregistré dans les autres outils

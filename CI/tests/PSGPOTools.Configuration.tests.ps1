@@ -87,6 +87,14 @@ InModuleScope -ModuleName HMAD {
             { Save-PSGPODomainConfiguration -Directory $script:Domain -Values @{ 'Future.Mode' = 'Loose' } } | Should -Throw '*Unknown setting Future.Mode*' -Because 'this console does not set them'
         }
 
+        It 'Keeps them, and the settings of a newer console, when another directory was read since' {
+            $Domain = Set-DomainConfiguration "@{ NewGpo = @{ Status = 'UserOnly' }; AddOns = @{ Contoso = @{ Required = `$true } }; Future = @{ Mode = 'Strict' } }" 3>$null
+            Use-PSGPODomainConfiguration -Directory (Set-DomainConfiguration '@{ }')
+            Save-PSGPODomainConfiguration -Directory $Domain -Values @{ 'NewGpo.Status' = 'ComputerOnly' } 3>$null
+            $Saved = ConvertFrom-PSGPOConfigurationByte -Bytes $Domain.ReadConfigurationFile()
+            "$($Saved.NewGpo.Status) $($Saved.AddOns.Contoso.Required) $($Saved.Future.Mode)" | Should -Be 'ComputerOnly True Strict'
+        }
+
         It 'Keeps the settings of the add-ons as they are, when the Settings window saves too' {
             $Domain = Set-DomainConfiguration "@{ NewGpo = @{ Status = 'UserOnly' }; AddOns = @{ Contoso = @{ Required = `$true; Pattern = '^CHG\d+$' } } }"
             (Get-PSGPOConfiguration).Problem | Should -BeNullOrEmpty

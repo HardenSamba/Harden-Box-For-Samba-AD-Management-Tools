@@ -202,9 +202,14 @@ function Show-HMADWindow {
                     $command = Get-Command -Name $opening.Page.Command
                     $parameters = @{ Language = $hmad.Language }
                     foreach ($name in $DomainParameters.Keys) { if ($command.Parameters.ContainsKey($name)) { $parameters[$name] = $DomainParameters[$name] } }
-                    # What the command says at the console is not for the terminal of the window.
-                    $null = & $command @parameters -WarningAction SilentlyContinue
-                    if (-not $opening.Scope) { throw (Get-PSGPOText '{0} opened nothing.' $opening.Page.Command) }
+                    # What the command says at the console is not for the terminal of the window: it is
+                    # for its page when it opens nothing (no ADMX file, a domain that cannot be read).
+                    $warnings = @()
+                    $null = & $command @parameters -WarningAction SilentlyContinue -WarningVariable warnings
+                    if (-not $opening.Scope) {
+                        $why = @($warnings | ForEach-Object { Get-PSGPOText "$_" })
+                        throw $(if ($why.Count) { $why -join "`n" } else { Get-PSGPOText '{0} opened nothing.' $opening.Page.Command })
+                    }
                     $opening.State = 'Open'
                     $list = $opening.Scope.Find('statusBarList')
                     if ($list) {
@@ -333,7 +338,12 @@ function Show-HMADWindow {
                             $operation = if ($_.Module) { $_.Module.SessionState.PSVariable.GetValue('consoleOperation') }
                             $operation -and $operation.Running -and $operation.NoCancel
                         })[0]
-                    if ($writing) { Show-HMADPage -Name $writing.Name }
+                    if ($writing) {
+                        Show-HMADPage -Name $writing.Name
+                        # The configuration asked in its own page, which is not shown: it asks again.
+                        $settings = if ($hmad.Pages.ContainsKey('Configuration') -and $hmad.Pages['Configuration'].Module) { $hmad.Pages['Configuration'].Module.SessionState.PSVariable.GetValue('config') }
+                        if ($settings) { $settings.CloseAsked = $false }
+                    }
                     elseif ($hmad.Pages.ContainsKey('Configuration')) { Show-HMADPage -Name 'Configuration' }
                 }, [Avalonia.Threading.DispatcherPriority]::Background)
         })

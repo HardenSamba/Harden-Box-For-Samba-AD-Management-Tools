@@ -35,7 +35,8 @@ Start-HMAD -Server dc.hardenbox.labo -Language fr-FR
   stays as it was left when another one is shown: the selection, a search, what is typed and not
   saved.
 - **A tool that cannot open** says why in its page, with **Retry**; the others go on.
-- F5 reads the domain of the tool shown again, Ctrl+F searches in it.
+- F5 reads the domain of the tool shown again when it has a **Refresh** button; Ctrl+F searches in
+  **Group Policy Management** and in **Users and Computers**.
 - Closing the window closes every tool. Changes of the **Configuration** tool not saved keep it open a
   first time and say so; a central store being written keeps it open until the end. What is typed and
   not saved in the other tools is lost.

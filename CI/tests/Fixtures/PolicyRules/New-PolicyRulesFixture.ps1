@@ -33,7 +33,7 @@ function New-FixtureBackup {
     }
 }
 
-$pol = { param([object[]]$Entries) & (Get-Module HGPM) {
+$pol = { param([object[]]$Entries) & (Get-Module HMAD) {
         param($Entries)
         $file = [GPOToolsRegistryPol]::new()
         foreach ($entry in $Entries) { $file.Entries.Add([GPOToolsPolEntry]::new($entry[0], $entry[1], [GPOToolsPolType]$entry[2], [byte[]]$entry[3])) }

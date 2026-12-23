@@ -3315,6 +3315,40 @@ InModuleScope -ModuleName HMAD {
             @(Get-OADUCDelegationRole -Directory $Directory).Count | Should -Be 16 -Because 'the roles are kept as they are'
         }
 
+        It 'Saves its changes only: what another tool wrote since, and the settings it does not show, stay' {
+            $Directory = Import-OADUCDirectory -Path $SamplePath
+            Save-OADUCDomainConfiguration -Directory $Directory -Values @{ 'Log.Level' = 'Error'; 'Password.Length' = 20 } -AddOns @{ Contoso = @{ Level = 2 } } -Confirm:$false
+            Start-OADUCConfigurationConsole -Directory $Directory -OnShown {
+                param($Ui)
+                # Another tool of the window, with a directory of its own on the same domain.
+                $Other = Import-OADUCDirectory -Path $SamplePath
+                $Other.WriteConfigurationFile($Directory.ReadConfigurationFile())
+                New-OADUCDelegationRole -Directory $Other -Predefined -Confirm:$false
+                $Directory.WriteConfigurationFile($Other.ReadConfigurationFile())
+                $Ui.settingsList.SelectedItem = @($Ui.settingsList.ItemsSource) | Where-Object Key -EQ 'Password.Kind'
+                $Ui.valueComboBox.SelectedItem = 'Passphrase'
+                Invoke-Click $Ui.setButton
+                $Ui.settingsList.SelectedItem = @($Ui.settingsList.ItemsSource) | Where-Object Key -EQ 'Password.Length'
+                Invoke-Click $Ui.removeButton
+                Invoke-Click $Ui.saveButton
+                $Ui.statusTextBlock.Text | Should -BeLike 'Saved: *'
+            }
+            $Saved = ConvertFrom-OADUCConfigurationByte -Bytes $Directory.ReadConfigurationFile()
+            "$($Saved.Log.Level) $($Saved.Password.Kind) $($Saved.Password.ContainsKey('Length')) $($Saved.AddOns.Contoso.Level)" | Should -Be 'Error Passphrase False 2'
+            @($Saved.Delegation.Roles).Count | Should -Be 16
+            # One that cannot be read any more is not replaced.
+            Start-OADUCConfigurationConsole -Directory $Directory -OnShown {
+                param($Ui)
+                $Broken = [System.Text.Encoding]::UTF8.GetBytes('@{ Log = ')
+                $Directory.WriteConfigurationFile($Broken)
+                $Ui.settingsList.SelectedItem = @($Ui.settingsList.ItemsSource) | Where-Object Key -EQ 'Password.Kind'
+                Invoke-Click $Ui.removeButton
+                Invoke-Click $Ui.saveButton 3>$null
+                $Ui.statusTextBlock.Text | Should -BeLike 'Not saved: *'
+                $Directory.ReadConfigurationFile() | Should -Be $Broken
+            }
+        }
+
         It 'Asks once more before closing with changes not saved' {
             $Directory = Import-OADUCDirectory -Path $SamplePath
             Start-OADUCConfigurationConsole -Directory $Directory -OnShown {

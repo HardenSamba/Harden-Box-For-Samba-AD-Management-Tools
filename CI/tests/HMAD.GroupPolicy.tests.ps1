@@ -721,10 +721,33 @@ InModuleScope -ModuleName HMAD {
                 $Directory.SetGpoSecurityFiltering($Source, 'S-1-5-21-1-2-3-1500', $false)
                 $null = Restore-GPO -Name $Kiosks -Path $Root
                 @(Get-PSGPOPermissionFromDescriptor -Descriptor $Directory.LoadGpoDescriptor($Source) | ForEach-Object { "$($_.Sid) $($_.Permission) $($_.Applies) $($_.Mask)" } | Sort-Object) | Should -Be $Before
-                # A right added to the custom entry: it is still a custom one.
-                $Directory.LoadGpoDescriptor($Source).AddAce([GPOToolsAce]::new([GPOToolsAce]::AccessAllowed, 0, 0x28, 'S-1-5-21-1-2-3-1700', [guid]::Empty))
-                $null = Restore-GPO -Name $Kiosks -Path $Root
-                @(Get-PSGPOPermissionFromDescriptor -Descriptor $Directory.LoadGpoDescriptor($Source) | ForEach-Object { "$($_.Sid) $($_.Permission) $($_.Applies) $($_.Mask)" } | Sort-Object) | Should -Be $Before
+                # A right added to the custom entry, one on a property, a denial: the levels stay the same.
+                $Entries = @($Directory.LoadGpoDescriptor($Source).Dacl | ForEach-Object { $_.ToSddl() } | Sort-Object)
+                foreach ($Ace in @(
+                        [GPOToolsAce]::new([GPOToolsAce]::AccessAllowed, 0, 0x28, 'S-1-5-21-1-2-3-1700', [guid]::Empty)
+                        [GPOToolsAce]::new([GPOToolsAce]::AccessAllowedObject, 0, 0x20, 'S-1-5-21-1-2-3-1700', [guid]'f30e3bc1-9ff0-11d1-b603-0000f80367c1')
+                    )) {
+                    $Directory.LoadGpoDescriptor($Source).AddAce($Ace)
+                    $null = Restore-GPO -Name $Kiosks -Path $Root
+                    @($Directory.LoadGpoDescriptor($Source).Dacl | ForEach-Object { $_.ToSddl() } | Sort-Object) | Should -Be $Entries
+                }
+            }
+
+            It 'Puts back the security filtering of an editor from a backup of HGPM' {
+                $Directory.SetGpoPermission($Source, 'S-1-5-21-1-2-3-1500', 'GpoApply')
+                $Directory.SetGpoPermission($Source, 'S-1-5-21-1-2-3-1500', 'GpoEdit')
+                $Before = Get-PermissionText $Directory $Source
+                $Before | Should -Contain 'S-1-5-21-1-2-3-1500=GpoEdit/True'
+                $null = Backup-PSGPO -Name $Kiosks -Path $Root -Directory $Directory
+                $Directory.SetGpoSecurityFiltering($Source, 'S-1-5-21-1-2-3-1500', $false)
+                $null = Restore-GPO -Name $Kiosks -Path $Root -WarningVariable Warnings
+                Get-PermissionText $Directory $Source | Should -Be $Before
+                $Warnings | Should -BeNullOrEmpty
+                # Nothing to give back: nothing is asked of the approval workflow.
+                $Directory.Workflow = New-TestWorkflow
+                $Directory.Workflow.IsApprover = $true
+                $null = Restore-GPO -Name $Kiosks -Path $Root -WarningVariable Warnings
+                "$Warnings" | Should -Not -BeLike '*permissions*'
             }
 
             It 'Puts a GPO back from a backup of HGPM' {

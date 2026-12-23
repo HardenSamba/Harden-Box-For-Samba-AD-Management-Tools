@@ -14,7 +14,7 @@ window of `Start-HMAD` are in `CI/tests`
 ./CI/Invoke-Tests.ps1 -NoBuild -OutputPath TestResults.xml                    # the results as NUnit XML
 ```
 
-The ADMX files are for the tests of the Group Policy, but the script asks for them whatever it runs.
+The ADMX files are needed for the tests of the Group Policy only (`CI/tests`), not for these.
 Each test file imports the built module: never build again while a suite runs.
 
 | File | Covers |

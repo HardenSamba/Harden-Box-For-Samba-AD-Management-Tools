@@ -11,9 +11,9 @@ $script:HMADCentralStoreLater = [System.Collections.Generic.HashSet[string]]::ne
 
 # What the console does about the central store of the domain it opens on:
 #   None      nothing to propose: the store is there, or cannot be read (its problem is said
-#             elsewhere), no domain, an account that cannot create it, or never asked again
+#             elsewhere), no domain, or an account that cannot create it
 #   Propose   no store: the console proposes to create it
-#   Later     no store, proposed already since the module was imported
+#   Later     no store, proposed already since the module was imported, or never to propose again
 function Get-HMADCentralStoreState {
     [CmdletBinding()]
     [OutputType([string])]
@@ -26,7 +26,6 @@ function Get-HMADCentralStoreState {
 
     if ($Directory -isnot [GPOToolsLdapDirectory] -or $Directory.IsReadOnly -or -not $Directory.IsDomainAdministrator) { return 'None' }
     if (@($Source.CentralStore | Where-Object { $_ }).Count -or $Source.StoreProblem) { return 'None' }
-    if (@((Get-PSGPOUserSetting).CentralStoreDeclined) -contains $Directory.DomainName) { return 'None' }
     # Get-PSGPOAdmxStartSource finds no folder when it cannot be reached either: asked to SYSVOL.
     try {
         if (Test-PSGPOAdmxCentralStore -Directory $Directory) { return 'None' }
@@ -34,7 +33,7 @@ function Get-HMADCentralStoreState {
         Write-PSGPOLogEntry -Level Warning -Source 'SYSVOL' -Message "The central store of $($Directory.DomainName) is not proposed: SYSVOL cannot be read ($($_.Exception.GetBaseException().Message))." -ErrorRecord $_
         return 'None'
     }
-    if ($script:HMADCentralStoreLater.Contains($Directory.DomainName)) { return 'Later' }
+    if ($script:HMADCentralStoreLater.Contains($Directory.DomainName) -or @((Get-PSGPOUserSetting).CentralStoreDeclined) -contains $Directory.DomainName) { return 'Later' }
     'Propose'
 }
 

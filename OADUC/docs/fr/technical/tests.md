@@ -14,8 +14,8 @@ stratégies de groupe et de la fenêtre de `Start-HMAD` sont dans `CI/tests`
 ./CI/Invoke-Tests.ps1 -NoBuild -OutputPath TestResults.xml                    # les résultats en XML NUnit
 ```
 
-Les fichiers ADMX servent aux tests des stratégies de groupe, mais le script les demande quoi qu'il
-lance. Chaque fichier de tests importe le module construit : ne reconstruisez jamais pendant qu'une
+Les fichiers ADMX ne servent qu'aux tests des stratégies de groupe (`CI/tests`), pas à ceux-ci. Chaque
+fichier de tests importe le module construit : ne reconstruisez jamais pendant qu'une
 suite tourne.
 
 | Fichier | Couvre |

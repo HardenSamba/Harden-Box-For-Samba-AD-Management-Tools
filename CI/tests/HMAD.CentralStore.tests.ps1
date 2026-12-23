@@ -81,7 +81,7 @@ InModuleScope -ModuleName HMAD {
             Get-HMADCentralStoreState -Directory $Directory -Source $NoStore | Should -Be 'Propose'
             Set-HMADCentralStoreLater -DomainName $Directory.DomainName.ToUpperInvariant() -Never
             $script:HMADCentralStoreLater.Clear()
-            Get-HMADCentralStoreState -Directory $Directory -Source $NoStore | Should -Be 'None'
+            Get-HMADCentralStoreState -Directory $Directory -Source $NoStore | Should -Be 'Later' -Because 'the console opens without a store, and proposes nothing'
             @((Get-PSGPOUserSetting).CentralStoreDeclined).Count | Should -Be 2
         }
 

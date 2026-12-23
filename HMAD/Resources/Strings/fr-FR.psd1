@@ -1493,6 +1493,7 @@
     'Reading the domain...' = 'Lecture du domaine...'
     'This tool did not open.' = 'Cet outil ne s''est pas ouvert.'
     '{0} opened nothing.' = '{0} n''a rien ouvert.'
+    'No ADMX file loaded: the console is not opened. Choose a PolicyDefinitions folder, give -PolicyDefinitions, or install the ADMX files of Windows with Install-PSGPOAdmx (from the package of Microsoft).' = 'Aucun fichier ADMX chargé : la console n''est pas ouverte. Choisissez un dossier PolicyDefinitions, donnez -PolicyDefinitions, ou installez les fichiers ADMX de Windows avec Install-PSGPOAdmx (depuis le paquet de Microsoft).'
 
     'Harden Box for Samba AD - Management Tools' = 'Harden Box for Samba AD - Management Tools'
     'hardenad.net' = 'hardenad.net'

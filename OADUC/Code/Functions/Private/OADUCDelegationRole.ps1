@@ -167,7 +167,8 @@ function Save-OADUCDelegationRoleList {
         [Parameter(Mandatory)] [AllowEmptyCollection()] [OADUCDelegationRole[]]$Role
     )
 
-    Use-OADUCDomainConfiguration -Directory $Directory
+    # Its other settings as the domain has them now: another console may have changed them.
+    Use-OADUCDomainConfiguration -Directory $Directory -Force
     $state = $script:OADUCConfigurationState
     if ($state.Problem) { throw "The configuration of the domain cannot be read, its roles are not saved: $($state.Problem)" }
     $override = @{}

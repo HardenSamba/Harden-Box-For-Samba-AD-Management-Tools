@@ -453,7 +453,16 @@ function Read-HMADGpoBackupState {
         $state.Flags = [int]$backup.Flags -band 3
         $state.HasWmiFilter = [bool]$backup.HasWmiFilter
         if ($backup.WmiFilter) { $state.WmiFilterId = [guid]$backup.WmiFilter.Id; $state.WmiFilterName = $backup.WmiFilter.Name }
-        if ($backup.HasPermissions -and $null -ne $backup.Permissions) { $state.Permissions = @($backup.Permissions) }
+        # Its rows have the level only: the security filtering, kept beside them, says which editors apply.
+        $filtering = $backup.SecurityFiltering
+        if ($backup.HasPermissions -and $null -ne $backup.Permissions) {
+            $state.Permissions = @(foreach ($row in @($backup.Permissions)) {
+                    [pscustomobject]@{
+                        Sid = $row.Sid; Name = $row.Name; Permission = $row.Permission; Inherited = [bool]$row.Inherited; Denied = [bool]$row.Denied
+                        Applies = $(if ($null -ne $filtering) { $row.Name -in @($filtering) -or $row.Sid -in @($filtering) })
+                    }
+                })
+        }
         $names = Get-PSGPOBackupExtensionName -Backup $backup -Files $state.Files
         $state.Machine = $names.Machine
         $state.User = $names.User
@@ -505,7 +514,9 @@ function Restore-HMADGpoBackup {
 }
 
 # Gives a GPO the permissions of a backup: the DACL itself ($Descriptor, a backup of GPMC), or a level
-# for each account ($Permission, one of HGPM). Nothing is written when they are those of the GPO.
+# for each account ($Permission, one of HGPM, or the source of a copy) with whether it is in the
+# security filtering (Applies, $null when it is not known). Nothing is written when they are those of
+# the GPO.
 function Restore-HMADGpoPermission {
     [CmdletBinding()]
     [OutputType([string])]
@@ -518,18 +529,23 @@ function Restore-HMADGpoPermission {
 
     if (-not $Descriptor -and $null -eq $Permission) { return }
     $current = $Directory.LoadGpoDescriptor($Gpo)
-    # The security filtering and the rights beside the level, of the rows that say them: two accounts of
-    # the same level may differ by them. A backup of HGPM keeps the level only.
-    $detailed = $Descriptor -or @($Permission | Where-Object { $null -ne $_.Applies }).Count
-    $text = {
-        param($Rows)
-        @($Rows | Where-Object { -not $_.Inherited } | ForEach-Object {
-                "$($_.Sid)|$($_.Permission)|$([bool]$_.Denied)$(if ($detailed) { "|$([bool]$_.Applies)" })$(if ($Descriptor) { "|$($_.Mask)" })"
-            } | Sort-Object) -join "`n"
+    $editors = 'GpoEdit', 'GpoEditDeleteModifySecurity'
+    if ($Descriptor) {
+        # Entry by entry: a level does not say the security filtering of an editor, the right on one
+        # property, nor a second denial.
+        $text = { param($Of) @($Of.Dacl | Where-Object { -not ($_.Flags -band [GPOToolsAce]::Inherited) } | ForEach-Object { if ($_.IsKnown()) { $_.ToSddl() } else { [Convert]::ToHexString($_.Raw) } } | Sort-Object) -join "`n" }
+        if ((& $text $current) -ceq (& $text $Descriptor)) { return }
+    } else {
+        $before = @(Get-PSGPOPermissionFromDescriptor -Descriptor $current | Where-Object { -not $_.Inherited })
+        $rows = @($Permission | Where-Object { -not $_.Inherited })
+        $text = { param($Of) @($Of | ForEach-Object { "$($_.Sid)|$($_.Permission)|$([bool]$_.Denied)" } | Sort-Object) -join "`n" }
+        # The editors whose security filtering is not the one wanted.
+        $filtered = @($rows | Where-Object { $null -ne $_.Applies -and -not $_.Denied -and $_.Permission -in $editors } | Where-Object {
+                $row = $_
+                $row.Applies -ne (@($before | Where-Object { $_.Sid -eq $row.Sid -and -not $_.Denied -and $_.Applies }).Count -gt 0)
+            })
+        if (-not $filtered.Count -and (& $text $before) -eq (& $text $rows)) { return }
     }
-    $now = & $text (Get-PSGPOPermissionFromDescriptor -Descriptor $current)
-    $wanted = if ($Descriptor) { & $text (Get-PSGPOPermissionFromDescriptor -Descriptor $Descriptor) } else { & $text $Permission }
-    if ($now -eq $wanted) { return }
     # The approval gives a GPO its permissions: a backup does not go round it.
     if ($Directory.Workflow -and $Directory.Workflow.Enabled) { return 'its permissions, which the approval workflow gives' }
     $Directory.AssertCanChangePermissions($Gpo)
@@ -537,19 +553,14 @@ function Restore-HMADGpoPermission {
     if (-not $Descriptor) {
         $levels = 'GpoRead', 'GpoApply', 'GpoEdit', 'GpoEditDeleteModifySecurity'
         $kept = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::OrdinalIgnoreCase)
-        $before = @(Get-PSGPOPermissionFromDescriptor -Descriptor $current | Where-Object { -not $_.Inherited })
-        foreach ($row in @($Permission | Where-Object { -not $_.Inherited })) {
+        foreach ($row in $rows) {
             [void]$kept.Add($row.Sid)
-            $same = @($before | Where-Object { $_.Sid -eq $row.Sid -and $_.Permission -eq $row.Permission -and [bool]$_.Denied -eq [bool]$row.Denied })[0]
-            if (-not $same) {
-                if ($row.Denied -or $row.Permission -notin $levels) { "the permission of $($row.Name) ($($row.Permission)$(if ($row.Denied) { ', denied' }))"; continue }
-                $Directory.SetGpoPermission($Gpo, $row.Sid, $row.Permission)
-            }
-            # An editor may be in the security filtering too: it takes that of the row.
-            if ($null -eq $row.Applies -or $row.Denied -or $row.Permission -notin 'GpoEdit', 'GpoEditDeleteModifySecurity') { continue }
-            $applies = @(Get-PSGPOPermissionFromDescriptor -Descriptor $Directory.LoadGpoDescriptor($Gpo) | Where-Object { $_.Sid -eq $row.Sid -and -not $_.Inherited -and -not $_.Denied -and $_.Applies }).Count -gt 0
-            if ($applies -ne [bool]$row.Applies) { $Directory.SetGpoSecurityFiltering($Gpo, $row.Sid, [bool]$row.Applies) }
+            if (@($before | Where-Object { $_.Sid -eq $row.Sid -and $_.Permission -eq $row.Permission -and [bool]$_.Denied -eq [bool]$row.Denied }).Count) { continue }
+            if ($row.Denied -or $row.Permission -notin $levels) { "the permission of $($row.Name) ($($row.Permission)$(if ($row.Denied) { ', denied' }))"; continue }
+            $Directory.SetGpoPermission($Gpo, $row.Sid, $row.Permission)
         }
+        # An editor is in the security filtering, or not, whatever its level.
+        foreach ($row in $filtered) { $Directory.SetGpoSecurityFiltering($Gpo, $row.Sid, [bool]$row.Applies) }
         foreach ($row in $before) {
             if (-not $kept.Contains($row.Sid) -and -not $row.Denied -and $row.Permission -in $levels) { $Directory.SetGpoPermission($Gpo, $row.Sid, 'None') }
         }

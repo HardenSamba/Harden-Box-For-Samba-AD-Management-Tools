@@ -14,7 +14,7 @@ Start-HMAD [[-View] <string>] [[-Server] <string>] [[-Credential] <pscredential>
 
 One window with a navigation bar: Group Policy (the management of the GPOs, the WMI filter creator, Policy Analyzer), the users and computers, the password policies, the delegation, the DNS, the DHCP, the sites, the AD editor, the audit log and the configuration. A tool opens the first time it is chosen and stays as it was left when another one is chosen, so that nothing typed or selected is lost.
 
-The language and the theme are chosen in the header, for every tool, and kept for the next time. The keys Ctrl+1 to Ctrl+0 show the tools in their order; F5 reads the domain of the tool shown again, Ctrl+F searches in it.
+The language and the theme are chosen in the header, for every tool, and kept for the next time. The keys Ctrl+1 to Ctrl+0 show the tools in their order; F5 reads the domain of the tool shown again when it has a Refresh button, Ctrl+F searches in Group Policy and in the users and computers.
 
 When the domain has no central store, the Group Policy tool offers to create it and to download the ADMX files of Microsoft and of the products chosen.
 
