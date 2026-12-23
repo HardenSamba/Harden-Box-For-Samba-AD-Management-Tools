@@ -41,7 +41,7 @@ function Get-OADUCDelegationMarker {
     foreach ($container in $containers) {
         $descriptor = $descriptors[$container.DistinguishedName]
         if (-not $descriptor) { continue }
-        $named = @(if ($byContainer.ContainsKey($container.DistinguishedName)) { $byContainer[$container.DistinguishedName] | ForEach-Object Sid })
+        $named = @(if ($byContainer.ContainsKey($container.DistinguishedName)) { $byContainer[$container.DistinguishedName] | ForEach-Object { $_.Sid } })
         $own = @($descriptor.Dacl | Where-Object { $_ -and -not ($_.Flags -band [OADUCAce]::Inherited) -and -not $_.IsDeny() -and (Test-OADUCDelegatedAccountSid -Sid $_.Sid) -and $named -notcontains $_.Sid })
         foreach ($group in @($own | Group-Object Sid)) { $others["$($container.DistinguishedName)|$($group.Name)"] = @{ Container = $container; Sid = $group.Name; Aces = [OADUCAce[]]@($group.Group) } }
     }

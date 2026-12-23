@@ -81,7 +81,7 @@ function Get-OADUCReleaseVersion {
     [OutputType([semver])]
     param([int]$TimeoutSeconds = 8)
 
-    Get-HMADRelease -TimeoutSeconds $TimeoutSeconds | ForEach-Object Version
+    Get-HMADRelease -TimeoutSeconds $TimeoutSeconds | ForEach-Object { $_.Version }
 }
 
 # The latest release for this version of HMAD (the prereleases count for a

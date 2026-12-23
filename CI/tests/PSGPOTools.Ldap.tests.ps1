@@ -523,18 +523,43 @@ InModuleScope -ModuleName HMAD {
 
     Describe 'GPO creation from Windows (RSAT)' {
         BeforeAll {
-            # New-GPO exists only where RSAT is installed: a stand-in to mock.
-            if (-not (Get-Command New-GPO -ErrorAction SilentlyContinue)) { function script:New-GPO { param($Name, $Domain, $Server) } }
-            if (-not (Get-Command Remove-GPO -ErrorAction SilentlyContinue)) { function script:Remove-GPO { param($Guid, $Domain, $Server, [switch]$Confirm) } }
+            # The New-GPO and Remove-GPO of RSAT, called by their full name (GroupPolicy\New-GPO): HMAD
+            # has commands of the same names, which must not be called. A stand-in of the module notes
+            # each call, and fails when it is told to.
+            $global:RsatCalls = [System.Collections.Generic.List[object]]::new()
+            $global:RsatFailure = $null
+            $Rsat = New-Module -Name GroupPolicy -ScriptBlock {
+                function New-GPO {
+                    param($Name, $Domain, $Server)
+                    if ($global:RsatFailure) { throw $global:RsatFailure }
+                    $global:RsatCalls.Add([pscustomobject]@{ Command = 'New-GPO'; Name = $Name; Domain = $Domain; Server = $Server })
+                    [pscustomobject]@{ Id = [guid]'11111111-2222-3333-4444-555555555555'; DisplayName = $Name }
+                }
+                function Remove-GPO {
+                    [CmdletBinding(SupportsShouldProcess)]
+                    param($Guid, $Domain, $Server)
+                    if ($global:RsatFailure) { throw $global:RsatFailure }
+                    $global:RsatCalls.Add([pscustomobject]@{ Command = 'Remove-GPO'; Guid = $Guid; Domain = $Domain; Server = $Server; Confirm = $PSBoundParameters['Confirm'] })
+                }
+            }
+            Import-Module $Rsat -Force -Global
             $Directory = [GPOToolsLdapDirectory]::new('powershell.labo', 'DC=powershell,DC=labo', 'ADDS.powershell.labo', 'Active Directory')
+        }
+        BeforeEach {
+            $global:RsatCalls.Clear()
+            $global:RsatFailure = $null
+        }
+        AfterAll {
+            Remove-Module GroupPolicy -Force -ErrorAction SilentlyContinue
+            Remove-Variable -Name RsatCalls, RsatFailure -Scope Global -ErrorAction SilentlyContinue
         }
 
         It 'Creates the GPO with New-GPO on the domain controller of the directory' {
             Mock Get-Module -ParameterFilter { $ListAvailable -and $SkipEditionCheck -and $Name -eq 'GroupPolicy' } { [pscustomobject]@{ Name = 'GroupPolicy' } }
             Mock Import-Module -ParameterFilter { $Name -eq 'GroupPolicy' } { }
-            Mock New-GPO { [pscustomobject]@{ Id = [guid]'11111111-2222-3333-4444-555555555555'; DisplayName = $Name } }
             New-PSGPOWindowsGpo -Directory $Directory -Name 'Test' | Should -Be ([guid]'11111111-2222-3333-4444-555555555555')
-            Should -Invoke New-GPO -Times 1 -Exactly -ParameterFilter { $Name -eq 'Test' -and $Domain -eq 'powershell.labo' -and $Server -eq 'ADDS.powershell.labo' }
+            $global:RsatCalls.Count | Should -Be 1 -Because 'the command of RSAT is called, not the one of HMAD'
+            "$($global:RsatCalls[0].Command) $($global:RsatCalls[0].Name) $($global:RsatCalls[0].Domain) $($global:RsatCalls[0].Server)" | Should -Be 'New-GPO Test powershell.labo ADDS.powershell.labo'
         }
 
         It 'Says how to install the Group Policy Management tools when they are missing' {
@@ -545,19 +570,20 @@ InModuleScope -ModuleName HMAD {
         It 'Says why New-GPO failed' {
             Mock Get-Module -ParameterFilter { $ListAvailable -and $SkipEditionCheck -and $Name -eq 'GroupPolicy' } { [pscustomobject]@{ Name = 'GroupPolicy' } }
             Mock Import-Module -ParameterFilter { $Name -eq 'GroupPolicy' } { }
-            Mock New-GPO { throw 'Access is denied.' }
+            $global:RsatFailure = 'Access is denied.'
             { New-PSGPOWindowsGpo -Directory $Directory -Name 'Test' } | Should -Throw -ExpectedMessage 'New-GPO failed on ADDS.powershell.labo: Access is denied.'
         }
 
         It 'Deletes the GPO with Remove-GPO on the domain controller of the directory, then checks it is gone' {
             Mock Get-Module -ParameterFilter { $ListAvailable -and $SkipEditionCheck -and $Name -eq 'GroupPolicy' } { [pscustomobject]@{ Name = 'GroupPolicy' } }
             Mock Import-Module -ParameterFilter { $Name -eq 'GroupPolicy' } { }
-            Mock Remove-GPO { }
             $Gpo = [GPOToolsGpo]@{ Id = [guid]'11111111-2222-3333-4444-555555555555'; DisplayName = 'Test'; DistinguishedName = 'CN={11111111-2222-3333-4444-555555555555},CN=Policies,CN=System,DC=powershell,DC=labo' }
             Remove-PSGPOWindowsGpo -Directory $Directory -Gpo $Gpo
-            Should -Invoke Remove-GPO -Times 1 -Exactly -ParameterFilter { $Guid -eq $Gpo.Id -and $Domain -eq 'powershell.labo' -and $Server -eq 'ADDS.powershell.labo' }
+            $global:RsatCalls.Count | Should -Be 1 -Because 'the command of RSAT is called, not the one of HMAD'
+            "$($global:RsatCalls[0].Command) $($global:RsatCalls[0].Guid) $($global:RsatCalls[0].Domain) $($global:RsatCalls[0].Server) $($global:RsatCalls[0].Confirm)" |
+                Should -Be "Remove-GPO $($Gpo.Id) powershell.labo ADDS.powershell.labo False"
 
-            Mock Remove-GPO { throw 'Access is denied.' }
+            $global:RsatFailure = 'Access is denied.'
             { Remove-PSGPOWindowsGpo -Directory $Directory -Gpo $Gpo } | Should -Throw -ExpectedMessage 'Remove-GPO failed on ADDS.powershell.labo: Access is denied.'
             Mock Get-Module -ParameterFilter { $ListAvailable -and $SkipEditionCheck -and $Name -eq 'GroupPolicy' } { }
             { Remove-PSGPOWindowsGpo -Directory $Directory -Gpo $Gpo } | Should -Throw -ExpectedMessage 'Deleting a GPO from Windows needs the Group Policy Management tools of RSAT*'

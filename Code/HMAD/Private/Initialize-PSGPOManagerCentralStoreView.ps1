@@ -177,8 +177,8 @@ function Initialize-PSGPOManagerCentralStoreView {
     # The steps: a product each, then the store read as the console reads it at its start.
     function Start-CentralStoreInstall {
         if ($centralStore.Running) { return }
-        $languages = [string[]]@($centralStore.Languages | Where-Object IsChecked | ForEach-Object Tag)
-        $products = if ($centralStore.Failed.Count) { @($centralStore.Failed | ForEach-Object { $_.Product }) } else { @($centralStore.Products | Where-Object IsChecked | ForEach-Object Tag) }
+        $languages = [string[]]@($centralStore.Languages | Where-Object IsChecked | ForEach-Object { $_.Tag })
+        $products = if ($centralStore.Failed.Count) { @($centralStore.Failed | ForEach-Object { $_.Product }) } else { @($centralStore.Products | Where-Object IsChecked | ForEach-Object { $_.Tag }) }
         if (-not $products.Count) { return }
         $again = $centralStore.Exists -or $centralStore.Failed.Count -gt 0
         $centralStore.Failed.Clear()

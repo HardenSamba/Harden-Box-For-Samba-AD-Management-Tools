@@ -418,7 +418,7 @@ function Get-OADUCSetReplicationSiteLinkPlan {
     if ($Setting.ContainsKey('Site')) {
         $sites = Resolve-OADUCSiteLinkSite -Topology $Topology -Site $Setting.Site
         $dns = [string[]]@($sites.DistinguishedName)
-        if (@(Compare-Object @($dns | ForEach-Object ToLowerInvariant) @($SiteLink.SiteDistinguishedNames | ForEach-Object ToLowerInvariant)).Count) {
+        if (@(Compare-Object @($dns | ForEach-Object { $_.ToLowerInvariant() }) @($SiteLink.SiteDistinguishedNames | ForEach-Object { $_.ToLowerInvariant() })).Count) {
             $replace.siteList = $dns
             $before.siteList = [string[]]$SiteLink.SiteDistinguishedNames
             $details.Sites = [string[]]@($sites.Name)
@@ -540,7 +540,7 @@ function Get-OADUCSetReplicationSiteLinkBridgePlan {
     if ($Setting.ContainsKey('SiteLink')) {
         $links = Resolve-OADUCBridgeSiteLink -Topology $Topology -Transport $bridge.Transport -SiteLink $Setting.SiteLink
         $dns = [string[]]@($links.DistinguishedName)
-        if (@(Compare-Object @($dns | ForEach-Object ToLowerInvariant) @($bridge.SiteLinkDistinguishedNames | ForEach-Object ToLowerInvariant)).Count) {
+        if (@(Compare-Object @($dns | ForEach-Object { $_.ToLowerInvariant() }) @($bridge.SiteLinkDistinguishedNames | ForEach-Object { $_.ToLowerInvariant() })).Count) {
             $replace.siteLinkList = $dns
             $before.siteLinkList = [string[]]$bridge.SiteLinkDistinguishedNames
             $details.SiteLinks = [string[]]@($links.Name)
@@ -714,7 +714,7 @@ function Get-OADUCSetReplicationConnectionPlan {
             $replace.fromServer = $from.NtdsSettingsDistinguishedName
             $before.fromServer = $Connection.FromServerDistinguishedName
             $transport = if ($from.SiteDistinguishedName -ne $to.SiteDistinguishedName) { (Resolve-OADUCReplicationTransportName -Topology $Topology -Transport 'IP').DistinguishedName } else { $null }
-            $now = @($Topology.Transports | Where-Object Name -EQ $Connection.Transport | ForEach-Object DistinguishedName)[0]
+            $now = @($Topology.Transports | Where-Object Name -EQ $Connection.Transport | ForEach-Object { $_.DistinguishedName })[0]
             if ("$transport" -ne "$now") { $replace.transportType = $transport; $before.transportType = $now }
             $details.FromServer = $from.Name
         }

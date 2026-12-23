@@ -36,6 +36,18 @@ Describe 'HMAD, one module' {
         @($Set | Group-Object | Where-Object Count -GT 1 | ForEach-Object { $_.Name }) | Should -BeNullOrEmpty
     }
 
+    It 'Does not use the member form of ForEach-Object: under -WhatIf it gives nothing' {
+        $Used = foreach ($Source in $Sources) {
+            $Ast = [System.Management.Automation.Language.Parser]::ParseFile($Source.FullName, [ref]$null, [ref]$null)
+            $Ast.FindAll({
+                    param($Node)
+                    $Node -is [System.Management.Automation.Language.CommandAst] -and $Node.GetCommandName() -in 'ForEach-Object', '%' -and
+                    $Node.CommandElements.Count -gt 1 -and $Node.CommandElements[1] -is [System.Management.Automation.Language.StringConstantExpressionAst]
+                }, $true) | ForEach-Object { "$($Source.Name):$($_.Extent.StartLineNumber) $($_.Extent.Text)" }
+        }
+        $Used | Should -BeNullOrEmpty
+    }
+
     It 'Points to this repository, its license and its changes' {
         $Data = (Import-PowerShellDataFile -Path $ModuleManifest).PrivateData.PSData
         foreach ($Name in 'ProjectUri', 'LicenseUri', 'IconUri', 'ReleaseNotes') {

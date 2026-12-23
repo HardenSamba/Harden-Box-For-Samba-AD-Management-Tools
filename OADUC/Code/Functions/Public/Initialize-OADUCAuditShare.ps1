@@ -92,7 +92,7 @@ function Initialize-OADUCAuditShare {
         $domainSid = ConvertFrom-OADUCBinarySid -Bytes ([byte[]]$domain.Values['objectSid'][0])
         $find = {
             param([string]$Names)
-            @(Find-OADUCDomainAccount -Connection $connection -DomainDistinguishedName $domainDN -Name @("$Names" -split ',' | ForEach-Object Trim | Where-Object { $_ }))
+            @(Find-OADUCDomainAccount -Connection $connection -DomainDistinguishedName $domainDN -Name @("$Names" -split ',' | ForEach-Object { $_.Trim() } | Where-Object { $_ }))
         }
         $roles = [ordered]@{
             # Tier 0: Domain Admins, which the permissions of every folder give.

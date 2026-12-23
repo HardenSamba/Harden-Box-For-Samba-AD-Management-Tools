@@ -327,7 +327,7 @@ function Copy-PSGPOAdmxCentralStore {
     $policies = "$($Directory.DomainName)\Policies"
     # mput with recurse creates the folder of a language; the .admx files last, not walked again.
     $languages = @(Get-ChildItem -LiteralPath $Source -Directory | ForEach-Object { 'mput "{0}"' -f $_.Name })
-    $files = @(Get-ChildItem -LiteralPath $Source -File | ForEach-Object Extension | Sort-Object -Unique | ForEach-Object { 'mput "*{0}"' -f $_ })
+    $files = @(Get-ChildItem -LiteralPath $Source -File | ForEach-Object { $_.Extension } | Sort-Object -Unique | ForEach-Object { 'mput "*{0}"' -f $_ })
     $put = @('prompt OFF', 'recurse ON') + $languages + $files -join '; '
     if ($null -ne (Invoke-PSGPOSmbClient @share -AllowMissing -Command ('ls "{0}\{1}"' -f $policies, $Folder))) {
         # The folders of the languages may be there.

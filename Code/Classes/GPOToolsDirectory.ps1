@@ -674,7 +674,8 @@ class GPOToolsDirectory {
     # Inherited, Applies, Denied.
     [object[]] GetGpoPermissions([GPOToolsGpo]$Gpo) {
         $Rows = @(Get-PSGPOPermissionFromDescriptor -Descriptor $this.LoadGpoDescriptor($Gpo))
-        $Names = $this.ResolveSidNames([string[]]@($Rows | ForEach-Object Sid))
+        # Not ForEach-Object Sid: it gives nothing when the preference of the script is -WhatIf.
+        $Names = $this.ResolveSidNames([string[]]@($Rows | ForEach-Object { $_.Sid }))
         foreach ($Row in $Rows) { $Row | Add-Member -NotePropertyName Name -NotePropertyValue $Names[$Row.Sid] -Force }
         return $Rows
     }
@@ -777,7 +778,7 @@ class GPOToolsDirectory {
     # (WmiCreate, WmiFullControl).
     [object[]] GetWmiFilterPermissions([GPOToolsWmiFilter]$Filter) {
         $Rows = @(Get-PSGPOWmiFilterPermissionFromDescriptor -Descriptor $this.LoadWmiFilterDescriptor($Filter) -Container:($null -eq $Filter))
-        $Names = $this.ResolveSidNames([string[]]@($Rows | ForEach-Object Sid))
+        $Names = $this.ResolveSidNames([string[]]@($Rows | ForEach-Object { $_.Sid }))
         foreach ($Row in $Rows) { $Row | Add-Member -NotePropertyName Name -NotePropertyValue $Names[$Row.Sid] -Force }
         return $Rows
     }
@@ -796,7 +797,7 @@ class GPOToolsDirectory {
     [void] RemoveWmiFilter([GPOToolsWmiFilter]$Filter) {
         $this.AssertWritable()
         if (-not $Filter.CanEdit) { throw "The account $($this.Account) cannot delete the WMI filter '$($Filter.Name)'." }
-        $Linked = @($this.Gpos | Where-Object { $_.WmiFilterId -eq $Filter.Id } | ForEach-Object DisplayName)
+        $Linked = @($this.Gpos | Where-Object { $_.WmiFilterId -eq $Filter.Id } | ForEach-Object { $_.DisplayName })
         if ($Linked.Count) { throw "The WMI filter '$($Filter.Name)' is used by $($Linked -join ', '): it is not deleted." }
         $this.SaveRemovedWmiFilter($Filter)
         [void]$this.WmiFilters.Remove($Filter)
@@ -1379,7 +1380,7 @@ class GPOToolsLdapDirectory : GPOToolsDirectory {
 
     hidden [object[]] SaveApprovalGroups([GPOToolsGpo]$Gpo, [string]$Container) {
         $Created = New-PSGPODomainFilteringGroup -Directory $this -Gpo $Gpo -Container $Container -NoFiltering
-        Write-PSGPOAuditEntry -Directory $this -Action 'NewFilteringGroups' -Target $Container -Gpo $Gpo -Details @{ Groups = @($Created | ForEach-Object DistinguishedName) }
+        Write-PSGPOAuditEntry -Directory $this -Action 'NewFilteringGroups' -Target $Container -Gpo $Gpo -Details @{ Groups = @($Created | ForEach-Object { $_.DistinguishedName }) }
         return $Created
     }
 
@@ -1403,7 +1404,7 @@ class GPOToolsLdapDirectory : GPOToolsDirectory {
 
     hidden [object[]] SaveFilteringGroups([GPOToolsGpo]$Gpo, [string]$Container) {
         $Created = New-PSGPODomainFilteringGroup -Directory $this -Gpo $Gpo -Container $Container
-        Write-PSGPOAuditEntry -Directory $this -Action 'NewFilteringGroups' -Target $Container -Gpo $Gpo -Details @{ Groups = @($Created | ForEach-Object DistinguishedName) }
+        Write-PSGPOAuditEntry -Directory $this -Action 'NewFilteringGroups' -Target $Container -Gpo $Gpo -Details @{ Groups = @($Created | ForEach-Object { $_.DistinguishedName }) }
         return $Created
     }
 

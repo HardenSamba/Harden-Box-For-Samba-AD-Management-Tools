@@ -241,7 +241,7 @@ function Get-OADUCAuditAccountTier {
     $configuration = Get-OADUCConfigurationData
     $tiers = [ordered]@{ Tier1 = $configuration.Audit.Tiers.Tier1; Tier2 = $configuration.Audit.Tiers.Tier2 }
     foreach ($tier in $tiers.Keys) {
-        foreach ($name in @("$($tiers[$tier])" -split ',' | ForEach-Object Trim | Where-Object { $_ })) {
+        foreach ($name in @("$($tiers[$tier])" -split ',' | ForEach-Object { $_.Trim() } | Where-Object { $_ })) {
             if (-not $Cache.ContainsKey($name)) {
                 try {
                     $Cache[$name] = @(Find-OADUCDomainAccount -Connection $Connection -DomainDistinguishedName $domainDN -Name $name)[0].Sid

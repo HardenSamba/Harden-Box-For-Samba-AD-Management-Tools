@@ -68,7 +68,7 @@ function Get-OADUCIconName {
     [OutputType([string])]
     param()
 
-    Get-ChildItem -LiteralPath (Join-Path $PSScriptRoot 'OADUC' 'Resources' 'Icons') -Filter '*.svg' | ForEach-Object BaseName | Sort-Object
+    Get-ChildItem -LiteralPath (Join-Path $PSScriptRoot 'OADUC' 'Resources' 'Icons') -Filter '*.svg' | ForEach-Object { $_.BaseName } | Sort-Object
 }
 
 # Gives a tree node an icon: its name, path data and colour.

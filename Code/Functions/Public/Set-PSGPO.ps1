@@ -77,7 +77,7 @@ function Set-PSGPO {
     process {
         $gpos = @(Find-PSGPOByName -Directory $Directory -Name $Name)
         if ($NewName -and ($gpos.Count -gt 1 -or ($gpos.Count -and $renamed.Gpo -and $renamed.Gpo -ne $gpos[0]))) {
-            Write-Error "-NewName renames one GPO: '$($Name -join "', '")' gives more ($(@(@($renamed.Gpo) + $gpos | Where-Object { $_ } | ForEach-Object DisplayName | Select-Object -Unique) -join ', '))."
+            Write-Error "-NewName renames one GPO: '$($Name -join "', '")' gives more ($(@(@($renamed.Gpo) + $gpos | Where-Object { $_ } | ForEach-Object { $_.DisplayName } | Select-Object -Unique) -join ', '))."
             return
         }
         foreach ($gpo in $gpos) {

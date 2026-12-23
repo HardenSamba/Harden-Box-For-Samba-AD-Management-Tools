@@ -78,7 +78,7 @@ function Test-OADUCUpdate {
                 UpdateAvailable = [bool]($newest -and (Test-OADUCNewerVersion -Version $newest.Version -Prerelease $newest.Prerelease -Than $module.Version -ThanPrerelease $label))
             }
         })
-    $package = @(Get-OADUCPackageAddOn | ForEach-Object Name)
+    $package = @(Get-OADUCPackageAddOn | ForEach-Object { $_.Name })
 
     $available = -not $package.Count -and ($latest.Version -gt $installed.Version -or [bool]@($addOns | Where-Object UpdateAvailable).Count)
     if ($Quiet) { return $available }

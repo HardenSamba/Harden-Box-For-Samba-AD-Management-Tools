@@ -72,7 +72,7 @@ function Get-HMADUpdateCommand {
     $fromRepository = $false
     try {
         # One name not installed is an error of PSResourceGet: the others are still listed.
-        $resources = @(Get-InstalledPSResource -Name (@('HMAD') + @($AddOn | ForEach-Object Name)) -ErrorAction SilentlyContinue)
+        $resources = @(Get-InstalledPSResource -Name (@('HMAD') + @($AddOn | ForEach-Object { $_.Name })) -ErrorAction SilentlyContinue)
         $within = { param($Resource, [string]$Path) $Resource.InstalledLocation -and $Path.StartsWith($Resource.InstalledLocation, [System.StringComparison]::OrdinalIgnoreCase) }
         $fromRepository = [bool]@($resources | Where-Object { $_.Name -eq 'HMAD' -and (& $within $_ $InstalledPath) })
         $names = @(foreach ($item in $AddOn) {

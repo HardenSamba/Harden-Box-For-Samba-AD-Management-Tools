@@ -240,7 +240,7 @@ function Expand-PSGPOAdmxProductPackage {
         $wanted = @($Product.Files | Where-Object { $path = "$($_.Path)"; -not $path.Contains('/') -or $Language -contains $path.Substring(0, $path.IndexOf('/')) })
         $missing = @($wanted | Where-Object { -not $index.ContainsKey("$($_.Sha256)") })
         if ($missing.Count) {
-            throw "The package does not hold the ADMX files HMAD pins for $($Product.DisplayName) ($(@($missing | Select-Object -First 3 | ForEach-Object Path) -join ', ')$(if ($missing.Count -gt 3) { '...' }) differ): nothing is installed."
+            throw "The package does not hold the ADMX files HMAD pins for $($Product.DisplayName) ($(@($missing | Select-Object -First 3 | ForEach-Object { $_.Path }) -join ', ')$(if ($missing.Count -gt 3) { '...' }) differ): nothing is installed."
         }
         foreach ($file in $wanted) {
             $target = Join-Path $Folder ("$($file.Path)" -replace '/', [System.IO.Path]::DirectorySeparatorChar)

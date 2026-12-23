@@ -137,7 +137,7 @@ function Get-OADUCMissingDelegationRolePreset {
     [OutputType([OADUCDelegationRole])]
     param([Parameter(Mandatory)] [OADUCDirectory]$Directory)
 
-    $names = [System.Collections.Generic.HashSet[string]]::new([string[]]@(Get-OADUCDelegationRoleList | ForEach-Object Name), [System.StringComparer]::OrdinalIgnoreCase)
+    $names = [System.Collections.Generic.HashSet[string]]::new([string[]]@(Get-OADUCDelegationRoleList | ForEach-Object { $_.Name }), [System.StringComparer]::OrdinalIgnoreCase)
     Get-OADUCDelegationRolePreset -Directory $Directory | Where-Object { -not $names.Contains($_.Name) }
 }
 
@@ -262,7 +262,7 @@ function Find-OADUCRoleAssignment {
         $descriptor = $descriptors[$each.DistinguishedName]
         if (-not $descriptor) { continue }
         $own = @($descriptor.Dacl | Where-Object { $_ -and $_.IsKnown() -and -not ($_.Flags -band [OADUCAce]::Inherited) })
-        $sids = @($own | Where-Object { -not $_.IsDeny() -and $_.Sid -ne 'S-1-5-10' } | ForEach-Object Sid | Select-Object -Unique)
+        $sids = @($own | Where-Object { -not $_.IsDeny() -and $_.Sid -ne 'S-1-5-10' } | ForEach-Object { $_.Sid } | Select-Object -Unique)
         $found = @(foreach ($sid in $sids) {
                 $mine = @($own | Where-Object Sid -EQ $sid)
                 foreach ($definition in $Role) {

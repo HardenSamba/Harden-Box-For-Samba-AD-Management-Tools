@@ -20,7 +20,7 @@ function Initialize-PSGPOManagerSearchView {
         Hide-DirectoryForm
         $gpoSearchTitleTextBlock.Text = Get-PSGPOText 'Search the GPOs of {0}: every criterion given must match' $Directory.DomainName
         $gpoSearch.Filters = @($Directory.WmiFilters | Sort-Object Name)
-        $gpoSearchWmiFilterComboBox.ItemsSource = @(Get-PSGPOText 'Any') + @($gpoSearch.Filters | ForEach-Object Name)
+        $gpoSearchWmiFilterComboBox.ItemsSource = @(Get-PSGPOText 'Any') + @($gpoSearch.Filters | ForEach-Object { $_.Name })
         $gpoSearchWmiFilterComboBox.SelectedIndex = 0
         $gpoSearchErrorTextBlock.Text = ''
         Show-DirectoryForm -Panel $gpoSearchPanel

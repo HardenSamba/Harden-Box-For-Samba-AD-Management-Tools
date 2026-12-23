@@ -98,7 +98,7 @@ function Import-OADUCAuditLog {
     $cache = @{}
     $connection = New-OADUCDirectoryConnection -Directory $Directory
     try {
-        foreach ($account in @($entries | ForEach-Object Account | Sort-Object -Unique)) {
+        foreach ($account in @($entries | ForEach-Object { $_.Account } | Sort-Object -Unique)) {
             try {
                 $tiers["$account"] = Get-OADUCAuditAccountTier -Connection $connection -Directory $Directory -Account "$account" -Cache $cache
             } catch {

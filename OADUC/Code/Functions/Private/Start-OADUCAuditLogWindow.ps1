@@ -130,8 +130,8 @@ function Start-OADUCAuditLogWindow {
         try {
             $domain = if ($ui.auditDomainComboBox.SelectedIndex -gt 0) { $audit.Domains[$ui.auditDomainComboBox.SelectedIndex - 1] }
             $action = if ($ui.auditActionComboBox.SelectedIndex -gt 0) { $audit.Actions[$ui.auditActionComboBox.SelectedIndex - 1] }
-            $audit.Domains = @($audit.Entries | ForEach-Object Domain | Where-Object { $_ } | Sort-Object -Unique)
-            $audit.Actions = @($audit.Entries | ForEach-Object Action | Where-Object { $_ } | Sort-Object -Unique | Sort-Object { Get-OADUCAuditActionText -Action $_ })
+            $audit.Domains = @($audit.Entries | ForEach-Object { $_.Domain } | Where-Object { $_ } | Sort-Object -Unique)
+            $audit.Actions = @($audit.Entries | ForEach-Object { $_.Action } | Where-Object { $_ } | Sort-Object -Unique | Sort-Object { Get-OADUCAuditActionText -Action $_ })
             $ui.auditDomainComboBox.ItemsSource = [string[]]@(@(Get-OADUCText 'All the domains') + $audit.Domains)
             $ui.auditDomainComboBox.SelectedIndex = [Math]::Max(0, [array]::IndexOf([string[]]$audit.Domains, [string]$domain) + 1)
             $ui.auditActionComboBox.ItemsSource = [string[]]@(@(Get-OADUCText 'All the actions') + @($audit.Actions | ForEach-Object { Get-OADUCAuditActionText -Action $_ }))
@@ -227,7 +227,7 @@ function Start-OADUCAuditLogWindow {
     function Export-AuditShown {
         param([string]$File)
         try {
-            $saved = Export-OADUCAuditLogCsv -Entry @($audit.Shown | ForEach-Object Entry) -Path $File
+            $saved = Export-OADUCAuditLogCsv -Entry @($audit.Shown | ForEach-Object { $_.Entry }) -Path $File
             Set-AuditStatus (Get-OADUCText '{0} change(s) exported to {1}.' $audit.Shown.Count $saved.FullName)
         } catch {
             Set-AuditStatus (Get-OADUCText 'Not exported: {0}' $_.Exception.GetBaseException().Message)

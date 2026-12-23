@@ -124,7 +124,7 @@ function Invoke-OADUCSelectObjectOk {
     param([Parameter(Mandatory)] [hashtable]$State)
 
     $ui = $State.Ui
-    $chosen = @($ui.selectGrid.SelectedItems | Where-Object { $_ -is [OADUCAvaloniaObjectRow] } | ForEach-Object Item)
+    $chosen = @($ui.selectGrid.SelectedItems | Where-Object { $_ -is [OADUCAvaloniaObjectRow] } | ForEach-Object { $_.Item })
     if (-not $chosen.Count) {
         $ui.selectStatusTextBlock.Text = Get-OADUCText 'Select one or more objects in the list.'
         return

@@ -32,7 +32,7 @@ function Initialize-OADUCUsersChangeView {
 
     # The objects of the rows selected a group can hold: users, groups, computers, contacts.
     function Get-ConsoleListMember {
-        @($objectGrid.SelectedItems | Where-Object { $_ -is [OADUCAvaloniaObjectRow] -and ($_.Item -is [OADUCUser] -or $_.Item -is [OADUCGroup] -or $_.Item -is [OADUCComputer] -or $_.Item -is [OADUCContact]) } | ForEach-Object Item)
+        @($objectGrid.SelectedItems | Where-Object { $_ -is [OADUCAvaloniaObjectRow] -and ($_.Item -is [OADUCUser] -or $_.Item -is [OADUCGroup] -or $_.Item -is [OADUCComputer] -or $_.Item -is [OADUCContact]) } | ForEach-Object { $_.Item })
     }
 
     # Add to a group: the groups to add the objects of the rows selected to.

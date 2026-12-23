@@ -156,7 +156,7 @@ function Start-OADUCDelegationConsole {
         $rows = [OADUCAvaloniaAccessRow[]]@($all | Where-Object { -not $filter -or $_.Container -like "*$filter*" -or $_.Account -like "*$filter*" -or $_.Granted -like "*$filter*" })
         $rbacUi.assignmentGrid.ItemsSource = $rows
         $ready = $rbac.Directory -and -not $rbac.ReadError
-        $containers = @($rbac.Entries | ForEach-Object DistinguishedName | Select-Object -Unique).Count
+        $containers = @($rbac.Entries | ForEach-Object { $_.DistinguishedName } | Select-Object -Unique).Count
         $partial = @($rbac.Entries | Where-Object State -EQ 'Partial').Count
         $rbacUi.assignmentsHeaderTextBlock.Text = if (-not $ready) { '' } else {
             (Get-OADUCText '{0} roles and tasks given on {1} containers' $all.Count $containers) + $(if ($partial) { ' - ' + (Get-OADUCText '{0} partial: entries are missing' $partial) })
