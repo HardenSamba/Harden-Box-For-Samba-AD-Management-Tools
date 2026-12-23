@@ -8,14 +8,14 @@
 # (OADUCDpapiNg.ps1, OADUCGkdi.ps1): the group keys of a root key made for the tests, blobs OADUC
 # encrypts as Windows does and decrypts, GetKey mocked.
 BeforeDiscovery {
-    $ModuleManifest = Join-Path $PSScriptRoot '..' '..' 'OADUC' 'OADUC.psd1'
-    Get-Module OADUC | Remove-Module -Force
+    $ModuleManifest = Join-Path $PSScriptRoot '..' '..' '..' 'HMAD' 'HMAD.psd1'
+    Get-Module HMAD | Remove-Module -Force
     Import-Module $ModuleManifest -Force
 }
 
-InModuleScope -ModuleName OADUC {
+InModuleScope -ModuleName HMAD {
     BeforeAll {
-        $SamplePath = Join-Path $PSScriptRoot '..' '..' 'OADUC' 'Samples' 'Directory.sample.json'
+        $SamplePath = Join-Path $PSScriptRoot '..' '..' '..' 'HMAD' 'OADUC' 'Samples' 'Directory.sample.json'
         $Domain = 'DC=corp,DC=contoso,DC=com'
         $Workstations = "OU=Workstations,OU=Paris,OU=Sites,$Domain"
         # A binary search entry, as Invoke-OADUCLdapBinarySearch returns it.

@@ -4,7 +4,7 @@ function Show-PolicyAnalyzerAvalonia {
         Cross-platform (Windows/Linux/macOS) graphical Policy Analyzer: GPOs and the security
         baselines of Microsoft compared setting by setting.
     .DESCRIPTION
-        The Policy Analyzer of HGPM, as the one of the Microsoft Security Compliance Toolkit, with the
+        The Policy Analyzer of HMAD, as the one of the Microsoft Security Compliance Toolkit, with the
         same .PolicyRules files:
 
         - Rule sets: the .PolicyRules files of a folder (Documents\PolicyAnalyzer by default, as

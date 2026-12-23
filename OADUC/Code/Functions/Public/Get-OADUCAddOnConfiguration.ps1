@@ -3,9 +3,9 @@ function Get-OADUCAddOnConfiguration {
     .SYNOPSIS
         Gives the settings of an add-on for the domain: AddOns.<name> of the configuration of the domain.
     .DESCRIPTION
-        An add-on of OADUC keeps its settings for the domain in the configuration of the domain, in
+        An add-on of HMAD keeps its settings for the domain in the configuration of the domain, in
         AddOns.<Name>: every console of the domain reads them, only an administrator of the domain
-        writes them (Save-OADUCAddOnConfiguration). OADUC keeps them as they are: the add-on checks
+        writes them (Save-OADUCAddOnConfiguration). HMAD keeps them as they are: the add-on checks
         its own.
 
         Without -Directory, the configuration in use: the one of the last domain read (the console,
@@ -14,7 +14,7 @@ function Get-OADUCAddOnConfiguration {
 
         The result is a copy of the settings, a hashtable: empty when the domain has none.
     .PARAMETER Name
-        The name of the add-on in the configuration: letters and digits (Contoso for OADUC.Contoso).
+        The name of the add-on in the configuration: letters and digits (Contoso for HMAD.Contoso).
     .PARAMETER Directory
         Directory of the domain (Get-OADUCDirectory), whose configuration is read.
     .EXAMPLE

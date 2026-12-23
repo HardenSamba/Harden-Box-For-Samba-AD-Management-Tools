@@ -1,9 +1,9 @@
 #Requires -Modules @{ ModuleName = 'Pester'; ModuleVersion = '5.5.0' }
 
 BeforeAll {
-    $ModuleManifest = Join-Path $PSScriptRoot '..' '..' 'HGPM' 'HGPM.psd1'
+    $ModuleManifest = Join-Path $PSScriptRoot '..' '..' 'HMAD' 'HMAD.psd1'
     $PolicyDefinitions = (Resolve-Path (Join-Path $PSScriptRoot '..' '..' 'sources' 'PolicyDefinitions')).Path
-    Get-Module HGPM | Remove-Module -Force
+    Get-Module HMAD | Remove-Module -Force
     Import-Module $ModuleManifest -Force
 }
 
@@ -14,39 +14,18 @@ Describe 'Module manifest' {
         $Manifest.CompatiblePSEditions | Should -Be @('Core')
     }
 
-    It 'Exports only the public functions' {
-        (Get-Module HGPM).ExportedCommands.Keys | Sort-Object |
-            Should -Be @('Add-PSGPOFineGrainedPasswordPolicySubject', 'Approve-PSGPO', 'Backup-PSGPO', 'Compare-PSGPOBackup', 'Compare-PSGPOPolicyRuleSet', 'Copy-PSGPO', 'Export-PSGPOPolicyRuleComparison', 'Export-PSGPOPolicyRuleSet', 'Export-PSGPOWmiFilter', 'Find-PSGPO', 'Get-PSGPOAddOnConfiguration', 'Get-PSGPOAuditLog', 'Get-PSGPOBackup', 'Get-PSGPOCategory', 'Get-PSGPOConfiguration', 'Get-PSGPODefaultPasswordPolicy', 'Get-PSGPODirectory', 'Get-PSGPODrift', 'Get-PSGPOFineGrainedPasswordPolicy', 'Get-PSGPOGpmcBackup', 'Get-PSGPOInheritance', 'Get-PSGPOInterfaceLanguage', 'Get-PSGPOMigrationEntry', 'Get-PSGPOMigrationTable', 'Get-PSGPOModeling', 'Get-PSGPOPermission', 'Get-PSGPOPolicy', 'Get-PSGPOPolicyRuleSet', 'Get-PSGPOProductAdmx', 'Get-PSGPOReplicationStatus', 'Get-PSGPOReport', 'Get-PSGPOResult', 'Get-PSGPOResultantPasswordPolicy', 'Get-PSGPOStarterGpo', 'Get-PSGPOSupportedOn', 'Get-PSGPOWmiFilter', 'Get-PSGPOWmiFilterPermission', 'Get-PSGPOWmiQueryTemplate', 'Import-PSGPO', 'Import-PSGPOAuditLog', 'Import-PSGPODirectory', 'Import-PSGPOPolicyRuleSet', 'Import-PSGPOWmiFilter', 'Initialize-PSGPOAdmx', 'Initialize-PSGPOAuditShare', 'Initialize-PSGPOBackupShare', 'Initialize-PSGPOWorkflow', 'Install-PSGPOAdmx', 'Install-PSGPOProductAdmx', 'Invoke-PSGPOAuditRetention', 'Invoke-PSGPOUpdate', 'New-PSGPO', 'New-PSGPOFineGrainedPasswordPolicy', 'New-PSGPOLink', 'New-PSGPOMigrationTable', 'New-PSGPOStarterGpo', 'New-PSGPOWmiFilter', 'Register-PSGPOAddOn', 'Register-PSGPOEventSource', 'Remove-PSGPO', 'Remove-PSGPOBackup', 'Remove-PSGPOFineGrainedPasswordPolicy', 'Remove-PSGPOFineGrainedPasswordPolicySubject', 'Remove-PSGPOLink', 'Remove-PSGPOStarterGpo', 'Remove-PSGPOWmiFilter', 'Restore-PSGPO', 'Save-PSGPOAddOnConfiguration', 'Set-PSGPO', 'Set-PSGPOBackup', 'Set-PSGPOFineGrainedPasswordPolicy', 'Set-PSGPOInheritance', 'Set-PSGPOLink', 'Set-PSGPOPermission', 'Set-PSGPOWmiFilter', 'Set-PSGPOWmiFilterPermission', 'Show-AuditLogAvalonia', 'Show-GPOManagerAvalonia', 'Show-PolicyAnalyzerAvalonia', 'Show-PSOManagerAvalonia', 'Show-WmiFilterCreatorAvalonia', 'Start-HGPM', 'Test-PSGPOHealth', 'Test-PSGPOSecurityPosture', 'Test-PSGPOUpdate', 'Test-PSGPOWmiFilter')
-        (Get-Module HGPM).ExportedVariables.Count | Should -Be 0
-    }
-
-    It 'Defines each function once: the build would keep the last one of a name' {
-        $Code = Join-Path $PSScriptRoot '..' '..' 'Code'
-        $Names = @(Get-ChildItem -LiteralPath $Code -Recurse -Filter '*.ps1' | ForEach-Object { [regex]::Matches((Get-Content -LiteralPath $_.FullName -Raw), '(?m)^function ([\w-]+)') | ForEach-Object { $_.Groups[1].Value } })
-        $Names.Count | Should -BeGreaterThan 100
-        @($Names | Group-Object | Where-Object Count -GT 1 | ForEach-Object { $_.Name }) | Should -BeNullOrEmpty
-    }
-
-    It 'Points to this repository, its license and its changes' {
-        $Data = (Import-PowerShellDataFile -Path $ModuleManifest).PrivateData.PSData
-        $Data.ProjectUri | Should -Be 'https://jm2k69.github.io/PSGPOTools/' -Because 'the Project Site of the PowerShell Gallery is the documentation'
-        $Data.IconUri | Should -Be 'https://raw.githubusercontent.com/JM2K69/PSGPOTools/master/docs/assets/logo/hgpm-85.png' -Because 'the logo of HGPM, in the repository'
-        $Data.LicenseUri | Should -BeLike 'https://github.com/JM2K69/PSGPOTools/*LICENSE'
-        $Data.ReleaseNotes | Should -Be 'https://jm2k69.github.io/PSGPOTools/en/changelog/' -Because 'the Changelog page of the site, made from CHANGELOG.md'
-    }
-
-    It 'Has a section of CHANGELOG.md for its version, which the release publishes' {
-        $Data = Import-PowerShellDataFile -Path $ModuleManifest
-        $Prerelease = "$($Data.PrivateData.PSData.Prerelease)".Trim()
-        $Heading = '## {0}{1}' -f $Data.ModuleVersion, $(if ($Prerelease) { " - $Prerelease" })
-        $Changelog = Join-Path (Split-Path -Path (Split-Path -Path $ModuleManifest -Parent) -Parent) 'CHANGELOG.md'
-        @(Get-Content -LiteralPath $Changelog) | Should -Contain $Heading -Because 'CI/04_Publish.ps1 refuses a version without its notes'
+    It 'Exports every command of HGPM, by its name' {
+        # What HMAD exports in all: HMAD.Module.tests.ps1. Start-HGPM is an alias of Start-HMAD.
+        $Exported = @((Get-Module HMAD).ExportedCommands.Keys)
+        $Expected = @('Add-PSGPOFineGrainedPasswordPolicySubject', 'Approve-PSGPO', 'Backup-PSGPO', 'Compare-PSGPOBackup', 'Compare-PSGPOPolicyRuleSet', 'Copy-PSGPO', 'Export-PSGPOPolicyRuleComparison', 'Export-PSGPOPolicyRuleSet', 'Export-PSGPOWmiFilter', 'Find-PSGPO', 'Get-PSGPOAddOnConfiguration', 'Get-PSGPOAuditLog', 'Get-PSGPOBackup', 'Get-PSGPOCategory', 'Get-PSGPOConfiguration', 'Get-PSGPODefaultPasswordPolicy', 'Get-PSGPODirectory', 'Get-PSGPODrift', 'Get-PSGPOFineGrainedPasswordPolicy', 'Get-PSGPOGpmcBackup', 'Get-PSGPOInheritance', 'Get-PSGPOInterfaceLanguage', 'Get-PSGPOMigrationEntry', 'Get-PSGPOMigrationTable', 'Get-PSGPOModeling', 'Get-PSGPOPermission', 'Get-PSGPOPolicy', 'Get-PSGPOPolicyRuleSet', 'Get-PSGPOProductAdmx', 'Get-PSGPOReplicationStatus', 'Get-PSGPOReport', 'Get-PSGPOResult', 'Get-PSGPOResultantPasswordPolicy', 'Get-PSGPOStarterGpo', 'Get-PSGPOSupportedOn', 'Get-PSGPOWmiFilter', 'Get-PSGPOWmiFilterPermission', 'Get-PSGPOWmiQueryTemplate', 'Import-PSGPO', 'Import-PSGPOAuditLog', 'Import-PSGPODirectory', 'Import-PSGPOPolicyRuleSet', 'Import-PSGPOWmiFilter', 'Initialize-PSGPOAdmx', 'Initialize-PSGPOAuditShare', 'Initialize-PSGPOBackupShare', 'Initialize-PSGPOWorkflow', 'Install-PSGPOAdmx', 'Install-PSGPOProductAdmx', 'Invoke-PSGPOAuditRetention', 'Invoke-PSGPOUpdate', 'New-PSGPO', 'New-PSGPOFineGrainedPasswordPolicy', 'New-PSGPOLink', 'New-PSGPOMigrationTable', 'New-PSGPOStarterGpo', 'New-PSGPOWmiFilter', 'Register-PSGPOAddOn', 'Register-PSGPOEventSource', 'Remove-PSGPO', 'Remove-PSGPOBackup', 'Remove-PSGPOFineGrainedPasswordPolicy', 'Remove-PSGPOFineGrainedPasswordPolicySubject', 'Remove-PSGPOLink', 'Remove-PSGPOStarterGpo', 'Remove-PSGPOWmiFilter', 'Restore-PSGPO', 'Save-PSGPOAddOnConfiguration', 'Set-PSGPO', 'Set-PSGPOBackup', 'Set-PSGPOFineGrainedPasswordPolicy', 'Set-PSGPOInheritance', 'Set-PSGPOLink', 'Set-PSGPOPermission', 'Set-PSGPOWmiFilter', 'Set-PSGPOWmiFilterPermission', 'Show-AuditLogAvalonia', 'Show-GPOManagerAvalonia', 'Show-PolicyAnalyzerAvalonia', 'Show-PSOManagerAvalonia', 'Show-WmiFilterCreatorAvalonia', 'Start-HGPM', 'Test-PSGPOHealth', 'Test-PSGPOSecurityPosture', 'Test-PSGPOUpdate', 'Test-PSGPOWmiFilter')
+        @($Expected | Where-Object { $_ -notin $Exported }) | Should -BeNullOrEmpty
+        @($Exported | Where-Object { $_ -match 'PSGPO|Avalonia$' -and $_ -notin $Expected }) | Should -BeNullOrEmpty
     }
 }
 
 Describe 'Commands that write' {
     It '<Command> supports -WhatIf and -Confirm' -ForEach @(
-        (Import-PowerShellDataFile -Path (Join-Path $PSScriptRoot '..' '..' 'HGPM' 'HGPM.psd1')).FunctionsToExport |
+        (Import-PowerShellDataFile -Path (Join-Path $PSScriptRoot '..' '..' 'HMAD' 'HMAD.psd1')).FunctionsToExport | Where-Object { $_ -match 'PSGPO|Avalonia$' } |
             Where-Object { $_ -match '^(New|Set|Remove|Restore|Approve|Backup|Install|Add|Initialize-PSGPOWorkflow)' } | ForEach-Object { @{ Command = $_ } }
     ) {
         # PSScriptAnalyzer leaves the private functions out of this rule: the commands ask.
@@ -58,7 +37,7 @@ Describe 'Commands that write' {
 Describe 'Help of the commands' {
     It '<Command> has a synopsis, an example and the help of each of its parameters' -ForEach @(
         # At discovery: the module is imported after it.
-        (Import-PowerShellDataFile -Path (Join-Path $PSScriptRoot '..' '..' 'HGPM' 'HGPM.psd1')).FunctionsToExport | ForEach-Object { @{ Command = $_ } }
+        (Import-PowerShellDataFile -Path (Join-Path $PSScriptRoot '..' '..' 'HMAD' 'HMAD.psd1')).FunctionsToExport | Where-Object { $_ -match 'PSGPO|Avalonia$' } | ForEach-Object { @{ Command = $_ } }
     ) {
         $Help = Get-Help -Name $Command -Full
         "$($Help.Synopsis)".Trim() | Should -Not -BeLike "$Command*" -Because 'a command without help shows its syntax as synopsis'
@@ -71,7 +50,7 @@ Describe 'Help of the commands' {
     }
 
     It '<Command> opens its page of the documentation site with Get-Help -Online' -ForEach @(
-        (Import-PowerShellDataFile -Path (Join-Path $PSScriptRoot '..' '..' 'HGPM' 'HGPM.psd1')).FunctionsToExport | ForEach-Object { @{ Command = $_ } }
+        (Import-PowerShellDataFile -Path (Join-Path $PSScriptRoot '..' '..' 'HMAD' 'HMAD.psd1')).FunctionsToExport | Where-Object { $_ -match 'PSGPO|Avalonia$' } | ForEach-Object { @{ Command = $_ } }
     ) {
         # Get-Help -Online opens the first link of the help.
         @((Get-Help -Name $Command -Full).relatedLinks.navigationLink)[0].uri | Should -Be "https://jm2k69.github.io/PSGPOTools/en/reference/commands/$($Command.ToLowerInvariant())/"
@@ -83,7 +62,7 @@ Describe 'Help of the commands' {
         # In another session: the script imports the module again.
         $null = pwsh -NoProfile -NonInteractive -File $Script -OutputPath $Generated
         $LASTEXITCODE | Should -Be 0
-        $Commands = @((Get-Module HGPM).ExportedFunctions.Keys)
+        $Commands = @((Get-Module HMAD).ExportedFunctions.Keys | Where-Object { $_ -match 'PSGPO|Avalonia$' })
         foreach ($Language in 'en', 'fr') {
             $Pages = Join-Path $PSScriptRoot '..' '..' 'docs' $Language 'reference' 'commands'
             @(Get-ChildItem -LiteralPath $Pages -Filter '*.md').Count | Should -Be $Commands.Count
@@ -101,7 +80,7 @@ Describe 'Help of the commands' {
 
 Describe 'Before Initialize-PSGPOAdmx' {
     BeforeAll {
-        InModuleScope HGPM { [GPOToolsUtility]::RemoveAll() }
+        InModuleScope HMAD { [GPOToolsUtility]::RemoveAll() }
     }
 
     It '<Command> warns that nothing is loaded' -ForEach @(
@@ -175,7 +154,7 @@ Describe 'After Initialize-PSGPOAdmx' {
 
     Context 'GUI policy tree (New-PSGPOPolicyTree)' {
         It 'Places every policy under its own category, in Policies > Administrative Templates' {
-            InModuleScope HGPM {
+            InModuleScope HMAD {
                 $Roots = New-PSGPOPolicyTree
                 $Roots.Header | Should -Be @('Computer Configuration', 'User Configuration')
                 # As the Group Policy editor: Policies (Windows Settings, Administrative Templates), then Preferences.
@@ -201,7 +180,7 @@ Describe 'After Initialize-PSGPOAdmx' {
         }
 
         It 'Filters on the display name, case-insensitively and without wildcards' {
-            InModuleScope HGPM {
+            InModuleScope HMAD {
                 $Expected = @([GPOToolsUtility]::Policies | Where-Object { $_.DisplayName -like '*bitlocker*' }).Count
                 $Expected | Should -BeGreaterThan 0
 
@@ -221,7 +200,7 @@ Describe 'After Initialize-PSGPOAdmx' {
         }
 
         It 'Says on Administrative Templates where the ADMX files come from: the central store in a colour of its own' {
-            InModuleScope HGPM -Parameters @{ PolicyDefinitions = $PolicyDefinitions } {
+            InModuleScope HMAD -Parameters @{ PolicyDefinitions = $PolicyDefinitions } {
                 param($PolicyDefinitions)
                 $Loaded = $script:PSGPOAdmxFolder
                 $Loaded.Path | Should -Be (Get-Item -LiteralPath $PolicyDefinitions).FullName -Because 'Initialize-PSGPOAdmx keeps the folder it loaded'

@@ -1,5 +1,5 @@
 <#
-    Private implementation of Show-OADUCConfiguration: the window of the configuration of OADUC for
+    Private implementation of Show-OADUCConfiguration: the window of the configuration of HMAD for
     a domain (SYSVOL\<domain>\OADUC\Configuration.psd1, read by every console of the domain). The
     list: each setting with its value, its default and where the value comes from (the domain, or
     the default of the module). The setting selected: its description, its value in a check box, a
@@ -109,8 +109,8 @@ function Start-OADUCConfigurationConsole {
     function Update-ConfigList {
         param([string]$Select)
         $config.Settings = @(Get-OADUCConfigurationSetting -Override $config.Values | Where-Object Key -NotIn 'Delegation.Roles', 'Dhcp.Servers')
-        $rows = [AvaloniaConfigurationRow[]]@(foreach ($setting in $config.Settings) {
-                [AvaloniaConfigurationRow]@{
+        $rows = [OADUCAvaloniaConfigurationRow[]]@(foreach ($setting in $config.Settings) {
+                [OADUCAvaloniaConfigurationRow]@{
                     Key = $setting.Key
                     Value = Get-OADUCText 'Value: {0}' (Get-ConfigText $setting.Value)
                     Default = Get-OADUCText 'Default: {0}' (Get-ConfigText $setting.Default)

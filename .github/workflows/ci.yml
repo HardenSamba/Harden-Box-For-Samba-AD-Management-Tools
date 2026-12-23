@@ -34,22 +34,33 @@ jobs:
 
       - name: The manifest is the one of the repository
         # A public function added without the manifest that exports it: the build changed it.
-        run: git diff --exit-code -- HGPM/HGPM.psd1
+        run: git diff --exit-code -- HMAD/HMAD.psd1
 
       - name: Upload the module
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: module
           path: |
-            HGPM/
-            !HGPM/Avalonia/bin/**
+            HMAD/
+            !HMAD/Avalonia/bin/**
           if-no-files-found: error
 
   test:
     # Windows: the ADMX parsing paths and the GUI tests (real Avalonia window) target Windows.
     needs: build
+    strategy:
+      fail-fast: false
+      matrix:
+        # The tests of HGPM and HMAD, and those of OADUC: at the same time.
+        include:
+          - suite: gpo
+            path: ./CI/tests
+            require: '* window,Policy setting form,Group Policy Management view'
+          - suite: directory
+            path: ./OADUC/CI/tests
+            require: '* window,Errors of the windows,Operations in the background'
     runs-on: windows-latest
-    timeout-minutes: 30
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
@@ -57,24 +68,24 @@ jobs:
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: module
-          path: HGPM
+          path: HMAD
 
       - name: The build is reproducible
         # Built again here from the same sources: the same bytes as the module built on Linux.
         shell: pwsh
         run: |
-          $built = (Get-FileHash -LiteralPath HGPM/HGPM.psm1 -Algorithm SHA256).Hash
+          $built = (Get-FileHash -LiteralPath HMAD/HMAD.psm1 -Algorithm SHA256).Hash
           ./CI/03_Build.ps1 *> $null
-          $again = (Get-FileHash -LiteralPath HGPM/HGPM.psm1 -Algorithm SHA256).Hash
-          if ($again -ne $built) { throw "HGPM.psm1 built on Windows ($again) is not the one built on Linux ($built): the build is not reproducible." }
-          "HGPM.psm1 SHA-256 $built, the same on Linux and Windows."
+          $again = (Get-FileHash -LiteralPath HMAD/HMAD.psm1 -Algorithm SHA256).Hash
+          if ($again -ne $built) { throw "HMAD.psm1 built on Windows ($again) is not the one built on Linux ($built): the build is not reproducible." }
+          "HMAD.psm1 SHA-256 $built, the same on Linux and Windows."
 
       - name: Cache the package of the ADMX files
         # The package of Microsoft (an .msi): downloaded once for each package pinned.
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: sources/package
-          key: admx-${{ runner.os }}-${{ hashFiles('HGPM/Resources/PolicyDefinitions.json') }}
+          key: admx-${{ runner.os }}-${{ hashFiles('HMAD/Resources/PolicyDefinitions.json') }}
 
       - name: Get the ADMX files of Windows
         # Not in the repository (the files of Microsoft): installed from the package it pins,
@@ -91,42 +102,54 @@ jobs:
         run: ./CI/Install-CIModule.ps1 -Name Pester -RequiredVersion 6.2.0
 
       - name: Analyze the sources (PSScriptAnalyzer)
+        if: matrix.suite == 'gpo'
         shell: pwsh
         run: |
           ./CI/Install-CIModule.ps1 -Name PSScriptAnalyzer -RequiredVersion 1.25.0
           # TypeNotFound is information: a class of another file, which the build puts first.
-          $found = @(Invoke-ScriptAnalyzer -Path ./Code -Recurse -Settings ./PSScriptAnalyzerSettings.psd1 | Where-Object Severity -In 'Error', 'Warning')
+          $found = @('./Code', './OADUC/Code' | ForEach-Object { Invoke-ScriptAnalyzer -Path $_ -Recurse -Settings ./PSScriptAnalyzerSettings.psd1 } | Where-Object Severity -In 'Error', 'Warning')
           $found | Format-Table RuleName, Severity, ScriptName, Line, Message -AutoSize -Wrap
           if ($found.Count) { throw "PSScriptAnalyzer: $($found.Count) finding(s)." }
 
       - name: Cache Avalonia runtime
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
-          path: HGPM/Avalonia/bin
-          key: avalonia-win-x64-${{ hashFiles('HGPM/Resources/AvaloniaPackages.json') }}
+          path: HMAD/Avalonia/bin
+          key: avalonia-win-x64-${{ hashFiles('HMAD/Resources/AvaloniaPackages.json') }}
 
       - name: Stage Avalonia runtime
         shell: pwsh
-        run: ./HGPM/Avalonia/Get-AvaloniaBinaries.ps1 -Rid win-x64
+        run: ./HMAD/Avalonia/Get-AvaloniaBinaries.ps1 -Rid win-x64
 
       - name: Test
         # The windows of the GUI must run here: an Avalonia runtime missing fails the job.
         shell: pwsh
-        run: ./CI/Invoke-Tests.ps1 -NoBuild -OutputPath TestResults.xml -RequireRun '* window', 'Policy setting form', 'Group Policy Management view'
+        run: ./CI/Invoke-Tests.ps1 -NoBuild -Path ${{ matrix.path }} -OutputPath TestResults.xml -RequireRun '${{ matrix.require }}'
 
       - name: Upload test results
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: test-results
+          name: test-results-${{ matrix.suite }}
           path: TestResults.xml
 
   test-linux:
     # The console must also run on Linux: every test, the GUI included (Avalonia X11 backend
     # on a virtual X server).
     needs: build
+    strategy:
+      fail-fast: false
+      matrix:
+        # The tests of HGPM and HMAD, and those of OADUC: at the same time.
+        include:
+          - suite: gpo
+            path: ./CI/tests
+            require: '* window,Policy setting form,Group Policy Management view'
+          - suite: directory
+            path: ./OADUC/CI/tests
+            require: '* window,Errors of the windows,Operations in the background'
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
@@ -134,7 +157,7 @@ jobs:
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: module
-          path: HGPM
+          path: HMAD
 
       - name: Install Pester
         shell: pwsh
@@ -148,7 +171,7 @@ jobs:
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: sources/package
-          key: admx-${{ runner.os }}-${{ hashFiles('HGPM/Resources/PolicyDefinitions.json') }}
+          key: admx-${{ runner.os }}-${{ hashFiles('HMAD/Resources/PolicyDefinitions.json') }}
 
       - name: Get the ADMX files of Windows
         # Not in the repository (the files of Microsoft): installed from the package it pins,
@@ -159,23 +182,23 @@ jobs:
       - name: Cache Avalonia runtime
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
-          path: HGPM/Avalonia/bin
-          key: avalonia-linux-x64-${{ hashFiles('HGPM/Resources/AvaloniaPackages.json') }}
+          path: HMAD/Avalonia/bin
+          key: avalonia-linux-x64-${{ hashFiles('HMAD/Resources/AvaloniaPackages.json') }}
 
       - name: Stage Avalonia runtime
         shell: pwsh
-        run: ./HGPM/Avalonia/Get-AvaloniaBinaries.ps1 -Rid linux-x64
+        run: ./HMAD/Avalonia/Get-AvaloniaBinaries.ps1 -Rid linux-x64
 
       - name: Test
         # 1920x1080 screen: the default Xvfb screen (640x480) is smaller than the tested windows.
         # The windows of the GUI must run here too (one text: -File passes it as one argument).
-        run: xvfb-run --auto-servernum --server-args="-screen 0 1920x1080x24" pwsh -NoProfile -File ./CI/Invoke-Tests.ps1 -NoBuild -OutputPath TestResults-linux.xml -RequireRun "* window,Policy setting form,Group Policy Management view"
+        run: xvfb-run --auto-servernum --server-args="-screen 0 1920x1080x24" pwsh -NoProfile -File ./CI/Invoke-Tests.ps1 -NoBuild -Path ${{ matrix.path }} -OutputPath TestResults-linux.xml -RequireRun "${{ matrix.require }}"
 
       - name: Upload test results
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: test-results-linux
+          name: test-results-linux-${{ matrix.suite }}
           path: TestResults-linux.xml
 
   test-samba:
@@ -193,6 +216,8 @@ jobs:
     env:
       PSGPOTOOLS_TEST_LDAP_SERVER: dc.ci.test
       PSGPOTOOLS_TEST_LDAP_WRITE: '1'
+      OADUC_TEST_LDAP_SERVER: dc.ci.test
+      OADUC_TEST_LDAP_WRITE: '1'
       # The scripts of the lab (docs/assets/scripts) run against this domain.
       PSGPOTOOLS_TEST_LAB_SCRIPTS: '1'
       # A throwaway domain, only on this runner.
@@ -204,7 +229,7 @@ jobs:
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: module
-          path: HGPM
+          path: HMAD
 
       - name: Install Pester
         shell: pwsh
@@ -222,7 +247,7 @@ jobs:
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: sources/package
-          key: admx-${{ runner.os }}-${{ hashFiles('HGPM/Resources/PolicyDefinitions.json') }}
+          key: admx-${{ runner.os }}-${{ hashFiles('HMAD/Resources/PolicyDefinitions.json') }}
 
       - name: Get the ADMX files of Windows
         # Not in the repository (the files of Microsoft): installed from the package it pins,
@@ -284,8 +309,8 @@ jobs:
         shell: pwsh
         run: |
           $PSVersionTable | Format-Table -AutoSize | Out-String | Write-Host
-          Import-Module ./HGPM/HGPM.psd1
-          & (Get-Module HGPM) { Get-PSGPOPlatform | Format-List | Out-String | Write-Host }
+          Import-Module ./HMAD/HMAD.psd1
+          & (Get-Module HMAD) { Get-PSGPOPlatform | Format-List | Out-String | Write-Host }
           try {
               $directory = Get-PSGPODirectory -Server dc.ci.test -Verbose
               "Read $($directory.DomainName) from $($directory.Server) as $($directory.Account): $($directory.Gpos.Count) GPOs."

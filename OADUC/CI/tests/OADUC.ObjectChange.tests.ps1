@@ -5,14 +5,14 @@
 # mocked, the requests, the protection from accidental deletion and the audit log
 # (OADUC.Ldap.tests.ps1 changes the test OU of a real domain controller).
 BeforeDiscovery {
-    $ModuleManifest = Join-Path $PSScriptRoot '..' '..' 'OADUC' 'OADUC.psd1'
-    Get-Module OADUC | Remove-Module -Force
+    $ModuleManifest = Join-Path $PSScriptRoot '..' '..' '..' 'HMAD' 'HMAD.psd1'
+    Get-Module HMAD | Remove-Module -Force
     Import-Module $ModuleManifest -Force
 }
 
-InModuleScope -ModuleName OADUC {
+InModuleScope -ModuleName HMAD {
     BeforeAll {
-        $SamplePath = Join-Path $PSScriptRoot '..' '..' 'OADUC' 'Samples' 'Directory.sample.json'
+        $SamplePath = Join-Path $PSScriptRoot '..' '..' '..' 'HMAD' 'OADUC' 'Samples' 'Directory.sample.json'
         $Domain = 'DC=corp,DC=contoso,DC=com'
         $Paris = "OU=Paris,OU=Sites,$Domain"
         # A connection that keeps what is sent to it in $script:Requests: the kind, the DN, the new

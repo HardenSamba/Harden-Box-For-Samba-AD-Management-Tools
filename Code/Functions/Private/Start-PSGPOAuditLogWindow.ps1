@@ -64,7 +64,7 @@ function Start-PSGPOAuditLogWindow {
     # place of the row (AddOn1...), with a list of its values when it filters. A column whose value
     # cannot be read stays empty, said once in the technical log.
     $added = @(Get-PSGPOAddOnAuditColumn)
-    # The columns of HGPM give the room the add-ons take, a fifth of their width at most: the GPO or
+    # The columns of HMAD give the room the add-ons take, a fifth of their width at most: the GPO or
     # object, which takes what is left, keeps its room. The time keeps its width: it is all shown.
     if ($added.Count) {
         $taken = 0

@@ -19,7 +19,7 @@ function Get-OADUCLanguage {
     param()
 
     'en-US'
-    $folder = Join-Path $PSScriptRoot 'Resources' 'Strings'
+    $folder = Join-Path $PSScriptRoot 'OADUC' 'Resources' 'Strings'
     if (Test-Path -LiteralPath $folder) { Get-ChildItem -LiteralPath $folder -Filter '*.psd1' | ForEach-Object BaseName | Sort-Object }
 }
 
@@ -44,7 +44,7 @@ function Set-OADUCLanguage {
     # The names of the catalogs (security settings, preferences: Resources/Strings/Catalogs), then
     # the texts of the interface, which win when both have a text. More than 500 texts: past the
     # limit of a data file without -SkipLimitCheck.
-    foreach ($path in (Join-Path $PSScriptRoot 'Resources' 'Strings' 'Catalogs' "$file.psd1"), (Join-Path $PSScriptRoot 'Resources' 'Strings' "$file.psd1")) {
+    foreach ($path in (Join-Path $PSScriptRoot 'OADUC' 'Resources' 'Strings' 'Catalogs' "$file.psd1"), (Join-Path $PSScriptRoot 'Resources' 'Strings' "$file.psd1")) {
         if (-not (Test-Path -LiteralPath $path)) { continue }
         $texts = Import-PowerShellDataFile -LiteralPath $path -SkipLimitCheck
         foreach ($key in $texts.Keys) { $script:OADUCTexts[$key] = $texts[$key] }

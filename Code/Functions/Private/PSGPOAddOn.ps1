@@ -1,18 +1,18 @@
 <#
-    Add-ons of HGPM: modules installed beside it that add to it. They are called add-ons, not
+    Add-ons of HMAD: modules installed beside it that add to it. They are called add-ons, not
     extensions: a GPO has client-side extensions.
 
-    An add-on is a module named HGPM.<name> whose manifest tags it HGPMAddOn
-    (PrivateData.PSData.Tags). It requires HGPM (RequiredModules) and, when it is imported,
+    An add-on is a module named HMAD.<name> whose manifest tags it HMADAddOn
+    (PrivateData.PSData.Tags). It requires HMAD (RequiredModules) and, when it is imported,
     registers itself with Register-PSGPOAddOn, giving the contract of the add-on points it was
     built for ($script:PSGPOAddOnContract) and its hooks.
-    How it requires HGPM says how both are updated (Get-PSGPOAddOnCoreRequirement):
-      a minimum version (ModuleVersion)  it follows the PowerShell Gallery: HGPM offers its
+    How it requires HMAD says how both are updated (Get-PSGPOAddOnCoreRequirement):
+      a minimum version (ModuleVersion)  it follows the PowerShell Gallery: HMAD offers its
                   updates, and its command updates the add-ons installed from the Gallery with it;
-      one version only (RequiredVersion)  its package brings that HGPM: HGPM is updated with the
+      one version only (RequiredVersion)  its package brings that HMAD: HMAD is updated with the
                   package, and never offers the Gallery (Get-PSGPOPackageAddOn).
-    An add-on that does not take the HGPM loaded is refused before it is imported: PowerShell would
-    load the HGPM it requires beside this one (Update-PSResource keeps the versions before).
+    An add-on that does not take the HMAD loaded is refused before it is imported: PowerShell would
+    load the HMAD it requires beside this one (Update-PSResource keeps the versions before).
     The core loads the add-ons installed the first time something needs them (a window, a report,
     the status bar), in every process: each console of Start-HGPM runs in its own. An add-on that
     cannot be loaded, or that was built for another contract, is left out and said in the
@@ -20,9 +20,9 @@
     it. PSGPOTOOLS_NO_ADDON=1 loads none (the tests).
 
     The hooks of the contract 1, each a scriptblock, each called in a try: an error leaves what
-    HGPM does as it is.
+    HMAD does as it is.
       WindowLogo  param($Kind): the path of the image of the windows, Icon (their icon, square,
-                  256 x 256) or Header (their header, shown in 44 x 44); nothing: that of HGPM.
+                  256 x 256) or Header (their header, shown in 44 x 44); nothing: that of HMAD.
       ReportHtml  param($Html): the HTML report changed, returned; its markers <!-- hgpm:head -->,
                   <!-- hgpm:body-start --> and <!-- hgpm:body-end --> say where to add.
       ReportFormat  formats of file the reports are saved in besides HTML and XML, each a
@@ -48,9 +48,9 @@
     Their settings for the domain are in AddOns.<name> of the configuration of the domain
     (Get-PSGPOAddOnConfiguration, Save-PSGPOAddOnConfiguration), and their texts in the language
     of the interface (Get-PSGPOInterfaceLanguage): public commands, the API of the add-ons
-    besides their hooks, so that an add-on that follows the Gallery never calls the inside of HGPM.
+    besides their hooks, so that an add-on that follows the Gallery never calls the inside of HMAD.
     A hook added to the contract keeps it: an add-on built before the hook works as it did, and
-    one that uses it requires the version of HGPM that has it.
+    one that uses it requires the version of HMAD that has it.
 #>
 
 # The contract of the add-on points of this version of the core: what Register-PSGPOAddOn takes
@@ -61,23 +61,23 @@ $script:PSGPOAddOnContract = 1
 # out (Items), and the images of the windows they give (Logo, asked once per kind).
 $script:PSGPOAddOn = @{ Searched = $false; Found = @(); Loaded = $false; Items = [System.Collections.Generic.List[object]]::new(); Logo = @{} }
 
-# The add-ons installed, not loaded: the newest version of each module HGPM.* tagged HGPMAddOn.
+# The add-ons installed, not loaded: the newest version of each module HMAD.* tagged HMADAddOn.
 function Find-PSGPOAddOn {
     [CmdletBinding()]
     param()
 
     if ($env:PSGPOTOOLS_NO_ADDON -eq '1') { return }
     if (-not $script:PSGPOAddOn.Searched) {
-        $script:PSGPOAddOn.Found = @(Get-Module -ListAvailable -Name 'HGPM.*' -ErrorAction SilentlyContinue |
-                Where-Object { @($_.Tags) -contains 'HGPMAddOn' } | Group-Object -Property Name |
+        $script:PSGPOAddOn.Found = @(Get-Module -ListAvailable -Name 'HMAD.*' -ErrorAction SilentlyContinue |
+                Where-Object { @($_.Tags) -contains 'HMADAddOn' } | Group-Object -Property Name |
                 ForEach-Object { $_.Group | Sort-Object -Property Version -Descending | Select-Object -First 1 })
         $script:PSGPOAddOn.Searched = $true
     }
     $script:PSGPOAddOn.Found
 }
 
-# A version of HGPM as four numbers, the missing ones 0 (0.4 is 0.4.0.0), to compare what a
-# manifest requires with the HGPM loaded; the prerelease label does not count, as for PowerShell.
+# A version of HMAD as four numbers, the missing ones 0 (0.4 is 0.4.0.0), to compare what a
+# manifest requires with the HMAD loaded; the prerelease label does not count, as for PowerShell.
 function ConvertTo-PSGPOCoreVersion {
     [CmdletBinding()]
     [OutputType([version])]
@@ -87,9 +87,9 @@ function ConvertTo-PSGPOCoreVersion {
     [version]::new($parsed.Major, [Math]::Max($parsed.Minor, 0), [Math]::Max($parsed.Build, 0), [Math]::Max($parsed.Revision, 0))
 }
 
-# How an add-on installed requires HGPM, read in its manifest (RequiredModules), as it writes it:
+# How an add-on installed requires HMAD, read in its manifest (RequiredModules), as it writes it:
 # Pinned, the only version it takes (RequiredVersion); Minimum and Maximum (ModuleVersion,
-# MaximumVersion, which can end with a *). All empty: it requires no version of HGPM.
+# MaximumVersion, which can end with a *). All empty: it requires no version of HMAD.
 function Get-PSGPOAddOnCoreRequirement {
     [CmdletBinding()]
     param([Parameter(Mandatory)] [string]$Path)
@@ -98,7 +98,7 @@ function Get-PSGPOAddOnCoreRequirement {
     if ([System.IO.Path]::GetExtension($Path) -ne '.psd1') { return $requirement }
     $manifest = Import-PowerShellDataFile -LiteralPath $Path -ErrorAction Stop
     foreach ($required in @($manifest.RequiredModules)) {
-        if ($required -isnot [System.Collections.IDictionary] -or $required.ModuleName -ne 'HGPM') { continue }
+        if ($required -isnot [System.Collections.IDictionary] -or $required.ModuleName -ne 'HMAD') { continue }
         if ($required.RequiredVersion) { $requirement.Pinned = "$($required.RequiredVersion)" }
         if ($required.ModuleVersion) { $requirement.Minimum = "$($required.ModuleVersion)" }
         if ($required.MaximumVersion) { $requirement.Maximum = "$($required.MaximumVersion)" }
@@ -106,7 +106,7 @@ function Get-PSGPOAddOnCoreRequirement {
     $requirement
 }
 
-# The HGPM loaded, as four numbers.
+# The HMAD loaded, as four numbers.
 function Get-PSGPOLoadedCoreVersion {
     [CmdletBinding()]
     [OutputType([version])]
@@ -116,9 +116,9 @@ function Get-PSGPOLoadedCoreVersion {
     [version]::new($loaded.Major, $loaded.Minor, $loaded.Patch, 0)
 }
 
-# Why an add-on installed cannot be loaded with the HGPM of this process, from what its manifest
-# requires; nothing when it can. Imported, an add-on that requires another HGPM would make
-# PowerShell load that one too, beside the HGPM of the process: it is refused before.
+# Why an add-on installed cannot be loaded with the HMAD of this process, from what its manifest
+# requires; nothing when it can. Imported, an add-on that requires another HMAD would make
+# PowerShell load that one too, beside the HMAD of the process: it is refused before.
 function Get-PSGPOAddOnCoreProblem {
     [CmdletBinding()]
     [OutputType([string])]
@@ -129,13 +129,13 @@ function Get-PSGPOAddOnCoreProblem {
     $core = Get-PSGPOLoadedCoreVersion
     $named = "$($Module.Name) $($Module.Version)"
     if ($requirement.Pinned -and (ConvertTo-PSGPOCoreVersion $requirement.Pinned) -ne $core) {
-        return "$named is made for HGPM $($requirement.Pinned) only (RequiredVersion), HGPM $loaded is loaded: install the package of $($Module.Name) made for HGPM $loaded. HGPM does not load a second version of itself for it."
+        return "$named is made for HMAD $($requirement.Pinned) only (RequiredVersion), HMAD $loaded is loaded: install the package of $($Module.Name) made for HMAD $loaded. HMAD does not load a second version of itself for it."
     }
     if ($requirement.Minimum -and $core -lt (ConvertTo-PSGPOCoreVersion $requirement.Minimum)) {
-        return "$named needs HGPM $($requirement.Minimum) or later (ModuleVersion), HGPM $loaded is loaded: update HGPM."
+        return "$named needs HMAD $($requirement.Minimum) or later (ModuleVersion), HMAD $loaded is loaded: update HMAD."
     }
     if ($requirement.Maximum -and $core -gt (ConvertTo-PSGPOCoreVersion $requirement.Maximum.Replace('*', "$([int]::MaxValue)"))) {
-        return "$named takes HGPM $($requirement.Maximum) at most (MaximumVersion), HGPM $loaded is loaded: update $($Module.Name)."
+        return "$named takes HMAD $($requirement.Maximum) at most (MaximumVersion), HMAD $loaded is loaded: update $($Module.Name)."
     }
 }
 
@@ -157,8 +157,8 @@ function Copy-PSGPOAddOnSetting {
     $Value
 }
 
-# The add-ons installed whose package brings the HGPM loaded: their manifest requires it, and it
-# only (RequiredVersion). HGPM is updated with their package, never from the PowerShell Gallery.
+# The add-ons installed whose package brings the HMAD loaded: their manifest requires it, and it
+# only (RequiredVersion). HMAD is updated with their package, never from the PowerShell Gallery.
 function Get-PSGPOPackageAddOn {
     [CmdletBinding()]
     param()
@@ -175,7 +175,7 @@ function Get-PSGPOPackageAddOn {
 }
 
 # The add-ons installed that follow the PowerShell Gallery: their manifest requires no one version
-# of HGPM. The update of HGPM updates them with it.
+# of HMAD. The update of HMAD updates them with it.
 function Get-PSGPOGalleryAddOn {
     [CmdletBinding()]
     param()
@@ -254,13 +254,14 @@ function Initialize-PSGPOAddOn {
             Add-PSGPOAddOnItem -Name $module.Name -Version $module.Version -State Failed -Path $module.ModuleBase -Reason "Its manifest cannot be read: $($_.Exception.GetBaseException().Message)"
         }
         if ($problem) {
-            # Never imported: PowerShell would load the HGPM it requires beside this one.
+            # Never imported: PowerShell would load the HMAD it requires beside this one.
             Add-PSGPOAddOnItem -Name $module.Name -Version $module.Version -State Refused -Path $module.ModuleBase -Reason $problem
         } elseif (-not @($script:PSGPOAddOn.Items | Where-Object Name -EQ $module.Name).Count) {
             try {
                 # Global: its commands are those of the session, as if the user had imported it.
                 Import-Module -Name $module.Path -Global -ErrorAction Stop -WarningAction SilentlyContinue -Verbose:$false
-                if (-not @($script:PSGPOAddOn.Items | Where-Object Name -EQ $module.Name).Count) {
+                # An add-on can be for the other part of HMAD only (Register-OADUCAddOn).
+                if (-not @(@($script:PSGPOAddOn.Items) + @($script:OADUCAddOn.Items) | Where-Object Name -EQ $module.Name).Count) {
                     Add-PSGPOAddOnItem -Name $module.Name -Version $module.Version -State Failed -Path $module.ModuleBase -Reason 'It did not register itself (Register-PSGPOAddOn).'
                 }
             } catch {
@@ -272,7 +273,7 @@ function Initialize-PSGPOAddOn {
             }
         }
         $item = @($script:PSGPOAddOn.Items | Where-Object Name -EQ $module.Name)[0]
-        if ($item.State -ne 'Loaded') {
+        if ($item -and $item.State -ne 'Loaded') {
             Write-PSGPOLogEntry -Level Warning -Source 'Add-ons' -Message "The add-on $($module.Name) $($module.Version) is not loaded: $($item.Reason) The consoles open without it." -Detail ([ordered]@{ Path = $module.ModuleBase })
         }
     }
@@ -295,7 +296,7 @@ function Get-PSGPOLoadedAddOn {
     @(Get-PSGPOAddOnState | Where-Object State -EQ 'Loaded')
 }
 
-# The version of HGPM with those of the add-ons loaded, as the consoles and the reports show it:
+# The version of HMAD with those of the add-ons loaded, as the consoles and the reports show it:
 # 0.3.0, or 0.3.0 + Contoso 0.3.0.1.
 function Get-PSGPOEditionVersion {
     [CmdletBinding()]
@@ -308,7 +309,7 @@ function Get-PSGPOEditionVersion {
 }
 
 # The image of the windows an add-on gives (its hook WindowLogo), asked once per kind: the path of
-# a file, or $null for the one of HGPM (no add-on, no file, an error said in the technical log).
+# a file, or $null for the one of HMAD (no add-on, no file, an error said in the technical log).
 function Get-PSGPOAddOnWindowLogo {
     [CmdletBinding()]
     [OutputType([string])]
@@ -321,9 +322,9 @@ function Get-PSGPOAddOnWindowLogo {
         try {
             $given = "$(& $addOn.WindowLogo $Kind)"
             if ($given -and (Test-Path -LiteralPath $given -PathType Leaf)) { $path = (Get-Item -LiteralPath $given).FullName; break }
-            if ($given) { Write-PSGPOLogEntry -Level Warning -Source 'Add-ons' -Message "The image $Kind of $($addOn.Edition) is not a file: $given. The one of HGPM is kept." }
+            if ($given) { Write-PSGPOLogEntry -Level Warning -Source 'Add-ons' -Message "The image $Kind of $($addOn.Edition) is not a file: $given. The one of HMAD is kept." }
         } catch {
-            Write-PSGPOLogEntry -Level Warning -Source 'Add-ons' -Message "The image $Kind of $($addOn.Edition) cannot be read: $($_.Exception.GetBaseException().Message) The one of HGPM is kept." -ErrorRecord $_
+            Write-PSGPOLogEntry -Level Warning -Source 'Add-ons' -Message "The image $Kind of $($addOn.Edition) cannot be read: $($_.Exception.GetBaseException().Message) The one of HMAD is kept." -ErrorRecord $_
         }
     }
     $script:PSGPOAddOn.Logo[$Kind] = $path
@@ -331,7 +332,7 @@ function Get-PSGPOAddOnWindowLogo {
 }
 
 # A format of report an add-on gives (its hook ReportFormat), checked: Name, Extension (letters and
-# digits, not those of HGPM: html, htm, xml), TypeName (a text, or a text per language) and Save
+# digits, not those of HMAD: html, htm, xml), TypeName (a text, or a text per language) and Save
 # (a scriptblock). Throws what is wrong: the add-on does not register.
 function ConvertTo-PSGPOAddOnReportFormat {
     [CmdletBinding()]
@@ -344,7 +345,7 @@ function ConvertTo-PSGPOAddOnReportFormat {
     $save = $Format['Save']
     if (-not $name) { throw 'ReportFormat: a format has no Name.' }
     if ($extension -notmatch '^[a-z0-9]{1,10}$') { throw "ReportFormat $($name): its Extension '$($Format['Extension'])' is not letters and digits (pdf)." }
-    if ($extension -in 'html', 'htm', 'xml') { throw "ReportFormat $($name): .$extension is a format of HGPM." }
+    if ($extension -in 'html', 'htm', 'xml') { throw "ReportFormat $($name): .$extension is a format of HMAD." }
     $texts = if ($typeName -is [System.Collections.IDictionary]) {
         $byLanguage = [ordered]@{}
         foreach ($key in $typeName.Keys) { if ("$($typeName[$key])".Trim()) { $byLanguage["$key"] = "$($typeName[$key])".Trim() } }

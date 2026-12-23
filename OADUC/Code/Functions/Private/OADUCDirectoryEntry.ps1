@@ -114,7 +114,7 @@ function Search-OADUCMemoryEntry {
 }
 
 # A naming context of a directory in memory, made once, when it is first searched: the schema
-# (its head, dMD, and an entry by class and by attribute OADUC knows: classSchema, attributeSchema,
+# (its head, dMD, and an entry by class and by attribute HMAD knows: classSchema, attributeSchema,
 # named by their LDAP name), the head of an application partition (DomainDnsZones, ForestDnsZones)
 # and its MicrosoftDNS container.
 function Initialize-OADUCMemoryPartitionEntry {

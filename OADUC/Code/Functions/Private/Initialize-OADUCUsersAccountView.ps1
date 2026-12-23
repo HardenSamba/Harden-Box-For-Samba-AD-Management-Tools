@@ -10,7 +10,7 @@
 function Initialize-OADUCUsersAccountView {
     # The row of the list drawn again from its account, selected.
     function Update-ConsoleRow {
-        param([Parameter(Mandatory)] [AvaloniaObjectRow]$Row)
+        param([Parameter(Mandatory)] [OADUCAvaloniaObjectRow]$Row)
         $domain = if ($console.Mode -eq 'Search') { $console.Directory.DomainName } else { '' }
         $new = @(New-OADUCObjectRow -Object @($Row.Item) -DomainName $domain)[0]
         $objectGrid.ItemsSource = [object[]]@($objectGrid.ItemsSource | ForEach-Object { if ([object]::ReferenceEquals($_, $Row)) { $new } else { $_ } })
@@ -19,7 +19,7 @@ function Initialize-OADUCUsersAccountView {
 
     # Enables or disables the account of $Row.
     function Set-ConsoleAccountEnabled {
-        param([Parameter(Mandatory)] [AvaloniaObjectRow]$Row, [Parameter(Mandatory)] [bool]$Enabled)
+        param([Parameter(Mandatory)] [OADUCAvaloniaObjectRow]$Row, [Parameter(Mandatory)] [bool]$Enabled)
         try {
             $console.Directory.SetAccountEnabled($Row.Item, $Enabled)
         } catch {
@@ -33,7 +33,7 @@ function Initialize-OADUCUsersAccountView {
 
     # The window Reset Password of the user of $Row, beside the console.
     function Show-ConsoleResetPassword {
-        param([Parameter(Mandatory)] [AvaloniaObjectRow]$Row)
+        param([Parameter(Mandatory)] [OADUCAvaloniaObjectRow]$Row)
         $objectStatusTextBlock.Text = ''
         # Not a closure: it runs from the loop of the console, where $console and the controls are.
         $onReset = {
@@ -49,19 +49,19 @@ function Initialize-OADUCUsersAccountView {
     }
 
     $objectEnableMenuItem.Add_Click({
-            if ($objectGrid.SelectedItem -is [AvaloniaObjectRow]) { Set-ConsoleAccountEnabled -Row $objectGrid.SelectedItem -Enabled $true }
+            if ($objectGrid.SelectedItem -is [OADUCAvaloniaObjectRow]) { Set-ConsoleAccountEnabled -Row $objectGrid.SelectedItem -Enabled $true }
         })
     $objectDisableMenuItem.Add_Click({
-            if ($objectGrid.SelectedItem -is [AvaloniaObjectRow]) { Set-ConsoleAccountEnabled -Row $objectGrid.SelectedItem -Enabled $false }
+            if ($objectGrid.SelectedItem -is [OADUCAvaloniaObjectRow]) { Set-ConsoleAccountEnabled -Row $objectGrid.SelectedItem -Enabled $false }
         })
     $objectResetPasswordMenuItem.Add_Click({
-            if ($objectGrid.SelectedItem -is [AvaloniaObjectRow] -and $objectGrid.SelectedItem.Item -is [OADUCUser]) { Show-ConsoleResetPassword -Row $objectGrid.SelectedItem }
+            if ($objectGrid.SelectedItem -is [OADUCAvaloniaObjectRow] -and $objectGrid.SelectedItem.Item -is [OADUCUser]) { Show-ConsoleResetPassword -Row $objectGrid.SelectedItem }
         })
     # The actions the account of the selected row needs, in the menu of the list; none for a
     # directory read only.
     function Update-ConsoleAccountMenu {
         $row = $objectGrid.SelectedItem
-        $item = if ($row -is [AvaloniaObjectRow]) { $row.Item }
+        $item = if ($row -is [OADUCAvaloniaObjectRow]) { $row.Item }
         $account = $item -is [OADUCUser] -or $item -is [OADUCComputer]
         $writable = $console.Directory -and -not $console.Directory.IsReadOnly
         $objectAccountSeparator.IsVisible = $account -and $writable

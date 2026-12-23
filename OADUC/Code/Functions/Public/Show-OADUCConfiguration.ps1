@@ -1,7 +1,7 @@
 function Show-OADUCConfiguration {
     <#
     .SYNOPSIS
-        Opens the window of the configuration of OADUC for the domain: its settings, changed and
+        Opens the window of the configuration of HMAD for the domain: its settings, changed and
         saved in SYSVOL, on Windows and Linux.
     .DESCRIPTION
         The configuration of the domain (Configuration.psd1 in SYSVOL\<domain>\OADUC, read by every
@@ -24,7 +24,7 @@ function Show-OADUCConfiguration {
 
         The domain is read before the window opens (-Server, else the domain of the computer, from
         its PDC emulator); -Directory gives one already read. When the computer is in no domain and
-        no -Server is given, the sample domain of OADUC is shown, as a demonstration: its changes
+        no -Server is given, the sample domain of HMAD is shown, as a demonstration: its changes
         stay in memory.
 
         Hosted on Avalonia UI under PowerShell 7.4+, as Start-OADUC; the call blocks until the
@@ -84,8 +84,8 @@ function Show-OADUCConfiguration {
             $window.DirectoryError = $_.Exception.GetBaseException().Message
         }
     } else {
-        # No domain: the sample of OADUC, as a demonstration.
-        $sample = Import-OADUCDirectory -Path (Join-Path $PSScriptRoot 'Samples' 'Directory.sample.json')
+        # No domain: the sample of HMAD, as a demonstration.
+        $sample = Import-OADUCDirectory -Path (Join-Path $PSScriptRoot 'OADUC' 'Samples' 'Directory.sample.json')
         $sample.IsDemonstration = $true
         $window.Directory = $sample
     }

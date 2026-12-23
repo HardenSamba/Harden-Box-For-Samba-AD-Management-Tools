@@ -1,5 +1,5 @@
 <#
-    The directory of a domain as the consoles of OADUC show it: the domain and its containers (the
+    The directory of a domain as the consoles of HMAD show it: the domain and its containers (the
     organizational units, the containers such as CN=Users, the builtin domain), as Active Directory
     Users and Computers shows them, and the objects of a container (users, groups, computers,
     contacts...), read when the container is opened. OADUCDirectory holds it in memory (a sample,
@@ -266,7 +266,7 @@ class OADUCDirectory {
     # The SID of the account, read with its tier: written in its entries of the audit log
     [string]$AccountSid = ''
     # The account is an administrator of the domain (Domain Admins, Enterprise Admins,
-    # Administrators): it changes the configuration of OADUC for the domain. In memory, the
+    # Administrators): it changes the configuration of HMAD for the domain. In memory, the
     # directory is the one of its user.
     [bool]$IsDomainAdministrator = $true
     # The tier of the account in the central audit log (Audit.Path, Audit.Tiers): Tier0, Tier1,
@@ -663,7 +663,7 @@ class OADUCDirectory {
         }
     }
 
-    # The configuration of OADUC for the domain: where it is, and its bytes ($null: none).
+    # The configuration of HMAD for the domain: where it is, and its bytes ($null: none).
     [string] GetConfigurationPath() {
         return "SYSVOL\$($this.DomainName)\OADUC\Configuration.psd1 ($($this.Source))"
     }

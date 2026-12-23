@@ -23,7 +23,7 @@ function Show-OADUCPasswordSettings {
         domain is read from, then to the audit log; an add-on may refuse it. Windows and Samba AD
         (4.9 and later) domains alike; by default, only the administrators of the domain read and
         change the PSOs. When the computer is in no domain and no -Server is given, the sample
-        domain of OADUC is shown, as a demonstration: its changes stay in memory.
+        domain of HMAD is shown, as a demonstration: its changes stay in memory.
 
         Hosted on Avalonia UI under PowerShell 7.4+, as Start-OADUC; the call blocks until the
         window is closed.
@@ -100,8 +100,8 @@ function Show-OADUCPasswordSettings {
             $window.DirectoryError = $_.Exception.GetBaseException().Message
         }
     } else {
-        # No domain: the sample of OADUC, as a demonstration.
-        $sample = Import-OADUCDirectory -Path (Join-Path $PSScriptRoot 'Samples' 'Directory.sample.json')
+        # No domain: the sample of HMAD, as a demonstration.
+        $sample = Import-OADUCDirectory -Path (Join-Path $PSScriptRoot 'OADUC' 'Samples' 'Directory.sample.json')
         $sample.IsDemonstration = $true
         $window.Directory = $sample
     }

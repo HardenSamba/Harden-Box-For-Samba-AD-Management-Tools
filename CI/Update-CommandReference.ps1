@@ -22,10 +22,12 @@ param([string]$OutputPath)
 $ErrorActionPreference = 'Stop'
 $root = Split-Path -Path $PSScriptRoot -Parent
 $site = 'https://jm2k69.github.io/PSGPOTools'
-$manifest = Join-Path $root 'HGPM' 'HGPM.psd1'
+$manifest = Join-Path $root 'HMAD' 'HMAD.psd1'
 Import-Module $manifest -Force
-$module = Get-Module HGPM
-$names = @($module.ExportedFunctions.Keys | Sort-Object)
+$module = Get-Module HMAD
+# Those of OADUC have their own site (OADUC/docs, OADUC/CI/Update-CommandReference.ps1).
+$names = @($module.ExportedFunctions.Keys | Where-Object { $_ -notmatch 'OADUC' } | Sort-Object)
+if (-not $names.Count) { throw 'No command: the module is not built (CI/03_Build.ps1). No page is written nor deleted.' }
 
 $text = @{
     en = @{ Syntax = 'Syntax'; Description = 'Description'; Parameters = 'Parameters'; Examples = 'Examples'; Example = 'Example'; Outputs = 'Outputs'; Related = 'Related'

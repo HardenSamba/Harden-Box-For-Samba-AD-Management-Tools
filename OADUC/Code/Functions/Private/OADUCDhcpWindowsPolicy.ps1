@@ -24,7 +24,7 @@ $script:OADUCWindowsDhcpPolicyAttribute = [ordered]@{
     SubscriberId = @{ Type = 2; OptionId = 82; SubOptionId = 6 }
 }
 
-# The kind of a condition of a policy of Windows (OADUCDhcpApiCondition); $null for one OADUC does
+# The kind of a condition of a policy of Windows (OADUCDhcpApiCondition); $null for one HMAD does
 # not show (the single label names).
 function Get-OADUCWindowsDhcpPolicyAttribute {
     [CmdletBinding()]
@@ -44,7 +44,7 @@ function Get-OADUCWindowsDhcpPolicyAttribute {
     $null
 }
 
-# Bytes as OADUC writes them: in lower case, joined by dashes.
+# Bytes as HMAD writes them: in lower case, joined by dashes.
 function ConvertTo-OADUCDhcpHexText {
     [CmdletBinding()]
     [OutputType([string])]
@@ -53,7 +53,7 @@ function ConvertTo-OADUCDhcpHexText {
     (@($Bytes | ForEach-Object { $_.ToString('x2') }) -join '-')
 }
 
-# The values of an option as the API gives them, as OADUC keeps them: bytes in lower case.
+# The values of an option as the API gives them, as HMAD keeps them: bytes in lower case.
 function ConvertFrom-OADUCDhcpApiValue {
     [CmdletBinding()]
     [OutputType([string[]])]
@@ -62,7 +62,7 @@ function ConvertFrom-OADUCDhcpApiValue {
     , [string[]]@(foreach ($each in @($Value)) { if ($Type -in 'Binary', 'Encapsulated') { "$each".ToLowerInvariant() } else { "$each" } })
 }
 
-# A policy of OADUC as the tree of Windows: its classes by their data, its addresses and identifiers
+# A policy of HMAD as the tree of Windows: its classes by their data, its addresses and identifiers
 # by their bytes, its names in UTF-16.
 function ConvertTo-OADUCWindowsDhcpPolicyTree {
     [CmdletBinding()]
@@ -104,7 +104,7 @@ function ConvertTo-OADUCWindowsDhcpPolicyTree {
     @{ Conditions = $conditions.ToArray(); Expressions = $expressions.ToArray() }
 }
 
-# The tree of a policy of Windows as the conditions of OADUC: the values of the conditions under one
+# The tree of a policy of Windows as the conditions of HMAD: the values of the conditions under one
 # expression make one condition; a condition under the root is one of its own.
 function ConvertFrom-OADUCWindowsDhcpPolicyTree {
     [CmdletBinding()]
@@ -122,7 +122,7 @@ function ConvertFrom-OADUCWindowsDhcpPolicyTree {
         $index++
         $type = Get-OADUCWindowsDhcpPolicyAttribute -Condition $condition
         if (-not $type) {
-            Write-Verbose "A condition of a policy OADUC does not show: type $($condition.Type), option $($condition.OptionId), sub-option $($condition.SubOptionId)."
+            Write-Verbose "A condition of a policy HMAD does not show: type $($condition.Type), option $($condition.OptionId), sub-option $($condition.SubOptionId)."
             continue
         }
         $negative = ([int]$condition.Operator % 2) -eq 1
@@ -137,7 +137,7 @@ function ConvertFrom-OADUCWindowsDhcpPolicyTree {
                 else { $hex }
             }
             'Name' {
-                # UTF-16 as OADUC writes it, else ASCII.
+                # UTF-16 as HMAD writes it, else ASCII.
                 $wide = $bytes.Count -and -not ($bytes.Count % 2) -and -not @(for ($i = 1; $i -lt $bytes.Count; $i += 2) { if ($bytes[$i]) { $i } }).Count
                 $(if ($wide) { [System.Text.Encoding]::Unicode.GetString($bytes) } else { [System.Text.Encoding]::ASCII.GetString($bytes) }).ToLowerInvariant()
             }
@@ -151,7 +151,7 @@ function ConvertFrom-OADUCWindowsDhcpPolicyTree {
     @{ Condition = $root; Conditions = [OADUCDhcpPolicyCondition[]]@($groups.Values) }
 }
 
-# The definitions of the options of the server: the standard ones (those OADUC knows are not
+# The definitions of the options of the server: the standard ones (those HMAD knows are not
 # deleted), those of its administrator, those of its vendor classes.
 function Get-OADUCWindowsDhcpOptionDefinition {
     [CmdletBinding()]

@@ -36,11 +36,11 @@ function Show-OADUCUsersAndComputers {
           Add to a group, Move, Delete (once confirmed; the protection from accidental deletion),
           Rename. Each change goes to the audit log; a directory read only shows none.
         - The status bar gives this computer, its domain, the domain controller read and the account
-          it was read with, and the version of OADUC.
+          it was read with, and the version of HMAD.
 
         The domain is read before the window opens (-Server, else the domain of the computer, from
         its PDC emulator); -Directory gives one already read. When the computer is in no domain and
-        no -Server is given, the sample domain of OADUC is shown, as a demonstration: its changes
+        no -Server is given, the sample domain of HMAD is shown, as a demonstration: its changes
         stay in memory. When the domain cannot be read, the window says why, and Refresh tries
         again.
 
@@ -104,8 +104,8 @@ function Show-OADUCUsersAndComputers {
             $window.DirectoryError = $_.Exception.GetBaseException().Message
         }
     } else {
-        # No domain: the sample of OADUC, as a demonstration.
-        $sample = Import-OADUCDirectory -Path (Join-Path $PSScriptRoot 'Samples' 'Directory.sample.json')
+        # No domain: the sample of HMAD, as a demonstration.
+        $sample = Import-OADUCDirectory -Path (Join-Path $PSScriptRoot 'OADUC' 'Samples' 'Directory.sample.json')
         $sample.IsDemonstration = $true
         $window.Directory = $sample
     }

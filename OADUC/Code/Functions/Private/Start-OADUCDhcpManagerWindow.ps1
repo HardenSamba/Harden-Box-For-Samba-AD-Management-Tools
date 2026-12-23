@@ -91,7 +91,7 @@ function Start-OADUCDhcpManagerWindow {
 
     # The path of a node: its kind, its server, its scope, its reservation, its policy.
     function Get-DhcpNodePath {
-        param([AvaloniaTreeNode]$Node)
+        param([OADUCAvaloniaTreeNode]$Node)
         if (-not $Node) { return $null }
         @{ Kind = $Node.Tag.Kind; Server = $Node.Tag.Server.Name; ScopeId = $Node.Tag.Scope.ScopeId; Reservation = $Node.Tag.Reservation.IPAddress; Policy = $Node.Tag.Policy.Name }
     }
@@ -106,7 +106,7 @@ function Start-OADUCDhcpManagerWindow {
     # server or of a reservation, the policies of the server or of a scope (added below their node),
     # the options of a policy, the definitions of the options and the classes of the server.
     function Read-DhcpNodeData {
-        param([AvaloniaTreeNode]$Node)
+        param([OADUCAvaloniaTreeNode]$Node)
         $tag = $Node.Tag
         $key = Get-DhcpNodeKey -Tag $tag
         if ($dhcp.Cache.ContainsKey($key)) { return $dhcp.Cache[$key] }
@@ -143,7 +143,7 @@ function Start-OADUCDhcpManagerWindow {
 
     # The node selected in the list: what it holds, under the columns of its kind.
     function Show-DhcpNode {
-        param([AvaloniaTreeNode]$Node)
+        param([OADUCAvaloniaTreeNode]$Node)
         $dhcp.Node = $Node
         Show-DhcpStatus -Text ''
         if (-not $Node) {
@@ -184,7 +184,7 @@ function Start-OADUCDhcpManagerWindow {
             $column.IsVisible = [bool]$headers[$index]
             $column.Width = [Avalonia.Controls.DataGridLength]::new($widths[$index], [Avalonia.Controls.DataGridLengthUnitType]::Star)
         }
-        $rows = [AvaloniaDhcpRow[]]@(Get-OADUCDhcpRow -Tag $Node.Tag -Data $data)
+        $rows = [OADUCAvaloniaDhcpRow[]]@(Get-OADUCDhcpRow -Tag $Node.Tag -Data $data)
         $dhcpUi.dhcpGrid.ItemsSource = $rows
         $dhcpUi.nodeTitleTextBlock.Text = $Node.Header
         $dhcpUi.nodePathTextBlock.Text = Get-OADUCDhcpNodeSummary -Tag $Node.Tag
@@ -209,7 +209,7 @@ function Start-OADUCDhcpManagerWindow {
         $title = if ($dhcp.Directory -and -not $dhcp.Given.Count) { Get-OADUCText 'DHCP - {0}' $dhcp.Directory.DomainName } else { Get-OADUCText 'DHCP' }
         $dhcp.Root = if (-not $dhcp.ReadError -and ($dhcp.Directory -or $dhcp.Given.Count)) { New-OADUCDhcpTree -Title $title -DhcpServer @($dhcp.Servers) }
         # Typed: a node that went through a pipeline is wrapped (a PSObject), which the tree cannot bind.
-        $dhcpUi.dhcpTreeView.ItemsSource = [AvaloniaTreeNode[]]@(if ($dhcp.Root) { $dhcp.Root })
+        $dhcpUi.dhcpTreeView.ItemsSource = [OADUCAvaloniaTreeNode[]]@(if ($dhcp.Root) { $dhcp.Root })
         $dhcpUi.treeEmptyTextBlock.IsVisible = -not $dhcp.Root
         $dhcpUi.treeEmptyTextBlock.Text = if ($dhcp.ReadError) { Get-OADUCText 'The DHCP servers could not be read: {0}' $dhcp.ReadError } else { '' }
         if ($dhcp.Root) { $null = Select-DhcpPath -Path $Path } else { Show-DhcpNode -Node $null }
@@ -218,8 +218,8 @@ function Start-OADUCDhcpManagerWindow {
     # The nodes above a node opened in the tree, from the top: their containers opened (the nodes,
     # PowerShell classes, do not tell the tree they changed).
     function Expand-DhcpTreeNode {
-        param([AvaloniaTreeNode]$Node)
-        $path = [System.Collections.Generic.List[AvaloniaTreeNode]]::new()
+        param([OADUCAvaloniaTreeNode]$Node)
+        $path = [System.Collections.Generic.List[OADUCAvaloniaTreeNode]]::new()
         for ($walk = $Node; $walk; $walk = $walk.Parent) { $path.Insert(0, $walk) }
         foreach ($each in $path) {
             $each.IsExpanded = $true
@@ -231,7 +231,7 @@ function Start-OADUCDhcpManagerWindow {
     # The child of a node of a kind (and of a scope, of a reservation, of a policy); $null when it
     # has none.
     function Find-DhcpChild {
-        param([AvaloniaTreeNode]$Node, [string]$Kind, [string]$ScopeId, [string]$Reservation, [string]$Policy)
+        param([OADUCAvaloniaTreeNode]$Node, [string]$Kind, [string]$ScopeId, [string]$Reservation, [string]$Policy)
         if (-not $Node) { return $null }
         foreach ($child in $Node.Children) {
             if ($child.Tag.Kind -ne $Kind) { continue }
@@ -275,7 +275,7 @@ function Start-OADUCDhcpManagerWindow {
     # A double-click on a row: a server, a scope, a folder, a reservation or a policy opened in the
     # tree; the properties of an option, of the range of a scope, of a definition or of a class.
     function Open-DhcpRow {
-        param([AvaloniaDhcpRow]$Row)
+        param([OADUCAvaloniaDhcpRow]$Row)
         if (-not $Row -or -not $dhcp.Node) { return }
         $path = Get-DhcpNodePath -Node $dhcp.Node
         switch ($Row.Kind) {
@@ -353,10 +353,10 @@ function Start-OADUCDhcpManagerWindow {
         param([string]$Prefix)
         $node = if ($Prefix -eq 'tree') { $dhcpUi.dhcpTreeView.SelectedItem } else { $dhcp.Node }
         $target = @{ Node = $node; Kind = $null; Server = $null; Scope = $null; Reservation = $null; Policy = $null; Items = @() }
-        if ($node -is [AvaloniaTreeNode]) {
+        if ($node -is [OADUCAvaloniaTreeNode]) {
             $target.Kind = $node.Tag.Kind; $target.Server = $node.Tag.Server; $target.Scope = $node.Tag.Scope; $target.Reservation = $node.Tag.Reservation; $target.Policy = $node.Tag.Policy
         }
-        $rows = @(if ($Prefix -eq 'row') { $dhcpUi.dhcpGrid.SelectedItems | Where-Object { $_ -is [AvaloniaDhcpRow] } })
+        $rows = @(if ($Prefix -eq 'row') { $dhcpUi.dhcpGrid.SelectedItems | Where-Object { $_ -is [OADUCAvaloniaDhcpRow] } })
         if ($rows.Count -eq 1 -and $rows[0].Kind -in 'Server', 'Scope', 'Folder') {
             switch ($rows[0].Kind) {
                 'Server' { $target.Kind = 'Server'; $target.Server = $rows[0].Item }
@@ -395,8 +395,8 @@ function Start-OADUCDhcpManagerWindow {
         # its level (the nodes of its folder).
         $policy = if ($items.Count -eq 1 -and $only -eq 'Policy') { $items[0].Item } elseif (-not $items.Count -and $t.Kind -eq 'Policy' -and $Prefix -eq 'tree') { $t.Policy }
         $policyWritable = $policy -and (Test-DhcpWritable -Server $t.Server -Part 'Policies')
-        $folder = if ($t.Node -is [AvaloniaTreeNode] -and $t.Node.Tag.Kind -eq 'Policy') { $t.Node.Parent } else { $t.Node }
-        $others = @(if ($policy -and $folder -is [AvaloniaTreeNode]) { foreach ($child in $folder.Children) { if ($child.Tag.Policy -and $child.Tag.Policy.Name -ne $policy.Name) { $child.Tag.Policy } } })
+        $folder = if ($t.Node -is [OADUCAvaloniaTreeNode] -and $t.Node.Tag.Kind -eq 'Policy') { $t.Node.Parent } else { $t.Node }
+        $others = @(if ($policy -and $folder -is [OADUCAvaloniaTreeNode]) { foreach ($child in $folder.Children) { if ($child.Tag.Policy -and $child.Tag.Policy.Name -ne $policy.Name) { $child.Tag.Policy } } })
         $set.EnablePolicy = $policyWritable -and -not $policy.Enabled
         $set.DisablePolicy = $policyWritable -and $policy.Enabled
         $set.MoveUp = $policyWritable -and @($others | Where-Object { $_.ProcessingOrder -lt $policy.ProcessingOrder }).Count
@@ -614,9 +614,9 @@ function Start-OADUCDhcpManagerWindow {
                     Update-DhcpAfterChange -ServerName $Context.Scope.Server -Text (Get-OADUCText 'Deleted: {0}.' (Get-OADUCDhcpScopeHeader -Scope $Context.Scope)) -Path @{ Kind = 'Server'; Server = $Context.Scope.Server }
                 }
             } elseif ($Target.Kind -eq 'Reservation') {
-                Show-DhcpDelete -Target @{ Kind = 'Reservations'; Server = $Target.Server; Scope = $Target.Scope; Items = @([AvaloniaDhcpRow]@{ Kind = 'Reservation'; Item = $Target.Reservation }) }
+                Show-DhcpDelete -Target @{ Kind = 'Reservations'; Server = $Target.Server; Scope = $Target.Scope; Items = @([OADUCAvaloniaDhcpRow]@{ Kind = 'Reservation'; Item = $Target.Reservation }) }
             } elseif ($Target.Kind -eq 'Policy') {
-                Show-DhcpDelete -Target @{ Kind = 'Policies'; Server = $Target.Server; Scope = $Target.Scope; Items = @([AvaloniaDhcpRow]@{ Kind = 'Policy'; Item = $Target.Policy }) }
+                Show-DhcpDelete -Target @{ Kind = 'Policies'; Server = $Target.Server; Scope = $Target.Scope; Items = @([OADUCAvaloniaDhcpRow]@{ Kind = 'Policy'; Item = $Target.Policy }) }
             }
             return
         }

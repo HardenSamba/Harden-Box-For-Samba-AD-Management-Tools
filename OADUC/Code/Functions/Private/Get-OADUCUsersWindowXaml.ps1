@@ -201,10 +201,10 @@ $(Get-OADUCWindowResourceXaml)
                             </Grid>
                         </StackPanel>
                     </Border>
-                    <!-- No domain read: the sample of OADUC is shown -->
+                    <!-- No domain read: the sample of HMAD is shown -->
                     <Border Grid.Row='1' Name='demoBanner' IsVisible='False' Background='#FFF4CE' Padding='12,8'>
                         <TextBlock Name='demoBannerTextBlock' TextWrapping='Wrap' Foreground='#1F1F1F' FontSize='12'
-                                   Text='No domain was found: the directory shown is the sample of OADUC.'/>
+                                   Text='No domain was found: the directory shown is the sample of HMAD.'/>
                     </Border>
                     <Grid Grid.Row='2'>
                         <TextBlock Name='objectEmptyTextBlock' Margin='16' TextWrapping='Wrap' Foreground='{DynamicResource SecondaryTextBrush}'/>

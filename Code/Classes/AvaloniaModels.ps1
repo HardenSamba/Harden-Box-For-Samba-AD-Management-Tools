@@ -65,7 +65,7 @@ class AvaloniaStatusItem {
     [string]$IconData
     [string]$Text
     [string]$ToolTip
-    # A coloured dot after the text (the version of HGPM: up to date, update available, not checked)
+    # A coloured dot after the text (the version of HMAD: up to date, update available, not checked)
     [bool]$HasBadge
     [string]$BadgeBrush = '#8A8886'
 }

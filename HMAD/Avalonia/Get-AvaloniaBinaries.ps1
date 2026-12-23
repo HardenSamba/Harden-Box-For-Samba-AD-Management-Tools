@@ -1,14 +1,14 @@
 #Requires -Version 7.4
 <#
 .SYNOPSIS
-    Downloads the Avalonia UI runtime of the windows of OADUC ahead of time.
+    Downloads the Avalonia UI runtime of Show-GPOManagerAvalonia ahead of time.
 .DESCRIPTION
-    Start-OADUC installs the runtime of the computer by itself the first time a window of OADUC
+    Show-GPOManagerAvalonia installs the runtime of the computer by itself the first time it
     opens. This script installs it beforehand, or for another platform: for a computer without
     internet (then copy the bin\<rid> folder next to its module), or for a deployment.
 
     The NuGet packages of Resources/AvaloniaPackages.json are downloaded from nuget.org (or the
-    feed or folder of OADUC_NUGET_SOURCE) and each one is checked against its pinned SHA-512
+    feed or folder of PSGPOTOOLS_NUGET_SOURCE) and each one is checked against its pinned SHA-512
     before anything is extracted; the assemblies for .NET 8 and the native libraries of the
     runtime, each checked against its pinned SHA-256, are put in <Destination>\<rid> at once. The
     offline archives of each release already have the runtime of each platform.
@@ -35,14 +35,14 @@ param(
 
 $ErrorActionPreference = 'Stop'
 $moduleRoot = Join-Path $PSScriptRoot '..'
-if (-not (Test-Path -LiteralPath (Join-Path $moduleRoot 'OADUC.psm1'))) {
+if (-not (Test-Path -LiteralPath (Join-Path $moduleRoot 'HMAD.psm1'))) {
     # A clone of the repository: the module is built from Code/ by CI/03_Build.ps1.
-    throw "The OADUC module is not built in $((Resolve-Path $moduleRoot).Path): run CI/03_Build.ps1 first."
+    throw "The HGPM module is not built in $((Resolve-Path $moduleRoot).Path): run CI/03_Build.ps1 first."
 }
-$module = Import-Module (Join-Path $moduleRoot 'OADUC.psd1') -PassThru -Force
+$module = Import-Module (Join-Path $moduleRoot 'HMAD.psd1') -PassThru -Force
 & $module {
     param($Rid, $Destination, $Force)
-    if (-not $Rid) { $Rid = Get-OADUCAvaloniaRid }
-    $path = Install-OADUCAvaloniaRuntime -Rid $Rid -Destination (Join-Path $Destination $Rid) -Force:$Force
+    if (-not $Rid) { $Rid = Get-PSGPOAvaloniaRid }
+    $path = Install-PSGPOAvaloniaRuntime -Rid $Rid -Destination (Join-Path $Destination $Rid) -Force:$Force
     Write-Host "[Avalonia] $Rid runtime in $path ($(@(Get-ChildItem -LiteralPath $path -File).Count) files)" -ForegroundColor Green
 } $Rid $Destination $Force

@@ -33,7 +33,7 @@ function Initialize-OADUCUsersTreeView {
     function Get-OpenContainer {
         $open = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::OrdinalIgnoreCase)
         if (-not $console.Tree) { return , $open }
-        $stack = [System.Collections.Generic.Stack[AvaloniaTreeNode]]::new()
+        $stack = [System.Collections.Generic.Stack[OADUCAvaloniaTreeNode]]::new()
         $stack.Push($console.Tree)
         while ($stack.Count) {
             $node = $stack.Pop()
@@ -62,7 +62,7 @@ function Initialize-OADUCUsersTreeView {
         try { $console.Directory.ReadManagedState(@($console.Directory.GetContainers())) }
         catch { Write-OADUCLogEntry -Level Warning -Source 'Users and Computers' -Message 'What the account manages cannot be read: nothing is greyed.' -ErrorRecord $_ }
         $root = New-OADUCDirectoryTree -Directory $console.Directory -Advanced:$console.Advanced -HideUnmanaged:(Test-ConsoleHideUnmanaged) -Delegation (Get-ConsoleDelegation) -DelegatedOnly:$console.DelegatedOnly
-        $stack = [System.Collections.Generic.Stack[AvaloniaTreeNode]]::new()
+        $stack = [System.Collections.Generic.Stack[OADUCAvaloniaTreeNode]]::new()
         $stack.Push($root)
         while ($stack.Count) {
             $node = $stack.Pop()
@@ -100,7 +100,7 @@ function Initialize-OADUCUsersTreeView {
     $domainTreeView.add_SelectionChanged({
             $node = $domainTreeView.SelectedItem
             # The tree built again clears the selection first: nothing to list until the new one.
-            if ($node -isnot [AvaloniaTreeNode]) { return }
+            if ($node -isnot [OADUCAvaloniaTreeNode]) { return }
             if (Test-ContainerReading -Container $node.Tag) { return }
             Show-ContainerObject -Container $node.Tag
         })

@@ -7,7 +7,7 @@
     has the password policy of the domain. Windows and Samba AD (4.9 and later, functional level 2008
     or more) have the same schema: the PSOs are read and written over LDAP, from Windows and Linux.
 
-    The model of HGPM (its PSO Manager): OADUCPasswordPolicyStore holds them in memory (a directory
+    The model of HMAD (its PSO Manager): OADUCPasswordPolicyStore holds them in memory (a directory
     of a JSON description, the tests); OADUCLdapPasswordPolicyStore reads them from the domain
     controller of a directory (Get-OADUCPasswordPolicyStore), and writes the changes there and to
     the audit log. A change goes through the directory first (AssertWritable): refused for a

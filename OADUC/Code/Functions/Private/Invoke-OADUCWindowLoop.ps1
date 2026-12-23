@@ -3,7 +3,7 @@
     itself, so each window drives one until it is closed, and the call blocks until then.
 
     The handler that stops the loop holds its own token (GetNewClosure). A handler that looked for
-    $cts when it ran found the one of the window whose code was running then: in HGPM, closing the
+    $cts when it ran found the one of the window whose code was running then: in HMAD, closing the
     launcher stopped the loop of a console opened from it, whose window stayed open without its
     code, and its next click failed (a function of the window "is not recognized").
 

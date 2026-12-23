@@ -4,7 +4,7 @@ function Show-AuditLogAvalonia {
         Cross-platform (Windows/Linux/macOS) graphical audit log: what the consoles and the commands
         changed in the domain.
     .DESCRIPTION
-        The audit log of HGPM (Get-PSGPOAuditLog) in a window: each change the domain accepted, from
+        The audit log of HMAD (Get-PSGPOAuditLog) in a window: each change the domain accepted, from
         a console or a command, newest first, with when, which account, from which computer, on
         which domain controller, what and on what (a GPO, a container, the configuration).
 

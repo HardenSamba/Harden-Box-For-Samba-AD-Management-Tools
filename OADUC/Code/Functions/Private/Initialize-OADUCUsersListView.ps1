@@ -95,7 +95,7 @@ function Initialize-OADUCUsersListView {
     # A double-click on a container opens it in the tree; on an object, its properties.
     $objectGrid.add_DoubleTapped({
             $row = $objectGrid.SelectedItem
-            if ($row -isnot [AvaloniaObjectRow]) { return }
+            if ($row -isnot [OADUCAvaloniaObjectRow]) { return }
             if ($row.IsContainer) { Open-ConsoleContainer -DistinguishedName $row.Item.DistinguishedName; return }
             Show-ConsolePropertySheet -Row $row
         })

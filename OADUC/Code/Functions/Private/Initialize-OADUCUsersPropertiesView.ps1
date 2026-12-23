@@ -15,7 +15,7 @@ function Initialize-OADUCUsersPropertiesView {
     # The window of the properties of the object of $Row, beside the console, on the page $SelectPage
     # (the first one by default); why it cannot be read under the list.
     function Show-ConsolePropertySheet {
-        param([Parameter(Mandatory)] [AvaloniaObjectRow]$Row, [string]$SelectPage)
+        param([Parameter(Mandatory)] [OADUCAvaloniaObjectRow]$Row, [string]$SelectPage)
         try {
             $sheet = New-OADUCPropertySheet -Directory $console.Directory -DistinguishedName $Row.Item.DistinguishedName -Advanced:$console.Advanced
         } catch {
@@ -38,7 +38,7 @@ function Initialize-OADUCUsersPropertiesView {
     # console; why they cannot be read under the list. In memory, the accounts are read again: a
     # member added since counts.
     function Show-ConsoleResultantPassword {
-        param([Parameter(Mandatory)] [AvaloniaObjectRow]$Row)
+        param([Parameter(Mandatory)] [OADUCAvaloniaObjectRow]$Row)
         try {
             $store = Get-OADUCPasswordPolicyStore -Directory $console.Directory
             if ($store -isnot [OADUCLdapPasswordPolicyStore]) { $store.Refresh() }
@@ -57,28 +57,28 @@ function Initialize-OADUCUsersPropertiesView {
 
     # The container of an object found by a search, opened, the object selected once listed.
     function Open-ConsoleFolder {
-        param([Parameter(Mandatory)] [AvaloniaObjectRow]$Row)
+        param([Parameter(Mandatory)] [OADUCAvaloniaObjectRow]$Row)
         $console.SelectAfterRead = $Row.Item.DistinguishedName
         Open-ConsoleContainer -DistinguishedName $Row.Item.GetParentDistinguishedName()
     }
 
     $objectPropertiesMenuItem.Add_Click({
-            if ($objectGrid.SelectedItem -is [AvaloniaObjectRow]) { Show-ConsolePropertySheet -Row $objectGrid.SelectedItem }
+            if ($objectGrid.SelectedItem -is [OADUCAvaloniaObjectRow]) { Show-ConsolePropertySheet -Row $objectGrid.SelectedItem }
         })
     $objectOpenFolderMenuItem.Add_Click({
-            if ($objectGrid.SelectedItem -is [AvaloniaObjectRow]) { Open-ConsoleFolder -Row $objectGrid.SelectedItem }
+            if ($objectGrid.SelectedItem -is [OADUCAvaloniaObjectRow]) { Open-ConsoleFolder -Row $objectGrid.SelectedItem }
         })
     $objectLapsMenuItem.Add_Click({
-            if ($objectGrid.SelectedItem -is [AvaloniaObjectRow]) { Show-ConsolePropertySheet -Row $objectGrid.SelectedItem -SelectPage 'LAPS' }
+            if ($objectGrid.SelectedItem -is [OADUCAvaloniaObjectRow]) { Show-ConsolePropertySheet -Row $objectGrid.SelectedItem -SelectPage 'LAPS' }
         })
     $objectResultantPasswordMenuItem.Add_Click({
-            if ($objectGrid.SelectedItem -is [AvaloniaObjectRow]) { Show-ConsoleResultantPassword -Row $objectGrid.SelectedItem }
+            if ($objectGrid.SelectedItem -is [OADUCAvaloniaObjectRow]) { Show-ConsoleResultantPassword -Row $objectGrid.SelectedItem }
         })
     # Properties for a row of the list; Open the folder for an object found by a search; Resultant
     # Password Settings for one user or one group; LAPS Password... for one computer that has LAPS
     # (the menu of the list is set when it opens: the changes view).
     function Update-ConsolePropertiesMenu {
-        $row = $objectGrid.SelectedItem -is [AvaloniaObjectRow]
+        $row = $objectGrid.SelectedItem -is [OADUCAvaloniaObjectRow]
         $objectPropertiesMenuItem.IsVisible = $row
         $objectOpenFolderMenuItem.IsVisible = $row -and $console.Mode -eq 'Search'
         $objectLapsMenuItem.IsVisible = $row -and @($objectGrid.SelectedItems).Count -eq 1 -and

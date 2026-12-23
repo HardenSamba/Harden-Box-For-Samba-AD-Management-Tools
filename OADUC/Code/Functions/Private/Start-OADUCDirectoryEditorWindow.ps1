@@ -75,7 +75,7 @@ function Start-OADUCDirectoryEditorWindow {
     # The children of a node read into it, once (or again with -Force); $null and why when they
     # cannot be read.
     function Read-EditorNode {
-        param([AvaloniaTreeNode]$Node, [switch]$Force)
+        param([OADUCAvaloniaTreeNode]$Node, [switch]$Force)
         if (-not $Node -or $Node.Tag.Kind -ne 'Entry') { return $null }
         try {
             return , (Read-OADUCDirectoryEditorNode -Directory $editor.Directory -Node $Node -Force:$Force)
@@ -88,7 +88,7 @@ function Start-OADUCDirectoryEditorWindow {
 
     # The node selected in the list: its children.
     function Show-EditorNode {
-        param([AvaloniaTreeNode]$Node, [switch]$Force)
+        param([OADUCAvaloniaTreeNode]$Node, [switch]$Force)
         $editor.Node = $Node
         Show-EditorStatus -Text ''
         if (-not $Node -or $Node.Tag.Kind -ne 'Entry') {
@@ -100,7 +100,7 @@ function Start-OADUCDirectoryEditorWindow {
             return
         }
         $entries = Read-EditorNode -Node $Node -Force:$Force
-        $rows = [AvaloniaDirectoryEntryRow[]]@(if ($null -ne $entries) { Get-OADUCDirectoryEditorRow -Entry $entries -Context $Node.Tag.Context })
+        $rows = [OADUCAvaloniaDirectoryEntryRow[]]@(if ($null -ne $entries) { Get-OADUCDirectoryEditorRow -Entry $entries -Context $Node.Tag.Context })
         $editorUi.entryGrid.ItemsSource = $rows
         $editorUi.nodeTitleTextBlock.Text = $Node.Header
         $editorUi.nodePathTextBlock.Text = $Node.Tag.DistinguishedName
@@ -111,8 +111,8 @@ function Start-OADUCDirectoryEditorWindow {
 
     # The nodes above a node opened in the tree, from the top: their containers opened.
     function Expand-EditorTreeNode {
-        param([AvaloniaTreeNode]$Node)
-        $path = [System.Collections.Generic.List[AvaloniaTreeNode]]::new()
+        param([OADUCAvaloniaTreeNode]$Node)
+        $path = [System.Collections.Generic.List[OADUCAvaloniaTreeNode]]::new()
         for ($walk = $Node; $walk; $walk = $walk.Parent) { $path.Insert(0, $walk) }
         foreach ($each in $path) {
             $each.IsExpanded = $true
@@ -148,7 +148,7 @@ function Start-OADUCDirectoryEditorWindow {
         param([string]$DistinguishedName)
         $server = if ($editor.Directory -is [OADUCLdapDirectory]) { $editor.Directory.Server } else { '' }
         $editor.Roots = if ($editor.Contexts) { New-OADUCDirectoryEditorTree -NamingContexts $editor.Contexts -Server $server } else { @() }
-        $editorUi.entryTreeView.ItemsSource = [AvaloniaTreeNode[]]@($editor.Roots)
+        $editorUi.entryTreeView.ItemsSource = [OADUCAvaloniaTreeNode[]]@($editor.Roots)
         $editorUi.treeEmptyTextBlock.IsVisible = -not @($editor.Roots).Count
         $editorUi.treeEmptyTextBlock.Text = if ($editor.ReadError) { Get-OADUCText 'The naming contexts could not be read: {0}' $editor.ReadError } else { '' }
         if (-not @($editor.Roots).Count) { Show-EditorNode -Node $null; return }
@@ -158,7 +158,7 @@ function Start-OADUCDirectoryEditorWindow {
 
     # A double-click on a row: a container opened in the tree, the properties of the others.
     function Open-EditorRow {
-        param([AvaloniaDirectoryEntryRow]$Row)
+        param([OADUCAvaloniaDirectoryEntryRow]$Row)
         if (-not $Row) { return }
         if ((Get-OADUCDirectoryEntryIcon -ObjectClass $Row.Class) -in 'folder', 'organization', 'location', 'server', 'settings', 'library') {
             $null = Select-EditorEntry -DistinguishedName $Row.DistinguishedName
@@ -253,11 +253,11 @@ function Start-OADUCDirectoryEditorWindow {
     # What a menu acts on: the entry clicked (a row, else the node), its class.
     function Get-EditorMenuTarget {
         param([string]$Prefix)
-        $rows = if ($Prefix -eq 'row') { @($editorUi.entryGrid.SelectedItems | Where-Object { $_ -is [AvaloniaDirectoryEntryRow] }) } else { @() }
+        $rows = if ($Prefix -eq 'row') { @($editorUi.entryGrid.SelectedItems | Where-Object { $_ -is [OADUCAvaloniaDirectoryEntryRow] }) } else { @() }
         if ($rows.Count -eq 1) { return @{ DistinguishedName = $rows[0].DistinguishedName; ObjectClass = $rows[0].Class; Rows = $rows; Node = $editor.Node } }
         $node = if ($Prefix -eq 'tree') { $editorUi.entryTreeView.SelectedItem } else { $editor.Node }
         if ($Prefix -eq 'row' -and $rows.Count) { return @{ DistinguishedName = ''; ObjectClass = ''; Rows = $rows; Node = $node } }
-        if ($node -is [AvaloniaTreeNode] -and $node.Tag.Kind -eq 'Entry') { return @{ DistinguishedName = $node.Tag.DistinguishedName; ObjectClass = $node.Tag.ObjectClass; Rows = @(); Node = $node } }
+        if ($node -is [OADUCAvaloniaTreeNode] -and $node.Tag.Kind -eq 'Entry') { return @{ DistinguishedName = $node.Tag.DistinguishedName; ObjectClass = $node.Tag.ObjectClass; Rows = @(); Node = $node } }
         @{ DistinguishedName = ''; ObjectClass = ''; Rows = $rows; Node = $node }
     }
 
@@ -411,7 +411,7 @@ function Start-OADUCDirectoryEditorWindow {
     $editorUi.entryTreeView.AddHandler([Avalonia.Controls.TreeViewItem]::ExpandedEvent, [System.EventHandler[Avalonia.Interactivity.RoutedEventArgs]] {
             param($control, $e)
             $node = $e.Source.DataContext
-            if ($node -is [AvaloniaTreeNode] -and -not $node.Tag.Loaded) { $null = Read-EditorNode -Node $node }
+            if ($node -is [OADUCAvaloniaTreeNode] -and -not $node.Tag.Loaded) { $null = Read-EditorNode -Node $node }
         })
     $editorUi.entryGrid.add_DoubleTapped({ Open-EditorRow -Row $editorUi.entryGrid.SelectedItem })
     foreach ($prefix in 'tree', 'row') {

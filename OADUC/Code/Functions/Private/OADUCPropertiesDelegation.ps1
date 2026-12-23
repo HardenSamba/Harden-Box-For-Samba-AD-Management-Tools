@@ -38,7 +38,7 @@ function Add-OADUCPropertiesDelegationPanel {
     $grid = [Avalonia.Markup.Xaml.AvaloniaRuntimeXamlLoader]::Parse($xaml)
     for ($index = 0; $index -lt $names.Count; $index++) { $grid.Columns[$index].Header = Get-OADUCText $names[$index] }
     # The rows greyed where the account does not manage the container, as in the console of the delegation.
-    $grid.add_LoadingRow({ param($list, $e) if ($e.Row.DataContext -is [AvaloniaAccessRow]) { $e.Row.Opacity = $e.Row.DataContext.Opacity } })
+    $grid.add_LoadingRow({ param($list, $e) if ($e.Row.DataContext -is [OADUCAvaloniaAccessRow]) { $e.Row.Opacity = $e.Row.DataContext.Opacity } })
     $delegation.Grid = $grid
     $none = [Avalonia.Controls.TextBlock]::new()
     $none.Text = Get-OADUCText 'This container delegates nothing.'
@@ -114,7 +114,7 @@ function Update-OADUCPropertiesDelegationMenu {
     $delegation = $State.Delegation
     $editable = [bool]($delegation.Editable -and $delegation.Container)
     $row = $delegation.Grid.SelectedItem
-    $entry = if ($row -is [AvaloniaAccessRow]) { $row.Entry }
+    $entry = if ($row -is [OADUCAvaloniaAccessRow]) { $row.Entry }
     $delegation.RepairMenuItem.IsVisible = [bool]($editable -and $entry -and $entry.CanDelegate -and $entry.State -eq 'Partial' -and $entry.Kind -ne 'Other')
     $delegation.RevokeMenuItem.IsVisible = [bool]($editable -and $entry -and $entry.CanDelegate)
     $delegation.DelegateMenuItem.IsVisible = $editable -and (Test-OADUCDelegationAllowed -Item $delegation.Container)
@@ -137,7 +137,7 @@ function Invoke-OADUCPropertiesDelegationRepair {
     param([Parameter(Mandatory)] [hashtable]$State)
 
     $row = $State.Delegation.Grid.SelectedItem
-    if ($row -isnot [AvaloniaAccessRow]) { return }
+    if ($row -isnot [OADUCAvaloniaAccessRow]) { return }
     $entry = $row.Entry
     try {
         $null = $State.Directory.AddPermission($State.Delegation.Container, @(Get-OADUCDelegationEntryAce -Directory $State.Directory -Entry $entry))
@@ -157,7 +157,7 @@ function Show-OADUCPropertiesDelegationRevoke {
     param([Parameter(Mandatory)] [hashtable]$State)
 
     $row = $State.Delegation.Grid.SelectedItem
-    if ($row -isnot [AvaloniaAccessRow]) { return }
+    if ($row -isnot [OADUCAvaloniaAccessRow]) { return }
     $entry = $row.Entry
     Set-OADUCPropertiesError -State $State -Text ''
     $confirm = New-OADUCObjectActionWindow -Kind Confirm -Icon 'delete' -Title (Get-OADUCText 'Take back') -Context @{ State = $State; Entry = $entry } `

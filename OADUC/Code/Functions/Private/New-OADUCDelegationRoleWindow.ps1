@@ -117,7 +117,7 @@ function New-OADUCDelegationRoleWindow {
     $state.RemoveMenuItem.Add_Click({ param($control) Remove-OADUCRolePermission -State $control.Tag })
     $menu.add_Opening({
             param($opening, $e)
-            $selected = @($opening.Tag.Grid.SelectedItems | Where-Object { $_ -is [AvaloniaSecurityRow] }).Count
+            $selected = @($opening.Tag.Grid.SelectedItems | Where-Object { $_ -is [OADUCAvaloniaSecurityRow] }).Count
             $opening.Tag.EditMenuItem.IsVisible = $selected -eq 1
             $opening.Tag.RemoveMenuItem.IsVisible = $selected -gt 0
         })
@@ -150,14 +150,14 @@ function ConvertTo-OADUCRolePermissionAce {
 # them; as it is written when the forest cannot make it.
 function ConvertTo-OADUCRolePermissionRow {
     [CmdletBinding()]
-    [OutputType([AvaloniaSecurityRow])]
+    [OutputType([OADUCAvaloniaSecurityRow])]
     param([Parameter(Mandatory)] [OADUCDirectory]$Directory, [Parameter(Mandatory)] [System.Collections.IDictionary]$Permission, [hashtable]$Names)
 
     if (-not $Names) { $Names = $Directory.GetSchemaGuids() }
     $described = @{}
     foreach ($key in $Permission.Keys) { $described["$key"] = $Permission[$key] }
     $ace = ConvertTo-OADUCRolePermissionAce -Directory $Directory -Permission $described
-    [AvaloniaSecurityRow]@{
+    [OADUCAvaloniaSecurityRow]@{
         Type = Get-OADUCText $(if ("$($Permission['type'])" -eq 'Deny') { 'Deny' } else { 'Allow' })
         Access = $(if ($ace) { Get-OADUCPermissionAccessText -Ace $ace -Names $Names } else { "$(@($Permission['rights']) -join ', ') $($Permission['objectType'])".Trim() })
         AppliesTo = $(if ($ace) { Get-OADUCPermissionScopeText -Ace $ace -Names $Names } else { "$($Permission['appliesTo']) $($Permission['inheritedObjectType'])".Trim() })
@@ -171,7 +171,7 @@ function Update-OADUCRolePermission {
     param([Parameter(Mandatory)] [hashtable]$State)
 
     $names = $State.Directory.GetSchemaGuids()
-    $State.Grid.ItemsSource = [AvaloniaSecurityRow[]]@(foreach ($permission in $State.Permissions) { ConvertTo-OADUCRolePermissionRow -Directory $State.Directory -Permission $permission -Names $names })
+    $State.Grid.ItemsSource = [OADUCAvaloniaSecurityRow[]]@(foreach ($permission in $State.Permissions) { ConvertTo-OADUCRolePermissionRow -Directory $State.Directory -Permission $permission -Names $names })
 }
 
 # Add... or Edit...: the window of an entry without its account, owned by the window of the role;
@@ -180,7 +180,7 @@ function Show-OADUCRolePermissionEntry {
     [CmdletBinding()]
     param([Parameter(Mandatory)] [hashtable]$State, [switch]$Edit)
 
-    $old = if ($Edit) { @($State.Grid.SelectedItems | Where-Object { $_ -is [AvaloniaSecurityRow] })[0].Permission }
+    $old = if ($Edit) { @($State.Grid.SelectedItems | Where-Object { $_ -is [OADUCAvaloniaSecurityRow] })[0].Permission }
     $ace = if ($old) { ConvertTo-OADUCRolePermissionAce -Directory $State.Directory -Permission $old }
     $name = if ("$($State.Ui.roleNameTextBox.Text)".Trim()) { "$($State.Ui.roleNameTextBox.Text)".Trim() } else { Get-OADUCText 'New role' }
     $entry = New-OADUCPermissionEntryWindow -Directory $State.Directory -Name $name -Ace $ace -WithoutPrincipal -Context @{ State = $State; Old = $old } -OnAccept {
@@ -200,7 +200,7 @@ function Remove-OADUCRolePermission {
     [Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSUseShouldProcessForStateChangingFunctions', '', Justification = 'A list of a window.')]
     param([Parameter(Mandatory)] [hashtable]$State)
 
-    foreach ($row in @($State.Grid.SelectedItems | Where-Object { $_ -is [AvaloniaSecurityRow] })) { $null = $State.Permissions.Remove($row.Permission) }
+    foreach ($row in @($State.Grid.SelectedItems | Where-Object { $_ -is [OADUCAvaloniaSecurityRow] })) { $null = $State.Permissions.Remove($row.Permission) }
     Update-OADUCRolePermission -State $State
 }
 

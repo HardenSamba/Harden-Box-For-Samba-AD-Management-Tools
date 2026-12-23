@@ -29,6 +29,5 @@ Register-ArgumentCompleter -CommandName 'Install-PSGPOProductAdmx', 'Get-PSGPOPr
     }
 }
 
-# At import: the version of HGPM, and the command that installs a newer one from the PowerShell
-# Gallery (Write-PSGPOImportBanner).
+# At import: the version of HMAD, and where a newer one is (Write-PSGPOImportBanner).
 Write-PSGPOImportBanner

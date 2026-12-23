@@ -148,7 +148,7 @@ function Update-OADUCPropertiesSecurity {
     $security.Owner.Text = $read.Owner
     $security.Inheritance.Text = Get-OADUCText $(if ($read.InheritanceEnabled) { 'The permissions of its container apply to it' } else { 'Disabled: only the permissions set on it apply' })
     $security.Grid.ItemsSource = [object[]]@(foreach ($permission in $read.Permissions) {
-            [AvaloniaSecurityRow]@{
+            [OADUCAvaloniaSecurityRow]@{
                 Type = Get-OADUCText $permission.Type; Principal = $permission.Principal; Access = $permission.Access; AppliesTo = $permission.AppliesTo; Permission = $permission
                 InheritedFrom = if (-not $permission.IsInherited) { Get-OADUCText 'None' }
                 elseif ($permission.InheritedFrom) { Get-OADUCContainerPath -DistinguishedName $permission.InheritedFrom -DomainName $State.Directory.DomainName }
@@ -167,7 +167,7 @@ function Update-OADUCPropertiesSecurityMenu {
 
     $security = $State.Security
     $editable = $security.Editable -and $security.Read
-    $rows = @($security.Grid.SelectedItems | Where-Object { $_ -is [AvaloniaSecurityRow] })
+    $rows = @($security.Grid.SelectedItems | Where-Object { $_ -is [OADUCAvaloniaSecurityRow] })
     $own = @($rows | Where-Object { -not $_.Permission.IsInherited })
     $domain = [string]::Equals($State.DistinguishedName, $State.Directory.Domain.DistinguishedName, [System.StringComparison]::OrdinalIgnoreCase)
     $security.AddMenuItem.IsVisible = [bool]$editable
@@ -186,7 +186,7 @@ function Show-OADUCPermissionEntry {
     param([Parameter(Mandatory)] [hashtable]$State, [switch]$Edit)
 
     $security = $State.Security
-    $old = if ($Edit) { @($security.Grid.SelectedItems | Where-Object { $_ -is [AvaloniaSecurityRow] })[0].Permission.Ace }
+    $old = if ($Edit) { @($security.Grid.SelectedItems | Where-Object { $_ -is [OADUCAvaloniaSecurityRow] })[0].Permission.Ace }
     $entry = New-OADUCPermissionEntryWindow -Directory $State.Directory -Name $State.Name -Ace $old -Context @{ State = $State; Old = $old } -OnAccept {
         param($Ace, $Context)
         $directory = $Context.State.Directory
@@ -207,7 +207,7 @@ function Show-OADUCPermissionRemove {
     [CmdletBinding()]
     param([Parameter(Mandatory)] [hashtable]$State)
 
-    $aces = @($State.Security.Grid.SelectedItems | Where-Object { $_ -is [AvaloniaSecurityRow] -and -not $_.Permission.IsInherited } | ForEach-Object { $_.Permission.Ace })
+    $aces = @($State.Security.Grid.SelectedItems | Where-Object { $_ -is [OADUCAvaloniaSecurityRow] -and -not $_.Permission.IsInherited } | ForEach-Object { $_.Permission.Ace })
     if (-not $aces.Count) { return }
     $confirm = New-OADUCObjectActionWindow -Kind Confirm -Icon 'delete' -Title (Get-OADUCText 'Remove') -Message (Get-OADUCText 'Do you want to remove the selected permission(s) from {0}?' $State.Name) `
         -Context @{ State = $State; Aces = $aces } -OnAccept {

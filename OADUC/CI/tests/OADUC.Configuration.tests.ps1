@@ -4,14 +4,14 @@
 # the domain over them (SYSVOL\<domain>\OADUC\Configuration.psd1, here in a directory in memory),
 # checked, and the settings of the add-ons kept as they are.
 BeforeDiscovery {
-    $ModuleManifest = Join-Path $PSScriptRoot '..' '..' 'OADUC' 'OADUC.psd1'
-    Get-Module OADUC | Remove-Module -Force
+    $ModuleManifest = Join-Path $PSScriptRoot '..' '..' '..' 'HMAD' 'HMAD.psd1'
+    Get-Module HMAD | Remove-Module -Force
     Import-Module $ModuleManifest -Force
 }
 
-InModuleScope -ModuleName OADUC {
+InModuleScope -ModuleName HMAD {
     BeforeAll {
-        $SamplePath = Join-Path $PSScriptRoot '..' '..' 'OADUC' 'Samples' 'Directory.sample.json'
+        $SamplePath = Join-Path $PSScriptRoot '..' '..' '..' 'HMAD' 'OADUC' 'Samples' 'Directory.sample.json'
         # A domain in memory with the configuration $Content (none when empty), in use.
         function Set-DomainConfiguration {
             param([string]$Content)

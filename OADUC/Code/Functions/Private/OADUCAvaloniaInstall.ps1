@@ -21,7 +21,7 @@ function Get-OADUCAvaloniaPackageData {
     param()
 
     if (-not $script:OADUCAvaloniaPackages) {
-        $script:OADUCAvaloniaPackages = Get-Content -LiteralPath (Join-Path $PSScriptRoot 'Resources' 'AvaloniaPackages.json') -Raw | ConvertFrom-Json
+        $script:OADUCAvaloniaPackages = Get-Content -LiteralPath (Join-Path $PSScriptRoot 'OADUC' 'Resources' 'AvaloniaPackages.json') -Raw | ConvertFrom-Json
     }
     $script:OADUCAvaloniaPackages
 }
@@ -70,7 +70,7 @@ function Assert-OADUCAvaloniaRuntime {
         $problems.Add("$($file.Name) is not part of it")
     }
     if ($problems.Count) {
-        throw "The Avalonia runtime in $Path is not the one OADUC pinned ($($problems -join '; ')): nothing of it is loaded. Delete the folder, the console installs it again, checked."
+        throw "The Avalonia runtime in $Path is not the one HMAD pinned ($($problems -join '; ')): nothing of it is loaded. Delete the folder, the console installs it again, checked."
     }
 }
 

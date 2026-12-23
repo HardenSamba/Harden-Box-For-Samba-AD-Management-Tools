@@ -19,12 +19,12 @@
 # Each works in the scope 192.168.250.0/24 of its lab (no machine is on it) and puts back what it
 # changed.
 BeforeDiscovery {
-    $ModuleManifest = Join-Path $PSScriptRoot '..' '..' 'OADUC' 'OADUC.psd1'
-    Get-Module OADUC | Remove-Module -Force
+    $ModuleManifest = Join-Path $PSScriptRoot '..' '..' '..' 'HMAD' 'HMAD.psd1'
+    Get-Module HMAD | Remove-Module -Force
     Import-Module $ModuleManifest -Force
 }
 
-InModuleScope -ModuleName OADUC {
+InModuleScope -ModuleName HMAD {
     # Evaluated during discovery, in the module scope.
     $KeaUri = $env:OADUC_TEST_KEA_URI
     $WindowsDhcp = $env:OADUC_TEST_DHCP_WINDOWS
@@ -36,7 +36,7 @@ InModuleScope -ModuleName OADUC {
         $LASTEXITCODE -eq 0)
 
     BeforeAll {
-        $SamplePath = Join-Path $PSScriptRoot '..' '..' 'OADUC' 'Samples' 'Directory.sample.json'
+        $SamplePath = Join-Path $PSScriptRoot '..' '..' '..' 'HMAD' 'OADUC' 'Samples' 'Directory.sample.json'
 
         # A Kea simulated: its configuration (as config-get gives it), its hash, its leases; the
         # commands it was sent. config-test and config-set refuse what Kea 2.6 refuses.

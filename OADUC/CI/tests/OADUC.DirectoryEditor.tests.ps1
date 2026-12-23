@@ -5,14 +5,14 @@
 # contexts read as it is opened, the changes of its entries and their guards (the schema never
 # written, the objects the system protects).
 BeforeDiscovery {
-    $ModuleManifest = Join-Path $PSScriptRoot '..' '..' 'OADUC' 'OADUC.psd1'
-    Get-Module OADUC | Remove-Module -Force
+    $ModuleManifest = Join-Path $PSScriptRoot '..' '..' '..' 'HMAD' 'HMAD.psd1'
+    Get-Module HMAD | Remove-Module -Force
     Import-Module $ModuleManifest -Force
 }
 
-InModuleScope -ModuleName OADUC {
+InModuleScope -ModuleName HMAD {
     BeforeAll {
-        $SamplePath = Join-Path $PSScriptRoot '..' '..' 'OADUC' 'Samples' 'Directory.sample.json'
+        $SamplePath = Join-Path $PSScriptRoot '..' '..' '..' 'HMAD' 'OADUC' 'Samples' 'Directory.sample.json'
         $Domain = 'DC=corp,DC=contoso,DC=com'
         $Configuration = "CN=Configuration,$Domain"
         $Schema = "CN=Schema,$Configuration"

@@ -102,17 +102,17 @@ function Get-OADUCDnsZoneSummary {
 # Tag: Kind Root, Group, Zone; Zones; Zone).
 function New-OADUCDnsTree {
     [CmdletBinding()]
-    [OutputType([AvaloniaTreeNode])]
+    [OutputType([OADUCAvaloniaTreeNode])]
     param([Parameter(Mandatory)] [string]$DomainName, [AllowEmptyCollection()] [OADUCDnsZone[]]$Zone = @())
 
-    $root = [AvaloniaTreeNode]@{ Header = $DomainName; IsExpanded = $true; Tag = @{ Kind = 'Root'; Zones = @($Zone) } }
+    $root = [OADUCAvaloniaTreeNode]@{ Header = $DomainName; IsExpanded = $true; Tag = @{ Kind = 'Root'; Zones = @($Zone) } }
     Set-OADUCTreeNodeIcon -Node $root -Name 'server'
     foreach ($group in @(@('Forward', 'Forward Lookup Zones'), @('Reverse', 'Reverse Lookup Zones'))) {
         $zones = @($Zone | Where-Object Kind -EQ $group[0])
-        $node = [AvaloniaTreeNode]@{ Header = Get-OADUCText $group[1]; IsExpanded = $true; Parent = $root; Tag = @{ Kind = 'Group'; Group = $group[0]; Zones = $zones } }
+        $node = [OADUCAvaloniaTreeNode]@{ Header = Get-OADUCText $group[1]; IsExpanded = $true; Parent = $root; Tag = @{ Kind = 'Group'; Group = $group[0]; Zones = $zones } }
         Set-OADUCTreeNodeIcon -Node $node -Name 'folder'
         foreach ($each in $zones) {
-            $child = [AvaloniaTreeNode]@{ Header = $each.Name; Parent = $node; ToolTip = Get-OADUCDnsZoneSummary -Zone $each; Tag = @{ Kind = 'Zone'; Zone = $each; Folder = '' } }
+            $child = [OADUCAvaloniaTreeNode]@{ Header = $each.Name; Parent = $node; ToolTip = Get-OADUCDnsZoneSummary -Zone $each; Tag = @{ Kind = 'Zone'; Zone = $each; Folder = '' } }
             Set-OADUCTreeNodeIcon -Node $child -Name 'globe'
             $node.Children.Add($child)
         }
@@ -126,14 +126,14 @@ function New-OADUCDnsTree {
 function Add-OADUCDnsFolderNode {
     [CmdletBinding()]
     [Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSUseShouldProcessForStateChangingFunctions', '', Justification = 'The nodes of a tree.')]
-    param([Parameter(Mandatory)] [AvaloniaTreeNode]$ZoneNode, [Parameter(Mandatory)] [hashtable]$Layout)
+    param([Parameter(Mandatory)] [OADUCAvaloniaTreeNode]$ZoneNode, [Parameter(Mandatory)] [hashtable]$Layout)
 
     $ZoneNode.Children.Clear()
     $nodes = @{ '' = $ZoneNode }
     foreach ($folder in $Layout.Folders) {
         $parent = $nodes[(Get-OADUCDnsParentFolder -Folder $folder)]
         if (-not $parent) { $parent = $ZoneNode }
-        $node = [AvaloniaTreeNode]@{ Header = @($folder -split '\.')[0]; Parent = $parent; ToolTip = "$folder.$($ZoneNode.Tag.Zone.Name)"; Tag = @{ Kind = 'Folder'; Zone = $ZoneNode.Tag.Zone; Folder = $folder } }
+        $node = [OADUCAvaloniaTreeNode]@{ Header = @($folder -split '\.')[0]; Parent = $parent; ToolTip = "$folder.$($ZoneNode.Tag.Zone.Name)"; Tag = @{ Kind = 'Folder'; Zone = $ZoneNode.Tag.Zone; Folder = $folder } }
         Set-OADUCTreeNodeIcon -Node $node -Name 'folder'
         $parent.Children.Add($node)
         $nodes[$folder] = $node
@@ -144,26 +144,26 @@ function Add-OADUCDnsFolderNode {
 # folders and records of a zone or of a folder.
 function Get-OADUCDnsRow {
     [CmdletBinding()]
-    [OutputType([AvaloniaDnsRow])]
+    [OutputType([OADUCAvaloniaDnsRow])]
     param([Parameter(Mandatory)] [hashtable]$Tag, [hashtable]$Layout)
 
     $folderData = Get-OADUCIconData -Name 'folder'
     switch ($Tag.Kind) {
         { $_ -in 'Root', 'Group' } {
             foreach ($zone in @($Tag.Zones)) {
-                [AvaloniaDnsRow]@{ IconData = Get-OADUCIconData -Name 'globe'; IconBrush = $script:OADUCIconBrush['globe']; Name = $zone.Name; Type = Get-OADUCDnsZoneTypeText -Zone $zone; Data = Get-OADUCDnsPartitionText -Partition $zone.Partition; Kind = 'Zone'; Item = $zone }
+                [OADUCAvaloniaDnsRow]@{ IconData = Get-OADUCIconData -Name 'globe'; IconBrush = $script:OADUCIconBrush['globe']; Name = $zone.Name; Type = Get-OADUCDnsZoneTypeText -Zone $zone; Data = Get-OADUCDnsPartitionText -Partition $zone.Partition; Kind = 'Zone'; Item = $zone }
             }
         }
         default {
             if (-not $Layout) { return }
             $here = "$($Tag.Folder)"
             foreach ($folder in @($Layout.Folders | Where-Object { (Get-OADUCDnsParentFolder -Folder $_) -eq $here })) {
-                [AvaloniaDnsRow]@{ IconData = $folderData; IconBrush = $script:OADUCIconBrush['folder']; Name = @($folder -split '\.')[0]; Kind = 'Folder'; Item = $folder }
+                [OADUCAvaloniaDnsRow]@{ IconData = $folderData; IconBrush = $script:OADUCIconBrush['folder']; Name = @($folder -split '\.')[0]; Kind = 'Folder'; Item = $folder }
             }
             $static = Get-OADUCText 'static'
             foreach ($placed in @($Layout.Placed | Where-Object { $_.Folder -eq $here })) {
                 $record = $placed.Record
-                [AvaloniaDnsRow]@{
+                [OADUCAvaloniaDnsRow]@{
                     IconData = Get-OADUCIconData -Name 'document'; IconBrush = $script:OADUCIconBrush['document']
                     Name = $(if ($placed.Name) { $placed.Name } else { Get-OADUCText '(same as parent folder)' })
                     Type = $(if ($script:OADUCDnsTypeText.ContainsKey($record.Type)) { Get-OADUCText $script:OADUCDnsTypeText[$record.Type] } else { $record.Type })

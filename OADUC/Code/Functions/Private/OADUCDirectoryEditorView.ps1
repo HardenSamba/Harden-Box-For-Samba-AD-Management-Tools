@@ -35,30 +35,30 @@ function Get-OADUCDirectoryEntryIcon {
 # until then, so that it can be opened).
 function New-OADUCDirectoryEditorNode {
     [CmdletBinding()]
-    [OutputType([AvaloniaTreeNode])]
+    [OutputType([OADUCAvaloniaTreeNode])]
     param(
         [Parameter(Mandatory)] [string]$Header,
         [Parameter(Mandatory)] [AllowEmptyString()] [string]$DistinguishedName,
         [AllowEmptyString()] [string]$ObjectClass = '',
-        [AvaloniaTreeNode]$Parent,
+        [OADUCAvaloniaTreeNode]$Parent,
         [string]$Icon,
         [string]$Context = ''
     )
 
-    $node = [AvaloniaTreeNode]@{ Header = $Header; Parent = $Parent; ToolTip = $DistinguishedName }
+    $node = [OADUCAvaloniaTreeNode]@{ Header = $Header; Parent = $Parent; ToolTip = $DistinguishedName }
     $node.Tag = @{ Kind = 'Entry'; DistinguishedName = $DistinguishedName; ObjectClass = $ObjectClass; Loaded = $false; Context = $Context; Key = $DistinguishedName.ToLowerInvariant() }
     Set-OADUCTreeNodeIcon -Node $node -Name $(if ($Icon) { $Icon } else { Get-OADUCDirectoryEntryIcon -ObjectClass $ObjectClass })
-    $node.Children.Add([AvaloniaTreeNode]@{ Header = Get-OADUCText 'Reading...'; Parent = $node; Tag = @{ Kind = 'Placeholder' } })
+    $node.Children.Add([OADUCAvaloniaTreeNode]@{ Header = Get-OADUCText 'Reading...'; Parent = $node; Tag = @{ Kind = 'Placeholder' } })
     $node
 }
 
 # The roots of the tree: the naming contexts of the forest, those ADSI Edit names first.
 function New-OADUCDirectoryEditorTree {
     [CmdletBinding()]
-    [OutputType([AvaloniaTreeNode[]])]
+    [OutputType([OADUCAvaloniaTreeNode[]])]
     param([Parameter(Mandatory)] [hashtable]$NamingContexts, [string]$Server)
 
-    $roots = [System.Collections.Generic.List[AvaloniaTreeNode]]::new()
+    $roots = [System.Collections.Generic.List[OADUCAvaloniaTreeNode]]::new()
     $suffix = if ($Server) { " [$Server]" } else { '' }
     $named = @(
         @{ Dn = $NamingContexts.Default; Title = 'Default naming context'; Context = 'Default'; Icon = 'organization' }
@@ -78,7 +78,7 @@ function New-OADUCDirectoryEditorTree {
         if (-not $dn -or -not $seen.Add($dn)) { continue }
         $roots.Add((New-OADUCDirectoryEditorNode -Header $dn -DistinguishedName $dn -Icon 'library' -Context 'Application'))
     }
-    , [AvaloniaTreeNode[]]$roots.ToArray()
+    , [OADUCAvaloniaTreeNode[]]$roots.ToArray()
 }
 
 # The children of an entry, one level, by name: what its node and the list show.
@@ -96,7 +96,7 @@ function Get-OADUCDirectoryEditorChild {
 function Read-OADUCDirectoryEditorNode {
     [CmdletBinding()]
     [OutputType([OADUCDirectoryEntry[]])]
-    param([Parameter(Mandatory)] [OADUCDirectory]$Directory, [Parameter(Mandatory)] [AvaloniaTreeNode]$Node, [switch]$Force)
+    param([Parameter(Mandatory)] [OADUCDirectory]$Directory, [Parameter(Mandatory)] [OADUCAvaloniaTreeNode]$Node, [switch]$Force)
 
     if ($Node.Tag.Kind -ne 'Entry') { return , [OADUCDirectoryEntry[]]@() }
     if ($Node.Tag.Loaded -and -not $Force) { return , [OADUCDirectoryEntry[]]$Node.Tag.Entries }
@@ -113,12 +113,12 @@ function Read-OADUCDirectoryEditorNode {
 # The rows of the list for the children of a node.
 function Get-OADUCDirectoryEditorRow {
     [CmdletBinding()]
-    [OutputType([AvaloniaDirectoryEntryRow])]
+    [OutputType([OADUCAvaloniaDirectoryEntryRow])]
     param([OADUCDirectoryEntry[]]$Entry = @(), [string]$Context = '')
 
     foreach ($each in $Entry) {
         $icon = Get-OADUCDirectoryEntryIcon -ObjectClass $each.ObjectClass
-        [AvaloniaDirectoryEntryRow]@{
+        [OADUCAvaloniaDirectoryEntryRow]@{
             IconData = Get-OADUCIconData -Name $icon; IconBrush = $script:OADUCIconBrush[$icon]; Name = Get-OADUCRelativeDistinguishedName -DistinguishedName $each.DistinguishedName
             Class = $each.ObjectClass; DistinguishedName = $each.DistinguishedName; Entry = $each; Context = $Context
         }

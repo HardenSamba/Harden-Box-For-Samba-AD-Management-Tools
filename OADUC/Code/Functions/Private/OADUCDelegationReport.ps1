@@ -156,10 +156,10 @@ function Get-OADUCRoleSummary {
 # role or the task, whether all its entries are there.
 function ConvertTo-OADUCAccessRow {
     [CmdletBinding()]
-    [OutputType([AvaloniaAccessRow])]
+    [OutputType([OADUCAvaloniaAccessRow])]
     param([Parameter(Mandatory)] [OADUCDirectory]$Directory, [Parameter(Mandatory)] [object]$Entry)
 
-    [AvaloniaAccessRow]@{
+    [OADUCAvaloniaAccessRow]@{
         Container = Get-OADUCContainerPath -DistinguishedName $Entry.DistinguishedName -DomainName $Directory.DomainName
         Account = $Entry.Principal
         Granted = $Entry.Text

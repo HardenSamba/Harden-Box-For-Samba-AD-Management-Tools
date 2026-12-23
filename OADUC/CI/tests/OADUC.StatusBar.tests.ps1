@@ -2,15 +2,15 @@
 
 # The status bar of the consoles (Get-OADUCStatusBarItem, Get-OADUCVersionStatusItem): this
 # computer, its addresses, its domain, the domain controller and the account the directory was
-# read with, and the version of OADUC with its dot. The items are classes of the module: no
+# read with, and the version of HMAD with its dot. The items are classes of the module: no
 # Avalonia here.
 BeforeDiscovery {
-    $ModuleManifest = Join-Path $PSScriptRoot '..' '..' 'OADUC' 'OADUC.psd1'
-    Get-Module OADUC | Remove-Module -Force
+    $ModuleManifest = Join-Path $PSScriptRoot '..' '..' '..' 'HMAD' 'HMAD.psd1'
+    Get-Module HMAD | Remove-Module -Force
     Import-Module $ModuleManifest -Force
 }
 
-InModuleScope -ModuleName OADUC {
+InModuleScope -ModuleName HMAD {
     BeforeAll {
         $SambaDc = [OADUCPlatform]@{
             ComputerName = 'dc'; OperatingSystem = 'Linux'; OperatingSystemDescription = 'Debian GNU/Linux 13 (trixie)'
@@ -61,7 +61,7 @@ InModuleScope -ModuleName OADUC {
             @{ Case = 'a domain that could not be read'; Demo = $null; Error = 'LDAP connection failed'; Expected = 'Domain controller not reached' }
             @{ Case = 'no directory'; Demo = $null; Error = $null; Expected = 'No directory read' }
         ) {
-            $Directory = if ($null -ne $Demo) { Import-OADUCDirectory -Path (Join-Path $PSScriptRoot '..' '..' 'OADUC' 'Samples' 'Directory.sample.json') }
+            $Directory = if ($null -ne $Demo) { Import-OADUCDirectory -Path (Join-Path $PSScriptRoot '..' '..' '..' 'HMAD' 'OADUC' 'Samples' 'Directory.sample.json') }
             if ($Demo) { $Directory.IsDemonstration = $true }
             $Items = @(Get-OADUCStatusBarItem -Platform $Workstation -Directory $Directory -DirectoryError $Error)
             $Items.Count | Should -Be 4 -Because 'no account without a domain controller'
@@ -83,22 +83,22 @@ InModuleScope -ModuleName OADUC {
         }
     }
 
-    Describe 'Version of OADUC in the status bar' {
+    Describe 'Version of HMAD in the status bar' {
         BeforeEach {
             $script:Latest = [semver]'0.1.6-alpha'
-            Mock Get-OADUCModuleVersion { [pscustomobject]@{ Version = [semver]'0.1.5-alpha'; Path = 'C:\Users\me\Documents\PowerShell\Modules\OADUC\0.1.5' } }
+            Mock Get-OADUCModuleVersion { [pscustomobject]@{ Version = [semver]'0.1.5-alpha'; Path = 'C:\Users\me\Documents\PowerShell\Modules\HMAD\0.1.5' } }
             Mock Get-OADUCEditionVersion { '0.1.5-alpha' }
             Mock Get-OADUCPackageAddOn { }
-            Mock Get-OADUCLatestGalleryVersion { $script:Latest }
-            Mock Get-InstalledPSResource { [pscustomobject]@{ Name = 'OADUC'; InstalledLocation = 'C:\Users\me\Documents\PowerShell\Modules' } }
+            Mock Get-OADUCLatestVersion { $script:Latest }
+            Mock Get-InstalledPSResource { [pscustomobject]@{ Name = 'HMAD'; InstalledLocation = 'C:\Users\me\Documents\PowerShell\Modules' } }
             Mock Test-OADUCUpdateCheckSkipped { $false }
         }
 
         It 'Shows a newer version with an orange dot, its command in the tooltip' {
             $Item = Get-OADUCVersionStatusItem
-            $Item | Should -BeOfType [AvaloniaStatusItem]
-            $Item.Text | Should -Be 'OADUC 0.1.5-alpha: 0.1.6-alpha available'
-            $Item.ToolTip | Should -BeLike '*Update-PSResource -Name OADUC -Prerelease*'
+            $Item | Should -BeOfType [OADUCAvaloniaStatusItem]
+            $Item.Text | Should -Be 'HMAD 0.1.5-alpha: 0.1.6-alpha available'
+            $Item.ToolTip | Should -BeLike '*Start-Process ''https://github.com/HardenSamba/*/releases/tag/v0.1.6-alpha''*'
             $Item.HasBadge | Should -BeTrue
             $Item.BadgeBrush | Should -Be '#CA5010'
         }
@@ -106,14 +106,14 @@ InModuleScope -ModuleName OADUC {
         It 'Shows the latest version with a green dot, and grey when the Gallery is not read' {
             $script:Latest = [semver]'0.1.5-alpha'
             $Item = Get-OADUCVersionStatusItem
-            $Item.Text | Should -Be 'OADUC 0.1.5-alpha'
+            $Item.Text | Should -Be 'HMAD 0.1.5-alpha'
             $Item.BadgeBrush | Should -Be '#107C10'
             $script:Latest = $null
             (Get-OADUCVersionStatusItem).BadgeBrush | Should -Be '#8A8886'
             Mock Test-OADUCUpdateCheckSkipped { $true }
             $script:Latest = [semver]'0.1.6-alpha'
             (Get-OADUCVersionStatusItem).BadgeBrush | Should -Be '#8A8886'
-            Should -Invoke Get-OADUCLatestGalleryVersion -Times 2 -Exactly -Because 'the Gallery is not read when the check is off'
+            Should -Invoke Get-OADUCLatestVersion -Times 2 -Exactly -Because 'the Gallery is not read when the check is off'
         }
     }
 }

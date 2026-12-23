@@ -141,17 +141,17 @@ function Start-PSGPOLauncherWindow {
             $launch.Timer.Start()
         })
 
-    # About: the version of HGPM installed and where, PowerShell and the system it runs on, the
-    # Hardenad community HGPM comes from, its documentation (in the language of the launcher) and
+    # About: the version of HMAD installed and where, PowerShell and the system it runs on, the
+    # Hardenad community HMAD comes from, its documentation (in the language of the launcher) and
     # its source code; the links open in the browser of the system.
     $about = Get-PSGPOModuleVersion
     function Update-LauncherAbout {
         $ui.aboutButtonText.Text = Get-PSGPOText 'About'
-        [Avalonia.Controls.ToolTip]::SetTip($ui.aboutButton, (Get-PSGPOText 'About HGPM: its version, the Hardenad community'))
+        [Avalonia.Controls.ToolTip]::SetTip($ui.aboutButton, (Get-PSGPOText 'About HMAD: its version, the Hardenad community'))
         # With the add-ons loaded: 0.3.0 + Contoso 0.3.0.1.
         $ui.aboutVersionTextBlock.Text = Get-PSGPOText 'Version {0}' (Get-PSGPOEditionVersion)
         $ui.aboutDescriptionTextBlock.Text = Get-PSGPOText 'Group Policy management for Samba AD and Active Directory, in the spirit of GPMC, on Windows and Linux.'
-        $ui.aboutCommunityTextBlock.Text = Get-PSGPOText 'HGPM is a product of the Hardenad community:'
+        $ui.aboutCommunityTextBlock.Text = Get-PSGPOText 'HMAD is a product of the Hardenad community:'
         # A name of domain, not a text to translate.
         $ui.aboutHardenadLink.Content = 'hardenad.net'
         $ui.aboutPathTextBlock.Text = Get-PSGPOText 'Installed in {0}' $about.Path
@@ -224,7 +224,7 @@ function Start-PSGPOLauncherWindow {
     if ($onShownState.Error) { throw $onShownState.Error }
 }
 
-# Starts a console of the launcher in a new PowerShell process: the same pwsh and the same HGPM,
+# Starts a console of the launcher in a new PowerShell process: the same pwsh and the same HMAD,
 # without the profile, in the language given. Run in the process of the launcher, a console ran in
 # its loop, and the handlers of one window found the variables of another: the audit log opened
 # beside the GPO console gave it no domain; the launcher closed stopped the GPO console, whose

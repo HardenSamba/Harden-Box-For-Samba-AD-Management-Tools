@@ -6,15 +6,15 @@
 # reads and changes a real domain controller), and the commands; on the accounts and the PSOs of the
 # tests of HGPM (OADUC.PasswordPolicy.sample.json).
 BeforeDiscovery {
-    $ModuleManifest = Join-Path $PSScriptRoot '..' '..' 'OADUC' 'OADUC.psd1'
-    Get-Module OADUC | Remove-Module -Force
+    $ModuleManifest = Join-Path $PSScriptRoot '..' '..' '..' 'HMAD' 'HMAD.psd1'
+    Get-Module HMAD | Remove-Module -Force
     Import-Module $ModuleManifest -Force
 }
 
-InModuleScope -ModuleName OADUC {
+InModuleScope -ModuleName HMAD {
     BeforeAll {
         $SamplePath = Join-Path $PSScriptRoot 'OADUC.PasswordPolicy.sample.json'
-        $DirectorySample = Join-Path $PSScriptRoot '..' '..' 'OADUC' 'Samples' 'Directory.sample.json'
+        $DirectorySample = Join-Path $PSScriptRoot '..' '..' '..' 'HMAD' 'OADUC' 'Samples' 'Directory.sample.json'
         # A binary search entry, as Invoke-OADUCLdapBinarySearch returns it.
         function New-BinaryEntry {
             param([string]$DistinguishedName, [hashtable]$Text, [hashtable]$Binary = @{})

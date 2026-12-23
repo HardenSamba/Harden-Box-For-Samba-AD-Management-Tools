@@ -7,12 +7,12 @@
 # The tests that write to that domain (an OU and a GPO of their own, deleted at the end) also
 # need PSGPOTOOLS_TEST_LDAP_WRITE=1, samba-tool and an account allowed to create GPOs.
 BeforeDiscovery {
-    $ModuleManifest = Join-Path $PSScriptRoot '..' '..' 'HGPM' 'HGPM.psd1'
-    Get-Module HGPM | Remove-Module -Force
+    $ModuleManifest = Join-Path $PSScriptRoot '..' '..' 'HMAD' 'HMAD.psd1'
+    Get-Module HMAD | Remove-Module -Force
     Import-Module $ModuleManifest -Force
 }
 
-InModuleScope -ModuleName HGPM {
+InModuleScope -ModuleName HMAD {
     # Evaluated during discovery, in the module scope (see PSGPOTools.Gui.tests.ps1).
     $LdapServer = $env:PSGPOTOOLS_TEST_LDAP_SERVER
     $LdapWrite = $LdapServer -and $env:PSGPOTOOLS_TEST_LDAP_WRITE -eq '1'
@@ -398,7 +398,7 @@ InModuleScope -ModuleName HGPM {
             @{ Case = 'a domain that could not be read'; Demo = $null; Error = 'LDAP connection failed'; Expected = 'Domain controller not reached' }
             @{ Case = 'no directory'; Demo = $null; Error = $null; Expected = 'No directory read' }
         ) {
-            $Directory = if ($null -ne $Demo) { Import-PSGPODirectory -Path (Join-Path $PSScriptRoot '..' '..' 'HGPM' 'Samples' 'Directory.sample.json') }
+            $Directory = if ($null -ne $Demo) { Import-PSGPODirectory -Path (Join-Path $PSScriptRoot '..' '..' 'HMAD' 'Samples' 'Directory.sample.json') }
             if ($Demo) { $Directory.IsDemonstration = $true }
             $Items = @(Get-PSGPOStatusBarItem -Platform $Workstation -Directory $Directory -DirectoryError $Error)
             $Items[3].Text | Should -Be $Expected
@@ -842,7 +842,7 @@ for value in sys.argv[2:]:
         BeforeAll {
             $Server = $env:PSGPOTOOLS_TEST_LDAP_SERVER
             $Scripts = Join-Path $PSScriptRoot '..' '..' 'docs' 'assets' 'scripts' 'linux'
-            $Module = Join-Path $PSScriptRoot '..' '..' 'HGPM' 'HGPM.psd1'
+            $Module = Join-Path $PSScriptRoot '..' '..' 'HMAD' 'HMAD.psd1'
             $Directory = Get-PSGPODirectory -Server $Server
             $DomainDN = $Directory.Domain.DistinguishedName
             function Invoke-LabScript {
@@ -935,7 +935,7 @@ for value in sys.argv[2:]:
     Describe 'Approval written to a domain controller' -Skip:(-not $ApprovalTest) {
         BeforeAll {
             $Server = $env:PSGPOTOOLS_TEST_LDAP_SERVER
-            $Module = Join-Path $PSScriptRoot '..' '..' 'HGPM' 'HGPM.psd1'
+            $Module = Join-Path $PSScriptRoot '..' '..' 'HMAD' 'HMAD.psd1'
             $Directory = Get-PSGPODirectory -Server $Server
             # The configuration of the domain kept as it is, its workflow on for the test, every
             # other setting kept; written back byte for byte at the end.
@@ -958,7 +958,7 @@ for value in sys.argv[2:]:
             # what the script outputs last, as JSON, and every line it wrote.
             function Invoke-AsTier1 {
                 param([string]$Script)
-                $Code = "Import-Module '$Module' 3>`$null; & (Get-Module HGPM) { `$d = Get-PSGPODirectory -Server '$Server' 3>`$null; $Script } | ConvertTo-Json -Compress -Depth 4"
+                $Code = "Import-Module '$Module' 3>`$null; & (Get-Module HMAD) { `$d = Get-PSGPODirectory -Server '$Server' 3>`$null; $Script } | ConvertTo-Json -Compress -Depth 4"
                 $Saved = $env:KRB5CCNAME
                 try {
                     $env:KRB5CCNAME = $Tier1Cache
@@ -1665,10 +1665,10 @@ $written = try { $d.WritePolicyFile($gpo, 'Machine', [byte[]](0x50, 0x52, 0x65, 
         It 'Creates a GPO from a terminal without waiting for a password (the window froze)' -Skip:(-not (Get-Command script -ErrorAction SilentlyContinue)) {
             # samba-tool gpo create asks for a password on the terminal, even with Kerberos.
             $Script = Join-Path $TestDrive 'create-from-terminal.ps1'
-            $Module = Join-Path $PSScriptRoot '..' '..' 'HGPM' 'HGPM.psd1'
+            $Module = Join-Path $PSScriptRoot '..' '..' 'HMAD' 'HMAD.psd1'
             Set-Content -LiteralPath $Script -Value @"
 Import-Module '$Module'
-& (Get-Module HGPM) { Invoke-PSGPOSambaTool -ArgumentList 'gpo', 'create', '$TerminalName', '-H', 'ldap://$Server', '--use-kerberos=required' }
+& (Get-Module HMAD) { Invoke-PSGPOSambaTool -ArgumentList 'gpo', 'create', '$TerminalName', '-H', 'ldap://$Server', '--use-kerberos=required' }
 "@
             $Pwsh = (Get-Process -Id $PID).Path
             # A pseudo-terminal as standard input, as when the window is started from a shell.
@@ -1788,7 +1788,7 @@ Import-Module '$Module'
         }
 
         It 'Creates a PSO applied to a group, protected from accidental deletion, as the domain controller applies it' {
-            $New = New-PSGPOFineGrainedPasswordPolicy -Server $Server -Name $PolicyName -Precedence 50 -MinPasswordLength 15 -MaxPasswordAge 0 -LockoutThreshold 5 -LockoutDuration 0 -AppliesTo $GlobalName -Description 'HGPM test' -Confirm:$false
+            $New = New-PSGPOFineGrainedPasswordPolicy -Server $Server -Name $PolicyName -Precedence 50 -MinPasswordLength 15 -MaxPasswordAge 0 -LockoutThreshold 5 -LockoutDuration 0 -AppliesTo $GlobalName -Description 'HMAD test' -Confirm:$false
             $New.Id | Should -Not -Be ([guid]::Empty)
             $Read = Get-PSGPOFineGrainedPasswordPolicy -Server $Server -Name $PolicyName
             $Read.MinPasswordLength | Should -Be 15

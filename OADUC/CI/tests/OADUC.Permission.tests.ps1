@@ -6,14 +6,14 @@
 # permissions of a directory in memory computed as a domain controller does; over LDAP mocked
 # (OADUC.Ldap.tests.ps1 reads those of the lab).
 BeforeDiscovery {
-    $ModuleManifest = Join-Path $PSScriptRoot '..' '..' 'OADUC' 'OADUC.psd1'
-    Get-Module OADUC | Remove-Module -Force
+    $ModuleManifest = Join-Path $PSScriptRoot '..' '..' '..' 'HMAD' 'HMAD.psd1'
+    Get-Module HMAD | Remove-Module -Force
     Import-Module $ModuleManifest -Force
 }
 
-InModuleScope -ModuleName OADUC {
+InModuleScope -ModuleName HMAD {
     BeforeAll {
-        $SamplePath = Join-Path $PSScriptRoot '..' '..' 'OADUC' 'Samples' 'Directory.sample.json'
+        $SamplePath = Join-Path $PSScriptRoot '..' '..' '..' 'HMAD' 'OADUC' 'Samples' 'Directory.sample.json'
         $Domain = 'DC=corp,DC=contoso,DC=com'
         $ParisUsers = "OU=Users,OU=Paris,OU=Sites,$Domain"
         $DomainSid = 'S-1-5-21-1004336348-1177238915-682003330'

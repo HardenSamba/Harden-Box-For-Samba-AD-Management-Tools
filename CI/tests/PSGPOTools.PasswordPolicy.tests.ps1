@@ -4,14 +4,14 @@
 # the PSO that applies to an account and why, the commands and the texts of Show-PSOManagerAvalonia;
 # on the sample policies, in memory (PSGPOTools.Ldap.tests.ps1 writes them to a domain controller).
 BeforeDiscovery {
-    $ModuleManifest = Join-Path $PSScriptRoot '..' '..' 'HGPM' 'HGPM.psd1'
-    Get-Module HGPM | Remove-Module -Force
+    $ModuleManifest = Join-Path $PSScriptRoot '..' '..' 'HMAD' 'HMAD.psd1'
+    Get-Module HMAD | Remove-Module -Force
     Import-Module $ModuleManifest -Force
 }
 
-InModuleScope -ModuleName HGPM {
+InModuleScope -ModuleName HMAD {
     BeforeAll {
-        $SamplePath = Join-Path $PSScriptRoot '..' '..' 'HGPM' 'Samples' 'PasswordPolicy.sample.json'
+        $SamplePath = Join-Path $PSScriptRoot '..' '..' 'HMAD' 'Samples' 'PasswordPolicy.sample.json'
         # A binary search entry, as Invoke-PSGPOLdapBinarySearch returns it.
         function New-BinaryEntry {
             param([string]$DistinguishedName, [hashtable]$Text, [hashtable]$Binary = @{})

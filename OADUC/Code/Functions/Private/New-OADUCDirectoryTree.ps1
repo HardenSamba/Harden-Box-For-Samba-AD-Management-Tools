@@ -13,7 +13,7 @@
 # -DelegatedOnly, a container is shown only when it delegates or holds one that does (the path to it).
 function New-OADUCDirectoryTree {
     [CmdletBinding()]
-    [OutputType([AvaloniaTreeNode])]
+    [OutputType([OADUCAvaloniaTreeNode])]
     param(
         [Parameter(Mandatory)] [OADUCDirectory]$Directory,
         [switch]$Advanced,
@@ -25,8 +25,8 @@ function New-OADUCDirectoryTree {
 
     $path = if ($DelegatedOnly) { Get-OADUCDelegationPath -Marker $Delegation -DomainDistinguishedName $Directory.Domain.DistinguishedName }
     $newNode = {
-        param([OADUCContainer]$Container, [AvaloniaTreeNode]$Parent)
-        $node = [AvaloniaTreeNode]::new()
+        param([OADUCContainer]$Container, [OADUCAvaloniaTreeNode]$Parent)
+        $node = [OADUCAvaloniaTreeNode]::new()
         $node.Header = $Container.Name
         $node.Tag = $Container
         $node.Parent = $Parent
@@ -69,14 +69,14 @@ function Get-OADUCContainerIconName {
 # The node of a container in the tree ($null when the tree does not show it).
 function Find-OADUCTreeNode {
     [CmdletBinding()]
-    [OutputType([AvaloniaTreeNode])]
+    [OutputType([OADUCAvaloniaTreeNode])]
     param(
-        [AllowNull()] [AvaloniaTreeNode]$Root,
+        [AllowNull()] [OADUCAvaloniaTreeNode]$Root,
         [Parameter(Mandatory)] [AllowEmptyString()] [string]$DistinguishedName
     )
 
     if (-not $Root -or -not $DistinguishedName) { return $null }
-    $stack = [System.Collections.Generic.Stack[AvaloniaTreeNode]]::new()
+    $stack = [System.Collections.Generic.Stack[OADUCAvaloniaTreeNode]]::new()
     $stack.Push($Root)
     while ($stack.Count) {
         $node = $stack.Pop()
@@ -113,7 +113,7 @@ function Get-OADUCObjectTypeText {
 # view with -Advanced only.
 function New-OADUCObjectRow {
     [CmdletBinding()]
-    [OutputType([AvaloniaObjectRow])]
+    [OutputType([OADUCAvaloniaObjectRow])]
     param(
         [AllowEmptyCollection()] [OADUCContainer[]]$Container = @(),
         [AllowEmptyCollection()] [OADUCObject[]]$Object = @(),
@@ -129,7 +129,7 @@ function New-OADUCObjectRow {
 
     foreach ($item in @($Container | Where-Object { $Advanced -or -not $_.IsAdvanced }) + @($Object)) {
         if ($HideUnmanaged -and -not $(if ($item -is [OADUCContainer]) { Test-OADUCManagedBelow -Container $item } else { $item.IsManaged })) { continue }
-        $row = [AvaloniaObjectRow]::new()
+        $row = [OADUCAvaloniaObjectRow]::new()
         if (-not $item.IsManaged) { $row.Opacity = 0.45 }
         $row.Item = $item
         $row.Name = $item.Name

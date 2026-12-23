@@ -84,7 +84,7 @@ function Start-OADUCDnsManagerWindow {
 
     # The zone node of a node of the tree (itself, or the zone of a folder).
     function Get-DnsZoneNode {
-        param([AvaloniaTreeNode]$Node)
+        param([OADUCAvaloniaTreeNode]$Node)
         $current = $Node
         while ($current -and $current.Tag.Kind -ne 'Zone') { $current = $current.Parent }
         $current
@@ -92,7 +92,7 @@ function Start-OADUCDnsManagerWindow {
 
     # The records of the zone of a node read once, its folders added below it.
     function Read-DnsZoneRecord {
-        param([AvaloniaTreeNode]$ZoneNode)
+        param([OADUCAvaloniaTreeNode]$ZoneNode)
         $name = $ZoneNode.Tag.Zone.Name
         if ($dns.Layouts.ContainsKey($name)) { return $dns.Layouts[$name] }
         $layout = Get-OADUCDnsFolderLayout -Record @($dns.Directory.ReadDnsRecords($ZoneNode.Tag.Zone))
@@ -103,7 +103,7 @@ function Start-OADUCDnsManagerWindow {
 
     # The node selected in the list: its zones, or its folders and records.
     function Show-DnsNode {
-        param([AvaloniaTreeNode]$Node)
+        param([OADUCAvaloniaTreeNode]$Node)
         $dns.Node = $Node
         Show-DnsStatus -Text ''
         if (-not $Node) {
@@ -123,7 +123,7 @@ function Start-OADUCDnsManagerWindow {
                 Show-DnsStatus -Text (Get-OADUCText 'The records of {0} cannot be read: {1}' $zoneNode.Tag.Zone.Name $_.Exception.GetBaseException().Message) -Problem
             }
         }
-        $rows = [AvaloniaDnsRow[]]@(Get-OADUCDnsRow -Tag $Node.Tag -Layout $layout)
+        $rows = [OADUCAvaloniaDnsRow[]]@(Get-OADUCDnsRow -Tag $Node.Tag -Layout $layout)
         $dnsUi.recordGrid.ItemsSource = $rows
         $dnsUi.nodeTitleTextBlock.Text = $Node.Header
         $dnsUi.nodePathTextBlock.Text = switch ($Node.Tag.Kind) {
@@ -142,7 +142,7 @@ function Start-OADUCDnsManagerWindow {
         param([string]$ZoneName, [string]$Folder)
         $dns.Root = if ($dns.Directory -and -not $dns.ReadError) { New-OADUCDnsTree -DomainName $dns.Directory.DomainName -Zone @($dns.Zones) }
         # Typed: a node that went through a pipeline is wrapped (a PSObject), which the tree cannot bind.
-        $dnsUi.dnsTreeView.ItemsSource = [AvaloniaTreeNode[]]@(if ($dns.Root) { $dns.Root })
+        $dnsUi.dnsTreeView.ItemsSource = [OADUCAvaloniaTreeNode[]]@(if ($dns.Root) { $dns.Root })
         $dnsUi.treeEmptyTextBlock.IsVisible = -not $dns.Root
         $dnsUi.treeEmptyTextBlock.Text = if ($dns.ReadError) { Get-OADUCText 'The DNS could not be read: {0}' $dns.ReadError } else { '' }
         $target = $dns.Root
@@ -153,8 +153,8 @@ function Start-OADUCDnsManagerWindow {
     # The nodes above a node opened in the tree, from the top: their containers opened (the nodes,
     # PowerShell classes, do not tell the tree they changed).
     function Expand-DnsTreeNode {
-        param([AvaloniaTreeNode]$Node)
-        $path = [System.Collections.Generic.List[AvaloniaTreeNode]]::new()
+        param([OADUCAvaloniaTreeNode]$Node)
+        $path = [System.Collections.Generic.List[OADUCAvaloniaTreeNode]]::new()
         for ($walk = $Node; $walk; $walk = $walk.Parent) { $path.Insert(0, $walk) }
         foreach ($each in $path) {
             $each.IsExpanded = $true
@@ -173,7 +173,7 @@ function Start-OADUCDnsManagerWindow {
                 $null = Read-DnsZoneRecord -ZoneNode $node
                 $target = $node
                 if ($Folder) {
-                    $stack = [System.Collections.Generic.Stack[AvaloniaTreeNode]]::new()
+                    $stack = [System.Collections.Generic.Stack[OADUCAvaloniaTreeNode]]::new()
                     $stack.Push($node)
                     while ($stack.Count) {
                         $current = $stack.Pop()
@@ -191,7 +191,7 @@ function Start-OADUCDnsManagerWindow {
 
     # A double-click on a row: a zone or a folder opened in the tree.
     function Open-DnsRow {
-        param([AvaloniaDnsRow]$Row)
+        param([OADUCAvaloniaDnsRow]$Row)
         if (-not $Row -or -not $dns.Node) { return }
         switch ($Row.Kind) {
             'Zone' { $null = Select-DnsZone -Name $Row.Item.Name }
@@ -257,12 +257,12 @@ function Start-OADUCDnsManagerWindow {
     function Get-DnsMenuTarget {
         param([string]$Prefix)
         $node = if ($Prefix -eq 'tree') { $dnsUi.dnsTreeView.SelectedItem } else { $dns.Node }
-        $rows = if ($Prefix -eq 'record') { @($dnsUi.recordGrid.SelectedItems | Where-Object { $_ -is [AvaloniaDnsRow] }) } else { @() }
-        $zoneNode = if ($node -is [AvaloniaTreeNode]) { Get-DnsZoneNode -Node $node }
-        $folder = if ($node -is [AvaloniaTreeNode] -and $node.Tag.Kind -eq 'Folder') { $node.Tag.Folder } else { '' }
+        $rows = if ($Prefix -eq 'record') { @($dnsUi.recordGrid.SelectedItems | Where-Object { $_ -is [OADUCAvaloniaDnsRow] }) } else { @() }
+        $zoneNode = if ($node -is [OADUCAvaloniaTreeNode]) { Get-DnsZoneNode -Node $node }
+        $folder = if ($node -is [OADUCAvaloniaTreeNode] -and $node.Tag.Kind -eq 'Folder') { $node.Tag.Folder } else { '' }
         # A folder row: the new records go in it.
         if ($rows.Count -eq 1 -and $rows[0].Kind -eq 'Folder') { $folder = $rows[0].Item }
-        @{ Node = $node; Kind = $(if ($node -is [AvaloniaTreeNode]) { $node.Tag.Kind }); Zone = $(if ($zoneNode) { $zoneNode.Tag.Zone }); Folder = $folder; Rows = $rows }
+        @{ Node = $node; Kind = $(if ($node -is [OADUCAvaloniaTreeNode]) { $node.Tag.Kind }); Zone = $(if ($zoneNode) { $zoneNode.Tag.Zone }); Folder = $folder; Rows = $rows }
     }
 
     # The items of a menu for where it is opened: New Zone on the domain and its groups; the new

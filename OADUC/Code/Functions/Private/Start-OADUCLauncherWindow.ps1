@@ -147,13 +147,13 @@ function Start-OADUCLauncherWindow {
             $launch.Timer.Start()
         })
 
-    # About: the version of OADUC installed and where, PowerShell and the system it runs on, its
+    # About: the version of HMAD installed and where, PowerShell and the system it runs on, its
     # documentation (in the language of the launcher) and its source code; the links open in the
     # browser of the system.
     $about = Get-OADUCModuleVersion
     function Update-LauncherAbout {
         $ui.aboutButtonText.Text = Get-OADUCText 'About'
-        [Avalonia.Controls.ToolTip]::SetTip($ui.aboutButton, (Get-OADUCText 'About OADUC: its version, its documentation'))
+        [Avalonia.Controls.ToolTip]::SetTip($ui.aboutButton, (Get-OADUCText 'About HMAD: its version, its documentation'))
         # With the add-ons loaded: 0.3.0 + Contoso 0.3.0.1.
         $ui.aboutVersionTextBlock.Text = Get-OADUCText 'Version {0}' (Get-OADUCEditionVersion)
         $ui.aboutDescriptionTextBlock.Text = Get-OADUCText 'The users, groups, computers and organizational units of Samba AD and Active Directory, in the spirit of ADUC, on Windows and Linux.'
@@ -227,11 +227,11 @@ function Start-OADUCLauncherWindow {
     if ($onShownState.Error) { throw $onShownState.Error }
 }
 
-# Starts a console of the launcher in a new PowerShell process: the same pwsh and the same OADUC,
+# Starts a console of the launcher in a new PowerShell process: the same pwsh and the same HMAD,
 # without the profile, in the language given. Run in the process of the launcher, a console would
 # run in its loop, and the handlers of one window would find the variables of another; the launcher
 # closed would stop the consoles opened from it, their windows left open without their code (as
-# HGPM found). Returns Process and ProblemPath, the file where the console writes why it did not
+# HMAD found). Returns Process and ProblemPath, the file where the console writes why it did not
 # open.
 function Start-OADUCToolProcess {
     [CmdletBinding()]
@@ -353,7 +353,7 @@ function Get-OADUCLauncherTool {
     @{
         Command     = 'Show-OADUCConfiguration'
         Title       = Get-OADUCText 'Configuration'
-        Description = Get-OADUCText 'The settings of OADUC for the domain: the audit log, the passwords, what the accounts that manage a part of it see'
+        Description = Get-OADUCText 'The settings of HMAD for the domain: the audit log, the passwords, what the accounts that manage a part of it see'
         Icon        = 'settings'
     }
 }

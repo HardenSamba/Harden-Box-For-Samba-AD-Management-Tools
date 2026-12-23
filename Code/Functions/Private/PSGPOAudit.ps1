@@ -607,7 +607,7 @@ function Read-PSGPOAuditEntry {
     }
 }
 
-# Whether a file of the log is one of HGPM: its first line is an entry of HGPM (its Format), else
+# Whether a file of the log is one of HMAD: its first line is an entry of HMAD (its Format), else
 # its name is not one of OADUC (-oaduc). The audit log of OADUC can share the folder: its files are left to it.
 function Test-PSGPOAuditFile {
     [CmdletBinding()]

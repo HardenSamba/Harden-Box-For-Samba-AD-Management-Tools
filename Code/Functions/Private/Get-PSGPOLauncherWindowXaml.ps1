@@ -1,6 +1,6 @@
 <#
-    XAML of the Start-HGPM window (Start-PSGPOLauncherWindow): a tile for each console of HGPM,
-    added to toolsPanel by the code, and About: the version of HGPM installed, the Hardenad
+    XAML of the Start-HGPM window (Start-PSGPOLauncherWindow): a tile for each console of HMAD,
+    added to toolsPanel by the code, and About: the version of HMAD installed, the Hardenad
     community it comes from. Its texts are set by the code, in the language of the launcher.
 #>
 
@@ -12,7 +12,7 @@ function Get-PSGPOLauncherWindowXaml {
     @"
 <Window xmlns='https://github.com/avaloniaui'
         xmlns:x='http://schemas.microsoft.com/winfx/2006/xaml'
-        Title='HGPM'
+        Title='HMAD'
         Width='1240' Height='340'
         MinWidth='420' MinHeight='300'
         WindowStartupLocation='CenterScreen'
@@ -30,7 +30,7 @@ $(Get-PSGPOWindowResourceXaml)
                 <Image Grid.Column='0' Name='logoImage' Width='44' Height='44' VerticalAlignment='Center' Margin='0,0,12,0'
                        RenderOptions.BitmapInterpolationMode='HighQuality'/>
                 <StackPanel Grid.Column='1' VerticalAlignment='Center' Margin='0,0,16,0'>
-                    <TextBlock Text='HGPM' FontSize='22' FontWeight='Bold' Foreground='{DynamicResource TextBrush}'/>
+                    <TextBlock Text='HMAD' FontSize='22' FontWeight='Bold' Foreground='{DynamicResource TextBrush}'/>
                     <TextBlock Name='subtitleTextBlock' Text='Choose a console' FontSize='12' TextTrimming='CharacterEllipsis'
                                Foreground='{DynamicResource SecondaryTextBrush}' Margin='0,2,0,0'/>
                 </StackPanel>
@@ -62,7 +62,7 @@ $(Get-PSGPOWindowResourceXaml)
         <TextBlock Grid.Row='2' Name='statusTextBlock' IsVisible='False' TextWrapping='Wrap' Margin='20,0,20,14'
                    Foreground='#D13438'/>
 
-        <!-- About HGPM, over the tiles: its version and where it is installed, the Hardenad community -->
+        <!-- About HMAD, over the tiles: its version and where it is installed, the Hardenad community -->
         <Border Grid.Row='0' Grid.RowSpan='3' Name='aboutPanel' IsVisible='False' Background='#99000000'>
             <Border Background='{DynamicResource BackgroundBrush}' BorderBrush='{DynamicResource BorderBrush}' BorderThickness='1'
                     CornerRadius='8' Padding='24,20' MaxWidth='560' Margin='16' HorizontalAlignment='Center' VerticalAlignment='Center'>
@@ -71,7 +71,7 @@ $(Get-PSGPOWindowResourceXaml)
                         <Image Name='aboutLogoImage' Width='52' Height='52' VerticalAlignment='Center'
                                RenderOptions.BitmapInterpolationMode='HighQuality'/>
                         <StackPanel VerticalAlignment='Center'>
-                            <TextBlock Text='HGPM' FontSize='22' FontWeight='Bold' Foreground='{DynamicResource TextBrush}'/>
+                            <TextBlock Text='HMAD' FontSize='22' FontWeight='Bold' Foreground='{DynamicResource TextBrush}'/>
                             <SelectableTextBlock Name='aboutVersionTextBlock' FontSize='13' Foreground='{DynamicResource SecondaryTextBrush}'/>
                         </StackPanel>
                     </StackPanel>

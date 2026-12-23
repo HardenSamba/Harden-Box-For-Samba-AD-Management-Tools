@@ -6,7 +6,7 @@
     administrator of the domain), Delegate this role (on a container chosen, in the window
     Delegation of Control). The Who holds what view: each role and task the containers give, to whom,
     where, and whether all its entries are there (a role changed since it was granted, or an entry
-    removed by hand, is partial: the drift); Add the predefined roles writes those of OADUC the
+    removed by hand, is partial: the drift); Add the predefined roles writes those of HMAD the
     domain has not yet (New-OADUCDelegationRole -Predefined); the menu of a right-click on a row: Grant the missing
     entries again, Take back (once confirmed), Delegate Control; what the account does not manage is
     greyed, without its actions. Refresh (F5) reads the domain again.
@@ -122,8 +122,8 @@ function Start-OADUCDelegationConsole {
         $rbacUi.roleDescriptionTextBlock.Text = $Role.Description
         $rbacUi.roleTasksList.ItemsSource = [string[]]@(foreach ($task in $Role.Tasks) { Get-OADUCText $script:OADUCDelegationTask[$task].Text })
         $names = $rbac.Directory.GetSchemaGuids()
-        $rbacUi.rolePermissionsList.ItemsSource = [AvaloniaSecurityRow[]]@(foreach ($permission in @($Role.Permissions)) { ConvertTo-OADUCRolePermissionRow -Directory $rbac.Directory -Permission $permission -Names $names })
-        $holders = [AvaloniaAccessRow[]]@(Get-RbacHolderRow -Name $Role.Name)
+        $rbacUi.rolePermissionsList.ItemsSource = [OADUCAvaloniaSecurityRow[]]@(foreach ($permission in @($Role.Permissions)) { ConvertTo-OADUCRolePermissionRow -Directory $rbac.Directory -Permission $permission -Names $names })
+        $holders = [OADUCAvaloniaAccessRow[]]@(Get-RbacHolderRow -Name $Role.Name)
         $rbacUi.roleHoldersHeaderTextBlock.Text = Get-OADUCText 'Held by ({0})' $holders.Count
         $rbacUi.roleHoldersList.ItemsSource = $holders
     }
@@ -131,12 +131,12 @@ function Start-OADUCDelegationConsole {
     # The list of the roles, with how often each one is granted.
     function Update-RbacRoleList {
         param([string]$Select)
-        $rows = [AvaloniaRoleRow[]]@(foreach ($role in $rbac.Roles) {
+        $rows = [OADUCAvaloniaRoleRow[]]@(foreach ($role in $rbac.Roles) {
                 $held = @($rbac.Entries | Where-Object { $_.Kind -eq 'Role' -and $_.Name -eq $role.Name })
                 $partial = @($held | Where-Object State -EQ 'Partial').Count
                 $use = if (-not $held.Count) { Get-OADUCText 'not granted' } elseif ($held.Count -eq 1) { Get-OADUCText 'granted once' } else { Get-OADUCText 'granted {0} times' $held.Count }
                 if ($partial) { $use += ', ' + (Get-OADUCText '{0} partial' $partial) }
-                [AvaloniaRoleRow]@{ Name = $role.Name; Description = $role.Description; Summary = "$(Get-OADUCRoleSummary -Role $role) - $use"; Role = $role }
+                [OADUCAvaloniaRoleRow]@{ Name = $role.Name; Description = $role.Description; Summary = "$(Get-OADUCRoleSummary -Role $role) - $use"; Role = $role }
             })
         $rbacUi.rolesList.ItemsSource = $rows
         $ready = $rbac.Directory -and -not $rbac.ReadError
@@ -153,7 +153,7 @@ function Start-OADUCDelegationConsole {
     function Update-RbacAssignmentList {
         $filter = "$($rbacUi.assignmentFilterTextBox.Text)".Trim()
         $all = @(foreach ($entry in $rbac.Entries) { ConvertTo-OADUCAccessRow -Directory $rbac.Directory -Entry $entry })
-        $rows = [AvaloniaAccessRow[]]@($all | Where-Object { -not $filter -or $_.Container -like "*$filter*" -or $_.Account -like "*$filter*" -or $_.Granted -like "*$filter*" })
+        $rows = [OADUCAvaloniaAccessRow[]]@($all | Where-Object { -not $filter -or $_.Container -like "*$filter*" -or $_.Account -like "*$filter*" -or $_.Granted -like "*$filter*" })
         $rbacUi.assignmentGrid.ItemsSource = $rows
         $ready = $rbac.Directory -and -not $rbac.ReadError
         $containers = @($rbac.Entries | ForEach-Object DistinguishedName | Select-Object -Unique).Count
@@ -217,7 +217,7 @@ function Start-OADUCDelegationConsole {
         $editor.Show($rbacWindow)
     }
 
-    # Add the predefined roles: those of OADUC the domain has not yet, in the language of the
+    # Add the predefined roles: those of HMAD the domain has not yet, in the language of the
     # interface, written to its configuration; why not under the header.
     function Add-RbacPredefinedRole {
         Show-RbacStatus -Text ''

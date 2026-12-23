@@ -1,6 +1,6 @@
 <#
     Files of the SYSVOL share of the domain controller an OADUCLdapDirectory was read from: the
-    configuration of OADUC for the domain (SYSVOL\<domain>\OADUC\Configuration.psd1). With Samba,
+    configuration of HMAD for the domain (SYSVOL\<domain>\OADUC\Configuration.psd1). With Samba,
     SYSVOL is not replicated between domain controllers, so the changes go where the directory
     comes from.
 

@@ -3,7 +3,7 @@ function Show-WmiFilterCreatorAvalonia {
     .SYNOPSIS
         Cross-platform (Windows/Linux/macOS) graphical tool to write the WMI filters of the GPOs.
     .DESCRIPTION
-        The WMI filter creator of HGPM: a WMI filter is written from a library of queries, checked,
+        The WMI filter creator of HMAD: a WMI filter is written from a library of queries, checked,
         tested, then exported to a .mof file or created in the domain.
 
         - Ready-made queries: more than sixty queries an administrator needs (Get-PSGPOWmiQueryTemplate),
@@ -20,7 +20,7 @@ function Show-WmiFilterCreatorAvalonia {
           and can be written by hand.
         - Test on this computer (Windows): each query runs as Windows evaluates the filter before it
           applies a GPO; the filter is True when each query returns something.
-        - Export .mof: the format of GPMC, which Import... on WMI Filters reads in GPMC and HGPM
+        - Export .mof: the format of GPMC, which Import... on WMI Filters reads in GPMC and HMAD
           (Import-PSGPOWmiFilter). A .mof file exported by GPMC opens in the window too.
         - Create in the domain: as New... on WMI Filters, with the rights of the account; the domain
           is read on the first creation (-Server, else the domain of the computer).
@@ -28,7 +28,7 @@ function Show-WmiFilterCreatorAvalonia {
         Hosted on Avalonia UI under PowerShell 7+, as Show-GPOManagerAvalonia; the call blocks until
         the window is closed.
     .PARAMETER Path
-        A .mof file to open at start: a WMI filter exported by GPMC or HGPM.
+        A .mof file to open at start: a WMI filter exported by GPMC or HMAD.
     .PARAMETER Server
         Domain controller to create the filters in: its DNS name. By default, the domain of the
         computer.

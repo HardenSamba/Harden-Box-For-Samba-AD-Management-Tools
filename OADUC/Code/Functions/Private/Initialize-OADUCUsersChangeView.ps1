@@ -16,7 +16,7 @@ function Initialize-OADUCUsersChangeView {
     # The object of Move, Delete, Rename of the list: the one of the row.
     function Get-ConsoleListChangeItem {
         $row = $objectGrid.SelectedItem
-        if ($row -is [AvaloniaObjectRow]) { return $row.Item }
+        if ($row -is [OADUCAvaloniaObjectRow]) { return $row.Item }
         $null
     }
 
@@ -32,7 +32,7 @@ function Initialize-OADUCUsersChangeView {
 
     # The objects of the rows selected a group can hold: users, groups, computers, contacts.
     function Get-ConsoleListMember {
-        @($objectGrid.SelectedItems | Where-Object { $_ -is [AvaloniaObjectRow] -and ($_.Item -is [OADUCUser] -or $_.Item -is [OADUCGroup] -or $_.Item -is [OADUCComputer] -or $_.Item -is [OADUCContact]) } | ForEach-Object Item)
+        @($objectGrid.SelectedItems | Where-Object { $_ -is [OADUCAvaloniaObjectRow] -and ($_.Item -is [OADUCUser] -or $_.Item -is [OADUCGroup] -or $_.Item -is [OADUCComputer] -or $_.Item -is [OADUCContact]) } | ForEach-Object Item)
     }
 
     # Add to a group: the groups to add the objects of the rows selected to.
@@ -94,7 +94,7 @@ function Initialize-OADUCUsersChangeView {
     # The container of a row of the list, for Delegate Control...: the row of a container only.
     function Get-ConsoleListDelegateContainer {
         $row = $objectGrid.SelectedItem
-        if ($row -is [AvaloniaObjectRow] -and $row.IsContainer) { return $row.Item }
+        if ($row -is [OADUCAvaloniaObjectRow] -and $row.IsContainer) { return $row.Item }
         $null
     }
 

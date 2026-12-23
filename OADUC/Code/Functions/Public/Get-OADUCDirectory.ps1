@@ -12,7 +12,7 @@ function Get-OADUCDirectory {
 
         The rights of the account are read with it: the classes of objects it may create in each
         container (allowedChildClassesEffective), and whether it is an administrator of the domain.
-        The configuration of OADUC for the domain (Get-OADUCConfiguration: SYSVOL\<domain>\OADUC\
+        The configuration of HMAD for the domain (Get-OADUCConfiguration: SYSVOL\<domain>\OADUC\
         Configuration.psd1) is read with it, and used from then on.
 
         The domain is read from its PDC emulator (the fSMORoleOwner of the domain), where the
@@ -90,7 +90,7 @@ function Get-OADUCDirectory {
                 -ContainerEntry $containers -EffectiveRights
             $directory.Account = $account
             $directory.ServerVersion = "$(Get-OADUCLdapValue $rootDse 'vendorVersion')"
-            # The configuration of OADUC for the domain is changed by its administrators only.
+            # The configuration of HMAD for the domain is changed by its administrators only.
             $directory.IsDomainAdministrator = Test-OADUCDomainAdministrator -Connection $connection -DomainDistinguishedName $domainDN -Account $account
             # What another account manages is read from its SIDs (its own, its groups); an
             # administrator manages everything.
@@ -130,7 +130,7 @@ function Get-OADUCDirectory {
     $directory.Credential = $Credential
     $directory.UseSsl = [bool]$UseSsl
     $directory.Port = $Port
-    # The configuration of OADUC for this domain, from its SYSVOL.
+    # The configuration of HMAD for this domain, from its SYSVOL.
     Use-OADUCDomainConfiguration -Directory $directory
     # And the tier of the account in the central audit log.
     if ("$((Get-OADUCConfigurationData).Audit.Path)".Trim()) {

@@ -4,12 +4,12 @@
 # goes, where the packages come from (nuget.org, a feed, a folder), and the checks of a download and
 # of a runtime installed. nuget.org is not reached: Invoke-WebRequest serves local packages.
 BeforeDiscovery {
-    $ModuleManifest = Join-Path $PSScriptRoot '..' '..' 'OADUC' 'OADUC.psd1'
-    Get-Module OADUC | Remove-Module -Force
+    $ModuleManifest = Join-Path $PSScriptRoot '..' '..' '..' 'HMAD' 'HMAD.psd1'
+    Get-Module HMAD | Remove-Module -Force
     Import-Module $ModuleManifest -Force
 }
 
-InModuleScope -ModuleName OADUC {
+InModuleScope -ModuleName HMAD {
     BeforeAll {
         # A package of the test: a zip with the given entries, its SHA-512 as NuGet gives it, and
         # the SHA-256 of each entry by its name (as the files of a runtime are pinned).
@@ -68,7 +68,7 @@ InModuleScope -ModuleName OADUC {
 
         It 'Looks for the runtime in the module, then in the data folder of the user' {
             $Folders = @(Get-OADUCAvaloniaFolder -Rid linux-x64)
-            $Folders[0] | Should -Be (Join-Path $PSScriptRoot '..' '..' 'OADUC' 'Avalonia' 'bin' 'linux-x64' | ForEach-Object { [System.IO.Path]::GetFullPath($_) })
+            $Folders[0] | Should -Be (Join-Path $PSScriptRoot '..' '..' '..' 'HMAD' 'Avalonia' 'bin' 'linux-x64' | ForEach-Object { [System.IO.Path]::GetFullPath($_) })
             $Folders[1] | Should -BeLike "*OADUC*Avalonia*11.2.3*linux-x64"
             $Empty = Join-Path $TestDrive 'empty'
             $Full = Join-Path $TestDrive 'full'

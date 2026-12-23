@@ -1,17 +1,17 @@
 <#
-    The long operations of a console in the background: a worker (a runspace of its own, OADUC
+    The long operations of a console in the background: a worker (a runspace of its own, HMAD
     imported in it once) runs them one at a time, while the window stays drawn and answers; the
     window says what runs and can cancel it. What an operation returns comes back to the window on
     its thread (-Done), or its error (-Failed), or its cancellation (-Cancelled).
 
     The block of an operation runs in the worker, in the scope of the module there: it finds the
-    functions of OADUC, not the variables of the window; what it needs is given with -ArgumentList.
-    The objects of the module go to the worker and back as they are (the classes of OADUC are the
+    functions of HMAD, not the variables of the window; what it needs is given with -ArgumentList.
+    The objects of the module go to the worker and back as they are (the classes of HMAD are the
     same types in both runspaces), and the worker gets the state of the module the window has when
     the operation starts: the language and the configuration of the domain.
 
-    A method of a class of OADUC that calls the module runs in the runspace that calls it, in its
-    own import of OADUC: called by the worker, it finds the state of the module of the worker (the
+    A method of a class of HMAD that calls the module runs in the runspace that calls it, in its
+    own import of HMAD: called by the worker, it finds the state of the module of the worker (the
     add-ons it loaded, not those of the window), as the GUI tests check. The timer of an operation
     runs Start-Sleep -Milliseconds 0 every 5 ms, so that the runspace of the window takes a call
     made to it from another thread between two commands of its pipeline, not only once the loop of
@@ -23,7 +23,7 @@
     block runs on the thread of the window, posted, as before.
 #>
 
-# A worker: its runspace opened and OADUC imported in it, started at once (some seconds on Windows,
+# A worker: its runspace opened and HMAD imported in it, started at once (some seconds on Windows,
 # where the module is scanned); the first operation waits for the import.
 function New-OADUCWindowWorker {
     [CmdletBinding()]
@@ -91,7 +91,7 @@ function Start-OADUCWindowOperation {
         $Worker.PowerShell.Commands.Clear()
         [void]$Worker.PowerShell.AddScript({
                 param($Body, $Arguments, $State)
-                $module = Get-Module OADUC
+                $module = Get-Module HMAD
                 & $module { param($State) Set-OADUCConfigurationState -State $State.Configuration; $null = Set-OADUCLanguage -Language $State.Language } $State
                 & $module ([scriptblock]::Create($Body)) @Arguments
             }.ToString()).AddArgument($ScriptBlock.ToString()).AddArgument(@($ArgumentList)).AddArgument($state)

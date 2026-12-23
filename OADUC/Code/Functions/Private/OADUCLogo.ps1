@@ -1,5 +1,5 @@
 <#
-    The logo of OADUC (Resources/oaduc.png, 256 x 256, transparent): the icon of every window of the
+    The logo of HMAD (Resources/oaduc.png, 256 x 256, transparent): the icon of every window of the
     module (title bar, task bar) and the image of the header of the console; or those an add-on
     gives (its hook WindowLogo). A logo that cannot be read leaves the windows without it: it is
     never a reason not to open them.
@@ -13,7 +13,7 @@ function Get-OADUCLogoPath {
 
     $given = try { Get-OADUCAddOnWindowLogo -Kind $Kind } catch { $null }
     if ($given) { return $given }
-    Join-Path $PSScriptRoot 'Resources' 'oaduc.png'
+    Join-Path $PSScriptRoot 'OADUC' 'Resources' 'oaduc.png'
 }
 
 # The logo as the icon of a window.

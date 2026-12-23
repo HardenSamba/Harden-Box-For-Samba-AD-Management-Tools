@@ -5,7 +5,7 @@
     expires, no lockout), the protection from accidental deletion, the description, and the users and
     groups it directly applies to (searched in the domain). OK checks the settings, then creates or
     changes the PSO (the store of the directory: the domain controller, the add-ons, the audit log);
-    the window stays open with the reason when it is refused. From the PSO Manager of HGPM.
+    the window stays open with the reason when it is refused. From the PSO Manager of HMAD.
 #>
 
 function Get-OADUCPasswordPolicyEditorXaml {

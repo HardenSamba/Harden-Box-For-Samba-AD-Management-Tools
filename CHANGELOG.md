@@ -1,4 +1,24 @@
-# HGPM Release History
+# HMAD Release History
+
+## 1.0.0 - preview1
+
+The first version of Harden Box for Samba AD - Management Tools (HMAD): a fork of HGPM 0.3.2
+(PSGPOTools), into which OADUC 0.1.0 was imported, both by JM2K69.
+
+### Added
+
+* One module, HMAD, with every command of HGPM (`*-PSGPO*`) and of OADUC (`*-OADUC*`), under their names and with what they do.
+
+### Changed
+
+* The updates are read from the releases of HMAD on GitHub (`Test-PSGPOUpdate`, `Test-OADUCUpdate`, the status bar, the import), no longer from the PowerShell Gallery, where the name HMAD belongs to nobody yet. `-Repository` reads the repository of PSResourceGet your company runs.
+* An add-on is a module named `HMAD.<name>`, tagged `HMADAddOn`, which requires HMAD; it can register itself for the GPOs (`Register-PSGPOAddOn`), for the directory (`Register-OADUCAddOn`), or for both.
+
+### Kept
+
+* The configurations of the domain in SYSVOL (`PSGPOTools` and `OADUC`), the settings of the user, the audit logs, the event sources `HGPM` and `OADUC` and the variables `PSGPOTOOLS_*` and `OADUC_*`: a domain managed with HGPM and OADUC is managed with HMAD without a migration.
+
+# HGPM Release History (before the fork)
 
 ## 0.3.2
 

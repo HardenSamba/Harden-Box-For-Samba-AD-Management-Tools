@@ -286,7 +286,7 @@ class GPOToolsPasswordPolicyStore {
 }
 
 # Fine-grained password policies read from a domain controller over LDAP (Connect-
-# PSGPOPasswordPolicyStore); the changes are written there, and to the audit log of HGPM.
+# PSGPOPasswordPolicyStore); the changes are written there, and to the audit log of HMAD.
 class GPOToolsLdapPasswordPolicyStore : GPOToolsPasswordPolicyStore {
     # Domain controller the policies are read from, and that the changes go to
     [string]$Server

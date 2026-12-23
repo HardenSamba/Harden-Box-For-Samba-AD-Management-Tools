@@ -15,7 +15,7 @@ function Initialize-OADUCUsersNewView {
     # The container New of the list makes objects in: the one of the row, else the one listed.
     function Get-ConsoleListNewContainer {
         $row = $objectGrid.SelectedItem
-        if ($row -is [AvaloniaObjectRow] -and $row.IsContainer) { return $row.Item }
+        if ($row -is [OADUCAvaloniaObjectRow] -and $row.IsContainer) { return $row.Item }
         if ($console.Mode -eq 'Container') { return $console.Container }
         $null
     }
@@ -23,7 +23,7 @@ function Initialize-OADUCUsersNewView {
     # The container New of the tree makes objects in: the one right-clicked, selected.
     function Get-ConsoleTreeNewContainer {
         $node = $domainTreeView.SelectedItem
-        if ($node -is [AvaloniaTreeNode]) { return $node.Tag }
+        if ($node -is [OADUCAvaloniaTreeNode]) { return $node.Tag }
         $null
     }
 

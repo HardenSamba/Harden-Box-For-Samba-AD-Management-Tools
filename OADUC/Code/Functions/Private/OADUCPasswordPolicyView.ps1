@@ -2,7 +2,7 @@
     What Show-OADUCPasswordSettings shows of the fine-grained password policies, in the language of
     the interface: the settings of a PSO, its line in the list, the users and groups, and the rows of
     the Resultant Password Settings view. Kept free of any Avalonia type (the rows are the classes of
-    AvaloniaModels.ps1) so that it can be tested without a UI. From the PSO Manager of HGPM.
+    AvaloniaModels.ps1) so that it can be tested without a UI. From the PSO Manager of HMAD.
 #>
 
 # A number of days or minutes of a duration ("1.5", "42").
@@ -29,10 +29,10 @@ function Format-OADUCPasswordPolicyDuration {
 # The settings of a PSO, or of the password policy of the domain: Key and Value rows.
 function Get-OADUCPasswordPolicySettingRow {
     [CmdletBinding()]
-    [OutputType([AvaloniaSettingRow])]
+    [OutputType([OADUCAvaloniaSettingRow])]
     param([Parameter(Mandatory)] [OADUCPasswordPolicy]$Policy)
 
-    $row = { param($Key, $Value) $item = [AvaloniaSettingRow]::new(); $item.Key = $Key; $item.Value = $Value; $item }
+    $row = { param($Key, $Value) $item = [OADUCAvaloniaSettingRow]::new(); $item.Key = $Key; $item.Value = $Value; $item }
     $yesNo = { param($Value) if ($Value) { Get-OADUCText 'Yes' } else { Get-OADUCText 'No' } }
     if (-not $Policy.IsDefault) { & $row (Get-OADUCText 'Precedence') "$($Policy.Precedence)" }
     & $row (Get-OADUCText 'Minimum password length') $(if ($Policy.MinPasswordLength) { Get-OADUCText '{0} characters' $Policy.MinPasswordLength } else { Get-OADUCText 'Not enforced' })
@@ -71,10 +71,10 @@ function Get-OADUCPasswordPolicySummary {
 # A PSO in the list of the Password Settings view.
 function ConvertTo-OADUCPasswordPolicyRow {
     [CmdletBinding()]
-    [OutputType([AvaloniaPasswordPolicyRow])]
+    [OutputType([OADUCAvaloniaPasswordPolicyRow])]
     param([Parameter(Mandatory)] [OADUCPasswordPolicy]$Policy)
 
-    $row = [AvaloniaPasswordPolicyRow]::new()
+    $row = [OADUCAvaloniaPasswordPolicyRow]::new()
     $row.Precedence = "$($Policy.Precedence)"
     $row.Name = $Policy.Name
     $row.Description = $Policy.Description
@@ -103,14 +103,14 @@ function Get-OADUCPasswordAccountKindText {
 # A user or a group in a list; a subject the domain does not have anymore keeps its name only.
 function ConvertTo-OADUCPasswordAccountRow {
     [CmdletBinding()]
-    [OutputType([AvaloniaPasswordAccountRow])]
+    [OutputType([OADUCAvaloniaPasswordAccountRow])]
     param(
         [OADUCPasswordAccount]$Account,
         # A subject of a PSO not found in the domain
         [string]$DistinguishedName
     )
 
-    $row = [AvaloniaPasswordAccountRow]::new()
+    $row = [OADUCAvaloniaPasswordAccountRow]::new()
     if ($Account) {
         $row.Name = $Account.Name
         $row.Kind = Get-OADUCPasswordAccountKindText -Account $Account
@@ -129,7 +129,7 @@ function ConvertTo-OADUCPasswordAccountRow {
 # The users and groups a PSO applies to, as rows: each one read from the domain, else by its name.
 function Get-OADUCPasswordSubjectRow {
     [CmdletBinding()]
-    [OutputType([AvaloniaPasswordAccountRow])]
+    [OutputType([OADUCAvaloniaPasswordAccountRow])]
     param(
         [Parameter(Mandatory)] [OADUCPasswordPolicyStore]$Store,
         [Parameter(Mandatory)] [AllowEmptyCollection()] [string[]]$DistinguishedName
@@ -146,7 +146,7 @@ function Get-OADUCPasswordSubjectRow {
 # view: how it reaches the account, whether it applies, and why.
 function ConvertTo-OADUCPasswordCandidateRow {
     [CmdletBinding()]
-    [OutputType([AvaloniaPasswordCandidateRow])]
+    [OutputType([OADUCAvaloniaPasswordCandidateRow])]
     param(
         [Parameter(Mandatory)] $Candidate,
         [Parameter(Mandatory)] $Result,
@@ -154,7 +154,7 @@ function ConvertTo-OADUCPasswordCandidateRow {
     )
 
     $isDomain = $Candidate.Policy.IsDefault
-    $row = [AvaloniaPasswordCandidateRow]::new()
+    $row = [OADUCAvaloniaPasswordCandidateRow]::new()
     $row.Order = "$($Candidate.Order)"
     $row.Name = if ($isDomain) { Get-OADUCText 'Default domain password policy' } else { $Candidate.Name }
     $row.Precedence = if ($isDomain) { '' } else { Get-OADUCText 'Precedence {0}' $Candidate.Precedence }

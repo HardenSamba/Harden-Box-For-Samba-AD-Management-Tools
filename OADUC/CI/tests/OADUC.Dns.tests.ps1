@@ -5,14 +5,14 @@
 # values read on a Samba AD and a Windows Server domain controller; the zones and records of a
 # directory in memory (the sample); over LDAP mocked (OADUC.Ldap.tests.ps1 reads those of the lab).
 BeforeDiscovery {
-    $ModuleManifest = Join-Path $PSScriptRoot '..' '..' 'OADUC' 'OADUC.psd1'
-    Get-Module OADUC | Remove-Module -Force
+    $ModuleManifest = Join-Path $PSScriptRoot '..' '..' '..' 'HMAD' 'HMAD.psd1'
+    Get-Module HMAD | Remove-Module -Force
     Import-Module $ModuleManifest -Force
 }
 
-InModuleScope -ModuleName OADUC {
+InModuleScope -ModuleName HMAD {
     BeforeAll {
-        $SamplePath = Join-Path $PSScriptRoot '..' '..' 'OADUC' 'Samples' 'Directory.sample.json'
+        $SamplePath = Join-Path $PSScriptRoot '..' '..' '..' 'HMAD' 'OADUC' 'Samples' 'Directory.sample.json'
         # Values of dnsRecord read on the labs (base64): Samba AD 4.22 (hardenbox.labo) and Windows
         # Server 2025 (powershell.labo).
         $Value = @{

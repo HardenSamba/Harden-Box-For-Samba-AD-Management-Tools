@@ -12,7 +12,7 @@ function Show-OADUCDnsManager {
         and the aging of its records.
 
         Refresh (F5) reads the domain again. When the computer is in no domain and no -Server is
-        given, the sample domain of OADUC is shown, as a demonstration.
+        given, the sample domain of HMAD is shown, as a demonstration.
 
         Hosted on Avalonia UI under PowerShell 7.4+, as Start-OADUC; the call blocks until the
         window is closed.
@@ -78,8 +78,8 @@ function Show-OADUCDnsManager {
             $window.DirectoryError = $_.Exception.GetBaseException().Message
         }
     } else {
-        # No domain: the sample of OADUC, as a demonstration.
-        $sample = Import-OADUCDirectory -Path (Join-Path $PSScriptRoot 'Samples' 'Directory.sample.json')
+        # No domain: the sample of HMAD, as a demonstration.
+        $sample = Import-OADUCDirectory -Path (Join-Path $PSScriptRoot 'OADUC' 'Samples' 'Directory.sample.json')
         $sample.IsDemonstration = $true
         $window.Directory = $sample
     }

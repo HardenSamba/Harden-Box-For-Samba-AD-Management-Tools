@@ -3,7 +3,7 @@
     (Kerberos), as the DHCP console of Windows reads and writes it:
 
     - Windows: dhcpsapi.dll, the client of the system (there without the RSAT);
-    - Linux: the RPC client of Samba (python3-samba), the requests encoded by OADUC
+    - Linux: the RPC client of Samba (python3-samba), the requests encoded by HMAD
       (OADUCDhcpRpc.ps1).
 
     Both give the same answers (OADUCDhcpApi*): the scopes (subnets) and their info, their elements
@@ -507,7 +507,7 @@ public static class OADUCDhcpApi {
                     e.Union1 = p;
                     break;
                 }
-                default: throw new NotSupportedException("OADUC does not write the values of type " + type + ".");
+                default: throw new NotSupportedException("HMAD does not write the values of type " + type + ".");
             }
             Marshal.StructureToPtr(e, elements + i * size, false);
         }

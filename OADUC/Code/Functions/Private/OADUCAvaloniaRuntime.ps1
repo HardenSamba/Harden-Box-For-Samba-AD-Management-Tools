@@ -1,5 +1,5 @@
 <#
-    The Avalonia runtime of the windows of OADUC: loaded once per process, and the controls of a
+    The Avalonia runtime of the windows of HMAD: loaded once per process, and the controls of a
     window found by their names. Not exported by the module.
 #>
 
@@ -37,9 +37,9 @@ function Initialize-OADUCAvaloniaRuntime {
     # OADUC_NUGET_SOURCE) on first use.
     $avaloniaPath = Get-OADUCAvaloniaPath -Rid $rid
     if (-not $avaloniaPath) {
-        Write-Information -InformationAction Continue "OADUC: the Avalonia runtime of the window ($rid) is not installed; installing it once from $(Get-OADUCNuGetSource) (checked packages)..."
+        Write-Information -InformationAction Continue "HMAD: the Avalonia runtime of the window ($rid) is not installed; installing it once from $(Get-OADUCNuGetSource) (checked packages)..."
         $avaloniaPath = Install-OADUCAvaloniaRuntime -Rid $rid
-        Write-Information -InformationAction Continue "OADUC: Avalonia runtime installed in $avaloniaPath."
+        Write-Information -InformationAction Continue "HMAD: Avalonia runtime installed in $avaloniaPath."
     }
     # Its files are those pinned, and nothing else is next to them: a library changed in a folder
     # others can write to would run in the console of an administrator.

@@ -1,7 +1,8 @@
 #Requires -Version 7.4
 <#
     .SYNOPSIS
-        Publishes the built module on the PowerShell Gallery, for the tag of its version.
+        Checks the built module for the tag of its version, and publishes it on the PowerShell Gallery
+        when an API key is given.
     .DESCRIPTION
         Run by the Release workflow (.github/workflows/release.yml) when a tag v<version> is pushed,
         after the tests: a commit alone never publishes. The module must be built (CI/03_Build.ps1).
@@ -11,9 +12,9 @@
           manifest has one (v0.1.3-alpha for 0.1.3 and alpha);
         - CHANGELOG.md has a section for this version (## 0.1.3 - alpha);
         - the manifest is valid (Test-ModuleManifest) and the module is built;
-        - this version is not on the gallery yet (the gallery refuses a version twice).
+        - with -ApiKey, this version is not on the gallery yet (the gallery refuses a version twice).
 
-        The package is the folder HGPM without the Avalonia runtime (Avalonia/bin): the console
+        The package is the folder HMAD without the Avalonia runtime (Avalonia/bin): the console
         downloads it the first time it opens, checked against its pinned SHA-512. The Release
         workflow gives the one CI/05_Package.ps1 made (-PackagePath): signed when the certificate
         is given, and the one SHA256SUMS and the attestation of the release name.
@@ -28,7 +29,7 @@
     .PARAMETER NotesPath
         Where to write the notes of the version.
     .PARAMETER PackagePath
-        The package to publish (the HGPM folder CI/05_Package.ps1 made); made from the built module
+        The package to publish (the HMAD folder CI/05_Package.ps1 made); made from the built module
         when not given.
     .EXAMPLE
         ./CI/03_Build.ps1; ./CI/04_Publish.ps1 -Tag v0.1.3-alpha
@@ -44,7 +45,7 @@ param(
 
 $ErrorActionPreference = 'Stop'
 $root = Split-Path -Path $PSScriptRoot -Parent
-$moduleName = 'HGPM'
+$moduleName = 'HMAD'
 $source = Join-Path $root $moduleName
 $manifestPath = Join-Path $source "$moduleName.psd1"
 
@@ -82,13 +83,13 @@ if ($PackagePath) {
 $files = @(Get-ChildItem -LiteralPath $package -Recurse -File)
 Write-Host "[PUBLISH] $moduleName $version : $($files.Count) files, $([math]::Round(($files | Measure-Object Length -Sum).Sum / 1MB, 1)) MB in $package"
 
+if (-not $ApiKey) {
+    Write-Host "[PUBLISH] No API key: checked, not published on the PowerShell Gallery."
+    return
+}
 $published = Find-PSResource -Name $moduleName -Version $data.ModuleVersion -Prerelease -Repository PSGallery -ErrorAction SilentlyContinue |
     Where-Object { "$($_.Prerelease)" -eq $prerelease }
 if ($published) { throw "$moduleName $version is already on the PowerShell Gallery: a version is published once, change ModuleVersion." }
 
-if (-not $ApiKey) {
-    Write-Host "[PUBLISH] No API key: checked, not published."
-    return
-}
 Publish-PSResource -Path $package -Repository PSGallery -ApiKey $ApiKey
 Write-Host "[PUBLISH] $moduleName $version published: https://www.powershellgallery.com/packages/$moduleName/$version"

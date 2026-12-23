@@ -99,7 +99,7 @@ function Update-OADUCResultantPasswordPanel {
     $Controls.differsTextBlock.IsVisible = [bool]$result.Differs
     $Controls.differsTextBlock.Text = Get-OADUCText 'The domain controller applies {0}; the order of priority of the password settings objects this account reads gives {1}. The domain controller has the last word: the account may not read every password settings object.' $result.AppliedPolicy $result.ComputedPolicy
     $Controls.resultSettingsList.ItemsSource = if ($result.Settings) { @(Get-OADUCPasswordPolicySettingRow -Policy $result.Settings) } else {
-        $row = [AvaloniaSettingRow]::new(); $row.Key = Get-OADUCText 'Settings'; $row.Value = Get-OADUCText 'This account cannot read this password settings object.'; @($row)
+        $row = [OADUCAvaloniaSettingRow]::new(); $row.Key = Get-OADUCText 'Settings'; $row.Value = Get-OADUCText 'This account cannot read this password settings object.'; @($row)
     }
     $Controls.candidatesList.ItemsSource = @(foreach ($candidate in $result.Candidates) { ConvertTo-OADUCPasswordCandidateRow -Candidate $candidate -Result $result -Store $Store })
     $Controls.groupRuleTextBlock.Text = if ($Store.GroupRule -eq 'Security') {

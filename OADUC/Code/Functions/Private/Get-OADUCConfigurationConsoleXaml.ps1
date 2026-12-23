@@ -1,6 +1,6 @@
 <#
     XAML of the window of the configuration of the domain (Start-OADUCConfigurationConsole): the
-    settings of OADUC for the domain, each with its value, its default and where the value comes
+    settings of HMAD for the domain, each with its value, its default and where the value comes
     from; the setting selected, its description and its value: set (a check box, a list or a text,
     the groups chosen in the domain for a list of groups) or back to its default; Save writes the
     configuration of the domain. The header has the theme; the status bar the computer, the domain
@@ -48,10 +48,10 @@ $(Get-OADUCWindowResourceXaml)
         </Border>
 
         <Grid Grid.Row='1' RowDefinitions='Auto,Auto,*,Auto'>
-            <!-- No domain read: the sample of OADUC is shown -->
+            <!-- No domain read: the sample of HMAD is shown -->
             <Border Grid.Row='0' Name='demoBanner' IsVisible='False' Margin='16,16,16,0' Padding='12,8' CornerRadius='6' Background='#FFF4CE'>
                 <TextBlock TextWrapping='Wrap' Foreground='#1F1F1F' FontSize='12'
-                           Text='No domain was found: the configuration shown is the one of the sample of OADUC, and its changes stay in memory.'/>
+                           Text='No domain was found: the configuration shown is the one of the sample of HMAD, and its changes stay in memory.'/>
             </Border>
             <!-- Why the domain or its configuration could not be read, or why it is not saved -->
             <Border Grid.Row='1' Name='errorBanner' IsVisible='False' Margin='16,16,16,0' Padding='12,8'

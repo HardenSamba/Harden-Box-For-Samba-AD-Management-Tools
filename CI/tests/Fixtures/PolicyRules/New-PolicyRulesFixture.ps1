@@ -12,7 +12,7 @@
 param([Parameter(Mandatory)] [string]$Gpo2PolicyRules)
 
 $ErrorActionPreference = 'Stop'
-Import-Module (Join-Path $PSScriptRoot '..' '..' '..' '..' 'HGPM' 'HGPM.psd1') -Force 3>$null
+Import-Module (Join-Path $PSScriptRoot '..' '..' '..' '..' 'HMAD' 'HMAD.psd1') -Force 3>$null
 $root = $PSScriptRoot
 $gpos = Join-Path $root 'GPOs'
 if (Test-Path -LiteralPath $gpos) { Remove-Item -LiteralPath $gpos -Recurse -Force }

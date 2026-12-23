@@ -110,7 +110,7 @@ function Start-OADUCAuditLogWindow {
             }
         }
         $audit.Rows = [object[]]@(foreach ($entry in $audit.Entries) {
-                $row = [AvaloniaAuditRow]::new()
+                $row = [OADUCAvaloniaAuditRow]::new()
                 $row.Time = $entry.Time.ToLocalTime().ToString('yyyy-MM-dd HH:mm:ss', [cultureinfo]::InvariantCulture)
                 $row.Account = $entry.Account
                 $row.Action = Get-OADUCAuditActionText -Action "$($entry.Action)"
@@ -173,8 +173,8 @@ function Start-OADUCAuditLogWindow {
 
     function Show-AuditDetail {
         $row = $ui.auditGrid.SelectedItem
-        $ui.auditDetailsBorder.IsVisible = $row -is [AvaloniaAuditRow]
-        if ($row -isnot [AvaloniaAuditRow]) { return }
+        $ui.auditDetailsBorder.IsVisible = $row -is [OADUCAvaloniaAuditRow]
+        if ($row -isnot [OADUCAvaloniaAuditRow]) { return }
         $entry = $row.Entry
         $ui.auditDetailsTitleTextBlock.Text = "$($row.Action) - $($row.Object)"
         $ui.auditDetailsWhoTextBlock.Text = Get-OADUCText '{0} by {1} from {2}, on {3} ({4})' $row.Time $entry.Account $entry.Computer $(if ($entry.Server) { $entry.Server } else { '-' }) $entry.Domain

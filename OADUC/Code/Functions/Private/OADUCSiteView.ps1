@@ -50,15 +50,15 @@ function Get-OADUCYesNoText {
 # Transport (Transport), Subnets, Site (Site), Servers (Site), Server (Server), NtdsSettings (Server).
 function New-OADUCSiteTree {
     [CmdletBinding()]
-    [OutputType([AvaloniaTreeNode])]
+    [OutputType([OADUCAvaloniaTreeNode])]
     param([Parameter(Mandatory)] [string]$Title, [Parameter(Mandatory)] [OADUCReplicationTopology]$Topology)
 
     # Each Tag its Key: the kind of the node and the DN it shows, to find it again after a refresh.
     $node = {
-        param([string]$Header, [AvaloniaTreeNode]$Parent, [string]$Icon, [hashtable]$Tag, [string]$ToolTip)
+        param([string]$Header, [OADUCAvaloniaTreeNode]$Parent, [string]$Icon, [hashtable]$Tag, [string]$ToolTip)
         $item = if ($Tag.Kind -in 'Servers', 'Site') { $Tag.Site } elseif ($Tag.Kind -in 'Server', 'NtdsSettings') { $Tag.Server } elseif ($Tag.Kind -eq 'Transport') { $Tag.Transport }
         $Tag.Key = if ($item) { "$($Tag.Kind)|$($item.DistinguishedName)".ToLowerInvariant() } else { $Tag.Kind }
-        $made = [AvaloniaTreeNode]@{ Header = $Header; Parent = $Parent; Tag = $Tag; ToolTip = $ToolTip }
+        $made = [OADUCAvaloniaTreeNode]@{ Header = $Header; Parent = $Parent; Tag = $Tag; ToolTip = $ToolTip }
         Set-OADUCTreeNodeIcon -Node $made -Name $Icon
         if ($Parent) { $Parent.Children.Add($made) }
         $made
@@ -107,12 +107,12 @@ function Get-OADUCSiteColumn {
 # Server, NtdsSettings (Item: the server), Connection.
 function Get-OADUCSiteRow {
     [CmdletBinding()]
-    [OutputType([AvaloniaSiteRow])]
+    [OutputType([OADUCAvaloniaSiteRow])]
     param([Parameter(Mandatory)] [hashtable]$Tag, [Parameter(Mandatory)] [OADUCReplicationTopology]$Topology)
 
     $row = {
         param([string]$Icon, [string]$Name, [string]$Kind, [object]$Item, [string[]]$Column, [double]$Opacity = 1.0)
-        $made = [AvaloniaSiteRow]@{ IconData = Get-OADUCIconData -Name $Icon; IconBrush = $script:OADUCIconBrush[$Icon]; Name = $Name; Kind = $Kind; Item = $Item; Opacity = $Opacity }
+        $made = [OADUCAvaloniaSiteRow]@{ IconData = Get-OADUCIconData -Name $Icon; IconBrush = $script:OADUCIconBrush[$Icon]; Name = $Name; Kind = $Kind; Item = $Item; Opacity = $Opacity }
         for ($i = 0; $i -lt [Math]::Min(4, @($Column).Count); $i++) { $made.PSObject.Properties["Column$($i + 1)"].Value = $Column[$i] }
         $made
     }

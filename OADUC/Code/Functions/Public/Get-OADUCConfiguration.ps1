@@ -1,7 +1,7 @@
 function Get-OADUCConfiguration {
     <#
     .SYNOPSIS
-        Shows the configuration of OADUC for the domain, and where it comes from.
+        Shows the configuration of HMAD for the domain, and where it comes from.
     .DESCRIPTION
         The configuration is the Resources/Configuration.psd1 of the module (every setting with its
         default, commented), with over it the configuration of the domain: Configuration.psd1 in
@@ -14,7 +14,7 @@ function Get-OADUCConfiguration {
         The configuration in use is the one of the last domain read (Get-OADUCDirectory, the
         window, or a command given -Directory); -Directory or -Server reads another one.
 
-        It sets the central audit log (Audit), the technical log (Log), the version of OADUC the
+        It sets the central audit log (Audit), the technical log (Log), the version of HMAD the
         consoles need (Console), what the consoles show (View), and the settings of the add-ons
         (AddOns).
     .PARAMETER Directory

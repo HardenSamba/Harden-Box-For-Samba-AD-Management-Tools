@@ -1,5 +1,5 @@
 <#
-    Icons of the windows of OADUC: Microsoft Fluent UI System Icons (the Windows 11 icons,
+    Icons of the windows of HMAD: Microsoft Fluent UI System Icons (the Windows 11 icons,
     MIT license), shipped with the module in Resources/Icons as SVG files. Emoji were used
     before, but most Linux desktops have no font to draw them.
 
@@ -51,7 +51,7 @@ function Get-OADUCIconData {
     if (-not $script:OADUCIconData) { $script:OADUCIconData = @{} }
     $data = $script:OADUCIconData[$Name]
     if (-not $data) {
-        $file = Join-Path $PSScriptRoot 'Resources' 'Icons' "$Name.svg"
+        $file = Join-Path $PSScriptRoot 'OADUC' 'Resources' 'Icons' "$Name.svg"
         if (-not (Test-Path -LiteralPath $file)) { throw "Icon not found: $file" }
         $svg = [xml](Get-Content -LiteralPath $file -Raw)
         $paths = @($svg.GetElementsByTagName('path') | ForEach-Object { $_.GetAttribute('d') })
@@ -68,7 +68,7 @@ function Get-OADUCIconName {
     [OutputType([string])]
     param()
 
-    Get-ChildItem -LiteralPath (Join-Path $PSScriptRoot 'Resources' 'Icons') -Filter '*.svg' | ForEach-Object BaseName | Sort-Object
+    Get-ChildItem -LiteralPath (Join-Path $PSScriptRoot 'OADUC' 'Resources' 'Icons') -Filter '*.svg' | ForEach-Object BaseName | Sort-Object
 }
 
 # Gives a tree node an icon: its name, path data and colour.
@@ -76,7 +76,7 @@ function Set-OADUCTreeNodeIcon {
     [CmdletBinding()]
     param(
         [Parameter(Mandatory)]
-        [AvaloniaTreeNode]$Node,
+        [OADUCAvaloniaTreeNode]$Node,
 
         [Parameter(Mandatory)]
         [string]$Name

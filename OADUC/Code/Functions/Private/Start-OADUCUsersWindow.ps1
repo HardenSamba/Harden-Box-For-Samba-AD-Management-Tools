@@ -52,7 +52,7 @@ function Start-OADUCUsersWindow {
     # Directory: the domain shown; Tree: its root node; Container: the container listed; Reading:
     # the reading of its objects, posted; Mode: Container or Search (its search in Search, the
     # objects found at most in SearchLimit); SelectAfterRead: the DN of an object to select once
-    # its container is listed; VersionItems: the version of OADUC, read once.
+    # its container is listed; VersionItems: the version of HMAD, read once.
     $console = @{
         Directory = $Directory; DirectoryError = $DirectoryError; DomainParameters = $DomainParameters
         Advanced = $false; Tree = $null; Container = $null; Reading = $null; VersionItems = @(Get-OADUCVersionStatusItem)

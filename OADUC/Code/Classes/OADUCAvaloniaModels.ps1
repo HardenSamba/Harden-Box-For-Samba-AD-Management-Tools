@@ -1,19 +1,19 @@
 <#
-    Rows and nodes the windows of OADUC bind to.
+    Rows and nodes the windows of HMAD bind to.
 
     These are defined as real PowerShell classes (not PSCustomObject) so that Avalonia's
     reflection-based data binding (TreeDataTemplate / DataGrid columns) can see genuine
     CLR properties on them. Each console adds the ones it needs.
 #>
 
-class AvaloniaTreeNode {
+class OADUCAvaloniaTreeNode {
     [string]$Header
     # Icon of Resources/Icons (Set-OADUCTreeNodeIcon): its name, path data and colour
     [string]$Icon
     [string]$IconData
     [string]$IconBrush
     [System.Collections.ObjectModel.ObservableCollection[object]]$Children
-    [AvaloniaTreeNode]$Parent
+    [OADUCAvaloniaTreeNode]$Parent
     [object]$Tag
     # Bound two-way to TreeViewItem.IsExpanded
     [bool]$IsExpanded
@@ -26,7 +26,7 @@ class AvaloniaTreeNode {
     [bool]$HasDelegation
     [string]$DelegationBrush
 
-    AvaloniaTreeNode() {
+    OADUCAvaloniaTreeNode() {
         $this.Children = [System.Collections.ObjectModel.ObservableCollection[object]]::new()
     }
 
@@ -38,17 +38,17 @@ class AvaloniaTreeNode {
 }
 
 # One item of the status bar of a window: an icon (path data), a text and its tooltip
-class AvaloniaStatusItem {
+class OADUCAvaloniaStatusItem {
     [string]$IconData
     [string]$Text
     [string]$ToolTip
-    # A coloured dot after the text (the version of OADUC: up to date, update available, not checked)
+    # A coloured dot after the text (the version of HMAD: up to date, update available, not checked)
     [bool]$HasBadge
     [string]$BadgeBrush = '#8A8886'
 }
 
 # One change of the audit log window, its texts in the language of the interface
-class AvaloniaAuditRow {
+class OADUCAvaloniaAuditRow {
     # Local time, yyyy-MM-dd HH:mm:ss: sorted as text
     [string]$Time
     [string]$Account
@@ -72,7 +72,7 @@ class AvaloniaAuditRow {
 
 # One row of the list of the console of the users and computers: a container of the container, or
 # one of its objects, its texts in the language of the interface
-class AvaloniaObjectRow {
+class OADUCAvaloniaObjectRow {
     [string]$IconData
     [string]$IconBrush
     [string]$Name
@@ -96,7 +96,7 @@ class AvaloniaObjectRow {
 
 # One entry of the permissions of an object on its Security page (the properties, in the advanced
 # view), its texts in the language of the interface
-class AvaloniaSecurityRow {
+class OADUCAvaloniaSecurityRow {
     # Allow, Deny
     [string]$Type
     [string]$Principal
@@ -110,7 +110,7 @@ class AvaloniaSecurityRow {
 
 # A row of the list of the console of the DNS (Show-OADUCDnsManager): a zone, a folder of a zone,
 # or a record
-class AvaloniaDnsRow {
+class OADUCAvaloniaDnsRow {
     [string]$IconData
     [string]$IconBrush
     [string]$Name
@@ -127,7 +127,7 @@ class AvaloniaDnsRow {
 # A row of the list of the console of the DHCP (Show-OADUCDhcpManager): a server, a scope, a folder
 # of a scope, its range and exclusions, a lease, a reservation, an option; its three columns after
 # the name those of the node listed (Get-OADUCDhcpColumn)
-class AvaloniaDhcpRow {
+class OADUCAvaloniaDhcpRow {
     [string]$IconData
     [string]$IconBrush
     [string]$Name
@@ -149,7 +149,7 @@ class AvaloniaDhcpRow {
 # transport, a site link or bridge, a subnet, the NTDS Site Settings of a site, a server, its NTDS
 # Settings, a connection; its four columns after the name those of the node listed
 # (Get-OADUCSiteColumn)
-class AvaloniaSiteRow {
+class OADUCAvaloniaSiteRow {
     [string]$IconData
     [string]$IconBrush
     [string]$Name
@@ -167,7 +167,7 @@ class AvaloniaSiteRow {
 }
 
 # A row of the Directory Editor: an entry of a naming context, a child of the node selected.
-class AvaloniaDirectoryEntryRow {
+class OADUCAvaloniaDirectoryEntryRow {
     [string]$IconData
     [string]$IconBrush
     # Its RDN (CN=Users), as ADSI Edit names it
@@ -184,7 +184,7 @@ class AvaloniaDirectoryEntryRow {
 
 # A role of the domain in the console of the delegation (Start-OADUCDelegationConsole): its name,
 # what it gives, its description
-class AvaloniaRoleRow {
+class OADUCAvaloniaRoleRow {
     [string]$Name
     [string]$Summary
     [string]$Description
@@ -194,7 +194,7 @@ class AvaloniaRoleRow {
 
 # A role or a task a container gives to an account, in the console of the delegation: where, to
 # whom, what, whether all its entries are there
-class AvaloniaAccessRow {
+class OADUCAvaloniaAccessRow {
     [string]$Container
     [string]$Account
     [string]$Granted
@@ -208,14 +208,14 @@ class AvaloniaAccessRow {
 
 # One setting of a password policy, in the language of the interface (Show-OADUCPasswordSettings):
 # what, and its value
-class AvaloniaSettingRow {
+class OADUCAvaloniaSettingRow {
     [string]$Key
     [string]$Value
 }
 
 # One setting of the configuration of the domain (Show-OADUCConfiguration): its key, its value and
 # its default in words, where its value comes from (the domain, or the default) and its colour
-class AvaloniaConfigurationRow {
+class OADUCAvaloniaConfigurationRow {
     [string]$Key
     [string]$Value
     [string]$Default
@@ -227,14 +227,14 @@ class AvaloniaConfigurationRow {
 
 # One attribute of the page Attributes of the properties of an object, as the Attribute Editor of
 # dsa.msc shows it: its name as the schema writes it, its values in words, <not set> without one
-class AvaloniaAttributeRow {
+class OADUCAvaloniaAttributeRow {
     [string]$Name
     [string]$Value
     [bool]$IsSet
 }
 
 # One PSO of the Password Settings view (Show-OADUCPasswordSettings)
-class AvaloniaPasswordPolicyRow {
+class OADUCAvaloniaPasswordPolicyRow {
     [string]$Precedence
     [string]$Name
     [string]$Description
@@ -248,7 +248,7 @@ class AvaloniaPasswordPolicyRow {
 }
 
 # One user or group: a subject of a PSO, a result of a search (Show-OADUCPasswordSettings)
-class AvaloniaPasswordAccountRow {
+class OADUCAvaloniaPasswordAccountRow {
     [string]$Name
     # User, or the scope and kind of a group, in the language of the interface
     [string]$Kind
@@ -259,7 +259,7 @@ class AvaloniaPasswordAccountRow {
 }
 
 # One PSO that concerns an account, in the order of priority (Resultant Password Settings view)
-class AvaloniaPasswordCandidateRow {
+class OADUCAvaloniaPasswordCandidateRow {
     [string]$Order
     [string]$Name
     [string]$Precedence

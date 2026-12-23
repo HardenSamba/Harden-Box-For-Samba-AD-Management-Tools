@@ -4,17 +4,17 @@
 # passphrases, the word lists written for OADUC, the names of the account left out, the password
 # policy of the domain and the PSO of an account (OADUC.PasswordPolicy.tests.ps1 reads them).
 BeforeDiscovery {
-    $ModuleManifest = Join-Path $PSScriptRoot '..' '..' 'OADUC' 'OADUC.psd1'
-    Get-Module OADUC | Remove-Module -Force
+    $ModuleManifest = Join-Path $PSScriptRoot '..' '..' '..' 'HMAD' 'HMAD.psd1'
+    Get-Module HMAD | Remove-Module -Force
     Import-Module $ModuleManifest -Force
 }
 
-InModuleScope -ModuleName OADUC {
+InModuleScope -ModuleName HMAD {
     # Evaluated during discovery, here: the variables of BeforeDiscovery are not visible in InModuleScope.
-    $WordLists = @(foreach ($Language in 'en-US', 'fr-FR') { @{ Language = $Language; Path = Join-Path $PSScriptRoot '..' '..' 'OADUC' 'Resources' 'Words' "$Language.txt" } })
+    $WordLists = @(foreach ($Language in 'en-US', 'fr-FR') { @{ Language = $Language; Path = Join-Path $PSScriptRoot '..' '..' '..' 'HMAD' 'OADUC' 'Resources' 'Words' "$Language.txt" } })
 
     BeforeAll {
-        $WordFolder = Join-Path $PSScriptRoot '..' '..' 'OADUC' 'Resources' 'Words'
+        $WordFolder = Join-Path $PSScriptRoot '..' '..' '..' 'HMAD' 'OADUC' 'Resources' 'Words'
         $Symbols = [regex]::Escape('!#%&*+-=?@_')
         # The configuration of the domain with the settings of the generator given.
         function Set-TestPasswordSetting {

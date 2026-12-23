@@ -13,7 +13,7 @@ Show-PolicyAnalyzerAvalonia -Directory <GPOToolsDirectory> [-Path <string>] [-Po
 
 ## Description
 
-The Policy Analyzer of HGPM, as the one of the Microsoft Security Compliance Toolkit, with the same .PolicyRules files:
+The Policy Analyzer of HMAD, as the one of the Microsoft Security Compliance Toolkit, with the same .PolicyRules files:
 
 - Rule sets: the .PolicyRules files of a folder (Documents\PolicyAnalyzer by default, as
 Policy Analyzer: the files of the security baselines of Microsoft), GPOs of the domain as

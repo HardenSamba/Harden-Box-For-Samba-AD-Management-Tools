@@ -287,10 +287,10 @@ function Update-OADUCPropertiesAttributeList {
     }
     $typed = "$($panel.Filter.Text)".Trim()
     $notSet = Get-OADUCText '<not set>'
-    $panel.Grid.ItemsSource = [AvaloniaAttributeRow[]]@(foreach ($name in $all) {
+    $panel.Grid.ItemsSource = [OADUCAvaloniaAttributeRow[]]@(foreach ($name in $all) {
             if ($typed -and $name -notlike "*$typed*") { continue }
             $set = $attributes.ContainsKey($name)
-            [AvaloniaAttributeRow]@{ Name = $name; IsSet = $set; Value = $(if ($set) { @($attributes[$name] | ForEach-Object { Format-OADUCAttributeValue -Name $name -Value "$_" }) -join '; ' } else { $notSet }) }
+            [OADUCAvaloniaAttributeRow]@{ Name = $name; IsSet = $set; Value = $(if ($set) { @($attributes[$name] | ForEach-Object { Format-OADUCAttributeValue -Name $name -Value "$_" }) -join '; ' } else { $notSet }) }
         })
 }
 
@@ -302,7 +302,7 @@ function Show-OADUCPropertiesAttributeEditor {
 
     Set-OADUCPropertiesError -State $State -Text ''
     $row = $State.AttributePanel.Grid.SelectedItem
-    if ($row -isnot [AvaloniaAttributeRow]) { return }
+    if ($row -isnot [OADUCAvaloniaAttributeRow]) { return }
     if (-not $State.Editable) { return }
     $why = Test-OADUCAttributeChangeable -Name $row.Name
     if (-not $why -and $null -ne $State.Effective -and -not $State.Effective.Contains($row.Name)) { $why = Get-OADUCText 'The account may not change {0}.' $row.Name }

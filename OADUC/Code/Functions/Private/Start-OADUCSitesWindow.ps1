@@ -81,7 +81,7 @@ function Start-OADUCSitesWindow {
 
     # The node selected in the list: what it holds, the columns of its kind.
     function Show-SiteNode {
-        param([AvaloniaTreeNode]$Node)
+        param([OADUCAvaloniaTreeNode]$Node)
         $sites.Node = $Node
         Show-SiteStatus -Text ''
         if (-not $Node -or -not $sites.Topology) {
@@ -112,7 +112,7 @@ function Start-OADUCSitesWindow {
         for ($index = 0; $index -lt 5; $index++) {
             $siteUi.siteGrid.Columns[$index].Width = [Avalonia.Controls.DataGridLength]::new($widths[$index], [Avalonia.Controls.DataGridLengthUnitType]::Star)
         }
-        $rows = [AvaloniaSiteRow[]]@(Get-OADUCSiteRow -Tag $Node.Tag -Topology $sites.Topology)
+        $rows = [OADUCAvaloniaSiteRow[]]@(Get-OADUCSiteRow -Tag $Node.Tag -Topology $sites.Topology)
         $siteUi.siteGrid.ItemsSource = $rows
         $siteUi.nodeTitleTextBlock.Text = $Node.Header
         $siteUi.nodePathTextBlock.Text = Get-OADUCSiteNodeSummary -Tag $Node.Tag -Topology $sites.Topology
@@ -131,7 +131,7 @@ function Start-OADUCSitesWindow {
     function Find-SiteTreeNode {
         param([string]$Key)
         if (-not $sites.Root -or -not $Key) { return $null }
-        $stack = [System.Collections.Generic.Stack[AvaloniaTreeNode]]::new()
+        $stack = [System.Collections.Generic.Stack[OADUCAvaloniaTreeNode]]::new()
         $stack.Push($sites.Root)
         while ($stack.Count) {
             $current = $stack.Pop()
@@ -144,8 +144,8 @@ function Start-OADUCSitesWindow {
     # The nodes above a node opened in the tree, from the top: their containers opened (the nodes,
     # PowerShell classes, do not tell the tree they changed).
     function Expand-SiteTreeNode {
-        param([AvaloniaTreeNode]$Node)
-        $path = [System.Collections.Generic.List[AvaloniaTreeNode]]::new()
+        param([OADUCAvaloniaTreeNode]$Node)
+        $path = [System.Collections.Generic.List[OADUCAvaloniaTreeNode]]::new()
         for ($walk = $Node; $walk; $walk = $walk.Parent) { $path.Insert(0, $walk) }
         foreach ($each in $path) {
             $each.IsExpanded = $true
@@ -171,7 +171,7 @@ function Start-OADUCSitesWindow {
         $title = if ($sites.Directory) { $sites.Directory.DomainName } else { '' }
         $sites.Root = if ($sites.Topology) { New-OADUCSiteTree -Title $title -Topology $sites.Topology }
         # Typed: a node that went through a pipeline is wrapped (a PSObject), which the tree cannot bind.
-        $siteUi.siteTreeView.ItemsSource = [AvaloniaTreeNode[]]@(if ($sites.Root) { $sites.Root })
+        $siteUi.siteTreeView.ItemsSource = [OADUCAvaloniaTreeNode[]]@(if ($sites.Root) { $sites.Root })
         $siteUi.treeEmptyTextBlock.IsVisible = -not $sites.Root
         $siteUi.treeEmptyTextBlock.Text = if ($sites.ReadError) { Get-OADUCText 'The sites could not be read: {0}' $sites.ReadError } else { '' }
         if (-not $sites.Root) { Show-SiteNode -Node $null; return }
@@ -182,7 +182,7 @@ function Start-OADUCSitesWindow {
     # A double-click on a row: a folder, a site, a transport, a server or its NTDS Settings opened in
     # the tree.
     function Open-SiteRow {
-        param([AvaloniaSiteRow]$Row)
+        param([OADUCAvaloniaSiteRow]$Row)
         if (-not $Row -or -not $sites.Node) { return }
         $key = switch ($Row.Kind) {
             'Folder' {
@@ -252,8 +252,8 @@ function Start-OADUCSitesWindow {
     function Get-SiteMenuTarget {
         param([string]$Prefix)
         $node = if ($Prefix -eq 'tree') { $siteUi.siteTreeView.SelectedItem } else { $sites.Node }
-        $rows = if ($Prefix -eq 'row') { @($siteUi.siteGrid.SelectedItems | Where-Object { $_ -is [AvaloniaSiteRow] }) } else { @() }
-        $place = if ($node -is [AvaloniaTreeNode]) { $node.Tag.Kind }
+        $rows = if ($Prefix -eq 'row') { @($siteUi.siteGrid.SelectedItems | Where-Object { $_ -is [OADUCAvaloniaSiteRow] }) } else { @() }
+        $place = if ($node -is [OADUCAvaloniaTreeNode]) { $node.Tag.Kind }
         $kind = $null
         $item = $null
         if ($rows.Count -eq 1) {
@@ -261,7 +261,7 @@ function Start-OADUCSitesWindow {
             $item = $rows[0].Item
             # A folder clicked: the new objects go in it.
             if ($kind -eq 'Folder') { $place = $item }
-        } elseif ($Prefix -eq 'tree' -and $node -is [AvaloniaTreeNode]) {
+        } elseif ($Prefix -eq 'tree' -and $node -is [OADUCAvaloniaTreeNode]) {
             $kind = $node.Tag.Kind
             $item = switch ($kind) { 'Site' { $node.Tag.Site } 'Transport' { $node.Tag.Transport } { $_ -in 'Server', 'NtdsSettings' } { $node.Tag.Server } }
         }

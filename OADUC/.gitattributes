@@ -1,3 +1,0 @@
-* text=auto
-# Shell scripts run on Linux: LF line endings on every platform
-*.sh text eol=lf

@@ -1,14 +1,14 @@
 #Requires -Modules @{ ModuleName = 'Pester'; ModuleVersion = '5.5.0' }
 
-# Test-OADUCUpdate: the version loaded compared with those of the PowerShell Gallery, as semantic
-# versions; the Gallery (Find-PSResource, Get-InstalledPSResource) is mocked.
+# Test-OADUCUpdate: the version loaded compared with the releases of HMAD on GitHub, as semantic
+# versions; GitHub (Get-HMADRelease) and PSResourceGet are mocked.
 BeforeDiscovery {
-    $ModuleManifest = Join-Path $PSScriptRoot '..' '..' 'OADUC' 'OADUC.psd1'
-    Get-Module OADUC | Remove-Module -Force
+    $ModuleManifest = Join-Path $PSScriptRoot '..' '..' '..' 'HMAD' 'HMAD.psd1'
+    Get-Module HMAD | Remove-Module -Force
     Import-Module $ModuleManifest -Force
 }
 
-InModuleScope -ModuleName OADUC {
+InModuleScope -ModuleName HMAD {
     Describe 'Semantic versions' {
         It 'Puts a prerelease before its release, and sorts the prereleases by their label' {
             $alpha = ConvertTo-OADUCSemanticVersion -Version '0.1.4' -Prerelease 'alpha'
@@ -30,7 +30,7 @@ InModuleScope -ModuleName OADUC {
         }
 
         It 'Reads the version of the module loaded, with its prerelease label' {
-            $Manifest = Import-PowerShellDataFile -Path (Join-Path $PSScriptRoot '..' '..' 'OADUC' 'OADUC.psd1')
+            $Manifest = Import-PowerShellDataFile -Path (Join-Path $PSScriptRoot '..' '..' '..' 'HMAD' 'HMAD.psd1')
             $Expected = $Manifest.ModuleVersion + $(if ($Manifest.PrivateData.PSData.Prerelease) { "-$($Manifest.PrivateData.PSData.Prerelease)" })
             (Get-OADUCModuleVersion).Version.ToString() | Should -Be $Expected
         }
@@ -38,27 +38,30 @@ InModuleScope -ModuleName OADUC {
 
     Describe 'Test-OADUCUpdate' {
         BeforeEach {
-            # The version loaded, and what the Gallery publishes.
+            # The version loaded, and the releases of HMAD on GitHub.
             $script:Installed = '0.1.4-alpha'
-            $script:Published = @([pscustomobject]@{ Version = [version]'0.1.4'; Prerelease = 'beta'; PublishedDate = [datetime]'2026-11-02'; ReleaseNotes = 'https://jm2k69.github.io/OADUC/en/changelog/' })
-            Mock Get-OADUCModuleVersion { [pscustomobject]@{ Version = [semver]$script:Installed; Path = 'C:\Users\me\Documents\PowerShell\Modules\OADUC\0.1.4' } }
-            Mock Find-PSResource { $script:Published | Where-Object { $Prerelease -or -not $_.Prerelease } }
-            Mock Get-InstalledPSResource { [pscustomobject]@{ Name = 'OADUC'; InstalledLocation = 'C:\Users\me\Documents\PowerShell\Modules' } }
+            $script:Published = @([pscustomobject]@{ Version = [semver]'0.1.4-beta'; PublishedDate = [datetime]'2026-11-02'; ReleaseNotes = 'https://github.com/HardenSamba/x/releases/tag/v0.1.4-beta' })
+            Mock Get-OADUCModuleVersion { [pscustomobject]@{ Version = [semver]$script:Installed; Path = 'C:\Users\me\Documents\PowerShell\Modules\HMAD\0.1.4' } }
+            Mock Get-HMADRelease { $script:Published }
+            Mock Find-PSResource { throw 'The repositories of PSResourceGet are read with -Repository only.' }
+            Mock Get-InstalledPSResource { [pscustomobject]@{ Name = 'HMAD'; InstalledLocation = 'C:\Users\me\Documents\PowerShell\Modules' } }
         }
 
-        It 'Finds a newer prerelease, and gives the command that updates the module' {
+        It 'Finds a newer prerelease among the releases, and gives the command that opens it' {
             $Result = Test-OADUCUpdate
             $Result.PSObject.TypeNames[0] | Should -Be 'OADUC.Update'
+            $Result.Name | Should -Be 'HMAD'
             $Result.InstalledVersion | Should -Be '0.1.4-alpha'
             $Result.LatestVersion | Should -Be '0.1.4-beta'
             $Result.UpdateAvailable | Should -BeTrue
-            $Result.UpdateCommand | Should -Be 'Update-PSResource -Name OADUC -Prerelease'
+            $Result.UpdateCommand | Should -Be "Start-Process 'https://github.com/HardenSamba/Harden-Box-For-Samba-AD-Management-Tools/releases/tag/v0.1.4-beta'"
             $Result.Published | Should -Be ([datetime]'2026-11-02')
-            Should -Invoke Find-PSResource -Times 1 -Exactly -ParameterFilter { $Name -eq 'OADUC' -and $Repository -eq 'PSGallery' -and $Prerelease }
+            $Result.Repository | Should -Be 'GitHub'
             Test-OADUCUpdate -Quiet | Should -BeTrue
+            Should -Invoke Find-PSResource -Times 0 -Exactly -Because 'HMAD is not on the PowerShell Gallery: its name there could be anybody''s'
         }
 
-        It 'Says when the version loaded is the latest, or newer than the Gallery' {
+        It 'Says when the version loaded is the latest, or newer than the releases' {
             $script:Installed = '0.1.4-beta'
             $Result = Test-OADUCUpdate
             $Result.UpdateAvailable | Should -BeFalse
@@ -69,7 +72,7 @@ InModuleScope -ModuleName OADUC {
 
         It 'Compares a stable version with the stable ones only, unless -Prerelease' {
             $script:Installed = '0.1.3'
-            $script:Published += [pscustomobject]@{ Version = [version]'0.1.3'; Prerelease = $null; PublishedDate = [datetime]'2026-10-01'; ReleaseNotes = '' }
+            $script:Published += [pscustomobject]@{ Version = [semver]'0.1.3'; PublishedDate = [datetime]'2026-10-01'; ReleaseNotes = '' }
             (Test-OADUCUpdate).LatestVersion | Should -Be '0.1.3'
             Test-OADUCUpdate -Quiet | Should -BeFalse
             $Result = Test-OADUCUpdate -Prerelease
@@ -77,87 +80,27 @@ InModuleScope -ModuleName OADUC {
             $Result.UpdateAvailable | Should -BeTrue
         }
 
-        It 'Installs from the Gallery a module that was not installed from it' {
+        It 'Reads the repository of the company it is given' {
+            Mock Find-PSResource { [pscustomobject]@{ Version = [version]'0.1.4'; Prerelease = 'beta'; PublishedDate = [datetime]'2026-11-02'; ReleaseNotes = 'Notes' } }
+            $Result = Test-OADUCUpdate -Repository Internal
+            $Result.LatestVersion | Should -Be '0.1.4-beta'
+            $Result.Repository | Should -Be 'Internal'
+            $Result.ReleaseNotes | Should -Be 'Notes'
+            $Result.UpdateCommand | Should -Be 'Update-PSResource -Name HMAD -Prerelease -Repository Internal'
+            Should -Invoke Find-PSResource -Times 1 -Exactly -ParameterFilter { $Name -eq 'HMAD' -and $Repository -eq 'Internal' -and $Prerelease }
             Mock Get-InstalledPSResource { }
-            (Test-OADUCUpdate).UpdateCommand | Should -Be 'Install-PSResource -Name OADUC -Prerelease'
+            (Test-OADUCUpdate -Repository Internal).UpdateCommand | Should -Be 'Install-PSResource -Name HMAD -Prerelease -Repository Internal'
             Mock Get-InstalledPSResource { throw 'no store' }
-            (Test-OADUCUpdate -Repository Internal).UpdateCommand | Should -Be 'Install-PSResource -Name OADUC -Prerelease -Repository Internal'
+            (Test-OADUCUpdate -Repository Internal).UpdateCommand | Should -Be 'Install-PSResource -Name HMAD -Prerelease -Repository Internal'
         }
 
-        It 'Says why the Gallery cannot be read' {
-            Mock Find-PSResource { throw 'No such host is known.' }
-            { Test-OADUCUpdate } | Should -Throw -ExpectedMessage 'The repository PSGallery cannot be read*No such host is known.'
+        It 'Says why what is published cannot be read' {
+            Mock Get-HMADRelease { throw 'No such host is known.' }
+            { Test-OADUCUpdate } | Should -Throw -ExpectedMessage 'https://github.com/*/releases cannot be read*No such host is known.'
+            Mock Get-HMADRelease { }
+            { Test-OADUCUpdate } | Should -Throw -ExpectedMessage 'HMAD is not published in https://github.com/*'
             Mock Find-PSResource { }
-            { Test-OADUCUpdate } | Should -Throw -ExpectedMessage 'OADUC is not published in the repository PSGallery.'
-        }
-    }
-
-    Describe 'At the import of the module' {
-        BeforeEach {
-            $script:Cache = Join-Path $TestDrive 'UpdateCheck.json'
-            Remove-Item -LiteralPath $script:Cache -ErrorAction SilentlyContinue
-            $script:Skip = $env:OADUC_SKIP_UPDATE_CHECK
-            $env:OADUC_SKIP_UPDATE_CHECK = $null
-            $script:Installed = '0.1.5-alpha'
-            $script:Gallery = @([semver]'0.1.4-alpha', [semver]'0.1.6-alpha', [semver]'0.1.3')
-            Mock Get-OADUCUpdateCheckPath { $script:Cache }
-            Mock Get-OADUCModuleVersion { [pscustomobject]@{ Version = [semver]$script:Installed; Path = 'C:\Users\me\Documents\PowerShell\Modules\OADUC\0.1.5' } }
-            Mock Get-OADUCGalleryVersion { $script:Gallery }
-            Mock Get-InstalledPSResource { [pscustomobject]@{ Name = 'OADUC'; InstalledLocation = 'C:\Users\me\Documents\PowerShell\Modules' } }
-            Mock Test-OADUCUpdateCheckSkipped { $false }
-        }
-        AfterEach { $env:OADUC_SKIP_UPDATE_CHECK = $script:Skip }
-
-        It 'Gives the version, and the command that installs a newer one' {
-            $Message = @(Write-OADUCImportBanner 6>&1).MessageData -join "`n"
-            $Message | Should -BeLike "OADUC 0.1.5-alpha`nOADUC 0.1.6-alpha is available on the PowerShell Gallery: Update-PSResource -Name OADUC -Prerelease, then open a new PowerShell session.*"
-        }
-
-        It 'Reads the Gallery once a day, and keeps its answer' {
-            $null = Write-OADUCImportBanner 6>&1
-            $null = Write-OADUCImportBanner 6>&1
-            Should -Invoke Get-OADUCGalleryVersion -Times 1 -Exactly
-            $Kept = Get-Content -LiteralPath $script:Cache -Raw | ConvertFrom-Json
-            $Kept.Latest | Should -Be '0.1.6-alpha'
-            $Kept.LatestStable | Should -Be '0.1.3'
-            # A day later, the Gallery is read again.
-            $Kept.Checked = [datetime]::UtcNow.AddDays(-2).ToString('o')
-            Set-Content -LiteralPath $script:Cache -Value ($Kept | ConvertTo-Json)
-            $null = Write-OADUCImportBanner 6>&1
-            Should -Invoke Get-OADUCGalleryVersion -Times 2 -Exactly
-        }
-
-        It 'Compares a stable version with the stable ones only' {
-            $script:Installed = '0.1.3'
-            @(Write-OADUCImportBanner 6>&1).MessageData | Should -Be 'OADUC 0.1.3'
-        }
-
-        It 'Gives the version only when the Gallery cannot be read, or the check is skipped' {
-            Mock Get-OADUCGalleryVersion { throw 'No such host is known.' }
-            @(Write-OADUCImportBanner 6>&1).MessageData | Should -Be 'OADUC 0.1.5-alpha'
-            Mock Get-OADUCGalleryVersion { $script:Gallery }
-            Mock Test-OADUCUpdateCheckSkipped { $true }
-            @(Write-OADUCImportBanner 6>&1).MessageData | Should -Be 'OADUC 0.1.5-alpha'
-            Should -Invoke Get-OADUCGalleryVersion -Times 1 -Exactly -Because 'only the read that failed, none once skipped'
-        }
-
-        It 'Keeps for an hour that the Gallery cannot be read: no wait at each import without network' {
-            Mock Get-OADUCGalleryVersion { throw 'The request was canceled due to the configured HttpClient.Timeout of 3 seconds elapsing.' }
-            @(Write-OADUCImportBanner 6>&1).MessageData | Should -Be 'OADUC 0.1.5-alpha'
-            @(Write-OADUCImportBanner 6>&1).MessageData | Should -Be 'OADUC 0.1.5-alpha'
-            Should -Invoke Get-OADUCGalleryVersion -Times 1 -Exactly
-            (Get-Content -LiteralPath $script:Cache -Raw | ConvertFrom-Json).Failed | Should -BeTrue
-            # An hour later, the Gallery is read again.
-            $Kept = Get-Content -LiteralPath $script:Cache -Raw | ConvertFrom-Json
-            $Kept.Checked = [datetime]::UtcNow.AddHours(-2).ToString('o')
-            Set-Content -LiteralPath $script:Cache -Value ($Kept | ConvertTo-Json)
-            Mock Get-OADUCGalleryVersion { $script:Gallery }
-            @(Write-OADUCImportBanner 6>&1).MessageData -join "`n" | Should -BeLike '*0.1.6-alpha is available*'
-        }
-
-        It 'Never fails the import' {
-            Mock Get-OADUCModuleVersion { throw 'unreadable manifest' }
-            { Write-OADUCImportBanner 6>$null } | Should -Not -Throw
+            { Test-OADUCUpdate -Repository Internal } | Should -Throw -ExpectedMessage 'HMAD is not published in the repository Internal.'
         }
     }
 

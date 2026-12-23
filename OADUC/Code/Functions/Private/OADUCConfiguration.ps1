@@ -1,5 +1,5 @@
 <#
-    Configuration of OADUC: Resources/Configuration.psd1 of the module (every key, with its
+    Configuration of HMAD: Resources/Configuration.psd1 of the module (every key, with its
     default), then the configuration of the domain, which only holds the keys it changes:
     Configuration.psd1 in SYSVOL\<domain>\OADUC on the domain controller the console reads the
     domain from (OADUCDirectory.ReadConfigurationFile). One configuration for every console of the
@@ -21,7 +21,7 @@ function Get-OADUCDefaultConfigurationPath {
     [OutputType([string])]
     param()
 
-    Join-Path $PSScriptRoot 'Resources' 'Configuration.psd1'
+    Join-Path $PSScriptRoot 'OADUC' 'Resources' 'Configuration.psd1'
 }
 
 # The configuration of the domain in use: Directory, Path, Exists, Override (the keys it sets,
@@ -66,7 +66,7 @@ function Use-OADUCDomainConfiguration {
                 $split = Split-OADUCUnknownSetting -Defaults $defaults -Override (ConvertFrom-OADUCConfigurationByte -Bytes $bytes)
                 $state.Unknown = $split.Unknown
                 if ($split.Unknown.Count) {
-                    Write-Warning "The configuration of the domain $($state.Path) has settings this console does not know, left out (a newer version of OADUC wrote them): $(@($split.Unknown.Keys | Sort-Object) -join ', ')."
+                    Write-Warning "The configuration of the domain $($state.Path) has settings this console does not know, left out (a newer version of HMAD wrote them): $(@($split.Unknown.Keys | Sort-Object) -join ', ')."
                 }
                 $override = $split.Known
                 $merged = Merge-OADUCConfiguration -Base $defaults -Override $override
@@ -76,7 +76,7 @@ function Use-OADUCDomainConfiguration {
                 if ($minimum) {
                     $version = (Get-OADUCModuleVersion).Version
                     if ([version]"$($version.Major).$($version.Minor).$($version.Patch)" -lt [version]$minimum) {
-                        throw "this console is OADUC $version, the domain needs $minimum at least (Console.MinimumVersion): update it (Update-PSResource OADUC)."
+                        throw "this console is HMAD $version, the domain needs $minimum at least (Console.MinimumVersion): update it ($(Get-HMADReleaseUri))."
                     }
                 }
                 $state.Override = $override
@@ -206,13 +206,13 @@ function Test-OADUCConfiguration {
     foreach ($problem in @(Test-OADUCDelegationRoleData -Role @($Configuration.Delegation.Roles))) { $problem }
     foreach ($problem in @(Test-OADUCDhcpServerData -Server @($Configuration.Dhcp.Servers))) { $problem }
     $minimum = "$($Configuration.Console.MinimumVersion)".Trim()
-    if ($minimum -and $minimum -notmatch '^\d+\.\d+(\.\d+)?$') { "Console.MinimumVersion must be a version of OADUC (0.2.0), not '$minimum'." }
+    if ($minimum -and $minimum -notmatch '^\d+\.\d+(\.\d+)?$') { "Console.MinimumVersion must be a version of HMAD (0.2.0), not '$minimum'." }
     # A table per add-on, by its name; what is in it is the add-on's.
     $addOns = $Configuration.AddOns
     if ($null -ne $addOns -and $addOns -isnot [hashtable]) { 'AddOns must be a table (@{ ... }).' }
     elseif ($addOns) {
         foreach ($name in $addOns.Keys) {
-            if ($name -notmatch '^\w+$' -or $addOns[$name] -isnot [hashtable]) { "AddOns.$name must be a table (@{ ... }), named after its add-on without OADUC. (Contoso)." }
+            if ($name -notmatch '^\w+$' -or $addOns[$name] -isnot [hashtable]) { "AddOns.$name must be a table (@{ ... }), named after its add-on without HMAD. (Contoso)." }
         }
     }
 }
@@ -418,7 +418,7 @@ function Save-OADUCDomainConfiguration {
     $path = $Directory.GetConfigurationPath()
     if (-not $PSCmdlet.ShouldProcess($path, 'Save the configuration of the domain')) { return }
     $by = if ($Directory.Account) { $Directory.Account } else { [Environment]::UserName }
-    $text = "# Configuration of OADUC for the domain $($Directory.DomainName), for every console of the domain:`r`n" +
+    $text = "# Configuration of HMAD for the domain $($Directory.DomainName), for every console of the domain:`r`n" +
         "# the settings changed from the defaults of the module (Get-OADUCConfiguration shows them all).`r`n" +
         "# Written by $by with the console; read as data.`r`n" +
         (ConvertTo-OADUCDataText -Data $override) + "`r`n"

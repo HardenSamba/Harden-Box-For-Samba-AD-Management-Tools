@@ -2,7 +2,7 @@
     The security descriptor of an object of the directory, read and written over LDAP (the DACL
     only, its owner and group left as they are), and the protection from accidental deletion of
     Active Directory Users and Computers: an explicit ACE that denies Everyone "Delete" and "Delete
-    subtree" on the object, and "Delete all child objects" on its container. From HGPM.
+    subtree" on the object, and "Delete all child objects" on its container. From HMAD.
 #>
 
 # Everyone, and the rights an accidental deletion needs: Delete and Delete subtree on the object,

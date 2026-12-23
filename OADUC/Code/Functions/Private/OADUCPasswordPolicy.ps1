@@ -3,7 +3,7 @@
     controller: the msDS-PasswordSettings objects of the Password Settings Container (PSO), the
     password policy of the domain (its domain object), the users and groups they apply to, and the
     PSO that applies to an account; the PSOs created, changed and deleted. The model, the reading and
-    the writing of HGPM (its PSO Manager).
+    the writing of HMAD (its PSO Manager).
 
     Durations are stored as negative numbers of 100-nanosecond intervals; -9223372036854775808
     means "never" (a password that does not expire, a lockout until an administrator unlocks

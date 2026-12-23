@@ -5,14 +5,14 @@
 # Directory Users and Computers shows them; the search entries turned into objects without a
 # domain controller, the reading over LDAP mocked (OADUC.Ldap.tests.ps1 reads a real one).
 BeforeDiscovery {
-    $ModuleManifest = Join-Path $PSScriptRoot '..' '..' 'OADUC' 'OADUC.psd1'
-    Get-Module OADUC | Remove-Module -Force
+    $ModuleManifest = Join-Path $PSScriptRoot '..' '..' '..' 'HMAD' 'HMAD.psd1'
+    Get-Module HMAD | Remove-Module -Force
     Import-Module $ModuleManifest -Force
 }
 
-InModuleScope -ModuleName OADUC {
+InModuleScope -ModuleName HMAD {
     BeforeAll {
-        $SamplePath = Join-Path $PSScriptRoot '..' '..' 'OADUC' 'Samples' 'Directory.sample.json'
+        $SamplePath = Join-Path $PSScriptRoot '..' '..' '..' 'HMAD' 'OADUC' 'Samples' 'Directory.sample.json'
         # A search entry as Invoke-OADUCLdapSearch gives it: strings, objectGUID and objectSid as bytes.
         function New-TestEntry {
             param([string]$Dn, [hashtable]$Attributes)

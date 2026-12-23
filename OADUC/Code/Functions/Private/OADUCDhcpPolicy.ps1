@@ -18,7 +18,7 @@ $script:OADUCDhcpPolicyConditionType = [ordered]@{
     SubscriberId = 'Hex'
 }
 
-# A value of a condition written as OADUC keeps it: hexadecimal bytes in lower case joined by
+# A value of a condition written as HMAD keeps it: hexadecimal bytes in lower case joined by
 # dashes (00-15-5d), a name in lower case; a trailing * (what starts so), for a name a leading *
 # (what ends so). Throws what is wrong.
 function ConvertTo-OADUCDhcpPolicyValue {
@@ -62,8 +62,8 @@ function Test-OADUCDhcpPolicy {
     [OutputType([string])]
     param([Parameter(Mandatory)] [OADUCDhcpServer]$DhcpServer, [AllowNull()] [OADUCDhcpScope]$Scope, [AllowNull()] [OADUCDhcpPolicy]$Old, [Parameter(Mandatory)] [OADUCDhcpPolicy]$New)
 
-    # A class of the configuration of the server OADUC did not write (Kea): its test as it is.
-    if ($Old -and -not @($Old.Conditions).Count -and $Old.Expression) { return "The policy $($Old.Name) was not written by OADUC: its test ($($Old.Expression)) is changed in the configuration of the server." }
+    # A class of the configuration of the server HMAD did not write (Kea): its test as it is.
+    if ($Old -and -not @($Old.Conditions).Count -and $Old.Expression) { return "The policy $($Old.Name) was not written by HMAD: its test ($($Old.Expression)) is changed in the configuration of the server." }
     $name = "$($New.Name)"
     if (-not $name.Trim()) { return 'A policy needs a name.' }
     if ($name -ne $name.Trim()) { return "The name of the policy '$name' starts or ends with a space." }
@@ -124,7 +124,7 @@ function Copy-OADUCDhcpPolicy {
     $copy
 }
 
-# The conditions of a policy with their values as OADUC keeps them.
+# The conditions of a policy with their values as HMAD keeps them.
 function ConvertTo-OADUCDhcpPolicyCondition {
     [CmdletBinding()]
     [OutputType([OADUCDhcpPolicyCondition[]])]

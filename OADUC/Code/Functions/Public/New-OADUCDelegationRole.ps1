@@ -10,7 +10,7 @@ function New-OADUCDelegationRole {
         Add-OADUCObjectPermission takes them (without the account: the role gives them to the
         account it is granted to). Grant-OADUCDelegation -Role gives it on containers.
 
-        -Predefined adds the predefined roles of OADUC the domain has not yet, named in the language
+        -Predefined adds the predefined roles of HMAD the domain has not yet, named in the language
         of the interface: Helpdesk, Account managers, Group managers, Group members, Workstation
         technicians, LAPS readers, Readers, Group Policy links, Phone book; then the roles of a
         tiered administration, one for each function a domain local group of the tiers is given

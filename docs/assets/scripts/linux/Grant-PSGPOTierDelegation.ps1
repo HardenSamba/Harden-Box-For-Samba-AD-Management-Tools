@@ -80,7 +80,7 @@ Write-Host "Domain $domainDN, domain controller $Server"
 
 # The workflow first: without it, nothing is changed.
 $groups = @($tiers | ForEach-Object { $_.Group })
-if (-not (Get-Module HGPM)) { Import-Module HGPM -ErrorAction Stop }
+if (-not (Get-Module HMAD)) { Import-Module HMAD -ErrorAction Stop }
 # Read only: -WhatIf is for the changes.
 $configuration = & { $WhatIfPreference = $false; Get-PSGPOConfiguration -Server $Server }
 $workflow = $configuration.Configuration.Workflow

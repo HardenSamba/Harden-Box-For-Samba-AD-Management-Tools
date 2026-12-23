@@ -1,5 +1,5 @@
 <#
-    The passwords OADUC gives (New-OADUCPassword, the reset of a password, a new account): a
+    The passwords HMAD gives (New-OADUCPassword, the reset of a password, a new account): a
     password of random characters, or a passphrase of words; every character and every word drawn
     by the cryptographic random generator of .NET, never Get-Random. A password has at least one
     uppercase letter, one lowercase letter, one digit and one symbol; a passphrase its words
@@ -7,7 +7,7 @@
     holds a part of the name of the account (the complexity of a domain refuses it), and both have
     at least the minimum length of the password policy of the domain.
 
-    The words of a passphrase are those of Resources/Words/<language>.txt, written for OADUC: 2048
+    The words of a passphrase are those of Resources/Words/<language>.txt, written for HMAD: 2048
     common words a line, 4 to 8 letters without accents (11 bits each).
 #>
 
@@ -73,7 +73,7 @@ function Get-OADUCWordList {
     [OutputType([string[]])]
     param(
         [string]$Language = $script:OADUCLanguage,
-        [string]$Folder = (Join-Path $PSScriptRoot 'Resources' 'Words')
+        [string]$Folder = (Join-Path $PSScriptRoot 'OADUC' 'Resources' 'Words')
     )
 
     $file = if ($Language -and (Test-Path -LiteralPath (Join-Path $Folder "$Language.txt"))) { $Language } else { 'en-US' }

@@ -1,9 +1,9 @@
 function Start-OADUC {
     <#
     .SYNOPSIS
-        Opens the launcher of OADUC: a tile for each graphical console of the module.
+        Opens the launcher of HMAD: a tile for each graphical console of the module.
     .DESCRIPTION
-        A window with a tile for each console of OADUC: the users and computers
+        A window with a tile for each console of HMAD: the users and computers
         (Show-OADUCUsersAndComputers), the fine-grained password policies
         (Show-OADUCPasswordSettings), the delegation and its roles (Show-OADUCDelegation), the DNS
         (Show-OADUCDnsManager), the DHCP (Show-OADUCDhcpManager), the audit log (Show-OADUCAuditLog)
@@ -11,12 +11,12 @@ function Start-OADUC {
         a computer.
         A click on a tile opens the console with its default parameters, in the language of the
         launcher, chosen in its list of languages and kept for the next time. Each console runs in
-        a PowerShell process of its own (the same pwsh and OADUC, without the profile): several
+        a PowerShell process of its own (the same pwsh and HMAD, without the profile): several
         consoles can be open at once, one that fails does not close the others, and they stay open
         once the launcher is closed; the tile of an open console is disabled until its window is
         closed. The theme (Dark mode / Light mode) is kept in the settings of the user, and the open
         consoles follow it. To give a console parameters (-Server, -Credential, -Path...), run its
-        command instead. About gives the version of OADUC installed and the folder it runs from,
+        command instead. About gives the version of HMAD installed and the folder it runs from,
         and links to its documentation and its source code.
 
         Hosted on Avalonia UI under PowerShell 7.4+; the runtime is downloaded from nuget.org at

@@ -82,7 +82,7 @@ function Save-PSGPOAdmxPackage {
     $sha256 = (Get-FileHash -LiteralPath $Path -Algorithm SHA256).Hash
     if ($size -ne $Package.Size -or $sha256 -ne $Package.Sha256) {
         $from = if ($Source) { "'$Source'" } else { "The download of $($Package.Uri)" }
-        throw "$from is not the package HGPM pins, $($Package.Name) (SHA-256 $sha256, $($Package.Sha256) expected; $size bytes, $($Package.Size) expected): nothing is installed."
+        throw "$from is not the package HMAD pins, $($Package.Name) (SHA-256 $sha256, $($Package.Sha256) expected; $size bytes, $($Package.Size) expected): nothing is installed."
     }
 }
 
@@ -148,7 +148,7 @@ function Assert-PSGPOAdmxSet {
         if (-not $pinned) { throw "No '$item' set in the catalog of the ADMX files." }
         if (-not $got) { throw "The package has none of ${label}: nothing is installed." }
         if ($got.Files -ne $pinned.Files -or $got.Sha256 -ne $pinned.Sha256) {
-            throw "The package does not hold the ADMX files HGPM pins ($label differ: $($got.Files) files, $($pinned.Files) expected): nothing is installed."
+            throw "The package does not hold the ADMX files HMAD pins ($label differ: $($got.Files) files, $($pinned.Files) expected): nothing is installed."
         }
     }
 }

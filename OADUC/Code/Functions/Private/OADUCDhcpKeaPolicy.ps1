@@ -1,17 +1,17 @@
 <#
     Kea: the definitions of its options (option-def) and its client classes as policies. A policy
-    OADUC writes is a client class: its conditions as its test, its options as its option-data,
+    HMAD writes is a client class: its conditions as its test, its options as its option-data,
     its lease duration as its valid-lifetime, the policy itself (its scope, description, state and
     conditions) in its user-context (oaduc-policy). A policy of a scope is tested for the clients
     of its subnet only (only-if-required, listed in require-client-classes of the subnet); with
     ranges, Kea chooses the pool before those classes: the class is then tested for every client,
     its ranges are pools of the subnet kept for it (client-class) and its options are those of its
-    pools. The classes of the configuration OADUC did not write are shown as policies of the
+    pools. The classes of the configuration HMAD did not write are shown as policies of the
     server, their test as it is: they are changed in the configuration of Kea. Kea 3 names these
     settings only-in-additional-list, evaluate-additional-classes and client-classes.
 #>
 
-# The types of Kea as OADUC names them; those OADUC does not define (tuple, psid...) as String.
+# The types of Kea as HMAD names them; those HMAD does not define (tuple, psid...) as String.
 function ConvertFrom-OADUCKeaOptionType {
     [CmdletBinding()]
     [OutputType([string])]
@@ -141,7 +141,7 @@ function Set-OADUCKeaDhcpOptionDefinition {
     }
 }
 
-# The values of an option-data of Kea as OADUC gives them: one value for a record, the text of a
+# The values of an option-data of Kea as HMAD gives them: one value for a record, the text of a
 # string, bytes in hexadecimal; a list split on its commas.
 function ConvertFrom-OADUCKeaOptionData {
     [CmdletBinding()]
@@ -186,7 +186,7 @@ function ConvertTo-OADUCKeaOptionText {
     @($parts) -join ', '
 }
 
-# The client classes of the configuration as policies: OADUC keeps a policy in the user-context of
+# The client classes of the configuration as policies: HMAD keeps a policy in the user-context of
 # its class; the others are policies of the server, their test as it is.
 function Get-OADUCKeaPolicyEntry {
     [CmdletBinding()]
@@ -375,7 +375,7 @@ function Set-OADUCKeaDhcpPolicy {
             if (-not $found.Count) { throw "Kea has no client class $($Old.Name)." }
             $class = $found[0]
             $kept = if ($class['user-context']) { $class['user-context']['oaduc-policy'] }
-            if (-not $kept) { throw "The client class $($Old.Name) was not written by OADUC: its test is changed in the configuration of Kea." }
+            if (-not $kept) { throw "The client class $($Old.Name) was not written by HMAD: its test is changed in the configuration of Kea." }
             foreach ($each in @($class['user-context'].Keys)) { if ($each -ne 'oaduc-policy') { $context[$each] = $class['user-context'][$each] } }
             foreach ($each in @($class['option-data'])) { if ($each) { $options.Add($each) } }
             if ($subnet) {
@@ -391,7 +391,7 @@ function Set-OADUCKeaDhcpPolicy {
         }
         $ranges = @($New.Ranges | Where-Object { $_ })
         if ($New) {
-            # The settings of its class OADUC does not write are kept (next-server, boot-file-name...).
+            # The settings of its class HMAD does not write are kept (next-server, boot-file-name...).
             if (-not $Old) { $class = [ordered]@{} }
             foreach ($key in 'only-if-required', 'only-in-additional-list', 'valid-lifetime', 'option-data', 'user-context') { $class.Remove($key) }
             $class['name'] = $New.Name

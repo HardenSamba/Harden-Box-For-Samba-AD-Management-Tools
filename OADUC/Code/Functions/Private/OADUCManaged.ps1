@@ -1,5 +1,5 @@
 <#
-    What the account of the console manages, as HGPM shows it: every account sees the whole domain,
+    What the account of the console manages, as HMAD shows it: every account sees the whole domain,
     as in Active Directory Users and Computers; what it does not manage is greyed and read only, or
     not shown with View.ShowUnmanaged = $false (the containers above what it manages then shown
     greyed, as the path to it).

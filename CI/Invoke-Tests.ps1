@@ -1,12 +1,12 @@
 #Requires -Version 7.4
-# HGPM runs on PowerShell 7.4+ (pwsh), not Windows PowerShell 5.1 (powershell.exe).
+# HMAD runs on PowerShell 7.4+ (pwsh), not Windows PowerShell 5.1 (powershell.exe).
 <#
 .SYNOPSIS
     Builds the module from Code/ and runs the Pester 5+ test suite (local and CI).
 .PARAMETER OutputPath
     Optional NUnit XML result file, used by the CI to publish the results.
 .PARAMETER Path
-    Test files to run; every file of CI/tests by default.
+    Test files or folders to run; CI/tests (HGPM and HMAD) and OADUC/CI/tests by default.
 .PARAMETER RequireRun
     Blocks (names of Describe or Context, wildcards allowed; a list, or one text separated by
     commas for pwsh -File) whose tests must run here: a test of them skipped or not run, or no test
@@ -20,7 +20,7 @@
 param(
     [string]$OutputPath,
 
-    [string[]]$Path = @(Join-Path $PSScriptRoot 'tests'),
+    [string[]]$Path = @((Join-Path $PSScriptRoot 'tests'), (Join-Path $PSScriptRoot '..' 'OADUC' 'CI' 'tests')),
 
     [string[]]$RequireRun = @(),
 
@@ -28,20 +28,22 @@ param(
 )
 
 $ErrorActionPreference = 'Stop'
-# Each test file imports the module: its import must not read the PowerShell Gallery.
-$env:PSGPOTOOLS_SKIP_UPDATE_CHECK = '1'
-# Nor load the add-ons installed on the computer: PSGPOTools.AddOn.tests.ps1 has its own.
-$env:PSGPOTOOLS_NO_ADDON = '1'
+# Each test file imports the module: its import must not read the releases of HMAD.
+$env:PSGPOTOOLS_SKIP_UPDATE_CHECK = $env:OADUC_SKIP_UPDATE_CHECK = '1'
+# Nor load the add-ons installed on the computer: PSGPOTools.AddOn.tests.ps1 and OADUC.AddOn.tests.ps1 have their own.
+$env:PSGPOTOOLS_NO_ADDON = $env:OADUC_NO_ADDON = '1'
 # The errors the tests make on purpose: in a technical log of their own, not in the log of the system.
 $env:PSGPOTOOLS_LOG_PATH = Join-Path ([System.IO.Path]::GetTempPath()) "PSGPOTools-tests-log-$PID"
-$env:PSGPOTOOLS_SKIP_SYSTEM_LOG = '1'
+$env:OADUC_LOG_PATH = Join-Path ([System.IO.Path]::GetTempPath()) "OADUC-tests-log-$PID"
+$env:PSGPOTOOLS_SKIP_SYSTEM_LOG = $env:OADUC_SKIP_SYSTEM_LOG = '1'
 # Their settings, backups, cache of the ADMX files and audit log too: not those of the user.
 $env:PSGPOTOOLS_SETTINGS_PATH = Join-Path ([System.IO.Path]::GetTempPath()) "PSGPOTools-tests-settings-$PID.json"
+$env:OADUC_SETTINGS_PATH = Join-Path ([System.IO.Path]::GetTempPath()) "OADUC-tests-settings-$PID.json"
 $env:PSGPOTOOLS_BACKUP_PATH = Join-Path ([System.IO.Path]::GetTempPath()) "PSGPOTools-tests-backups-$PID"
 $env:PSGPOTOOLS_CACHE_PATH = Join-Path ([System.IO.Path]::GetTempPath()) "PSGPOTools-tests-cache-$PID"
 
 if ($NoBuild) {
-    if (-not (Test-Path -LiteralPath (Join-Path $PSScriptRoot '..' 'HGPM' 'HGPM.psm1'))) { throw 'The module is not built: run CI/03_Build.ps1, or omit -NoBuild.' }
+    if (-not (Test-Path -LiteralPath (Join-Path $PSScriptRoot '..' 'HMAD' 'HMAD.psm1'))) { throw 'The module is not built: run CI/03_Build.ps1, or omit -NoBuild.' }
 } else {
     & (Join-Path $PSScriptRoot '03_Build.ps1')
 }

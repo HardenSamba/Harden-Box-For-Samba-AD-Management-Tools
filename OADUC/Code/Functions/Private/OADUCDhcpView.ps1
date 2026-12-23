@@ -39,13 +39,13 @@ function Get-OADUCDhcpScopeHeader {
 # Server). Their scopes are added once read (Add-OADUCDhcpScopeNode).
 function New-OADUCDhcpTree {
     [CmdletBinding()]
-    [OutputType([AvaloniaTreeNode])]
+    [OutputType([OADUCAvaloniaTreeNode])]
     param([Parameter(Mandatory)] [string]$Title, [AllowEmptyCollection()] [OADUCDhcpServer[]]$DhcpServer = @())
 
-    $root = [AvaloniaTreeNode]@{ Header = $Title; IsExpanded = $true; Tag = @{ Kind = 'Root'; Servers = @($DhcpServer) } }
+    $root = [OADUCAvaloniaTreeNode]@{ Header = $Title; IsExpanded = $true; Tag = @{ Kind = 'Root'; Servers = @($DhcpServer) } }
     Set-OADUCTreeNodeIcon -Node $root -Name 'globe'
     foreach ($each in $DhcpServer) {
-        $node = [AvaloniaTreeNode]@{ Header = $each.Name; Parent = $root; ToolTip = "$(Get-OADUCDhcpServerKindText -DhcpServer $each) - $($each.Source)"; Tag = @{ Kind = 'Server'; Server = $each } }
+        $node = [OADUCAvaloniaTreeNode]@{ Header = $each.Name; Parent = $root; ToolTip = "$(Get-OADUCDhcpServerKindText -DhcpServer $each) - $($each.Source)"; Tag = @{ Kind = 'Server'; Server = $each } }
         Set-OADUCTreeNodeIcon -Node $node -Name 'server'
         $root.Children.Add($node)
     }
@@ -57,12 +57,12 @@ function New-OADUCDhcpTree {
 function New-OADUCDhcpNode {
     [CmdletBinding()]
     [Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSUseShouldProcessForStateChangingFunctions', '', Justification = 'A node of a tree.')]
-    [OutputType([AvaloniaTreeNode])]
-    param([Parameter(Mandatory)] [AvaloniaTreeNode]$Parent, [Parameter(Mandatory)] [string]$Kind, [Parameter(Mandatory)] [string]$Header, [string]$Icon = 'folder', [hashtable]$Tag = @{})
+    [OutputType([OADUCAvaloniaTreeNode])]
+    param([Parameter(Mandatory)] [OADUCAvaloniaTreeNode]$Parent, [Parameter(Mandatory)] [string]$Kind, [Parameter(Mandatory)] [string]$Header, [string]$Icon = 'folder', [hashtable]$Tag = @{})
 
     $all = @{ Kind = $Kind; Server = $Parent.Tag.Server; Scope = $Parent.Tag.Scope }
     foreach ($key in $Tag.Keys) { $all[$key] = $Tag[$key] }
-    $node = [AvaloniaTreeNode]@{ Header = $Header; Parent = $Parent; Tag = $all }
+    $node = [OADUCAvaloniaTreeNode]@{ Header = $Header; Parent = $Parent; Tag = $all }
     Set-OADUCTreeNodeIcon -Node $node -Name $Icon
     $Parent.Children.Add($node)
     $node
@@ -74,7 +74,7 @@ function New-OADUCDhcpNode {
 function Add-OADUCDhcpScopeNode {
     [CmdletBinding()]
     [Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSUseShouldProcessForStateChangingFunctions', '', Justification = 'The nodes of a tree.')]
-    param([Parameter(Mandatory)] [AvaloniaTreeNode]$ServerNode, [AllowEmptyCollection()] [OADUCDhcpScope[]]$Scope = @())
+    param([Parameter(Mandatory)] [OADUCAvaloniaTreeNode]$ServerNode, [AllowEmptyCollection()] [OADUCDhcpScope[]]$Scope = @())
 
     $ServerNode.Children.Clear()
     foreach ($each in $Scope) {
@@ -99,7 +99,7 @@ function Add-OADUCDhcpScopeNode {
 function Add-OADUCDhcpReservationNode {
     [CmdletBinding()]
     [Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSUseShouldProcessForStateChangingFunctions', '', Justification = 'The nodes of a tree.')]
-    param([Parameter(Mandatory)] [AvaloniaTreeNode]$ReservationsNode, [AllowEmptyCollection()] [OADUCDhcpReservation[]]$Reservation = @())
+    param([Parameter(Mandatory)] [OADUCAvaloniaTreeNode]$ReservationsNode, [AllowEmptyCollection()] [OADUCDhcpReservation[]]$Reservation = @())
 
     $ReservationsNode.Children.Clear()
     foreach ($each in $Reservation) {
@@ -113,7 +113,7 @@ function Add-OADUCDhcpReservationNode {
 function Add-OADUCDhcpPolicyNode {
     [CmdletBinding()]
     [Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSUseShouldProcessForStateChangingFunctions', '', Justification = 'The nodes of a tree.')]
-    param([Parameter(Mandatory)] [AvaloniaTreeNode]$PoliciesNode, [AllowEmptyCollection()] [OADUCDhcpPolicy[]]$Policy = @())
+    param([Parameter(Mandatory)] [OADUCAvaloniaTreeNode]$PoliciesNode, [AllowEmptyCollection()] [OADUCDhcpPolicy[]]$Policy = @())
 
     $PoliciesNode.Children.Clear()
     foreach ($each in $Policy) {
@@ -144,7 +144,7 @@ function Get-OADUCDhcpPolicyConditionName {
 }
 
 # The conditions of a policy in a line: Vendor Class = IP Phones AND MAC Address <> 00-15-5d*; the
-# test of a client class of Kea not written by OADUC as Kea has it.
+# test of a client class of Kea not written by HMAD as Kea has it.
 function Format-OADUCDhcpPolicyCondition {
     [CmdletBinding()]
     [OutputType([string])]
@@ -184,12 +184,12 @@ function Get-OADUCDhcpColumn {
 # Reservations, Options, Policies, Definitions, Classes).
 function Get-OADUCDhcpRow {
     [CmdletBinding()]
-    [OutputType([AvaloniaDhcpRow])]
+    [OutputType([OADUCAvaloniaDhcpRow])]
     param([Parameter(Mandatory)] [hashtable]$Tag, [hashtable]$Data = @{})
 
     $row = {
         param([string]$Icon, [string]$Name, [string]$Kind, [object]$Item, [string]$Column1, [string]$Column2, [string]$Column3, [string]$Column4)
-        [AvaloniaDhcpRow]@{ IconData = Get-OADUCIconData -Name $Icon; IconBrush = $script:OADUCIconBrush[$Icon]; Name = $Name; Kind = $Kind; Item = $Item; Column1 = $Column1; Column2 = $Column2; Column3 = $Column3; Column4 = $Column4 }
+        [OADUCAvaloniaDhcpRow]@{ IconData = Get-OADUCIconData -Name $Icon; IconBrush = $script:OADUCIconBrush[$Icon]; Name = $Name; Kind = $Kind; Item = $Item; Column1 = $Column1; Column2 = $Column2; Column3 = $Column3; Column4 = $Column4 }
     }
     switch ($Tag.Kind) {
         'Root' {

@@ -4,12 +4,12 @@
 # Start-OADUC*Window function), drives its controls, then the window closes. They are skipped when
 # the Avalonia runtime is not installed (Install-OADUCAvaloniaRuntime, or the first Start-OADUC).
 BeforeDiscovery {
-    $ModuleManifest = Join-Path $PSScriptRoot '..' '..' 'OADUC' 'OADUC.psd1'
-    Get-Module OADUC | Remove-Module -Force
+    $ModuleManifest = Join-Path $PSScriptRoot '..' '..' '..' 'HMAD' 'HMAD.psd1'
+    Get-Module HMAD | Remove-Module -Force
     Import-Module $ModuleManifest -Force
 }
 
-InModuleScope -ModuleName OADUC {
+InModuleScope -ModuleName HMAD {
     # Evaluated during discovery, here and not in BeforeDiscovery: InModuleScope runs this block
     # in the module scope, where the variables of the test file are not visible (-Skip:$null).
     $Rid = Get-OADUCAvaloniaRid
@@ -19,7 +19,7 @@ InModuleScope -ModuleName OADUC {
     }
 
     BeforeAll {
-        $SamplePath = Join-Path $PSScriptRoot '..' '..' 'OADUC' 'Samples' 'Directory.sample.json'
+        $SamplePath = Join-Path $PSScriptRoot '..' '..' '..' 'HMAD' 'OADUC' 'Samples' 'Directory.sample.json'
 
         # Runs the Avalonia loop (platform events included) until $Until is true or the timeout,
         # instead of blocking the UI thread: the X11 clipboard answers through window messages.

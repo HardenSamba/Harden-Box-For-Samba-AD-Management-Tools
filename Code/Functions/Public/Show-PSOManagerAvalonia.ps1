@@ -20,7 +20,7 @@ function Show-PSOManagerAvalonia {
         Without -Server, the domain of the computer is read; when no domain is discovered, the window
         shows sample policies (Samples/PasswordPolicy.sample.json) under a "demonstration environment"
         banner, and their changes stay in memory. The changes of a domain are written over LDAP, and
-        to the audit log of HGPM (Get-PSGPOAuditLog).
+        to the audit log of HMAD (Get-PSGPOAuditLog).
 
         Hosted on Avalonia UI under PowerShell 7+, as Show-GPOManagerAvalonia; the call blocks until
         the window is closed.

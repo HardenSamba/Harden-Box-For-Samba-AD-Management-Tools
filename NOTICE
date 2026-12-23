@@ -1,3 +1,30 @@
+Harden Box for Samba AD - Management Tools (HMAD)
+Copyright 2026 HardenSamba
+
+This product is licensed under the Apache License, Version 2.0 (the file LICENSE).
+Its source code: https://github.com/HardenSamba/Harden-Box-For-Samba-AD-Management-Tools
+
+HMAD is a fork of HGPM (PSGPOTools), into which OADUC was imported, both by JM2K69,
+under the Apache License, Version 2.0. Their notices follow, unchanged.
+
+What HMAD changed in them (Apache License, Version 2.0, section 4):
+
+- HGPM: the folder HGPM/ became HMAD/ and the module HGPM became HMAD; the name shown
+  in the texts, the help and the tests (Code/, HMAD/Resources/Strings, CI/); the updates,
+  read from the releases of HMAD (Code/Functions/Private/PSGPOUpdate.ps1); the build, the
+  packaging and the workflows (CI/, .github/workflows). The history of the repository
+  gives each file changed.
+- OADUC: imported under OADUC/ with its history; its module merged into HMAD: its
+  resources and samples moved to HMAD/OADUC/, its classes Avalonia* renamed
+  OADUCAvalonia*, its own build and workflows removed.
+- Added by HMAD: Code/HMAD/ (the console Start-HMAD, the commands named after the modules
+  GroupPolicy and ActiveDirectory of Microsoft, the creation of the central store).
+
+GroupPolicy and ActiveDirectory are modules of Microsoft: HMAD has commands of the same
+names, written for it, and nothing of these modules.
+
+===============================================================================
+
 HGPM (PSGPOTools)
 Copyright 2019-2026 JM2K69
 
@@ -36,8 +63,8 @@ The code that comes from it keeps that license and its notice:
 
 Third-party components shipped with HGPM, under their own licenses:
 
-- Fluent UI System Icons (HGPM/Resources/Icons), Copyright (c) 2020 Microsoft
-  Corporation, MIT License: HGPM/Resources/Icons/LICENSE.
+- Fluent UI System Icons (HMAD/Resources/Icons), Copyright (c) 2020 Microsoft
+  Corporation, MIT License: HMAD/Resources/Icons/LICENSE.
 
 Downloaded at the first start, not shipped: the Avalonia runtime (nuget.org), under
 the licenses of its packages.
@@ -45,3 +72,36 @@ the licenses of its packages.
 Neither shipped nor kept in the repository: the ADMX files of Windows. Install-PSGPOAdmx
 downloads them from Microsoft (Administrative Templates (.admx) for Windows 11, on
 download.microsoft.com) on the computer of the user, under the terms of Microsoft.
+
+===============================================================================
+
+OADUC (Open Active Directory Users and Computers)
+Copyright 2026 JM2K69
+
+This product is licensed under the Apache License, Version 2.0 (the file LICENSE).
+Its source code: https://github.com/JM2K69/OADUC
+
+Attribution: any redistribution of OADUC, of a part of it or of a work derived from
+it (a fork included) must keep this NOTICE file and the credit below, and say which
+files it changed (Apache License, Version 2.0, section 4).
+
+OADUC is derived from HGPM (PSGPOTools), under the Apache License, Version 2.0:
+
+    HGPM (PSGPOTools)
+    Copyright 2019-2026 JM2K69
+    https://github.com/JM2K69/PSGPOTools
+
+Its foundation was copied from HGPM: the platform, the LDAP access, SYSVOL, the
+configuration of the domain, the technical log and the log of the system, the
+languages, the audit log, the add-ons, the updates, the Avalonia interface, the
+build and the tests. Those files were renamed (GPOTools and PSGPO became OADUC,
+HGPM became OADUC) and changed for the objects of the directory; the files of
+Code/ say what they do now.
+
+Third-party components shipped with OADUC, under their own licenses:
+
+- Fluent UI System Icons (HMAD/OADUC/Resources/Icons), Copyright (c) 2020 Microsoft
+  Corporation, MIT License: HMAD/OADUC/Resources/Icons/LICENSE.
+
+Downloaded at the first start, not shipped: the Avalonia runtime (nuget.org), under
+the licenses of its packages.

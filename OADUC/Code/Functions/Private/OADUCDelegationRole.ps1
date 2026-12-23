@@ -68,7 +68,7 @@ function Get-OADUCDelegationRoleByName {
     throw "No role '$Name' in the configuration of the domain$(if ($roles.Count) { ": $(@($roles.Name) -join ', ')" } else { ' (Delegation.Roles is empty)' })."
 }
 
-# The predefined roles OADUC offers (New-OADUCDelegationRole -Predefined, Add the predefined roles
+# The predefined roles HMAD offers (New-OADUCDelegationRole -Predefined, Add the predefined roles
 # of the console Delegation and Roles): their name and description in English, written in the
 # language of the interface when they are added; once added, roles as the others.
 # After the roles of a helpdesk and its teams come those of a tiered administration, one for each

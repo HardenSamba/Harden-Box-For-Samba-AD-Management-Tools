@@ -5,12 +5,12 @@
 # run only when OADUC_TEST_LDAP_SERVER names one (with a Kerberos ticket on Linux):
 #   OADUC_TEST_LDAP_SERVER=dc.hardenbox.labo pwsh -File CI/Invoke-Tests.ps1
 BeforeDiscovery {
-    $ModuleManifest = Join-Path $PSScriptRoot '..' '..' 'OADUC' 'OADUC.psd1'
-    Get-Module OADUC | Remove-Module -Force
+    $ModuleManifest = Join-Path $PSScriptRoot '..' '..' '..' 'HMAD' 'HMAD.psd1'
+    Get-Module HMAD | Remove-Module -Force
     Import-Module $ModuleManifest -Force
 }
 
-InModuleScope -ModuleName OADUC {
+InModuleScope -ModuleName HMAD {
     # Evaluated during discovery, in the module scope.
     $LdapServer = $env:OADUC_TEST_LDAP_SERVER
 

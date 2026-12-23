@@ -4,12 +4,12 @@
 # the SIDs as bytes. The fixture is the security descriptor of an object of a Samba 4.22 domain
 # (its Default Domain Policy), as read over LDAP (owner, group, DACL).
 BeforeDiscovery {
-    $ModuleManifest = Join-Path $PSScriptRoot '..' '..' 'OADUC' 'OADUC.psd1'
-    Get-Module OADUC | Remove-Module -Force
+    $ModuleManifest = Join-Path $PSScriptRoot '..' '..' '..' 'HMAD' 'HMAD.psd1'
+    Get-Module HMAD | Remove-Module -Force
     Import-Module $ModuleManifest -Force
 }
 
-InModuleScope -ModuleName OADUC {
+InModuleScope -ModuleName HMAD {
     BeforeAll {
         $DefaultDomainPolicy = [Convert]::FromHexString(
             '010004901400000030000000000000004C000000010500000000000515000000CAFBEA053FAB93C54282BD9F00020000010500000000000515000000CAFBEA05' +

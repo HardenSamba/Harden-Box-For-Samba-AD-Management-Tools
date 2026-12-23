@@ -1,6 +1,6 @@
 <#
-    XAML of the Start-OADUC window (Start-OADUCLauncherWindow): a tile for each console of OADUC,
-    added to toolsPanel by the code, and About: the version of OADUC installed and where, its
+    XAML of the Start-OADUC window (Start-OADUCLauncherWindow): a tile for each console of HMAD,
+    added to toolsPanel by the code, and About: the version of HMAD installed and where, its
     documentation and its source code. Its texts are set by the code, in the language of the
     launcher.
 #>
@@ -63,7 +63,7 @@ $(Get-OADUCWindowResourceXaml)
         <TextBlock Grid.Row='2' Name='statusTextBlock' IsVisible='False' TextWrapping='Wrap' Margin='20,0,20,14'
                    Foreground='#D13438'/>
 
-        <!-- About OADUC, over the tiles: its version and where it is installed, its documentation -->
+        <!-- About HMAD, over the tiles: its version and where it is installed, its documentation -->
         <Border Grid.Row='0' Grid.RowSpan='3' Name='aboutPanel' IsVisible='False' Background='#99000000'>
             <Border Background='{DynamicResource BackgroundBrush}' BorderBrush='{DynamicResource BorderBrush}' BorderThickness='1'
                     CornerRadius='8' Padding='24,20' MaxWidth='560' Margin='16' HorizontalAlignment='Center' VerticalAlignment='Center'>
