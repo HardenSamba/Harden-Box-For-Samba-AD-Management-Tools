@@ -107,7 +107,7 @@ $(Get-PSGPOWindowResourceXaml)
                     <TextBlock TextWrapping='Wrap' Foreground='{DynamicResource TextBrush}'
                                Text='Group Policy and directory management for Samba AD and Active Directory, on Windows and Linux.'/>
                     <TextBlock TextWrapping='Wrap' Foreground='{DynamicResource TextBrush}'
-                               Text='HMAD is made from HGPM (PSGPOTools) and OADUC, by Jérôme Bezet-Torres and Nicolas BAUDIN.'/>
+                               Text='HMAD is made from HGPM (PSGPOTools) and OADUC, by J&#233;r&#244;me Bezet-Torres and Nicolas BAUDIN.'/>
                     <SelectableTextBlock Name='hmadPathTextBlock' TextWrapping='Wrap' FontSize='12' Foreground='{DynamicResource SecondaryTextBrush}'/>
                     <!-- An add-on installed and not loaded, and why -->
                     <SelectableTextBlock Name='hmadAddOnTextBlock' TextWrapping='Wrap' FontSize='12' Foreground='#CA5010' IsVisible='False'/>
