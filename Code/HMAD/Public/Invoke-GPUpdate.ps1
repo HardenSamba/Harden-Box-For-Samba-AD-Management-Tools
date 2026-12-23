@@ -86,10 +86,11 @@ Function Invoke-GPUpdate {
             $again = @{ Force = [bool]$Force }
             if ($Computer) { $again.Computer = $Computer }
             if ($Target) { $again.Target = $Target }
-            Start-ThreadJob -Name "Invoke-GPUpdate $name" -ArgumentList (Join-Path $PSCmdlet.MyInvocation.MyCommand.Module.ModuleBase 'HMAD.psd1'), $again -ScriptBlock {
-                param($Module, $Update)
-                Import-Module -Name $Module -WarningAction SilentlyContinue 6>$null
-                HMAD\Invoke-GPUpdate @Update
+            $module = Join-Path $PSCmdlet.MyInvocation.MyCommand.Module.ModuleBase 'HMAD.psd1'
+            Start-ThreadJob -Name "Invoke-GPUpdate $name" -ScriptBlock {
+                Import-Module -Name $using:module -WarningAction SilentlyContinue 6>$null
+                $update = $using:again
+                HMAD\Invoke-GPUpdate @update
             }
             return
         }
