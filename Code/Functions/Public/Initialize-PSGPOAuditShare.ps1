@@ -53,7 +53,7 @@ function Initialize-PSGPOAuditShare {
     .OUTPUTS
         PSGPOTools.AuditShareFolder
     .LINK
-        https://jm2k69.github.io/PSGPOTools/en/reference/commands/initialize-psgpoauditshare/
+        https://github.com/HardenSamba/Harden-Box-For-Samba-AD-Management-Tools/blob/master/docs/en/reference/commands/initialize-psgpoauditshare.md
     .LINK
         Show-AuditLogAvalonia
     .LINK
@@ -95,7 +95,7 @@ function Initialize-PSGPOAuditShare {
         $domainSid = ConvertFrom-PSGPOBinarySid -Bytes ([byte[]]$domain.Values['objectSid'][0])
         $find = {
             param([string]$Names)
-            @(Find-PSGPODomainAccount -Connection $connection -DomainDistinguishedName $domainDN -Name @("$Names" -split ',' | ForEach-Object Trim | Where-Object { $_ }))
+            @(Find-PSGPODomainAccount -Connection $connection -DomainDistinguishedName $domainDN -Name @("$Names" -split ',' | ForEach-Object { $_.Trim() } | Where-Object { $_ }))
         }
         $roles = [ordered]@{
             Tier0 = & $find $configuration.Workflow.Approvers

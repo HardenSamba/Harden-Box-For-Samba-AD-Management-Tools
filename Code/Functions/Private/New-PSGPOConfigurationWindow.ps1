@@ -1,5 +1,5 @@
 <#
-    Window of the configuration of HGPM (Get-PSGPOConfiguration), opened from the console:
+    Window of the configuration of HMAD (Get-PSGPOConfiguration), opened from the console:
     every setting with its value, its default and where the value comes from. A value is set
     (created or changed) for a setting, or removed (the default applies again); Save writes the
     configuration of the domain (SYSVOL\<domain>\PSGPOTools\Configuration.psd1) with the values
@@ -100,15 +100,18 @@ function New-PSGPOConfigurationWindow {
     $TestConfiguration = ${function:Test-PSGPOConfiguration}
     $MergeConfiguration = ${function:Merge-PSGPOConfiguration}
     $Unflatten = ${function:ConvertFrom-PSGPOFlatConfiguration}
+    $GetValueToSave = ${function:Get-PSGPOConfigurationValueToSave}
     $SaveConfiguration = ${function:Save-PSGPODomainConfiguration}
     $T = ${function:Get-PSGPOText}
     $RowType = [AvaloniaConfigurationRow]
 
-    # The values of the configuration of the domain, by key, as edited (saved with Save).
-    $State = @{ Values = @{}; Dirty = $false; CloseAsked = $false; Settings = @(); Rows = @(); Directory = $Directory; Saved = $false }
+    # The values of the configuration of the domain, by key, as edited; Changed: the keys edited, those
+    # Save writes over what the domain has then; Problem: why the configuration read is not used.
+    $State = @{ Values = @{}; Changed = @{}; Problem = $null; Dirty = $false; CloseAsked = $false; Settings = @(); Rows = @(); Directory = $Directory; Saved = $false }
     # As the domain has it now: an administrator may have changed it meanwhile.
     Use-PSGPODomainConfiguration -Directory $Directory -Force
     $domainState = $script:PSGPOConfigurationState
+    $State.Problem = $domainState.Problem
     foreach ($setting in @(Get-PSGPOConfigurationSetting)) { if ($setting.IsSet) { $State.Values[$setting.Key] = $setting.Value } }
     $canSave = $Directory -and -not $Directory.IsReadOnly -and $Directory.IsDomainAdministrator
     $Controls.pathTextBlock.Text = if ($Directory) {
@@ -252,6 +255,7 @@ function New-PSGPOConfigurationWindow {
         $problems = @(& $TestConfiguration -Configuration (& $MergeConfiguration -Base $defaults -Override (& $Unflatten -Flat $values)))
         if ($problems.Count) { & $SetStatus ($problems -join ' ') -Problem; return }
         $State.Values[$key] = $value
+        $State.Changed[$key] = $true
         $State.Dirty = $true
         $State.CloseAsked = $false
         & $Refresh $key
@@ -263,6 +267,7 @@ function New-PSGPOConfigurationWindow {
         $key = "$($Controls.keyComboBox.SelectedItem)"
         if (-not $State.Values.ContainsKey($key)) { return }
         $State.Values.Remove($key)
+        $State.Changed[$key] = $true
         $State.Dirty = $true
         $State.CloseAsked = $false
         & $Refresh $key
@@ -272,9 +277,15 @@ function New-PSGPOConfigurationWindow {
 
     $Controls.saveButton.Add_Click({
         try {
-            & $SaveConfiguration -Directory $State.Directory -Values $State.Values -Confirm:$false
+            $values = & $GetValueToSave -Directory $State.Directory -Values $State.Values -Changed $State.Changed -Problem $State.Problem
+            & $SaveConfiguration -Directory $State.Directory -Values $values -Confirm:$false
             $State.Dirty = $false
             $State.Saved = $true
+            # What the others changed meanwhile is shown too.
+            $State.Values = $values
+            $State.Changed = @{}
+            $State.Problem = $null
+            & $Refresh "$($Controls.keyComboBox.SelectedItem)"
             & $SetStatus (& $T $(if ($State.Values.Count) { 'Saved: {0}.' } else { 'Saved: {0}, every setting with its default.' }) $State.Directory.GetConfigurationPath())
         } catch {
             & $SetStatus (& $T 'Not saved: {0}' $_.Exception.Message) -Problem

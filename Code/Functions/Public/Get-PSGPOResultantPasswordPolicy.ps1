@@ -34,7 +34,7 @@ function Get-PSGPOResultantPasswordPolicy {
     .OUTPUTS
         PSGPOTools.ResultantPasswordPolicy
     .LINK
-        https://jm2k69.github.io/PSGPOTools/en/reference/commands/get-psgporesultantpasswordpolicy/
+        https://github.com/HardenSamba/Harden-Box-For-Samba-AD-Management-Tools/blob/master/docs/en/reference/commands/get-psgporesultantpasswordpolicy.md
     .LINK
         Get-PSGPOFineGrainedPasswordPolicy
     .LINK

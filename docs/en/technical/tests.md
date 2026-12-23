@@ -1,12 +1,15 @@
 # Tests
 
-The tests are [Pester](https://pester.dev) 5 tests, in `CI/tests`, run against the built module.
+The tests are [Pester](https://pester.dev) tests (5 or later; the CI runs them with 6.2), run against the
+built module, in two suites: `CI/tests` for the Group Policy and what HMAD adds (the window of
+`Start-HMAD`, the central store, the package of a release), `OADUC/CI/tests` for the directory
+([its tests](https://hardensamba.github.io/Harden-Box-For-Samba-AD-Management-Tools/directory/en/technical/tests/)).
 
 ```powershell
 pwsh -File CI/03_Build.ps1
 pwsh -File CI/Get-AdmxSource.ps1      # once: the ADMX files of Windows the tests read
 $Config = New-PesterConfiguration
-$Config.Run.Path = 'CI/tests'
+$Config.Run.Path = 'CI/tests'           # or 'OADUC/CI/tests'
 $Config.Output.Verbosity = 'Detailed'
 Invoke-Pester -Configuration $Config
 ```
@@ -23,16 +26,20 @@ Invoke-Pester -Configuration $Config
 | `PSGPOTools.Delegation.tests.ps1` | the rights read from the directory |
 | `PSGPOTools.Ldap.tests.ps1` | LDAP, gPLink, samba-tool, RSAT (mocked), and against a domain controller |
 | `PSGPOTools.PasswordPolicy.tests.ps1` | the fine-grained password policies: the values of the directory, the checks, the PSO that applies and why, the commands |
-| `PSGPOTools.Gui.tests.ps1` | the real windows of both consoles (`-OnShown`), an error no handler caught |
+| `PSGPOTools.Gui.tests.ps1` | the real windows of the consoles of the Group Policy (`-OnShown`), an error no handler caught |
 | `PSGPOTools.WindowCode.tests.ps1` | the code of the GPO console read as a syntax tree: each variable it reads is assigned or a control of its XAML |
 | `PSGPOTools.Health.tests.ps1` | the health of the GPOs and their replication between domain controllers (three simulated) |
 | `PSGPOTools.Posture.tests.ps1` | the security posture: the rights too wide in the directory and in SYSVOL, the Tier 0 and its groups, the findings to the log of the system |
 | `PSGPOTools.Inheritance.tests.ps1` | the links of a domain or an OU by link order, and the GPOs that apply there by precedence (`Get-PSGPOInheritance`) |
 | `PSGPOTools.AvaloniaInstall.tests.ps1` | the Avalonia runtime: its pinned packages and files, where they come from, the checks before it is loaded |
 | `PSGPOTools.WellKnownSid.tests.ps1` | the well-known accounts: their table, the names typed in English or French, the suggestions while typing and the completion of the commands |
-| `PSGPOTools.Release.tests.ps1` | the build reproducible, the package of a release (SHA256SUMS, signature, catalog), the rules of the workflows |
+| `HMAD.Module.tests.ps1` | one module: its public functions, no function nor class defined twice, its license and its credits, the section of `CHANGELOG.md` for its version |
+| `HMAD.Gui.tests.ps1` | the real window of `Start-HMAD`: each tool in it with its own variables, left as it was, a tool that cannot open, the theme and the language of every tool, About |
+| `HMAD.CentralStore.tests.ps1` | the central store: when the console proposes it, its window, a product that fails, the menu of the domain |
+| `HMAD.Ldap.tests.ps1` | the commands named after the modules GroupPolicy and ActiveDirectory, called as the scripts written for these modules call them, against a domain controller only |
+| `HMAD.Release.tests.ps1` | the build reproducible, the package of a release (SHA256SUMS, signature, catalog), the rules of the workflows |
 | `PSGPOTools.Public.tests.ps1` | the commands exported |
-| `PSGPOTools.Update.tests.ps1` | the versions of HGPM and `Test-PSGPOUpdate` (the Gallery mocked) |
+| `PSGPOTools.Update.tests.ps1` | the versions of HMAD and `Test-PSGPOUpdate` (the releases of GitHub mocked) |
 
 ## Against a domain controller
 
@@ -51,7 +58,10 @@ them, write their settings, delete and restore one, and delete everything they c
 whatever failed. For the password policies (Linux, `samba-tool`), they create a user, a global and
 a domain local security group, and PSOs named `PSO test ...`: protected from accidental deletion,
 renamed, applied directly and through the groups, a change made meanwhile refused, the PSO the
-console finds compared with `msDS-ResultantPSO`; then they delete them.
+console finds compared with `msDS-ResultantPSO`; then they delete them. The commands named after
+GroupPolicy and ActiveDirectory (`HMAD.Ldap.tests.ps1`) write in units and GPOs named `HMAD Tests ...`,
+deleted at the end: at the root of the domain, or below the unit whose distinguished name is in
+`HMAD_TEST_OU`.
 
 With `PSGPOTOOLS_TEST_LAB_SCRIPTS=1` too (Linux), they run the Linux scripts of the
 [lab](../getting-started/lab.md), `New-PSGPOTierLab.ps1` and `Grant-PSGPOTierDelegation.ps1`, twice
@@ -85,52 +95,55 @@ failed, skipped, not run) to the summary of its job on GitHub (`GITHUB_STEP_SUMM
 
 ## CI
 
-`.github/workflows/ci.yml` runs four jobs on each push to `master` and `main`, and on each pull request
+`.github/workflows/ci.yml` runs five jobs on each push to `master` and `main`, and on each pull request
 (with the rights to read the repository only; the actions pinned to a commit, Pester, PSScriptAnalyzer
 and the site generator to a version):
 
 | Job | Runs |
 |---|---|
 | `build` | builds the module once (`CI/03_Build.ps1`), checks its manifest is the one of the repository, and gives it to the other jobs (the artifact `module`): they test this one, and the release publishes it |
-| `test` | builds the module again on Windows and checks it is the same bytes (the build is reproducible), PSScriptAnalyzer on `Code/` (`PSScriptAnalyzerSettings.psd1`: no error, no warning), then every test on `windows-latest`; the windows must run (`-RequireRun`) |
-| `test-linux` | every test on `ubuntu-latest` (Avalonia on Xvfb); the windows must run |
-| `test-samba` | the tests that write to a domain, against a Samba AD DC provisioned on the runner (`CI.TEST`), with a Kerberos ticket of its administrator; the reading of the domain, the scripts of the lab, the approval, the changes and the password policies must run |
+| `test` | builds the module again on Windows and checks it is the same bytes (the build is reproducible), PSScriptAnalyzer on `Code/` and `OADUC/Code/` (`PSScriptAnalyzerSettings.psd1`: no error, no warning), then every test on `windows-latest`, a run for each suite; the windows must run (`-RequireRun`) |
+| `test-linux` | every test on `ubuntu-latest` (Avalonia on Xvfb), a run for each suite; the windows must run |
+| `test-samba` | the tests that write to a domain, against a Samba AD DC provisioned on the runner (`CI.TEST`, Ubuntu 24.04 and 26.04), with a Kerberos ticket of its administrator; the reading of the domain, the scripts of the lab, the approval, the changes, the password policies, the tests of the directory and the commands named after GroupPolicy and ActiveDirectory must run |
+| `test-dhcp` | the tests of the DHCP servers of the directory, against Kea and ISC dhcpd installed on the runner (Ubuntu 24.04); both must run |
 
 The page of each public command (`docs/<language>/reference/commands/`, and its entry in the menu) is
 written from its help by `CI/Update-CommandReference.ps1`, after `CI/03_Build.ps1`; the first `.LINK` of
 the help of a command is its page, which `Get-Help <command> -Online` opens. A test checks that the pages
-are those of the help.
+are those of the help. The commands of the directory have theirs in `OADUC/docs`
+(`OADUC/CI/Update-CommandReference.ps1`).
 
 The repository keeps no file of Microsoft. The tests read the ADMX files of Windows from
 `sources/PolicyDefinitions`, which is not in Git: `CI/Get-AdmxSource.ps1` installs them there with
 `Install-PSGPOAdmx -AllLanguages`, from the package of Microsoft the module pins, kept in
 `sources/package` (the CI caches it). `Install-PSGPOAdmx` installs only the package that
-`HGPM/Resources/PolicyDefinitions.json` pins (its address, size and SHA-256), and from it only the
+`HMAD/Resources/PolicyDefinitions.json` pins (its address, size and SHA-256), and from it only the
 files pinned (each set, the `.admx` files and each language: its number of files and a SHA-256, the
 case of the names aside). For a new package of Microsoft, `CI/Update-AdmxCatalog.ps1 -MsiPath`
 writes the catalog again; a test checks it.
 
-`.github/workflows/release.yml` publishes the module on the PowerShell Gallery for a tag of a version
-(`v0.1.3-alpha`) only, never for a commit. It runs the jobs of the CI on the tagged commit, then, on
+`.github/workflows/release.yml` makes the release of GitHub for a tag of a version
+(`v1.0.0-preview1`) only, never for a commit. It runs the jobs of the CI on the tagged commit, then, on
 Windows, with the rights it needs and those only:
 
 1. `CI/04_Publish.ps1` checks the version (the tag is the version of the manifest, `CHANGELOG.md` has its
-   section, the gallery does not have it yet);
+   section: the notes of the release);
 2. `CI/05_Package.ps1` makes the package from the module the tests ran (the artifact `module`, never a
-   build of its own): signed with Authenticode, with its catalog `HGPM.cat`, when the secrets
+   build of its own): signed with Authenticode, with its catalog `HMAD.cat`, when the secrets
    `CODE_SIGNING_PFX` (the PFX in Base64) and `CODE_SIGNING_PASSWORD` are given; its archive, the
    [offline archives](../getting-started/offline.md) with the Avalonia runtime of each platform, and
    `SHA256SUMS`;
 3. `actions/attest` attests every file of `SHA256SUMS` (`gh attestation verify`);
-4. `CI/04_Publish.ps1` publishes the package with the secret `PSGALLERY_API_KEY`, and the release of
-   GitHub is created with the notes of the version, the archives and `SHA256SUMS`.
+4. `CI/04_Publish.ps1` checks the package, and the release of GitHub is created with the notes of the
+   version, the archives and `SHA256SUMS`: a prerelease when the version is one.
 
-The secrets are those of the environment `psgallery`, whose protection rules apply before they are
-given.
+The secrets are those of the environment `release`, whose protection rules apply before they are
+given. Nothing is published on the PowerShell Gallery.
 
-The documentation is built and published by `.github/workflows/docs.yml`: built for each pull request
-that changes it (a page or a configuration broken fails it), published on GitHub Pages from the branch
-only. It makes the Changelog page from `CHANGELOG.md`, and puts the version of the module (`ModuleVersion`
-of its manifest) and the commit the site is built from in the footer of every page. It fetches the whole
+The documentation is built and published on GitHub Pages by `.github/workflows/docs.yml`, started by hand
+for now: this one at the root of the site (`en/`, `fr/`), the one of the directory (`OADUC/docs`) beside it
+(`directory/en/`, `directory/fr/`). A page or a configuration broken fails it. It makes the Changelog
+page from `CHANGELOG.md`, and puts the version of the module (`ModuleVersion` of
+its manifest) and the commit the site is built from in the footer of every page. It fetches the whole
 history of git: each page says its authors (`git-authors`, Zensical 0.1.5) and the dates of its last
 change and of its creation (`git-revision-date-localized`).

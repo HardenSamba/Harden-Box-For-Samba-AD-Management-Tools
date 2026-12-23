@@ -4,7 +4,7 @@ function Show-AuditLogAvalonia {
         Cross-platform (Windows/Linux/macOS) graphical audit log: what the consoles and the commands
         changed in the domain.
     .DESCRIPTION
-        The audit log of HGPM (Get-PSGPOAuditLog) in a window: each change the domain accepted, from
+        The audit log of HMAD (Get-PSGPOAuditLog) in a window: each change the domain accepted, from
         a console or a command, newest first, with when, which account, from which computer, on
         which domain controller, what and on what (a GPO, a container, the configuration).
 
@@ -46,7 +46,7 @@ function Show-AuditLogAvalonia {
         kinit administrator@HARDENBOX.LABO
         Show-AuditLogAvalonia -Server dc.hardenbox.labo
     .LINK
-        https://jm2k69.github.io/PSGPOTools/en/reference/commands/show-auditlogavalonia/
+        https://github.com/HardenSamba/Harden-Box-For-Samba-AD-Management-Tools/blob/master/docs/en/reference/commands/show-auditlogavalonia.md
     .LINK
         Get-PSGPOAuditLog
     #>
@@ -77,5 +77,5 @@ function Show-AuditLogAvalonia {
     $window = @{ DomainParameters = $parameters; Language = $Language }
     if ($Directory) { $window.Directory = $Directory }
     if ($Path) { $window.Path = $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($Path) }
-    Start-PSGPOAuditLogWindow @window
+    Open-HMADConsole -Name 'Start-PSGPOAuditLogWindow' -Parameter $window
 }

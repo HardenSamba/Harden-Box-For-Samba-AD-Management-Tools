@@ -1,6 +1,6 @@
 # Contributing
 
-Thanks for taking the time to contribute. HGPM changes the Group Policy of real domains,
+Thanks for taking the time to contribute. HMAD changes the Group Policy and the directory of real domains,
 often with the rights of a Tier 0 account: every change is reviewed with that in mind.
 
 ## Code of Conduct
@@ -9,7 +9,7 @@ This project follows its [code of conduct](code-of-conduct.md).
 
 ## Reporting a bug
 
-Check the [issues](https://github.com/JM2K69/PSGPOTools/issues) first, then open one with the
+Check the [issues](https://github.com/HardenSamba/Harden-Box-For-Samba-AD-Management-Tools/issues) first, then open one with the
 bug report template. What helps most:
 
 - the version of the module (or the commit), of PowerShell (`$PSVersionTable`) and of the system;
@@ -23,10 +23,13 @@ Remove what is private (names, SIDs, addresses) from logs and screenshots, and s
 
 A security issue is not reported in an issue: see [SECURITY.md](SECURITY.md).
 
+HMAD is a fork of [HGPM](https://github.com/JM2K69/PSGPOTools) and [OADUC](https://github.com/JM2K69/OADUC):
+report here what you see in HMAD, even in the code that comes from them.
+
 ## Suggesting a feature
 
 Open an issue with the feature request template: what you need to do, how you do it today (GPMC,
-AGPM, a script), and how it would work on Samba AD and on Windows AD.
+AGPM, Active Directory Users and Computers, a script), and how it would work on Samba AD and on Windows AD.
 
 ## Code
 
@@ -42,51 +45,65 @@ AGPM, a script), and how it would work on Samba AD and on Windows AD.
 
 ### Build and tests
 
-The sources are in `Code/` (`Classes`, `Functions/Private`, `Functions/Public`).
-`CI/03_Build.ps1` concatenates them into `HGPM/HGPM.psm1`, which is not versioned:
-always edit `Code/`, then build.
+The sources are in three places, each with its classes, its private and its public functions:
+
+- `Code/` (`Classes`, `Functions/Private`, `Functions/Public`): the Group Policy, from HGPM;
+- `OADUC/Code/`: the directory, from OADUC, in the same folders;
+- `Code/HMAD/` (`Private`, `Public`...): what HMAD adds, the window of `Start-HMAD`, the central store
+  proposed, the commands named as those of the modules GroupPolicy and ActiveDirectory.
+
+The files that come from HGPM and OADUC keep their paths and their names, so that what these projects
+publish can still be merged: change in them what must be, and put what is new in `Code/HMAD/`.
+`CI/03_Build.ps1` concatenates the three into `HMAD/HMAD.psm1`, which is not versioned: always edit the
+sources, then build. A function or a class has one name in the whole module: the build stops on two.
 
 ```powershell
 pwsh -File CI/03_Build.ps1
 pwsh -File CI/Get-AdmxSource.ps1                                 # once: the ADMX files of Windows the tests read
 pwsh -File CI/Invoke-Tests.ps1                                   # every test (Pester 5.5+)
 pwsh -File CI/Invoke-Tests.ps1 -Path CI/tests/PSGPOTools.Backup.tests.ps1
-Invoke-ScriptAnalyzer -Path ./Code -Recurse -Settings ./PSScriptAnalyzerSettings.psd1   # no error, no warning
+pwsh -File CI/Invoke-Tests.ps1 -Path OADUC/CI/tests              # those of the directory
+'./Code', './OADUC/Code' | ForEach-Object { Invoke-ScriptAnalyzer -Path $_ -Recurse -Settings ./PSScriptAnalyzerSettings.psd1 }   # no error, no warning
 ```
 
-The GUI tests open the real window; they are skipped when the Avalonia runtime is not installed
-(`HGPM/Avalonia/Get-AvaloniaBinaries.ps1`, after the build). The tests that write to a
+The GUI tests open the real windows; they are skipped when the Avalonia runtime is not installed
+(`HMAD/Avalonia/Get-AvaloniaBinaries.ps1`, after the build). The tests that write to a
 domain run when `PSGPOTOOLS_TEST_LDAP_SERVER` names a domain controller and
-`PSGPOTOOLS_TEST_LDAP_WRITE=1` (with a Kerberos ticket on Linux): use a test domain, they create
-and delete GPOs. The [technical documentation](https://jm2k69.github.io/PSGPOTools/en/technical/tests/)
-describes the suite.
+`PSGPOTOOLS_TEST_LDAP_WRITE=1` (with a Kerberos ticket on Linux; `OADUC_TEST_LDAP_SERVER` alone for
+those of the directory, which write as soon as it is set): use a test domain, they create and delete GPOs
+and objects. The [technical documentation](docs/en/technical/tests.md) describes the suites.
 
 ### Releases
 
-A commit never publishes the module: the CI only tests it. A version is published on the
-[PowerShell Gallery](https://www.powershellgallery.com/packages/HGPM) when its tag is pushed:
+A commit never publishes the module: the CI only tests it. A version is published in the
+[releases of the repository](https://github.com/HardenSamba/Harden-Box-For-Samba-AD-Management-Tools/releases)
+when its tag is pushed. HMAD is not published on the PowerShell Gallery.
 
-1. In `HGPM/HGPM.psd1`, `ModuleVersion` (and `Prerelease`, `alpha` while the module is
-   one); in `CHANGELOG.md`, the changes under `## <ModuleVersion> - <Prerelease>` (`## 0.1.3 - alpha`).
-2. Check it: `./CI/03_Build.ps1; ./CI/04_Publish.ps1 -Tag v0.1.3-alpha` (without `-ApiKey`, nothing is sent).
-3. Tag the commit and push the tag: `git tag v0.1.3-alpha; git push origin v0.1.3-alpha`.
+1. In `HMAD/HMAD.psd1`, `ModuleVersion` (and `Prerelease`, `preview1` for instance, while the version is
+   one); in `CHANGELOG.md`, the changes under `## <ModuleVersion> - <Prerelease>` (`## 1.0.0 - preview1`).
+2. Check it: `./CI/03_Build.ps1; ./CI/04_Publish.ps1 -Tag v1.0.0-preview1` (without `-ApiKey`, nothing is sent).
+3. Tag the commit and push the tag: `git tag v1.0.0-preview1; git push origin v1.0.0-preview1`.
 
 The Release workflow (`.github/workflows/release.yml`) runs every test of the CI on the tagged
-commit, then `CI/04_Publish.ps1`: the tag must be the version of the manifest, the version must have
-its section in the changelog and not be on the gallery yet. It publishes the module without the
-Avalonia runtime (downloaded at the first window), then creates the release of GitHub with the notes
-of the changelog. The API key is the secret `PSGALLERY_API_KEY` of the environment `psgallery` of the
-repository (Settings > Environments), whose rules (a reviewer to approve) apply before it is given.
+commit, then `CI/04_Publish.ps1`: the tag must be the version of the manifest, and the version must have
+its section in the changelog. `CI/05_Package.ps1` makes the archives from the module the tests ran, without
+the Avalonia runtime (downloaded at the first window) and with the one of each platform, and
+`SHA256SUMS`, attested by GitHub; then the release is created with the notes of the changelog, a prerelease
+when the version is one. The certificate that signs the module, when there is one, is in the secrets
+`CODE_SIGNING_PFX` and `CODE_SIGNING_PASSWORD` of the environment `release` of the repository
+(Settings > Environments), whose rules (a reviewer to approve) apply before they are given.
 
 ### Pull requests
 
 - One goal per pull request, with what it changes and why.
 - Tests: a bug fix comes with the test that failed before it; a feature with tests of what it
   does and of what it refuses.
-- The documentation (`docs/en` and `docs/fr`) and the `CHANGELOG.md` follow the change.
+- The documentation follows the change, in English and in French: `docs/` (the module, the window, the
+  Group Policy), `OADUC/docs/` (the directory), and `CHANGELOG.md`.
 - A public command has a comment-based help (synopsis, each parameter, an example) whose first `.LINK` is
-  its page on the site; after a change of a help, `./CI/03_Build.ps1; ./CI/Update-CommandReference.ps1`
-  writes the pages of the commands again (a test checks they are those of the help).
+  its page of the documentation; after a change of a help, `./CI/03_Build.ps1; ./CI/Update-CommandReference.ps1`
+  (`./OADUC/CI/Update-CommandReference.ps1` for `*-OADUC*`) writes the pages of the commands again (a test
+  checks they are those of the help).
 
 - The repository keeps no file of Microsoft: never commit ADMX files (`sources/` is ignored).
   For a new package of Microsoft (Administrative Templates (.admx) for Windows 11), download it,
@@ -95,3 +112,4 @@ repository (Settings > Environments), whose rules (a reviewer to approve) apply 
 - Write like the code around: its names, its comments (why, not what), its error messages (what
   happened and what to do).
 - The CI must pass on Windows, Linux and against Samba.
+- What you contribute is under the [Apache License 2.0](LICENSE); the [NOTICE](NOTICE) keeps its credits.

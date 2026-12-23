@@ -1,7 +1,7 @@
 function Get-PSGPOConfiguration {
     <#
     .SYNOPSIS
-        Shows the configuration of HGPM for the domain, and where it comes from.
+        Shows the configuration of HMAD for the domain, and where it comes from.
     .DESCRIPTION
         The configuration is the Resources/Configuration.psd1 of the module (every setting with its
         default, commented), with over it the configuration of the domain: Configuration.psd1 in
@@ -28,7 +28,7 @@ function Get-PSGPOConfiguration {
         $Path = (Get-PSGPOConfiguration).DomainPath
         Set-Content -Path $Path -Value "@{ NewGpo = @{ SecurityFilteringGroups = @{ Create = `$true; Container = 'OU=GPO,OU=Groups' } } }"
     .LINK
-        https://jm2k69.github.io/PSGPOTools/en/reference/commands/get-psgpoconfiguration/
+        https://github.com/HardenSamba/Harden-Box-For-Samba-AD-Management-Tools/blob/master/docs/en/reference/commands/get-psgpoconfiguration.md
     #>
     [CmdletBinding()]
     [OutputType([pscustomobject])]

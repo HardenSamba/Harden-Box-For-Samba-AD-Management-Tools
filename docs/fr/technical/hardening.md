@@ -1,16 +1,16 @@
 # Durcissement
 
-HGPM donne aux techniciens de Tier 1 et de Tier 2 la création de GPO, et aux approbateurs de
+HMAD donne aux techniciens de Tier 1 et de Tier 2 la création de GPO, et aux approbateurs de
 Tier 0 le pouvoir de les faire appliquer. Chaque droit d'un technicien est un moyen de faire agir
 le Tier 0 pour lui : cette page liste ce dont la console ne se fie pas, ce qu'elle fait à la place,
 et ce qui a été testé, par les tests du module (`CI/tests/PSGPOTools.Hardening.tests.ps1` et
 d'autres) et sur les deux labs ([hardenbox.labo, Samba AD et powershell.labo, Active
 Directory](../getting-started/lab.md)).
 
-| Ce qu'un technicien contrôle | Ce que fait HGPM |
+| Ce qu'un technicien contrôle | Ce que fait HMAD |
 |---|---|
 | le `gPCFileSysPath` de sa GPO (il en est propriétaire pendant l'attente) | [n'utilise que le dossier de la GPO](#redirected-gpo), refuse une GPO redirigée |
-| les permissions de sa GPO, hors de la console | l'approbation [les reconstruit](../workflows/approval.md#4-lapprouver-tier-0) à partir de ce qu'une GPO approuvée peut avoir |
+| les permissions de sa GPO, hors de la console | l'approbation [les reconstruit](../workflows/approval.md#4-lapprouver-tier-0) à partir de ce qu'une GPO approuvée peut avoir ; la [dérive](../workflows/drift.md#its-permissions-too) montre un changement ensuite |
 | le contenu de sa GPO jusqu'à l'approbation | l'approbation [approuve ce qui a été examiné](#approval), ou rien ; elle sauvegarde la version approuvée, et la dérive montre tout changement ensuite |
 | des paramètres que la console ne peut pas montrer (une extension côté client qu'elle ne lit pas, un fichier, un script de démarrage) | [listés là où la GPO est examinée](#what-the-approver-sees), et vérifiés avant son approbation |
 | les groupes qu'il peut créer (`APPLY_<sa GPO>`) | un groupe qu'aucun compte du Tier 0 n'a créé [n'est pas proposé](#approval) à l'approbation |
@@ -127,7 +127,7 @@ Enterprise Admins, Group Policy Creator Owners, Administrators ou SYSTEM.
 
 `Console.MinimumVersion` ([référence](../reference/configuration.md#console)) est le moyen
 d'arrêter les consoles plus anciennes : réglez-le une fois toutes les consoles mises à jour. Les
-consoles antérieures à 0.1.14 ne le connaissent pas : elles ignorent toute la configuration, comme
+consoles de HGPM antérieures à 0.1.14 ne le connaissent pas : elles ignorent toute la configuration, comme
 avant. Mettez-les à jour d'abord.
 
 ### Testé
@@ -497,7 +497,7 @@ sa GPO non (les DACL lues en une recherche, les dossiers en une connexion sous L
 
 - **`Test-PSGPOSecurityPosture`** lit le propriétaire et la DACL de `CN=Policies`, de chaque GPO,
   du domaine et de chaque UO, les membres de Group Policy Creator Owners, et les ACL du dossier
-  `Policies`, du magasin central et de la configuration de HGPM dans SYSVOL. Il dit ce qu'un compte
+  `Policies`, du magasin central et de la configuration de HMAD dans SYSVOL. Il dit ce qu'un compte
   hors du Tier 0 peut y faire (*High*) : créer des GPO hors des créateurs, modifier une GPO qui
   s'applique aux contrôleurs de domaine, lier des GPO au domaine, à leur UO ou à un site (ses
   contrôleurs de domaine les appliquent), posséder ou modifier ces dossiers ; et ce qu'un groupe de tous les comptes peut faire où que ce soit. *Medium* : pas de
@@ -567,7 +567,7 @@ Sur les deux labs, des problèmes faits exprès, puis défaits :
   de chaque archive, attestés par GitHub (`actions/attest`, Sigstore) : `gh attestation verify` dit
   qu'un fichier a été construit par le workflow de release depuis le commit du tag.
 - **Authenticode, quand le certificat est donné** : les scripts du module signés et horodatés, et
-  le catalogue `HGPM.cat` de tous ses fichiers (`Test-FileCatalog`) ; le certificat est un secret de
+  le catalogue `HMAD.cat` de tous ses fichiers (`Test-FileCatalog`) ; le certificat est un secret de
   l'environnement de la release.
 - **Des archives hors ligne** : le module avec le runtime Avalonia de chaque plateforme, pour les
   ordinateurs sans internet ([installation hors ligne](../getting-started/offline.md)).
@@ -582,7 +582,7 @@ Sur les deux labs, des problèmes faits exprès, puis défaits :
 
 ### Testé
 
-`PSGPOTools.Release.tests.ps1` : la construction donne les mêmes octets dans deux cultures, et le
+`HMAD.Release.tests.ps1` : la construction donne les mêmes octets dans deux cultures, et le
 module du dépôt ; pas de date, LF, pas de BOM, les sources dans l'ordre de leurs noms ; le paquet
 sans le runtime, avec sa licence ; son archive et `SHA256SUMS`, chaque ligne vérifiée ; un dossier
 non vide refusé ; sous Windows, les scripts et le catalogue signés avec un certificat fait pour le
@@ -644,5 +644,5 @@ La même revue les a trouvées, elles ne sont pas encore corrigées :
 - `Test-PSGPOHealth` compare les contrôleurs de domaine à la référence, il ne les réplique pas : un
   contrôleur en retard le reste jusqu'à ce que la réplication (ou une copie de SYSVOL avec Samba)
   le rattrape ;
-- une modification faite avec un autre outil que HGPM n'est pas dans son journal d'audit : l'écart
+- une modification faite avec un autre outil que HMAD n'est pas dans son journal d'audit : l'écart
   montre ce qui a changé, les [contrôleurs de domaine](dc-audit.md) qui l'a changé.

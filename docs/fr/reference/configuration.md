@@ -58,12 +58,12 @@ Une étiquette fait au plus 64 caractères, sans virgule, tabulation ni saut de 
 
 | Réglage | Par défaut | |
 |---|---|---|
-| `Console.MinimumVersion` | vide | version de HGPM dont une console a besoin au minimum (`0.1.14`) : une console plus ancienne n'utilise pas la configuration, et les comptes qui ne sont pas administrateurs du domaine n'y créent aucune GPO ([durcissement](../technical/hardening.md#configuration-fails-closed)) ; vide : toutes les versions |
+| `Console.MinimumVersion` | vide | version de HMAD dont une console a besoin au minimum (`1.0.0`, qui arrête aussi les consoles de HGPM) : une console plus ancienne n'utilise pas la configuration, et les comptes qui ne sont pas administrateurs du domaine n'y créent aucune GPO ([durcissement](../technical/hardening.md#configuration-fails-closed)) ; vide : toutes les versions |
 
-Un réglage qu'une console ne connaît pas (ajouté par une version plus récente de HGPM) est ignoré
+Un réglage qu'une console ne connaît pas (ajouté par une version plus récente de HMAD) est ignoré
 avec un avertissement, les autres sont utilisés, et la console le garde quand elle enregistre la
 configuration. Mettez d'abord toutes les consoles à jour, puis réglez `Console.MinimumVersion` : les
-consoles antérieures à 0.1.14 ne le connaissent pas, et ignorent toute la configuration.
+consoles de HGPM antérieures à 0.1.14 ne le connaissent pas, et ignorent toute la configuration.
 
 ## View
 
@@ -89,7 +89,7 @@ nom inconnu du domaine bloque la création de GPO, plutôt que de donner de mauv
 ## AddOns
 
 Les réglages des [add-ons](../technical/add-ons.md) pour le domaine : une table par add-on, nommée
-d'après lui sans `HGPM.` (`Contoso` pour `HGPM.Contoso`). HGPM les garde tels quels et chaque
+d'après lui sans `HMAD.` (`Contoso` pour `HMAD.Contoso`). HMAD les garde tels quels et chaque
 add-on vérifie les siens ; la fenêtre Paramètres ne les montre pas, et les garde quand elle
 enregistre.
 

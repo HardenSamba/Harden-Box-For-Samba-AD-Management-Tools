@@ -2,7 +2,8 @@
 <#
 .SYNOPSIS
     Pins the SHA-256 of each file of the Avalonia runtime of each RID (Files of
-    HGPM/Resources/AvaloniaPackages.json).
+    HMAD/Resources/AvaloniaPackages.json, and its copy the windows of the directory read,
+    HMAD/OADUC/Resources/AvaloniaPackages.json).
 .DESCRIPTION
     Run after a change of the packages of AvaloniaPackages.json (a new version of Avalonia): the
     runtime of each RID is installed from the pinned packages (each checked against its SHA-512)
@@ -21,9 +22,9 @@ param(
 
 $ErrorActionPreference = 'Stop'
 $root = Split-Path -Path $PSScriptRoot -Parent
-$path = Join-Path $root 'HGPM' 'Resources' 'AvaloniaPackages.json'
-if (-not (Test-Path -LiteralPath (Join-Path $root 'HGPM' 'HGPM.psm1'))) { throw 'The module is not built: run CI/03_Build.ps1 first.' }
-$module = Import-Module (Join-Path $root 'HGPM' 'HGPM.psd1') -PassThru -Force
+$path = Join-Path $root 'HMAD' 'Resources' 'AvaloniaPackages.json'
+if (-not (Test-Path -LiteralPath (Join-Path $root 'HMAD' 'HMAD.psm1'))) { throw 'The module is not built: run CI/03_Build.ps1 first.' }
+$module = Import-Module (Join-Path $root 'HMAD' 'HMAD.psd1') -PassThru -Force
 $data = Get-Content -LiteralPath $path -Raw | ConvertFrom-Json -AsHashtable
 $files = [ordered]@{}
 if ($data.Files) { foreach ($name in $data.Files.Keys) { $files[$name] = $data.Files[$name] } }
@@ -48,4 +49,5 @@ foreach ($runtime in $Rid) {
 # The keys in a fixed order: the same file from the same packages.
 $ordered = [ordered]@{ Source = $data.Source; Packages = $data.Packages; Files = $files }
 [System.IO.File]::WriteAllText($path, (($ordered | ConvertTo-Json -Depth 6) -replace "`r`n", "`n") + "`n", [System.Text.UTF8Encoding]::new($false))
-Write-Host "[Avalonia] $path written."
+Copy-Item -LiteralPath $path -Destination (Join-Path $root 'HMAD' 'OADUC' 'Resources' 'AvaloniaPackages.json') -Force
+Write-Host "[Avalonia] $path written, and its copy for the directory."

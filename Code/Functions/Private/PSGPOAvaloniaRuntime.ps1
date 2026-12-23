@@ -67,9 +67,9 @@ function Initialize-PSGPOAvaloniaRuntime {
     # PSGPOTOOLS_NUGET_SOURCE) on first use.
     $avaloniaPath = Get-PSGPOAvaloniaPath -Rid $rid
     if (-not $avaloniaPath) {
-        Write-Information -InformationAction Continue "HGPM: the Avalonia runtime of the window ($rid) is not installed; installing it once from $(Get-PSGPONuGetSource) (checked packages)..."
+        Write-Information -InformationAction Continue "HMAD: the Avalonia runtime of the window ($rid) is not installed; installing it once from $(Get-PSGPONuGetSource) (checked packages)..."
         $avaloniaPath = Install-PSGPOAvaloniaRuntime -Rid $rid
-        Write-Information -InformationAction Continue "HGPM: Avalonia runtime installed in $avaloniaPath."
+        Write-Information -InformationAction Continue "HMAD: Avalonia runtime installed in $avaloniaPath."
     }
     # Its files are those pinned, and nothing else is next to them: a library changed in a folder
     # others can write to would run in the console of an administrator.
@@ -126,7 +126,7 @@ function Get-PSGPOAvaloniaControl {
     )
 
     # Avalonia has no FindName(); resolve through the parsed document's name scope instead.
-    $nameScope = [Avalonia.Controls.NameScope]::GetNameScope($Root)
+    $nameScope = Get-HMADNameScope -Root $Root
     if ($null -eq $nameScope) { throw "No name scope on the root element." }
     $control = $nameScope.Find($Name)
     if ($null -eq $control) { throw "Control not found: $Name" }
@@ -144,7 +144,7 @@ function Get-PSGPOAvaloniaNamedControl {
         [Parameter(Mandatory)] [string]$Xaml
     )
 
-    $nameScope = [Avalonia.Controls.NameScope]::GetNameScope($Root)
+    $nameScope = Get-HMADNameScope -Root $Root
     if ($null -eq $nameScope) { throw "No name scope on the root element." }
     $controls = [ordered]@{}
     foreach ($match in [regex]::Matches($Xaml, '\bName\s*=\s*[''"]([A-Za-z_]\w*)[''"]')) {

@@ -21,7 +21,7 @@ function Remove-PSGPOFineGrainedPasswordPolicySubject {
     .OUTPUTS
         PSGPOTools.FineGrainedPasswordPolicy
     .LINK
-        https://jm2k69.github.io/PSGPOTools/en/reference/commands/remove-psgpofinegrainedpasswordpolicysubject/
+        https://github.com/HardenSamba/Harden-Box-For-Samba-AD-Management-Tools/blob/master/docs/en/reference/commands/remove-psgpofinegrainedpasswordpolicysubject.md
     .LINK
         Add-PSGPOFineGrainedPasswordPolicySubject
     #>

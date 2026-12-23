@@ -561,7 +561,7 @@ function Get-PSGPOSettingReport {
     $unread = @(Get-PSGPODeclaredExtension -MachineExtensionNames $Property.MachineExtensionNames -UserExtensionNames $Property.UserExtensionNames | Where-Object Storage -NotIn 'Read', 'Registry')
     foreach ($group in @($unread | Group-Object Guid)) {
         $scopes = (@($group.Group | ForEach-Object { if ($_.Scope -eq 'Machine') { 'Computer' } else { 'User' } }) | Select-Object -Unique) -join ', '
-        New-ReportRow 'GPO' 'Client-side extensions' $group.Group[0].Name "$scopes, not interpreted by HGPM" '' $group.Name
+        New-ReportRow 'GPO' 'Client-side extensions' $group.Group[0].Name "$scopes, not interpreted by HMAD" '' $group.Name
     }
 
     $settings = Get-PSGPOFolderSetting -Files $Files -MachineExtensionNames $Property.MachineExtensionNames -UserExtensionNames $Property.UserExtensionNames

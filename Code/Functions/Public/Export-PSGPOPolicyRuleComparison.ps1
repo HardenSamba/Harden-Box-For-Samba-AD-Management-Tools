@@ -28,7 +28,7 @@ function Export-PSGPOPolicyRuleComparison {
     .OUTPUTS
         System.IO.FileInfo
     .LINK
-        https://jm2k69.github.io/PSGPOTools/en/reference/commands/export-psgpopolicyrulecomparison/
+        https://github.com/HardenSamba/Harden-Box-For-Samba-AD-Management-Tools/blob/master/docs/en/reference/commands/export-psgpopolicyrulecomparison.md
     .LINK
         Compare-PSGPOPolicyRuleSet
     #>
@@ -86,7 +86,7 @@ function Export-PSGPOPolicyRuleComparison {
             , $cells
         }
         $gpos = foreach ($set in $sets) {
-            $names = @($rows | ForEach-Object { $_.Cells | Where-Object Set -EQ $set } | ForEach-Object { $_.Values } | ForEach-Object PolicyName | Group-Object | Sort-Object Name)
+            $names = @($rows | ForEach-Object { $_.Cells | Where-Object Set -EQ $set } | ForEach-Object { $_.Values } | ForEach-Object { $_.PolicyName } | Group-Object | Sort-Object Name)
             foreach ($group in $names) { , @((New-PSGPOXlsxCell $set), (New-PSGPOXlsxCell $group.Name), (New-PSGPOXlsxCell "$($group.Count)")) }
         }
         $sheets = @(

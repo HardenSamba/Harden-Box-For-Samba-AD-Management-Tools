@@ -12,7 +12,7 @@ function Get-PSGPOCategory {
     .OUTPUTS
         GPOToolsCategory
     .LINK
-        https://jm2k69.github.io/PSGPOTools/en/reference/commands/get-psgpocategory/
+        https://github.com/HardenSamba/Harden-Box-For-Samba-AD-Management-Tools/blob/master/docs/en/reference/commands/get-psgpocategory.md
     .LINK
         Initialize-PSGPOAdmx
     #>

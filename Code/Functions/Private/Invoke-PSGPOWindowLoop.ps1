@@ -24,6 +24,9 @@ function Invoke-PSGPOWindowLoop {
         [switch]$KeepOpenOnError
     )
 
+    # A page of the window of Start-HMAD: the loop of that window runs it.
+    if ((Test-HMADConsoleBuilding) -and (Test-HMADHostWindow -Window $Window)) { return }
+
     $cts = [System.Threading.CancellationTokenSource]::new()
     # Both made here: GetNewClosure keeps the variables of the scope it is called in, a closure made
     # inside another one would not have $cts. Posted: the other handlers of Closed run before the

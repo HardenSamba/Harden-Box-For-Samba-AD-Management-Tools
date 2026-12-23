@@ -1,0 +1,384 @@
+#Requires -Modules @{ ModuleName = 'Pester'; ModuleVersion = '5.5.0' }
+
+# The commands named after the modules GroupPolicy and ActiveDirectory of Microsoft, called as the
+# scripts written for these modules call them, against a real domain controller: only when
+# PSGPOTOOLS_TEST_LDAP_SERVER names one and PSGPOTOOLS_TEST_LDAP_WRITE=1 (with a Kerberos ticket on
+# Linux). They write in one organizational unit only, made then deleted: OU=HMAD Tests at the root of
+# the domain, or OU=HMAD Tests below the unit HMAD_TEST_OU gives (its distinguished name); and GPOs
+# named 'HMAD Tests *', linked to that unit only.
+#   PSGPOTOOLS_TEST_LDAP_SERVER=dc.hardenbox.labo PSGPOTOOLS_TEST_LDAP_WRITE=1 HMAD_TEST_OU='OU=Lab,DC=hardenbox,DC=labo' \
+#       pwsh -File CI/Invoke-Tests.ps1 -Path CI/tests/HMAD.Ldap.tests.ps1
+BeforeDiscovery {
+    $Run = $env:PSGPOTOOLS_TEST_LDAP_SERVER -and $env:PSGPOTOOLS_TEST_LDAP_WRITE -eq '1'
+}
+
+BeforeAll {
+    Get-Module HMAD | Remove-Module -Force
+    Import-Module (Join-Path $PSScriptRoot '..' '..' 'HMAD' 'HMAD.psd1') -Force
+
+    # A password no policy of a domain refuses, made for each run and written nowhere.
+    function New-TestPassword {
+        $Text = -join @((1..10 | ForEach-Object { [char](Get-Random -Minimum 97 -Maximum 123) }), (1..6 | ForEach-Object { [char](Get-Random -Minimum 65 -Maximum 91) }), (1..5 | ForEach-Object { Get-Random -Maximum 10 }), '#%' | ForEach-Object { $_ })
+        ConvertTo-SecureString $Text -AsPlainText -Force
+    }
+
+    # The unit of the tests, made for a block and deleted with what is below it.
+    function New-TestUnit {
+        param([string]$Name)
+        $Root = (Get-ADDomain).DistinguishedName
+        $Parent = if ($env:HMAD_TEST_OU) { $env:HMAD_TEST_OU } else { $Root }
+        $Unit = "OU=$Name,$Parent"
+        if (Get-ADOrganizationalUnit -Filter "Name -eq '$Name'" -SearchBase $Parent -SearchScope OneLevel) { Remove-TestUnit $Unit }
+        New-ADOrganizationalUnit -Name $Name -Path $Parent -Description 'Tests of HMAD, deleted at the end' -ProtectedFromAccidentalDeletion $false
+        $Unit
+    }
+    function Remove-TestUnit {
+        param([string]$Unit)
+        Get-ADObject -Filter * -SearchBase $Unit -Properties ProtectedFromAccidentalDeletion | Where-Object ProtectedFromAccidentalDeletion |
+            ForEach-Object { Set-ADObject -Identity $_.DistinguishedName -ProtectedFromAccidentalDeletion $false }
+        Remove-ADOrganizationalUnit -Identity $Unit -Recursive -Confirm:$false
+    }
+}
+
+Describe 'The commands of ActiveDirectory against a domain controller' -Skip:(-not $Run) {
+    BeforeAll {
+        $Unit = New-TestUnit -Name 'HMAD Tests AD'
+        $Secret = New-TestPassword
+        $Dns = (Get-ADDomain).DNSRoot
+    }
+    AfterAll { if ($Unit) { Remove-TestUnit $Unit } }
+
+    Context 'Accounts' {
+        It 'Creates an organizational unit and reads it' {
+            New-ADOrganizationalUnit -Name 'Other' -Path $Unit -Description 'one' -ProtectedFromAccidentalDeletion $false
+            $Read = Get-ADOrganizationalUnit -Identity "OU=Other,$Unit" -Properties Description
+            $Read.Name | Should -Be 'Other'
+            $Read.Description | Should -Be 'one'
+        }
+
+        It 'Creates a user with its password, its properties and other attributes' {
+            New-ADUser -Name 'Hmad One' -SamAccountName 'hmad.one' -GivenName 'Hmad' -Surname 'One' -DisplayName 'Hmad One' -UserPrincipalName "hmad.one@$Dns" -Path $Unit `
+                -AccountPassword $Secret -Enabled $true -Department 'IT' -Title 'Engineer' -OtherAttributes @{ info = 'a note'; otherTelephone = '1', '2' }
+            $Read = Get-ADUser -Identity 'hmad.one' -Properties Department, Title, info, otherTelephone, DisplayName
+            $Read.DistinguishedName | Should -Be "CN=Hmad One,$Unit"
+            $Read.Enabled | Should -BeTrue
+            $Read.GivenName | Should -Be 'Hmad'
+            $Read.Surname | Should -Be 'One'
+            $Read.UserPrincipalName | Should -Be "hmad.one@$Dns"
+            $Read.ObjectClass | Should -Be 'user'
+            $Read.Department | Should -Be 'IT'
+            $Read.Title | Should -Be 'Engineer'
+            $Read.info | Should -Be 'a note'
+            @($Read.otherTelephone | Sort-Object) | Should -Be @('1', '2')
+            $Read.ObjectGUID | Should -BeOfType ([guid])
+            "$($Read.SID)" | Should -Match '^S-1-5-21-'
+        }
+
+        It 'Creates a disabled user without a password, returned by -PassThru, and users from a CSV' {
+            $New = New-ADUser -Name 'Hmad Two' -SamAccountName 'hmad.two' -Path $Unit -PassThru
+            $New.SamAccountName | Should -Be 'hmad.two'
+            $New.Enabled | Should -BeFalse
+            "Name,SamAccountName,Path,Department`nHmad Three,hmad.three,""$Unit"",HR" | ConvertFrom-Csv | New-ADUser
+            (Get-ADUser 'hmad.three' -Properties Department).Department | Should -Be 'HR'
+        }
+
+        It 'Reads by name, distinguished name, GUID, SID and object' {
+            $One = Get-ADUser 'hmad.one'
+            (Get-ADUser -Identity $One.DistinguishedName).SamAccountName | Should -Be 'hmad.one'
+            (Get-ADUser -Identity $One.ObjectGUID).SamAccountName | Should -Be 'hmad.one'
+            (Get-ADUser -Identity "$($One.SID)").SamAccountName | Should -Be 'hmad.one'
+            ($One | Get-ADUser).SamAccountName | Should -Be 'hmad.one'
+        }
+
+        It 'Fails as ActiveDirectory does on an identity that does not exist: caught by its type' {
+            $Caught = $null
+            try { Get-ADUser -Identity 'hmad.none' } catch [Microsoft.ActiveDirectory.Management.ADIdentityNotFoundException] { $Caught = $_ }
+            $Caught | Should -Not -BeNullOrEmpty
+        }
+
+        It 'Filters as ActiveDirectory: a text, a script block, a variable, a date, -LDAPFilter' {
+            @(Get-ADUser -Filter "SamAccountName -like 'hmad.*'" -SearchBase $Unit).Count | Should -Be 3
+            (Get-ADUser -Filter { Department -eq 'IT' -and Enabled -eq $true } -SearchBase $Unit).SamAccountName | Should -Be 'hmad.one'
+            $Name = 'hmad.two'
+            (Get-ADUser -Filter "SamAccountName -eq '$Name'").Name | Should -Be 'Hmad Two'
+            (Get-ADUser -Filter { SamAccountName -eq $Name }).Name | Should -Be 'Hmad Two'
+            @(Get-ADUser -Filter 'Enabled -eq $false' -SearchBase $Unit).Count | Should -Be 2
+            $Since = (Get-Date).AddHours(-1)
+            @(Get-ADUser -Filter { whenCreated -gt $Since } -SearchBase $Unit).Count | Should -Be 3
+            @(Get-ADUser -Filter { -not (Department -like '*') } -SearchBase $Unit).SamAccountName | Should -Be 'hmad.two'
+            (Get-ADUser -LDAPFilter '(department=HR)' -SearchBase $Unit).SamAccountName | Should -Be 'hmad.three'
+            @(Get-ADUser -Filter "SamAccountName -eq 'hmad.none'") | Should -BeNullOrEmpty
+        }
+
+        It 'Reads every property with -Properties *' {
+            $Read = Get-ADUser 'hmad.one' -Properties *
+            $Read.PasswordLastSet | Should -BeOfType ([datetime])
+            $Read.whenCreated | Should -BeOfType ([datetime])
+            $Read.LockedOut | Should -BeFalse
+            $Read.CanonicalName | Should -BeLike "$Dns/*Hmad One"
+        }
+
+        It 'Changes a user: its parameters, -Add, -Replace, -Remove and -Clear' {
+            Set-ADUser 'hmad.one' -Title 'Lead' -Office 'Paris' -Manager 'hmad.two' -Replace @{ info = 'two' } -Add @{ otherTelephone = '3' }
+            $Read = Get-ADUser 'hmad.one' -Properties Title, Office, Manager, info, otherTelephone
+            $Read.Title | Should -Be 'Lead'
+            $Read.Office | Should -Be 'Paris'
+            $Read.Manager | Should -Be "CN=Hmad Two,$Unit"
+            $Read.info | Should -Be 'two'
+            @($Read.otherTelephone).Count | Should -Be 3
+            Set-ADUser 'hmad.one' -Clear info -Remove @{ otherTelephone = '1' }
+            $Read = Get-ADUser 'hmad.one' -Properties info, otherTelephone
+            $Read.info | Should -BeNullOrEmpty
+            @($Read.otherTelephone | Sort-Object) | Should -Be @('2', '3')
+        }
+
+        It 'Changes a user by -Instance, and by the pipeline' {
+            $Read = Get-ADUser 'hmad.three' -Properties Description
+            $Read.Description = 'by instance'
+            Set-ADUser -Instance $Read
+            (Get-ADUser 'hmad.three' -Properties Description).Description | Should -Be 'by instance'
+            Get-ADUser -Filter "Department -eq 'HR'" -SearchBase $Unit | Set-ADUser -Description 'by pipeline'
+            (Get-ADUser 'hmad.three' -Properties Description).Description | Should -Be 'by pipeline'
+        }
+
+        It 'Disables, enables, unlocks, expires and protects an account' {
+            Disable-ADAccount 'hmad.one'
+            (Get-ADUser 'hmad.one').Enabled | Should -BeFalse
+            Get-ADUser 'hmad.one' | Enable-ADAccount
+            (Get-ADUser 'hmad.one').Enabled | Should -BeTrue
+            Unlock-ADAccount 'hmad.one'
+            Set-ADAccountExpiration 'hmad.one' -DateTime '2035-01-01'
+            (Get-ADUser 'hmad.one' -Properties AccountExpirationDate).AccountExpirationDate | Should -Be ([datetime]'2035-01-01')
+            Clear-ADAccountExpiration 'hmad.one'
+            (Get-ADUser 'hmad.one' -Properties AccountExpirationDate).AccountExpirationDate | Should -BeNullOrEmpty
+            Set-ADAccountControl 'hmad.one' -PasswordNeverExpires $true -AccountNotDelegated $true
+            $Read = Get-ADUser 'hmad.one' -Properties PasswordNeverExpires, AccountNotDelegated
+            $Read.PasswordNeverExpires | Should -BeTrue
+            $Read.AccountNotDelegated | Should -BeTrue
+        }
+
+        It 'Resets a password, and says when the policy of the domain refuses one' {
+            $Before = (Get-ADUser 'hmad.one' -Properties PasswordLastSet).PasswordLastSet
+            Start-Sleep -Milliseconds 1200
+            Set-ADAccountPassword 'hmad.one' -Reset -NewPassword (New-TestPassword)
+            (Get-ADUser 'hmad.one' -Properties PasswordLastSet).PasswordLastSet | Should -BeGreaterThan $Before
+            { Set-ADAccountPassword 'hmad.one' -Reset -NewPassword (ConvertTo-SecureString 'a' -AsPlainText -Force) -ErrorAction Stop } | Should -Throw '*password*'
+        }
+
+        It 'Finds the disabled accounts' {
+            @(Search-ADAccount -AccountDisabled -SearchBase $Unit).SamAccountName | Should -Contain 'hmad.two'
+            @(Search-ADAccount -AccountDisabled -SearchBase $Unit).SamAccountName | Should -Not -Contain 'hmad.one'
+        }
+    }
+
+    Context 'Groups' {
+        It 'Creates groups, adds and removes members, and reads them, nested ones too' {
+            New-ADGroup -Name 'hmad-global' -SamAccountName 'hmad-global' -GroupScope Global -GroupCategory Security -Path $Unit
+            New-ADGroup 'hmad-local' -GroupScope DomainLocal -Path $Unit -Description 'one'
+            Add-ADGroupMember -Identity 'hmad-global' -Members 'hmad.one', 'hmad.two'
+            Add-ADGroupMember 'hmad-local' -Members (Get-ADGroup 'hmad-global')
+            @((Get-ADGroupMember 'hmad-global').SamAccountName | Sort-Object) | Should -Be @('hmad.one', 'hmad.two')
+            (Get-ADGroupMember 'hmad-local').objectClass | Should -Be 'group'
+            @((Get-ADGroupMember 'hmad-local' -Recursive).SamAccountName | Sort-Object) | Should -Be @('hmad.one', 'hmad.two')
+            (Get-ADPrincipalGroupMembership 'hmad.one').Name | Should -Contain 'hmad-global'
+            Remove-ADGroupMember 'hmad-global' -Members 'hmad.two' -Confirm:$false
+            (Get-ADGroupMember 'hmad-global').SamAccountName | Should -Be 'hmad.one'
+        }
+
+        It 'Reads and changes a group' {
+            $Read = Get-ADGroup 'hmad-global' -Properties Members, MemberOf
+            "$($Read.GroupScope)" | Should -Be 'Global'
+            "$($Read.GroupCategory)" | Should -Be 'Security'
+            @($Read.Members) | Should -Be @("CN=Hmad One,$Unit")
+            @($Read.MemberOf) | Should -Be @("CN=hmad-local,$Unit")
+            Set-ADGroup 'hmad-local' -Description 'two' -ManagedBy 'hmad.one'
+            $Read = Get-ADGroup 'hmad-local' -Properties Description, ManagedBy
+            $Read.Description | Should -Be 'two'
+            $Read.ManagedBy | Should -Be "CN=Hmad One,$Unit"
+        }
+
+        It 'Adds and removes the groups of an account' {
+            Add-ADPrincipalGroupMembership 'hmad.three' -MemberOf 'hmad-global'
+            (Get-ADGroupMember 'hmad-global').SamAccountName | Should -Contain 'hmad.three'
+            Remove-ADPrincipalGroupMembership 'hmad.three' -MemberOf 'hmad-global' -Confirm:$false
+            (Get-ADGroupMember 'hmad-global').SamAccountName | Should -Not -Contain 'hmad.three'
+        }
+    }
+
+    Context 'Computers and other objects' {
+        It 'Creates, reads, changes and deletes a computer' {
+            New-ADComputer -Name 'HMADTESTPC' -SamAccountName 'HMADTESTPC' -Path $Unit
+            (Get-ADComputer 'HMADTESTPC').SamAccountName | Should -Be 'HMADTESTPC$'
+            Set-ADComputer 'HMADTESTPC' -Description 'a computer'
+            (Get-ADComputer -Filter "Name -eq 'HMADTESTPC'" -Properties Description).Description | Should -Be 'a computer'
+            Remove-ADComputer 'HMADTESTPC' -Confirm:$false
+            Get-ADComputer -Filter "Name -eq 'HMADTESTPC'" | Should -BeNullOrEmpty
+        }
+
+        It 'Renames and moves an object' {
+            Rename-ADObject -Identity "CN=Hmad Three,$Unit" -NewName 'Hmad Four'
+            (Get-ADUser 'hmad.three').Name | Should -Be 'Hmad Four'
+            Get-ADUser 'hmad.three' | Move-ADObject -TargetPath "OU=Other,$Unit"
+            (Get-ADUser 'hmad.three').DistinguishedName | Should -Be "CN=Hmad Four,OU=Other,$Unit"
+        }
+
+        It 'Protects a unit from its deletion' {
+            Set-ADOrganizationalUnit "OU=Other,$Unit" -ProtectedFromAccidentalDeletion $true
+            (Get-ADOrganizationalUnit "OU=Other,$Unit" -Properties ProtectedFromAccidentalDeletion).ProtectedFromAccidentalDeletion | Should -BeTrue
+            { Remove-ADOrganizationalUnit "OU=Other,$Unit" -Recursive -Confirm:$false -ErrorAction Stop } | Should -Throw
+            Get-ADOrganizationalUnit "OU=Other,$Unit" | Should -Not -BeNullOrEmpty
+            Set-ADOrganizationalUnit "OU=Other,$Unit" -ProtectedFromAccidentalDeletion $false
+        }
+
+        It 'Reads the domain, the forest, a domain controller, the root and the password policy' {
+            $Domain = Get-ADDomain
+            $Domain.DNSRoot | Should -Not -BeNullOrEmpty
+            $Domain.NetBIOSName | Should -Not -BeNullOrEmpty
+            "$($Domain.DomainSID)" | Should -Match '^S-1-5-21-'
+            $Domain.PDCEmulator | Should -Not -BeNullOrEmpty
+            (Get-ADForest).RootDomain | Should -Be $Domain.DNSRoot
+            (Get-ADDomainController).Domain | Should -Be $Domain.DNSRoot
+            (Get-ADRootDSE).defaultNamingContext | Should -Be $Domain.DistinguishedName
+        }
+
+        It 'Takes -Server, changes nothing with -WhatIf, and deletes' {
+            (Get-ADUser 'hmad.one' -Server $env:PSGPOTOOLS_TEST_LDAP_SERVER).Name | Should -Be 'Hmad One'
+            Remove-ADUser 'hmad.one' -WhatIf
+            Get-ADUser 'hmad.one' | Should -Not -BeNullOrEmpty
+            Remove-ADUser 'hmad.one' -Confirm:$false
+            Get-ADUser 'hmad.two' | Remove-ADUser -Confirm:$false
+            Remove-ADGroup 'hmad-local' -Confirm:$false
+            @(Get-ADUser -Filter * -SearchBase $Unit).SamAccountName | Should -Be 'hmad.three'
+        }
+    }
+}
+
+Describe 'The commands of GroupPolicy against a domain controller' -Skip:(-not $Run) {
+    BeforeAll {
+        $Unit = New-TestUnit -Name 'HMAD Tests GP'
+        New-ADGroup -Name 'hmad-gp-apply' -GroupScope Global -Path $Unit
+        $First = "HMAD Tests A $PID"; $Second = "HMAD Tests B $PID"; $Third = "HMAD Tests C $PID"; $Renamed = "HMAD Tests D $PID"
+        $Key = 'HKLM\Software\Policies\HMADTests'
+        $Backups = Join-Path $TestDrive 'gpo'
+        $null = New-Item -ItemType Directory -Path $Backups -Force
+    }
+    AfterAll {
+        foreach ($Gpo in @(Get-GPO -All | Where-Object DisplayName -Match "^HMAD Tests [A-D] $PID$")) { Remove-GPO -Guid $Gpo.Id -Confirm:$false }
+        if ($Unit) { Remove-TestUnit $Unit }
+    }
+
+    It 'Get-GPO on a name that does not exist: an error that does not stop, silent as HardenAD asks' {
+        Get-GPO -Name $First -ErrorAction SilentlyContinue | Should -BeNullOrEmpty
+        { Get-GPO -Name $First -ErrorAction Stop } | Should -Throw
+    }
+
+    It 'New-GPO creates a GPO, and refuses a name taken' {
+        $Gpo = New-GPO -Name $First -Comment 'Tests of HMAD'
+        $Gpo.DisplayName | Should -Be $First
+        $Gpo.Id | Should -BeOfType ([guid])
+        $Gpo.Id.Guid | Should -Match '^[0-9a-f-]{36}$'
+        "$($Gpo.GpoStatus)" | Should -Be 'AllSettingsEnabled'
+        $Gpo.Description | Should -Be 'Tests of HMAD'
+        { New-GPO -Name $First -ErrorAction Stop } | Should -Throw
+    }
+
+    It 'Get-GPO reads by the exact name, by GUID, and all of them' {
+        $Gpo = Get-GPO -Name $First
+        (Get-GPO -Guid $Gpo.Id).DisplayName | Should -Be $First
+        (Get-GPO -All).DisplayName | Should -Contain $First
+        # Not a search: a part of the name finds nothing.
+        Get-GPO -Name 'HMAD Tests' -ErrorAction SilentlyContinue | Should -BeNullOrEmpty
+    }
+
+    It 'Set-, Get- and Remove-GPRegistryValue write the registry policies' {
+        $null = Set-GPRegistryValue -Name $First -Key $Key -ValueName 'Number' -Type DWord -Value 7
+        $null = Set-GPRegistryValue -Name $First -Key 'HKCU\Software\Policies\HMADTests' -ValueName 'Text' -Type String -Value 'é à'
+        $null = Set-GPRegistryValue -Name $First -Key $Key -ValueName 'Many' -Type MultiString -Value 'a', 'b'
+        (Get-GPRegistryValue -Name $First -Key $Key -ValueName 'Number').Value | Should -Be 7
+        (Get-GPRegistryValue -Name $First -Key 'HKCU\Software\Policies\HMADTests' -ValueName 'Text').Value | Should -Be 'é à'
+        @(Get-GPRegistryValue -Name $First -Key $Key).Count | Should -Be 2
+        $null = Remove-GPRegistryValue -Name $First -Key $Key -ValueName 'Many'
+        @(Get-GPRegistryValue -Name $First -Key $Key).Count | Should -Be 1
+        $Gpo = Get-GPO -Name $First
+        $Gpo.Computer.DSVersion | Should -BeGreaterThan 0
+        $Gpo.Computer.SysvolVersion | Should -Be $Gpo.Computer.DSVersion
+    }
+
+    It 'Set-, Get- and Remove-GPPrefRegistryValue write the registry preferences' {
+        $null = Set-GPPrefRegistryValue -Name $First -Context Computer -Action Update -Key 'HKLM\Software\HMADTests' -ValueName 'Pref' -Type DWord -Value 3
+        @(Get-GPPrefRegistryValue -Name $First -Context Computer -Key 'HKLM\Software\HMADTests' -ValueName 'Pref')[0].Value | Should -Be 3
+        $null = Remove-GPPrefRegistryValue -Name $First -Context Computer -Key 'HKLM\Software\HMADTests' -ValueName 'Pref'
+        Get-GPPrefRegistryValue -Name $First -Context Computer -Key 'HKLM\Software\HMADTests' -ValueName 'Pref' -ErrorAction SilentlyContinue | Should -BeNullOrEmpty
+    }
+
+    It 'New-GPLink and Set-GPLink take Yes and No, as HardenAD gives them' {
+        $Link = New-GPLink -Name $First -Target $Unit -LinkEnabled Yes -Enforced No -Order 1
+        $Link.Enabled | Should -BeTrue
+        $Link.Enforced | Should -BeFalse
+        $Link.Order | Should -Be 1
+        { New-GPLink -Name $First -Target $Unit -ErrorAction Stop } | Should -Throw
+        $Link = Set-GPLink -Name $First -Target $Unit -LinkEnabled No -Enforced Yes
+        $Link.Enabled | Should -BeFalse
+        $Link.Enforced | Should -BeTrue
+        $null = Set-GPLink -Name $First -Target $Unit -LinkEnabled Yes -Enforced No
+    }
+
+    It 'Get- and Set-GPInheritance read and block the inheritance' {
+        $Read = Get-GPInheritance -Target $Unit
+        @($Read.GpoLinks).DisplayName | Should -Be $First
+        @($Read.InheritedGpoLinks).Count | Should -BeGreaterThan 0
+        (Set-GPInheritance -Target $Unit -IsBlocked Yes).GpoInheritanceBlocked | Should -BeTrue
+        (Set-GPInheritance -Target $Unit -IsBlocked No).GpoInheritanceBlocked | Should -BeFalse
+    }
+
+    It 'Set-GPPermission filters a GPO as HardenAD does, and Get-GPPermission reads it' {
+        $null = Set-GPPermission -Name $First -PermissionLevel GpoRead -TargetName 'Authenticated Users' -TargetType Group -Replace -Confirm:$false
+        $null = Set-GPPermission -Name $First -PermissionLevel GpoApply -TargetName 'hmad-gp-apply' -TargetType Group -Confirm:$false
+        "$((Get-GPPermission -Name $First -TargetName 'hmad-gp-apply' -TargetType Group).Permission)" | Should -Be 'GpoApply'
+        "$((Get-GPPermission -Name $First -TargetName 'Authenticated Users' -TargetType Group).Permission)" | Should -Be 'GpoRead'
+        @(Get-GPPermission -Name $First -All).Count | Should -BeGreaterThan 3
+    }
+
+    It 'Get-GPOReport gives the XML, and writes the HTML' {
+        ([xml](Get-GPOReport -Name $First -ReportType Xml)).DocumentElement.LocalName | Should -Be 'GPO'
+        $File = Join-Path $TestDrive 'report.html'
+        Get-GPOReport -Name $First -ReportType Html -Path $File
+        Get-Content -Raw -LiteralPath $File | Should -BeLike "*$First*"
+    }
+
+    It 'Backup-GPO, Restore-GPO and Import-GPO bring the settings back' {
+        $Backup = Backup-GPO -Name $First -Path $Backups -Comment 'one'
+        $Backup.Id | Should -BeOfType ([guid])
+        $null = Set-GPRegistryValue -Name $First -Key $Key -ValueName 'Number' -Type DWord -Value 8
+        $null = Restore-GPO -Name $First -Path $Backups -Confirm:$false
+        (Get-GPRegistryValue -Name $First -Key $Key -ValueName 'Number').Value | Should -Be 7
+        (Import-GPO -BackupId $Backup.Id -Path $Backups -TargetName $Second -CreateIfNeeded -Confirm:$false).DisplayName | Should -Be $Second
+        (Get-GPRegistryValue -Name $Second -Key $Key -ValueName 'Number').Value | Should -Be 7
+    }
+
+    It 'Copy-GPO, and Rename-GPO by the pipeline' {
+        (Copy-GPO -SourceName $First -TargetName $Third -Confirm:$false).DisplayName | Should -Be $Third
+        (Get-GPO -Name $Third | Rename-GPO -TargetName $Renamed).DisplayName | Should -Be $Renamed
+        Get-GPO -Name $Third -ErrorAction SilentlyContinue | Should -BeNullOrEmpty
+    }
+
+    It 'Writes the status and the comment set on the object, as GroupPolicy' {
+        $Gpo = Get-GPO -Name $Second
+        $Gpo.GpoStatus = 'UserSettingsDisabled'
+        $Gpo.Description = 'changed'
+        $Again = Get-GPO -Name $Second
+        "$($Again.GpoStatus)" | Should -Be 'UserSettingsDisabled'
+        $Again.Description | Should -Be 'changed'
+    }
+
+    It 'Changes nothing with -WhatIf, removes a link, then the GPOs' {
+        Remove-GPO -Name $First -WhatIf
+        Get-GPO -Name $First | Should -Not -BeNullOrEmpty
+        $null = Get-GPO -Name $First | Remove-GPLink -Target $Unit -Confirm:$false
+        @((Get-GPInheritance -Target $Unit).GpoLinks) | Should -BeNullOrEmpty
+        Remove-GPO -Guid (Get-GPO -Name $First).Id -Confirm:$false
+        Get-GPO -Name $Second | Remove-GPO -Confirm:$false
+        Get-GPO -Name $First -ErrorAction SilentlyContinue | Should -BeNullOrEmpty
+        Get-GPO -Name $Second -ErrorAction SilentlyContinue | Should -BeNullOrEmpty
+    }
+}

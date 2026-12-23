@@ -46,7 +46,7 @@ function Import-PSGPOPolicyRuleSet {
     .OUTPUTS
         PSGPOTools.PolicyRuleImport
     .LINK
-        https://jm2k69.github.io/PSGPOTools/en/reference/commands/import-psgpopolicyruleset/
+        https://github.com/HardenSamba/Harden-Box-For-Samba-AD-Management-Tools/blob/master/docs/en/reference/commands/import-psgpopolicyruleset.md
     .LINK
         Get-PSGPOPolicyRuleSet
     .LINK

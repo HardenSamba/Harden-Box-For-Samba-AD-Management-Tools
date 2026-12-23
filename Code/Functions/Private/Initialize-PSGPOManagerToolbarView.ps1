@@ -1,5 +1,5 @@
 <#
-    The toolbar of the console: its views, the configuration of HGPM for the domain, Refresh (F5)
+    The toolbar of the console: its views, the configuration of HMAD for the domain, Refresh (F5)
     and Change Domain Controller... (the domain read again).
 
     Dot-sourced by Start-PSGPOManagerWindow (. Initialize-PSGPOManagerToolbarView): its state and
@@ -52,7 +52,7 @@ function Initialize-PSGPOManagerToolbarView {
     $configurationWindow = @{ Ui = $null }
     $configurationButton.IsEnabled = $Directory -and -not $Directory.IsReadOnly -and $Directory.IsDomainAdministrator
     if (-not $configurationButton.IsEnabled) {
-        [Avalonia.Controls.ToolTip]::SetTip($configurationButton, (Get-PSGPOText $(if ($Directory) { 'Only the administrators of the domain change the configuration of HGPM' } else { 'No domain: the defaults of the module apply.' })))
+        [Avalonia.Controls.ToolTip]::SetTip($configurationButton, (Get-PSGPOText $(if ($Directory) { 'Only the administrators of the domain change the configuration of HMAD' } else { 'No domain: the defaults of the module apply.' })))
         [Avalonia.Controls.ToolTip]::SetShowOnDisabled($configurationButton, $true)
     }
     $configurationButton.Add_Click({
@@ -73,6 +73,11 @@ function Initialize-PSGPOManagerToolbarView {
     function Invoke-DirectoryRefresh {
         param([string]$Server)
         if ($Directory -isnot [GPOToolsLdapDirectory] -or -not $refreshButton.IsEnabled) { return }
+        # Its steps write on the domain controller of the directory: all of them on the same one.
+        if ($Server -and $centralStore.Running) {
+            Show-DirectoryResult -Text (Get-PSGPOText 'The central store is being written: change the domain controller once it is done.') -Problem
+            return
+        }
         $selected = $domainTreeView.SelectedItem
         $refresh.Item = if ($selected) { $selected.Tag }
         $refresh.LinkSom = if ($refresh.Item -is [GPOToolsGpoLink] -and $selected.Parent.Tag -is [GPOToolsSom]) { $selected.Parent.Tag.DistinguishedName }
@@ -83,6 +88,10 @@ function Initialize-PSGPOManagerToolbarView {
         # directory keeps it.
         $null = Start-ConsoleOperation -Text $text -ScriptBlock { param($Directory, $Server) Read-PSGPODirectoryFromDomain -Directory $Directory -Server $Server } -ArgumentList $Directory, $Server -Done {
             param($Result)
+            if ($refresh.Server -and $centralStore.Running) {
+                Show-DirectoryResult -Text (Get-PSGPOText 'The central store is being written: change the domain controller once it is done.') -Problem
+                return
+            }
             try {
                 Update-PSGPODirectoryFromDomain -Directory $Directory -Server $refresh.Server -Read $Result[0]
             } catch {
@@ -143,7 +152,7 @@ function Initialize-PSGPOManagerToolbarView {
     $changeDcCancelButton.Add_Click({ $changeDcPanel.IsVisible = $false })
     $changeDcMenuItem.Add_Click({ Open-ChangeDcForm })
     $refreshButton.Add_Click({ Invoke-DirectoryRefresh })
-    $window.add_KeyDown({
+    (Get-HMADKeyTarget -Window $window).add_KeyDown({
         param($control, $e)
         if ($e.Key -eq [Avalonia.Input.Key]::F5 -and $managementView.IsVisible) { Invoke-DirectoryRefresh; $e.Handled = $true }
     })

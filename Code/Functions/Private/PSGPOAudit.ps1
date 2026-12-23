@@ -224,7 +224,7 @@ function Get-PSGPOAuditAccountTier {
     $configuration = Get-PSGPOConfigurationData
     $tiers = [ordered]@{ Tier0 = $configuration.Workflow.Approvers; Tier1 = $configuration.Audit.Tiers.Tier1; Tier2 = $configuration.Audit.Tiers.Tier2 }
     foreach ($tier in $tiers.Keys) {
-        foreach ($name in @("$($tiers[$tier])" -split ',' | ForEach-Object Trim | Where-Object { $_ })) {
+        foreach ($name in @("$($tiers[$tier])" -split ',' | ForEach-Object { $_.Trim() } | Where-Object { $_ })) {
             if (-not $Cache.ContainsKey($name)) {
                 try {
                     $Cache[$name] = @(Find-PSGPODomainAccount -Connection $Connection -DomainDistinguishedName $domainDN -Name $name)[0].Sid
@@ -607,7 +607,7 @@ function Read-PSGPOAuditEntry {
     }
 }
 
-# Whether a file of the log is one of HGPM: its first line is an entry of HGPM (its Format), else
+# Whether a file of the log is one of HMAD: its first line is an entry of HMAD (its Format), else
 # its name is not one of OADUC (-oaduc). The audit log of OADUC can share the folder: its files are left to it.
 function Test-PSGPOAuditFile {
     [CmdletBinding()]

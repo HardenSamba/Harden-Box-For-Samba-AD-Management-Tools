@@ -35,7 +35,7 @@ function Start-PSGPOAuditLogWindow {
     Initialize-PSGPOAvaloniaRuntime
     $null = Set-PSGPOLanguage -Language $Language
 
-    $window = [Avalonia.Markup.Xaml.AvaloniaRuntimeXamlLoader]::Parse((ConvertTo-PSGPOLocalizedXaml -Xaml (Get-PSGPOAuditLogWindowXaml)))
+    $window = New-HMADConsoleWindow -Xaml (ConvertTo-PSGPOLocalizedXaml -Xaml (Get-PSGPOAuditLogWindowXaml))
     Set-PSGPOWindowIcon -Window $window
     $controlNames = @(
         'logoImage', 'subtitleTextBlock', 'themeToggleButton', 'themeToggleIcon', 'themeToggleText',
@@ -64,7 +64,7 @@ function Start-PSGPOAuditLogWindow {
     # place of the row (AddOn1...), with a list of its values when it filters. A column whose value
     # cannot be read stays empty, said once in the technical log.
     $added = @(Get-PSGPOAddOnAuditColumn)
-    # The columns of HGPM give the room the add-ons take, a fifth of their width at most: the GPO or
+    # The columns of HMAD give the room the add-ons take, a fifth of their width at most: the GPO or
     # object, which takes what is left, keeps its room. The time keeps its width: it is all shown.
     if ($added.Count) {
         $taken = 0
@@ -182,8 +182,8 @@ function Start-PSGPOAuditLogWindow {
         try {
             $domain = if ($ui.auditDomainComboBox.SelectedIndex -gt 0) { $audit.Domains[$ui.auditDomainComboBox.SelectedIndex - 1] }
             $action = if ($ui.auditActionComboBox.SelectedIndex -gt 0) { $audit.Actions[$ui.auditActionComboBox.SelectedIndex - 1] }
-            $audit.Domains = @($audit.Entries | ForEach-Object Domain | Where-Object { $_ } | Sort-Object -Unique)
-            $audit.Actions = @($audit.Entries | ForEach-Object Action | Where-Object { $_ } | Sort-Object -Unique | Sort-Object { Get-PSGPOAuditActionText -Action $_ })
+            $audit.Domains = @($audit.Entries | ForEach-Object { $_.Domain } | Where-Object { $_ } | Sort-Object -Unique)
+            $audit.Actions = @($audit.Entries | ForEach-Object { $_.Action } | Where-Object { $_ } | Sort-Object -Unique | Sort-Object { Get-PSGPOAuditActionText -Action $_ })
             $ui.auditDomainComboBox.ItemsSource = [string[]]@(@(Get-PSGPOText 'All the domains') + $audit.Domains)
             $ui.auditDomainComboBox.SelectedIndex = [Math]::Max(0, [array]::IndexOf([string[]]$audit.Domains, [string]$domain) + 1)
             $ui.auditActionComboBox.ItemsSource = [string[]]@(@(Get-PSGPOText 'All the actions') + @($audit.Actions | ForEach-Object { Get-PSGPOAuditActionText -Action $_ }))
@@ -290,7 +290,7 @@ function Start-PSGPOAuditLogWindow {
     function Export-AuditShown {
         param([string]$File)
         try {
-            $saved = Export-PSGPOAuditLogCsv -Entry @($audit.Shown | ForEach-Object Entry) -Path $File
+            $saved = Export-PSGPOAuditLogCsv -Entry @($audit.Shown | ForEach-Object { $_.Entry }) -Path $File
             Set-AuditStatus (Get-PSGPOText '{0} change(s) exported to {1}.' $audit.Shown.Count $saved.FullName)
         } catch {
             Set-AuditStatus (Get-PSGPOText 'Not exported: {0}' $_.Exception.GetBaseException().Message)

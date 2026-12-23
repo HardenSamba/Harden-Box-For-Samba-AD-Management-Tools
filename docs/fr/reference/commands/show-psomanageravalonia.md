@@ -25,7 +25,7 @@ concerns it (directly, or through which groups, nested ones included) by order o
 priority, the one that applies and why the others do not. For a user, the domain
 controller gives the PSO it applies (msDS-ResultantPSO).
 
-Without -Server, the domain of the computer is read; when no domain is discovered, the window shows sample policies (Samples/PasswordPolicy.sample.json) under a "demonstration environment" banner, and their changes stay in memory. The changes of a domain are written over LDAP, and to the audit log of HGPM (Get-PSGPOAuditLog).
+Without -Server, the domain of the computer is read; when no domain is discovered, the window shows sample policies (Samples/PasswordPolicy.sample.json) under a "demonstration environment" banner, and their changes stay in memory. The changes of a domain are written over LDAP, and to the audit log of HMAD (Get-PSGPOAuditLog).
 
 Hosted on Avalonia UI under PowerShell 7+, as Show-GPOManagerAvalonia; the call blocks until the window is closed.
 

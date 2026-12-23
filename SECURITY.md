@@ -1,26 +1,30 @@
 # Security policy
 
-HGPM writes the Group Policy of a domain: its permissions, its settings, the files of SYSVOL.
-A flaw in it can let an account change what applies to every computer of a domain, so security
-reports are handled first.
+HMAD writes the Group Policy of a domain (its permissions, its settings, the files of SYSVOL) and its
+directory (accounts, groups, passwords, delegation, DNS). A flaw in it can let an account change what
+applies to every computer of a domain, or take over another account, so security reports are handled
+first.
 
 ## Reporting a vulnerability
 
 Do not open a public issue. Report it privately, through
-[a security advisory of the repository](https://github.com/JM2K69/PSGPOTools/security/advisories/new)
+[a security advisory of the repository](https://github.com/HardenSamba/Harden-Box-For-Samba-AD-Management-Tools/security/advisories/new)
 (GitHub > Security > Report a vulnerability), with:
 
 - what an attacker can do, with which account and which rights to start with;
 - the steps to reproduce it, on Samba AD or Windows AD;
-- the version of the module (`Get-Module HGPM -ListAvailable`) or the commit.
+- the version of the module (`Get-Module HMAD -ListAvailable`) or the commit.
+
+HMAD is made from [HGPM](https://github.com/JM2K69/PSGPOTools) and [OADUC](https://github.com/JM2K69/OADUC):
+a flaw that is in one of them too is to report, privately, to its project as well.
 
 ## What happens then
 
 | When | What |
 |---|---|
 | within 7 days | an answer: the report is received, and whether it is confirmed |
-| as soon as it is fixed, 90 days at most after the report | a new version on the PowerShell Gallery, the advisory published on GitHub (with a CVE when the flaw deserves one), and a **Security** section in `CHANGELOG.md` |
-| then | the vulnerable versions are unlisted on the Gallery (`Install-PSResource` does not offer them anymore) |
+| as soon as it is fixed, 90 days at most after the report | a new release on GitHub, the advisory published on GitHub (with a CVE when the flaw deserves one), and a **Security** section in `CHANGELOG.md` |
+| then | the notes of the vulnerable releases say it, with the version to install instead |
 
 The reporter is credited in the advisory and the changelog unless they ask not to be. If a fix
 needs longer than 90 days, the advisory says so, with what to do meanwhile; it is agreed with the
@@ -28,15 +32,14 @@ reporter first.
 
 ## Supported versions
 
-HGPM is in alpha: only the latest version published on the
-[PowerShell Gallery](https://www.powershellgallery.com/packages/HGPM) (built from `master`) gets
-security fixes. Update before reporting, and keep every console of a domain on the same version
+HMAD is in preview: only the latest [release](https://github.com/HardenSamba/Harden-Box-For-Samba-AD-Management-Tools/releases)
+(built from `master`) gets security fixes. Update before reporting, and keep every console of a domain on the same version
 (`Console.MinimumVersion` in the configuration of the domain stops the older ones).
 
 ## What the console relies on
 
-The [security model](https://jm2k69.github.io/PSGPOTools/en/technical/security-model/) says what
-HGPM protects and what the domain must protect; [hardening](https://jm2k69.github.io/PSGPOTools/en/technical/hardening/)
+The [security model](docs/en/technical/security-model.md) says what
+HMAD protects and what the domain must protect; [hardening](docs/en/technical/hardening.md)
 says what was tested, on Samba AD and on Active Directory. In short:
 
 - **The domain decides**: the rights the console shows are those the domain computes for the
@@ -49,7 +52,8 @@ says what was tested, on Samba AD and on Active Directory. In short:
 - **The central configuration** (`SYSVOL\<domain>\PSGPOTools\Configuration.psd1`) is read as data,
   never run. Whoever can write it decides the roles of the workflow: give that right to Tier 0
   only. A configuration that cannot be used, or is missing while the domain delegates the creation
-  of GPOs, stops the creation of GPOs (it fails closed).
+  of GPOs, stops the creation of GPOs (it fails closed). The one of the directory
+  (`SYSVOL\<domain>\OADUC\Configuration.psd1`) is read the same way, and written by the same accounts only.
 - **The audit log** is append-only, its lines chained and checked when read; the log of the system
   (for a SIEM) gets each change first.
 - **The backups** are checked against their SHA-256, and their paths must stay in the GPO folder.
@@ -60,6 +64,6 @@ says what was tested, on Samba AD and on Active Directory. In short:
   file against its pinned SHA-256 each time the console loads it.
 - **The releases**: the module published is the one the tests ran, built reproducibly; each release
   lists the SHA-256 of its files (`SHA256SUMS`), attested by GitHub
-  (`gh attestation verify <file> --repo JM2K69/PSGPOTools`).
+  (`gh attestation verify <file> --repo HardenSamba/Harden-Box-For-Samba-AD-Management-Tools`).
 - **Authentication**: LDAP is signed and sealed (Kerberos or NTLM on Windows, Kerberos on Linux),
   or over LDAPS; a password is never sent over plain LDAP. SMB requires signing on Linux.

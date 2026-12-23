@@ -32,7 +32,7 @@ function Start-PSGPOPolicyAnalyzerWindow {
     Initialize-PSGPOAvaloniaRuntime
     $null = Set-PSGPOLanguage -Language $Language
 
-    $window = [Avalonia.Markup.Xaml.AvaloniaRuntimeXamlLoader]::Parse((ConvertTo-PSGPOLocalizedXaml -Xaml (Get-PSGPOPolicyAnalyzerWindowXaml)))
+    $window = New-HMADConsoleWindow -Xaml (ConvertTo-PSGPOLocalizedXaml -Xaml (Get-PSGPOPolicyAnalyzerWindowXaml))
     Set-PSGPOWindowIcon -Window $window
     $ui = @{}
     foreach ($name in 'logoImage', 'subtitleTextBlock', 'themeToggleButton', 'themeToggleIcon', 'themeToggleText') { $ui[$name] = Get-PSGPOAvaloniaControl $window $name }

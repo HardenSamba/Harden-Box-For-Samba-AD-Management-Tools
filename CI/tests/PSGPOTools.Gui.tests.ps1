@@ -4,24 +4,24 @@
 # Start-PSGPOManagerWindow -OnShown hook), drives its controls, then the window closes.
 # They are skipped when the Avalonia runtime has not been staged with Get-AvaloniaBinaries.ps1.
 BeforeDiscovery {
-    $ModuleManifest = Join-Path $PSScriptRoot '..' '..' 'HGPM' 'HGPM.psd1'
-    Get-Module HGPM | Remove-Module -Force
+    $ModuleManifest = Join-Path $PSScriptRoot '..' '..' 'HMAD' 'HMAD.psd1'
+    Get-Module HMAD | Remove-Module -Force
     Import-Module $ModuleManifest -Force
 }
 
-InModuleScope -ModuleName HGPM {
+InModuleScope -ModuleName HMAD {
     # Evaluated during discovery, here and not in BeforeDiscovery: InModuleScope runs this block
     # in the module scope, where the variables of the test file are not visible (-Skip:$null).
     $Rid = Get-PSGPOAvaloniaRid
-    $AvaloniaMissing = -not (Test-Path (Join-Path $PSScriptRoot '..' '..' 'HGPM' 'Avalonia' 'bin' $Rid 'Avalonia.dll'))
+    $AvaloniaMissing = -not (Test-Path (Join-Path $PSScriptRoot '..' '..' 'HMAD' 'Avalonia' 'bin' $Rid 'Avalonia.dll'))
     if ($AvaloniaMissing) {
-        Write-Warning "Avalonia runtime not staged for ${Rid}: GUI tests skipped (run HGPM/Avalonia/Get-AvaloniaBinaries.ps1)."
+        Write-Warning "Avalonia runtime not staged for ${Rid}: GUI tests skipped (run HMAD/Avalonia/Get-AvaloniaBinaries.ps1)."
     }
 
     BeforeAll {
         $PolicyDefinitions = (Resolve-Path (Join-Path $PSScriptRoot '..' '..' 'sources' 'PolicyDefinitions')).Path
         # Root BeforeAll also runs when every test is skipped: only load the ADMX for the GUI tests.
-        $AvaloniaDll = Join-Path $PSScriptRoot '..' '..' 'HGPM' 'Avalonia' 'bin' (Get-PSGPOAvaloniaRid) 'Avalonia.dll'
+        $AvaloniaDll = Join-Path $PSScriptRoot '..' '..' 'HMAD' 'Avalonia' 'bin' (Get-PSGPOAvaloniaRid) 'Avalonia.dll'
         if (Test-Path $AvaloniaDll) {
             Initialize-PSGPOAdmx -Path $PolicyDefinitions -UICulture 'en-US' 3>$null
         }
@@ -361,7 +361,7 @@ InModuleScope -ModuleName HGPM {
 
     Describe 'Group Policy Management view' -Skip:$AvaloniaMissing {
         BeforeAll {
-            $SamplePath = Join-Path $PSScriptRoot '..' '..' 'HGPM' 'Samples' 'Directory.sample.json'
+            $SamplePath = Join-Path $PSScriptRoot '..' '..' 'HMAD' 'Samples' 'Directory.sample.json'
             . (Join-Path $PSScriptRoot 'Fixtures' 'LdapDirectory.ps1')
 
             # Node of the domain tree at a path of headers, from the domain.
@@ -390,7 +390,7 @@ InModuleScope -ModuleName HGPM {
             }
         }
 
-        It 'Shows the logo of HGPM as the icon of its windows and in the header of the console' {
+        It 'Shows the logo of HMAD as the icon of its windows and in the header of the console' {
             (Get-Item -LiteralPath (Get-PSGPOLogoPath)).Directory.Name | Should -Be 'Resources'
             Start-PSGPOManagerWindow -Directory $Directory -OnShown {
                 param($Ui)
@@ -420,7 +420,7 @@ InModuleScope -ModuleName HGPM {
                 Set = { param($Value) if ($Value -notmatch '^CHG\d+$') { throw "'$Value' is not a ticket." }; $global:PSGPOTestFieldValue = $Value }
             }
             $script:PSGPOAddOn = @{ Searched = $true; Found = @(); Loaded = $true; Items = [System.Collections.Generic.List[object]]::new(); Logo = @{} }
-            Add-PSGPOAddOnItem -Name 'HGPM.Field' -Version '1.0' -Contract 1 -State Loaded -ConsoleField $Field
+            Add-PSGPOAddOnItem -Name 'HMAD.Field' -Version '1.0' -Contract 1 -State Loaded -ConsoleField $Field
             try {
                 Start-PSGPOManagerWindow -Directory $Directory -OnShown {
                     param($Ui)
@@ -1030,13 +1030,51 @@ InModuleScope -ModuleName HGPM {
             }
         }
 
+        It 'Saves in Settings its changes only: what another console and an add-on wrote since stay' {
+            try {
+                Save-PSGPODomainConfiguration -Directory $Directory -Values @{ 'NewGpo.Status' = 'UserOnly'; 'Audit.RetentionMonths' = 6 } -AddOns @{ Contoso = @{ Level = 1 } } -Confirm:$false
+                Start-PSGPOManagerWindow -Directory $Directory -OnShown {
+                    param($Ui)
+                    $Settings = New-PSGPOConfigurationWindow -Directory $Directory
+                    $Select = { param($Key) $Settings.Controls.keyComboBox.SelectedItem = $Key }
+                    # The same file, written by another console: another directory object.
+                    $Other = Import-PSGPODirectory -Path $SamplePath
+                    Save-PSGPODomainConfiguration -Directory $Other -Values @{ 'NewGpo.Status' = 'UserOnly'; 'Audit.RetentionMonths' = 6; 'NewGpo.DefaultName' = 'C - New' } -AddOns @{ Contoso = @{ Level = 2 } } -Confirm:$false
+                    $Directory.WriteConfigurationFile($Other.ReadConfigurationFile())
+                    & $Select 'NewGpo.Status'
+                    $Settings.Controls.valueComboBox.SelectedItem = 'ComputerOnly'
+                    Invoke-Click $Settings.Controls.setButton
+                    & $Select 'Audit.RetentionMonths'
+                    Invoke-Click $Settings.Controls.removeButton
+                    Invoke-Click $Settings.Controls.saveButton
+                    $Settings.Controls.statusTextBlock.Text | Should -BeLike 'Saved: *'
+                    $Settings.State.Values['NewGpo.DefaultName'] | Should -Be 'C - New' -Because 'what the others changed is shown'
+                    $Saved = ConvertFrom-PSGPOConfigurationByte -Bytes $Directory.ReadConfigurationFile()
+                    "$($Saved.NewGpo.Status) $($Saved.NewGpo.DefaultName) $($Saved.ContainsKey('Audit')) $($Saved.AddOns.Contoso.Level)" | Should -Be 'ComputerOnly C - New False 2'
+
+                    # One that cannot be read any more is not replaced.
+                    $Broken = [System.Text.Encoding]::UTF8.GetBytes('@{ NewGpo = ')
+                    $Directory.WriteConfigurationFile($Broken)
+                    & $Select 'NewGpo.Status'
+                    Invoke-Click $Settings.Controls.removeButton
+                    Invoke-Click $Settings.Controls.saveButton
+                    $Settings.Controls.statusTextBlock.Text | Should -BeLike 'Not saved: *'
+                    $Directory.ReadConfigurationFile() | Should -Be $Broken
+                    $Settings.State.CloseAsked = $true
+                    $Settings.Window.Close()
+                }
+            } finally {
+                Use-PSGPODomainConfiguration -Directory $null
+            }
+        }
+
         It 'Greys Settings for an account that is not an administrator of the domain, and for a directory that cannot be written' {
             try {
                 $Directory.IsDomainAdministrator = $false
                 Start-PSGPOManagerWindow -Directory $Directory -OnShown {
                     param($Ui)
                     $Ui.configurationButton.IsEnabled | Should -BeFalse
-                    [Avalonia.Controls.ToolTip]::GetTip($Ui.configurationButton) | Should -Be 'Only the administrators of the domain change the configuration of HGPM'
+                    [Avalonia.Controls.ToolTip]::GetTip($Ui.configurationButton) | Should -Be 'Only the administrators of the domain change the configuration of HMAD'
                     # Opened anyway, it shows the configuration without saving it.
                     $Settings = New-PSGPOConfigurationWindow -Directory $Directory
                     $Settings.Controls.saveButton.IsEnabled | Should -BeFalse
@@ -2154,7 +2192,7 @@ InModuleScope -ModuleName HGPM {
                     $Ui.approveGpoMenuItem.IsVisible | Should -BeTrue
                     # An add-on tells the approver, and refuses the approval until its ticket is typed.
                     $script:PSGPOAddOn = @{ Searched = $true; Found = @(); Loaded = $true; Items = [System.Collections.Generic.List[object]]::new(); Logo = @{} }
-                    $null = Register-PSGPOAddOn -Name 'HGPM.TestApproval' -Version '1.0' -Contract 1 -ApprovalNote {
+                    $null = Register-PSGPOAddOn -Name 'HMAD.TestApproval' -Version '1.0' -Contract 1 -ApprovalNote {
                         param($Directory, $Gpo)
                         "Request of $($Gpo.DisplayName): CHG1"
                     } -BeforeApproval {
@@ -3115,7 +3153,7 @@ InModuleScope -ModuleName HGPM {
         It 'Imports and deletes the certificates of the public key policies of a GPO' {
             $Gpo = $Directory.FindGpo('C - Servers - Security Baseline')
             $Rsa = [System.Security.Cryptography.RSA]::Create(2048)
-            $Request = [System.Security.Cryptography.X509Certificates.CertificateRequest]::new('CN=HGPM GUI Root CA', $Rsa,
+            $Request = [System.Security.Cryptography.X509Certificates.CertificateRequest]::new('CN=HMAD GUI Root CA', $Rsa,
                 [System.Security.Cryptography.HashAlgorithmName]::SHA256, [System.Security.Cryptography.RSASignaturePadding]::Pkcs1)
             $Der = $Request.CreateSelfSigned([datetimeoffset]::Now.AddDays(-1), [datetimeoffset]::Now.AddDays(30)).Export([System.Security.Cryptography.X509Certificates.X509ContentType]::Cert)
             $Rsa.Dispose()
@@ -3142,14 +3180,14 @@ InModuleScope -ModuleName HGPM {
                 Invoke-Click $Ui.certificatesImportButton
                 $Ui.certificatesStatusTextBlock.Text | Should -BeLike 'Certificate imported in Machine\Registry.pol (version *).'
                 $Row = @($Ui.certificatesList.ItemsSource)[0]
-                $Row.Name | Should -Be 'HGPM GUI Root CA'
-                $Row.Summary | Should -BeLike 'Issued by HGPM GUI Root CA - expires * - thumbprint *'
+                $Row.Name | Should -Be 'HMAD GUI Root CA'
+                $Row.Summary | Should -BeLike 'Issued by HMAD GUI Root CA - expires * - thumbprint *'
                 $Ui.certificatesList.SelectedItem | Should -Be $Row
 
                 # The Settings tab lists it.
                 Invoke-Click $Ui.managementButton
                 $Ui.directoryTabs.SelectedItem = $Ui.settingsTab
-                ($Ui.computerSettingsList.ItemsSource | Where-Object Name -EQ 'HGPM GUI Root CA').Path | Should -BeLike '*Public Key Policies > Trusted Root Certification Authorities'
+                ($Ui.computerSettingsList.ItemsSource | Where-Object Name -EQ 'HMAD GUI Root CA').Path | Should -BeLike '*Public Key Policies > Trusted Root Certification Authorities'
                 $Ui.directoryTabs.SelectedIndex = 0
                 Invoke-Click $Ui.editGpoMenuItem
 
@@ -3360,7 +3398,7 @@ InModuleScope -ModuleName HGPM {
             }
         }
 
-        It 'Shows this computer, its addresses, its domain, the domain controller and the version of HGPM in the status bar' {
+        It 'Shows this computer, its addresses, its domain, the domain controller and the version of HMAD in the status bar' {
             $Platform = Get-PSGPOPlatform
             Start-PSGPOManagerWindow -Directory (New-TestLdapDirectory) -OnShown {
                 param($Ui)
@@ -3369,7 +3407,7 @@ InModuleScope -ModuleName HGPM {
                 $Items[0].Text | Should -BeLike "$($Platform.ComputerName) - *"
                 $Items[3].Text | Should -Be 'DC dc.hardenbox.labo (Samba AD)'
                 # The tests do not read the Gallery (PSGPOTOOLS_SKIP_UPDATE_CHECK): the version, a grey dot.
-                $Items[4].Text | Should -Be "HGPM $((Get-PSGPOModuleVersion).Version)"
+                $Items[4].Text | Should -Be "HMAD $((Get-PSGPOModuleVersion).Version)"
                 $Items[4].HasBadge | Should -BeTrue
                 $Items[4].BadgeBrush | Should -Be '#8A8886'
                 @($Items | Where-Object HasBadge).Count | Should -Be 1
@@ -3398,7 +3436,7 @@ InModuleScope -ModuleName HGPM {
             $Rules = Join-Path $TestDrive 'Rules'
             $null = New-Item -ItemType Directory -Path $Rules -Force
             Copy-Item -LiteralPath (Join-Path $Fixture 'gpo2policyrules.PolicyRules') -Destination (Join-Path $Rules 'Fixture.PolicyRules')
-            $SamplePath = Join-Path $PSScriptRoot '..' '..' 'HGPM' 'Samples' 'Directory.sample.json'
+            $SamplePath = Join-Path $PSScriptRoot '..' '..' 'HMAD' 'Samples' 'Directory.sample.json'
             # The texts the cells of the grid show: what Avalonia binds, not the rows given to it.
             function Get-GridText {
                 param($Grid)
@@ -3574,7 +3612,7 @@ InModuleScope -ModuleName HGPM {
             $Directory = Import-PSGPODirectory -Path $SamplePath
             foreach ($Pair in @(@('C - Laptops - Power Management', 1), @('C - Workstations - BitLocker', 2))) {
                 $Pol = [GPOToolsRegistryPol]::new()
-                $Pol.Entries.Add([GPOToolsPolEntry]::new('Software\Policies\HGPM', 'Value', [GPOToolsPolType]::DWord, [BitConverter]::GetBytes([uint32]$Pair[1])))
+                $Pol.Entries.Add([GPOToolsPolEntry]::new('Software\Policies\HMAD', 'Value', [GPOToolsPolType]::DWord, [BitConverter]::GetBytes([uint32]$Pair[1])))
                 $Directory.WritePolicyFile($Directory.FindGpo($Pair[0]), 'Machine', $Pol.ToBytes())
             }
             Start-PSGPOPolicyAnalyzerWindow -Directory $Directory -Path (Join-Path $TestDrive 'Empty') -OnShown {
@@ -3593,7 +3631,7 @@ InModuleScope -ModuleName HGPM {
                 $Set.Detail | Should -BeLike 'The GPOs that apply, by precedence: 8 GPO(s), * settings'
                 Invoke-Click $Ui.analyzerCompareButton
                 Invoke-UiLoop -Until { $Ui.analyzerGrid.IsVisible -and $Ui.analyzerCompareButton.IsEnabled } -TimeoutMilliseconds 30000
-                $Ui.analyzerSearchTextBox.Text = 'HGPM'
+                $Ui.analyzerSearchTextBox.Text = 'HMAD'
                 $Row = @($Ui.analyzerGrid.ItemsSource) | Where-Object { $_.Source.Setting -eq 'Value' }
                 $Row.Values | Should -Be @('1')
                 $Ui.analyzerGrid.SelectedItem = $Row
@@ -3754,7 +3792,7 @@ InModuleScope -ModuleName HGPM {
             Mock Show-PSGPOAdmxWindow { $true }
             Mock Start-PSGPOManagerWindow { $script:AdmxSource = $AdmxSource }
             Mock Initialize-PSGPODomainConfiguration { $false }
-            $Sample = Import-PSGPODirectory -Path (Join-Path $PSScriptRoot '..' '..' 'HGPM' 'Samples' 'Directory.sample.json')
+            $Sample = Import-PSGPODirectory -Path (Join-Path $PSScriptRoot '..' '..' 'HMAD' 'Samples' 'Directory.sample.json')
             [GPOToolsUtility]::RemoveAll()
             Set-PSGPOUserSetting -Values @{ PolicyDefinitions = $PolicyDefinitions; UICulture = 'fr-FR' }
             Show-GPOManagerAvalonia -Directory $Sample -Language 'en-US'
@@ -3787,7 +3825,7 @@ InModuleScope -ModuleName HGPM {
             Set-Content -LiteralPath (Join-Path $Store 'en-US' 'test.adml') -Value '<policyDefinitionResources/>'
             $Store = [System.IO.Path]::GetFullPath($Store)
             Mock Get-PSGPOAdmxCentralStore { $Store }
-            $Sample = Import-PSGPODirectory -Path (Join-Path $PSScriptRoot '..' '..' 'HGPM' 'Samples' 'Directory.sample.json')
+            $Sample = Import-PSGPODirectory -Path (Join-Path $PSScriptRoot '..' '..' 'HMAD' 'Samples' 'Directory.sample.json')
             [GPOToolsUtility]::RemoveAll()
 
             # A folder chosen in the ADMX window: the central store all the same, as GPMC.
@@ -3874,7 +3912,7 @@ InModuleScope -ModuleName HGPM {
 
     Describe 'PSO Manager window' -Skip:$AvaloniaMissing {
         BeforeEach {
-            $SamplePolicies = Join-Path $PSScriptRoot '..' '..' 'HGPM' 'Samples' 'PasswordPolicy.sample.json'
+            $SamplePolicies = Join-Path $PSScriptRoot '..' '..' 'HMAD' 'Samples' 'PasswordPolicy.sample.json'
             $Store = Import-PSGPOPasswordPolicyStore -Path $SamplePolicies
             $Store.IsDemonstration = $true
         }
@@ -3882,7 +3920,7 @@ InModuleScope -ModuleName HGPM {
         It 'Lists the PSOs by order of priority, and shows the settings and subjects of the selected one' {
             Start-PSGPOPasswordPolicyWindow -Store $Store -OnShown {
                 param($Ui)
-                $Ui.Window.Icon | Should -Not -BeNullOrEmpty -Because 'the logo of HGPM is the icon of the window'
+                $Ui.Window.Icon | Should -Not -BeNullOrEmpty -Because 'the logo of HMAD is the icon of the window'
                 $Ui.demoBanner.IsVisible | Should -BeTrue
                 $Ui.policiesView.IsVisible | Should -BeTrue
                 $Ui.policiesButton.Classes | Should -Contain 'active'
@@ -3896,9 +3934,9 @@ InModuleScope -ModuleName HGPM {
                 ($Ui.policySettingsList.ItemsSource | Where-Object Key -EQ 'Account will be locked out').Value | Should -Be 'Until an administrator manually unlocks the account'
                 $Ui.appliesToHeaderTextBlock.Text | Should -Be 'Directly Applies To (1)'
                 @($Ui.appliesToList.ItemsSource)[0].Kind | Should -Be 'Global security group'
-                @($Ui.statusBarList.ItemsSource).Count | Should -Be 5 -Because 'this computer, its addresses, its domain, the source of the policies and the version of HGPM'
+                @($Ui.statusBarList.ItemsSource).Count | Should -Be 5 -Because 'this computer, its addresses, its domain, the source of the policies and the version of HMAD'
                 @($Ui.statusBarList.ItemsSource)[4] | Should -BeOfType [AvaloniaStatusItem]
-                @($Ui.statusBarList.ItemsSource)[4].Text | Should -BeLike 'HGPM *'
+                @($Ui.statusBarList.ItemsSource)[4].Text | Should -BeLike 'HMAD *'
                 @($Ui.statusBarList.ItemsSource)[0].Text | Should -Not -BeNullOrEmpty
                 @($Ui.statusBarList.ItemsSource)[0] | Should -BeOfType [AvaloniaStatusItem] -Because 'a binding does not read the properties of a PSObject'
             }
@@ -4031,158 +4069,7 @@ InModuleScope -ModuleName HGPM {
             Should -Invoke Start-PSGPOPasswordPolicyWindow -Times 1 -Exactly -ParameterFilter { $Store.IsDemonstration -and $Store.Policies.Count -eq 7 -and $StartView -eq 'Resultant' -and -not $StoreError }
         }
     }
-    Describe 'Launcher window' -Skip:$AvaloniaMissing {
-        It 'Shows a tile for each console, and a click opens it in a process of its own, in the language of the launcher' {
-            $script:LauncherProcess = [pscustomobject]@{ HasExited = $false; ExitCode = 0 }
-            Mock Start-PSGPOToolProcess { [pscustomobject]@{ Process = $script:LauncherProcess; ProblemPath = $null } }
-            Start-PSGPOLauncherWindow -Tools (Get-PSGPOLauncherTool) -OnShown {
-                param($Ui)
-                $Ui.Window.Icon | Should -Not -BeNullOrEmpty
-                @($Ui.Tiles.Tag.Command) | Should -Be @('Show-GPOManagerAvalonia', 'Show-PSOManagerAvalonia', 'Show-WmiFilterCreatorAvalonia', 'Show-PolicyAnalyzerAvalonia', 'Show-AuditLogAvalonia')
-                $Ui.Tiles[1].Content.Children[1].Text | Should -Be 'Password Settings'
-                Invoke-Click $Ui.Tiles[1]
-                $Ui.Tiles[1].IsEnabled | Should -BeFalse -Because 'its console runs'
-                $Ui.Tiles[0].IsEnabled | Should -BeTrue -Because 'the other consoles open beside it'
-                Invoke-UiLoop -TimeoutMilliseconds 700
-                $Ui.Tiles[1].IsEnabled | Should -BeFalse -Because 'its process still runs'
-                $script:LauncherProcess.HasExited = $true
-                Invoke-UiLoop -Until { $Ui.Tiles[1].IsEnabled }
-                $Ui.Tiles[1].IsEnabled | Should -BeTrue -Because 'the tile comes back once the console is closed'
-                $Ui.statusTextBlock.IsVisible | Should -BeFalse
-            }
-            Should -Invoke Start-PSGPOToolProcess -Times 1 -Exactly -ParameterFilter { $Command -eq 'Show-PSOManagerAvalonia' -and $Language -eq 'en-US' }
-        }
-
-        It 'Says in About the version of HGPM installed and where, and links to the Hardenad community' {
-            $Installed = Get-PSGPOModuleVersion
-            try {
-                Start-PSGPOLauncherWindow -Tools (Get-PSGPOLauncherTool) -OnShown {
-                    param($Ui)
-                    $Ui.aboutPanel.IsVisible | Should -BeFalse
-                    $Ui.aboutButtonText.Text | Should -Be 'About'
-                    Invoke-Click $Ui.aboutButton
-                    $Ui.aboutPanel.IsVisible | Should -BeTrue
-                    $Ui.aboutVersionTextBlock.Text | Should -Be "Version $($Installed.Version)"
-                    $Ui.aboutPathTextBlock.Text | Should -Be "Installed in $($Installed.Path)"
-                    $Ui.aboutRuntimeTextBlock.Text | Should -BeLike "PowerShell $($PSVersionTable.PSVersion) on *"
-                    $Ui.aboutCommunityTextBlock.Text | Should -Be 'HGPM is a product of the Hardenad community:'
-                    $Ui.aboutHardenadLink.NavigateUri | Should -Be ([uri]'https://hardenad.net/')
-                    $Ui.aboutHardenadLink.Content | Should -Be 'hardenad.net'
-                    $Ui.aboutDocsLink.NavigateUri | Should -Be ([uri]'https://jm2k69.github.io/PSGPOTools/en/')
-                    $Ui.aboutSourceLink.NavigateUri | Should -Be ([uri]'https://github.com/JM2K69/PSGPOTools')
-                    Invoke-Click $Ui.aboutCloseButton
-                    $Ui.aboutPanel.IsVisible | Should -BeFalse
-
-                    # Escape closes it too; in French, its texts and the documentation in French.
-                    $Ui.languageComboBox.SelectedItem = @($Ui.languageComboBox.Items | Where-Object Tag -EQ 'fr-FR')[0]
-                    Invoke-Click $Ui.aboutButton
-                    $Ui.aboutButtonText.Text | Should -Be 'À propos'
-                    $Ui.aboutCommunityTextBlock.Text | Should -Be 'HGPM est un produit de la communauté Hardenad :'
-                    $Ui.aboutDocsLink.NavigateUri | Should -Be ([uri]'https://jm2k69.github.io/PSGPOTools/fr/')
-                    $Escape = [Avalonia.Input.KeyEventArgs]::new()
-                    $Escape.RoutedEvent = [Avalonia.Input.InputElement]::KeyDownEvent
-                    $Escape.Key = [Avalonia.Input.Key]::Escape
-                    $Ui.Window.RaiseEvent($Escape)
-                    $Ui.aboutPanel.IsVisible | Should -BeFalse
-                }
-            } finally {
-                # The language chosen is kept for the next start: not for the next tests.
-                Set-PSGPOUserSetting -Values @{ Language = $null } -Confirm:$false
-                $null = Set-PSGPOLanguage -Language 'en-US'
-            }
-        }
-
-        It 'Starts a console in a PowerShell process of its own, which says why it did not open' {
-            # A command without -Language: the console process stops on its error, and writes it.
-            $Started = Start-PSGPOToolProcess -Command 'Get-Date' -Language 'en-US'
-            try {
-                $Started.Process.StartInfo.ArgumentList | Should -Contain '-NoProfile'
-                $Started.Process.StartInfo.WorkingDirectory | Should -Be $HOME -Because 'never a folder deleted since, nor the folder of the launcher held'
-                ($Started.Process.StartInfo.ArgumentList | Select-Object -Last 1) | Should -BeLike "Import-Module -Name '*HGPM.psd1'; & (Get-Module -Name 'HGPM') { Invoke-PSGPOLauncherTool @args } 'Get-Date' 'en-US' '*'"
-                $Started.Process.WaitForExit(120000) | Should -BeTrue
-                $Started.Process.ExitCode | Should -Be 1
-                Read-PSGPOToolProblem -Path $Started.ProblemPath | Should -BeLike "*parameter*'Language'*"
-                Test-Path -LiteralPath $Started.ProblemPath | Should -BeFalse -Because 'the launcher reads it once'
-            } finally {
-                if (-not $Started.Process.HasExited) { $Started.Process.Kill() }
-            }
-        }
-
-        It 'Gives its theme to every window: those open, and those opened after' {
-            try {
-                $Seen = @{}
-                Start-PSGPOLauncherWindow -Tools (Get-PSGPOLauncherTool) -OnShown {
-                    param($Ui)
-                    $Before = $Ui.Window.RequestedThemeVariant
-                    Invoke-Click $Ui.themeToggleButton
-                    $Ui.Window.RequestedThemeVariant | Should -Not -Be $Before
-                    $Seen.Theme = $Ui.Window.RequestedThemeVariant
-                    $Seen.Text = $Ui.themeToggleText.Text
-                    # Kept for the consoles the launcher starts in their own processes.
-                    (Get-PSGPOUserSetting).Theme | Should -Be "$($Seen.Theme)"
-                }
-                Start-PSGPOManagerWindow -OnShown {
-                    param($Ui)
-                    $Ui.Window.RequestedThemeVariant | Should -Be $Seen.Theme -Because 'a console opened after starts on the theme chosen'
-                    $Ui.themeToggleText.Text | Should -Be $Seen.Text
-                    # A window open changes with the theme chosen in another one.
-                    $Other = [Avalonia.Controls.Window]::new()
-                    Register-PSGPOThemeWindow -Window $Other
-                    $Other.RequestedThemeVariant | Should -Be $Seen.Theme
-                    Invoke-Click $Ui.themeToggleButton
-                    $Other.RequestedThemeVariant | Should -Be $Ui.Window.RequestedThemeVariant
-                    $Other.RequestedThemeVariant | Should -Not -Be $Seen.Theme
-                    $Other.Close()
-                    $Seen.Theme = $Ui.Window.RequestedThemeVariant
-                }
-                # The windows the consoles open too: the ADMX files to load.
-                $null = Show-PSGPOAdmxWindow -OnShown {
-                    param($Ui)
-                    $Ui.Window.RequestedThemeVariant | Should -Be $Seen.Theme
-                }
-            } finally {
-                $script:PSGPOThemeDark = $null
-                Set-PSGPOUserSetting -Values @{ Theme = $null } -Confirm:$false
-            }
-        }
-
-        It 'Follows the theme chosen in the console of another process' {
-            try {
-                Set-PSGPOUserSetting -Values @{ Theme = 'Light' } -Confirm:$false
-                $script:PSGPOThemeDark = $null
-                Start-PSGPOLauncherWindow -Tools (Get-PSGPOLauncherTool) -OnShown {
-                    param($Ui)
-                    "$($Ui.Window.RequestedThemeVariant)" | Should -Be 'Light' -Because 'it starts on the theme of the settings'
-                    # Another process writes its choice in the settings of the user.
-                    Start-Sleep -Milliseconds 50
-                    $Settings = Get-PSGPOUserSetting
-                    $Settings.Theme = 'Dark'
-                    $Settings | ConvertTo-Json | Set-Content -LiteralPath (Get-PSGPOUserSettingPath) -Encoding utf8
-                    Invoke-UiLoop -Until { "$($Ui.Window.RequestedThemeVariant)" -eq 'Dark' } -TimeoutMilliseconds 4000
-                    "$($Ui.Window.RequestedThemeVariant)" | Should -Be 'Dark'
-                    $Ui.themeToggleText.Text | Should -Be 'Light mode'
-                }
-            } finally {
-                $script:PSGPOThemeDark = $null
-                Set-PSGPOUserSetting -Values @{ Theme = $null } -Confirm:$false
-            }
-        }
-
-        It 'Says why a console did not open' {
-            $script:LauncherProblem = Join-Path $TestDrive "problem-$([guid]::NewGuid()).txt"
-            Set-Content -LiteralPath $script:LauncherProblem -Value 'no display'
-            Mock Start-PSGPOToolProcess { [pscustomobject]@{ Process = [pscustomobject]@{ HasExited = $true; ExitCode = 1 }; ProblemPath = $script:LauncherProblem } }
-            Start-PSGPOLauncherWindow -Tools (Get-PSGPOLauncherTool) -OnShown {
-                param($Ui)
-                Invoke-Click $Ui.Tiles[1]
-                Invoke-UiLoop -Until { $Ui.statusTextBlock.IsVisible }
-                $Ui.statusTextBlock.IsVisible | Should -BeTrue
-                $Ui.statusTextBlock.Text | Should -Be 'Show-PSOManagerAvalonia did not open: no display'
-                $Ui.Tiles[1].IsEnabled | Should -BeTrue
-            }
-            Test-Path -LiteralPath $script:LauncherProblem | Should -BeFalse
-        }
-
+    Describe 'Loops of the windows' -Skip:$AvaloniaMissing {
         It 'Stops the loop of its own window only: another window opened from its loop keeps running' {
             Initialize-PSGPOAvaloniaRuntime
             $A = [Avalonia.Controls.Window]::new()
@@ -4219,58 +4106,6 @@ InModuleScope -ModuleName HGPM {
             }
             $State.Guarded | Should -BeFalse -Because 'both loops stopped once their windows were closed'
             $State.OpenWhenItsLoopStopped | Should -BeFalse -Because 'closing A stopped the loop of A only: B ran until it was closed'
-        }
-
-        It 'Says why a console was not started' {
-            Mock Start-PSGPOToolProcess { throw 'pwsh is not found: /opt/pwsh' }
-            Start-PSGPOLauncherWindow -Tools (Get-PSGPOLauncherTool) -OnShown {
-                param($Ui)
-                Invoke-Click $Ui.Tiles[2]
-                $Ui.statusTextBlock.IsVisible | Should -BeTrue
-                $Ui.statusTextBlock.Text | Should -Be 'Show-WmiFilterCreatorAvalonia did not open: pwsh is not found: /opt/pwsh'
-                $Ui.Tiles[2].IsEnabled | Should -BeTrue
-            }
-        }
-
-        It 'Speaks French' {
-            try {
-                $null = Set-PSGPOLanguage -Language 'fr-FR'
-                Start-PSGPOLauncherWindow -Tools (Get-PSGPOLauncherTool) -Language 'fr-FR' -OnShown {
-                    param($Ui)
-                    $Ui.Tiles[0].Content.Children[1].Text | Should -Be 'Gestion de stratégie de groupe'
-                    $Ui.themeToggleText.Text | Should -BeIn 'Mode sombre', 'Mode clair'
-                }
-            } finally { $null = Set-PSGPOLanguage -Language 'en-US' }
-        }
-
-        It 'Changes its language in its list: its texts at once, the consoles opened after, and the next start' {
-            $SettingsBefore = $env:PSGPOTOOLS_SETTINGS_PATH
-            try {
-                $env:PSGPOTOOLS_SETTINGS_PATH = Join-Path $TestDrive "settings-$([guid]::NewGuid()).json"
-                Mock Start-PSGPOToolProcess { [pscustomobject]@{ Process = [pscustomobject]@{ HasExited = $true; ExitCode = 0 }; ProblemPath = $null } }
-                Start-PSGPOLauncherWindow -Tools (Get-PSGPOLauncherTool) -Language 'en-US' -OnShown {
-                    param($Ui)
-                    @($Ui.languageComboBox.Items.Tag) | Should -Be @('en-US', 'fr-FR')
-                    $Ui.languageComboBox.SelectedItem.Tag | Should -Be 'en-US'
-                    $Ui.languageComboBox.Items[1].Content | Should -Be ('Fran' + [char]0xE7 + 'ais')
-                    $Ui.languageComboBox.SelectedIndex = 1
-                    $Ui.subtitleTextBlock.Text | Should -Be 'Choisissez une console'
-                    $Ui.themeToggleText.Text | Should -BeIn 'Mode sombre', 'Mode clair'
-                    $Ui.toolsPanel.Children[0].Content.Children[1].Text | Should -Be ('Gestion de strat' + [char]0xE9 + 'gie de groupe')
-                    Invoke-Click $Ui.toolsPanel.Children[1]
-                    Invoke-UiLoop -Until { $Ui.toolsPanel.Children[1].IsEnabled }
-                }
-                Should -Invoke Start-PSGPOToolProcess -Times 1 -Exactly -ParameterFilter { $Command -eq 'Show-PSOManagerAvalonia' -and $Language -eq 'fr-FR' }
-                (Get-PSGPOUserSetting).Language | Should -Be 'fr-FR'
-                Mock Start-PSGPOLauncherWindow { }
-                Start-HGPM
-                Should -Invoke Start-PSGPOLauncherWindow -Times 1 -Exactly -ParameterFilter { $Language -eq 'fr-FR' }
-                Start-HGPM -Language en-US
-                Should -Invoke Start-PSGPOLauncherWindow -Times 1 -Exactly -ParameterFilter { $Language -eq 'en-US' }
-            } finally {
-                $env:PSGPOTOOLS_SETTINGS_PATH = $SettingsBefore
-                $null = Set-PSGPOLanguage -Language 'en-US'
-            }
         }
     }
 
@@ -4358,7 +4193,7 @@ InModuleScope -ModuleName HGPM {
             $AddOnsBefore = $script:PSGPOAddOn
             try {
                 $script:PSGPOAddOn = @{ Searched = $true; Found = @(); Loaded = $true; Items = [System.Collections.Generic.List[object]]::new(); Logo = @{} }
-                $null = Register-PSGPOAddOn -Name 'HGPM.TestAudit' -Version '1.0' -Contract 1 -AuditColumn @(
+                $null = Register-PSGPOAddOn -Name 'HMAD.TestAudit' -Version '1.0' -Contract 1 -AuditColumn @(
                     @{ Name = 'Ticket'; Header = 'Ticket'; Width = 110; Filter = $true; All = 'All the tickets'; Get = { param($Entry) $Entry.Details.Ticket } }
                     @{ Name = 'Broken'; Header = 'Broken'; Get = { throw 'no value here' } }
                 )
@@ -4366,7 +4201,7 @@ InModuleScope -ModuleName HGPM {
                     param($Ui)
                     @($Ui.auditGrid.Columns | ForEach-Object Header)[0..6] | Should -Be @('Time', 'Account', 'Action', 'GPO or object', 'Ticket', 'Broken', 'Tier')
                     $Ui.auditGrid.Columns[0].Width.Value | Should -Be 185 -Because 'the time keeps its width'
-                    $Ui.auditGrid.Columns[1].Width.Value | Should -Be 164 -Because 'the other columns of HGPM give the room of those of the add-ons, a fifth at most'
+                    $Ui.auditGrid.Columns[1].Width.Value | Should -Be 164 -Because 'the other columns of HMAD give the room of those of the add-ons, a fifth at most'
                     $Ui.auditGrid.Columns[4].Width.Value | Should -Be 110
                     @($Ui.auditGrid.ItemsSource).Count | Should -Be 4
                     @($Ui.auditGrid.ItemsSource).AddOn1 | Should -Be @('', 'CHG1', 'CHG1', 'CHG2') -Because 'the value of the add-on for each line, the newest first'
@@ -4402,7 +4237,7 @@ InModuleScope -ModuleName HGPM {
         }
 
         It 'Reads the folder of the configuration of the domain it is given' {
-            $Directory = Import-PSGPODirectory -Path (Join-Path $PSScriptRoot '..' '..' 'HGPM' 'Samples' 'Directory.sample.json')
+            $Directory = Import-PSGPODirectory -Path (Join-Path $PSScriptRoot '..' '..' 'HMAD' 'Samples' 'Directory.sample.json')
             Mock Get-PSGPOAuditPath { $Log }
             Start-PSGPOAuditLogWindow -Directory $Directory -OnShown {
                 param($Ui)
@@ -4415,7 +4250,7 @@ InModuleScope -ModuleName HGPM {
 
     Describe 'WMI Filter Creator window' -Skip:$AvaloniaMissing {
         BeforeAll {
-            $SamplePath = Join-Path $PSScriptRoot '..' '..' 'HGPM' 'Samples' 'Directory.sample.json'
+            $SamplePath = Join-Path $PSScriptRoot '..' '..' 'HMAD' 'Samples' 'Directory.sample.json'
         }
         AfterEach { $null = Set-PSGPOLanguage -Language 'en-US' }
 
@@ -4597,9 +4432,9 @@ InModuleScope -ModuleName HGPM {
 
     Describe 'Operations in the background' -Skip:$AvaloniaMissing {
         BeforeAll {
-            # One worker for these tests: HGPM imported in its runspace once (some seconds on Windows).
+            # One worker for these tests: HMAD imported in its runspace once (some seconds on Windows).
             $Worker = New-PSGPOWindowWorker
-            $SamplePolicies = (Resolve-Path (Join-Path $PSScriptRoot '..' '..' 'HGPM' 'Samples' 'PasswordPolicy.sample.json')).Path
+            $SamplePolicies = (Resolve-Path (Join-Path $PSScriptRoot '..' '..' 'HMAD' 'Samples' 'PasswordPolicy.sample.json')).Path
             # A window that runs $Start once shown, until a callback closes it (or 3 minutes).
             function Invoke-TestOperationWindow {
                 param([hashtable]$State, [scriptblock]$Start)
@@ -4658,7 +4493,7 @@ InModuleScope -ModuleName HGPM {
             }
             $State.Failed | Should -BeNullOrEmpty
             $State.Result.Count | Should -Be 5
-            $State.Result[0] | Should -BeOfType ([GPOToolsDirectory]) -Because 'the classes of HGPM are the same types in the worker'
+            $State.Result[0] | Should -BeOfType ([GPOToolsDirectory]) -Because 'the classes of HMAD are the same types in the worker'
             $State.Result[0].DomainName | Should -Be 'test.labo'
             $State.Result[1] | Should -Be 'fr-FR' -Because 'the language of the window'
             $State.Result[2] | Should -Be 'Configuration of the window' -Because 'the configuration of the domain of the window'

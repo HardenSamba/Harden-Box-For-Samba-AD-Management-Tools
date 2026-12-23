@@ -94,7 +94,7 @@ function Write-PSGPOLogEntry {
 }
 
 # Sends an event to the log of the system when Log.SystemLog is on: the Windows event log (source
-# HGPM, Application), else syslog/journald (logger -t hgpm).
+# HMAD, Application), else syslog/journald (logger -t hgpm).
 function Write-PSGPOSystemLog {
     [CmdletBinding()]
     param(

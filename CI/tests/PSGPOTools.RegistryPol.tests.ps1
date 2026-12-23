@@ -4,12 +4,12 @@
 # written to its entries (Get-PSGPOPolicyState / Set-PSGPOPolicyState).
 # Every policy of the ADMX set is checked with PSGPOTOOLS_TEST_ALL_POLICIES=1, one in eight otherwise.
 BeforeDiscovery {
-    $ModuleManifest = Join-Path $PSScriptRoot '..' '..' 'HGPM' 'HGPM.psd1'
-    Get-Module HGPM | Remove-Module -Force
+    $ModuleManifest = Join-Path $PSScriptRoot '..' '..' 'HMAD' 'HMAD.psd1'
+    Get-Module HMAD | Remove-Module -Force
     Import-Module $ModuleManifest -Force
 }
 
-InModuleScope -ModuleName HGPM {
+InModuleScope -ModuleName HMAD {
     BeforeAll {
         $PolicyDefinitions = (Resolve-Path (Join-Path $PSScriptRoot '..' '..' 'sources' 'PolicyDefinitions')).Path
         Initialize-PSGPOAdmx -Path $PolicyDefinitions -UICulture 'en-US' 3>$null
@@ -90,6 +90,21 @@ InModuleScope -ModuleName HGPM {
             @{ Case = 'a missing bracket'; Bytes = [byte[]](0x50, 0x52, 0x65, 0x67, 1, 0, 0, 0, 0x41, 0); Message = "*'``[' expected*" }
         ) {
             { [GPOToolsRegistryPol]::Parse($Bytes) } | Should -Throw -ExpectedMessage $Message
+        }
+
+        It "Reads back a ';' in a key and in a value name" {
+            $Pol = [GPOToolsRegistryPol]::new()
+            foreach ($Name in 'a;b', ';', 'a;', '') { $Pol.Entries.Add([GPOToolsPolEntry]::new('Software\Policies\X;Y', $Name, [GPOToolsPolType]::String, [GPOToolsPolEntry]::EncodeString('v;w'))) }
+            Get-Line ([GPOToolsRegistryPol]::Parse($Pol.ToBytes())) | Should -Be (Get-Line $Pol)
+        }
+
+        It 'Reads the entries of a writer that omits the null characters of the strings' {
+            $U = [System.Text.Encoding]::Unicode
+            $Bytes = [byte[]](0x50, 0x52, 0x65, 0x67, 1, 0, 0, 0)
+            foreach ($Name in 'V', '') {
+                $Bytes += $U.GetBytes("[Software\A;$Name;") + [BitConverter]::GetBytes([uint32]4) + $U.GetBytes(';') + [BitConverter]::GetBytes([uint32]4) + $U.GetBytes(';') + [BitConverter]::GetBytes([uint32]7) + $U.GetBytes(']')
+            }
+            Get-Line ([GPOToolsRegistryPol]::Parse($Bytes)) | Should -Be @('[Software\A;V;DWord;7]', '[Software\A;;DWord;7]')
         }
 
         It 'Refuses a truncated entry' {

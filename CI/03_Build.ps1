@@ -1,18 +1,40 @@
 #Requires -Version 7.4
-# HGPM runs on PowerShell 7.4+ (pwsh), not Windows PowerShell 5.1 (powershell.exe).
+# HMAD runs on PowerShell 7.4+ (pwsh), not Windows PowerShell 5.1 (powershell.exe).
+<#
+.SYNOPSIS
+    Builds the module HMAD (HMAD/HMAD.psm1) from its three sources.
+.DESCRIPTION
+    - Code/        the sources of HGPM (upstream: JM2K69/PSGPOTools), at the paths of upstream;
+    - OADUC/Code/  the sources of OADUC (upstream: JM2K69/OADUC), at the paths of upstream;
+    - Code/HMAD/   what HMAD adds: the console, the commands of the GroupPolicy and
+                   ActiveDirectory modules of Microsoft, the central store.
+.PARAMETER OutputPath
+    Folder of the module to write; HMAD/ by default. Another one is made complete (the manifest,
+    the resources, the samples), so that a build can be tried beside the one of the repository.
+#>
+[CmdletBinding()]
+param([string]$OutputPath)
+
+$ErrorActionPreference = 'Stop'
 Write-Host "[BUILD][START] Launching Build Process" -ForegroundColor RED -BackgroundColor White
 
 # Retrieve parent folder
 $Current = (Split-Path -Path $MyInvocation.MyCommand.Path)
 $Root = ((Get-Item $Current).Parent).FullName
-# The module is HGPM whatever the folder of the repository is called (a GitHub archive is
-# extracted as PSGPOTools-<branch>, a worktree can have any name).
-$ModuleName = 'HGPM'
+# The module is HMAD whatever the folder of the repository is called (a GitHub archive is
+# extracted under the name of its branch, a worktree can have any name).
+$ModuleName = 'HMAD'
 Write-Host "[BUILD][START] Working on module $($ModuleName)" -ForegroundColor RED -BackgroundColor White
 
 $ModuleFolderPath = Join-Path -Path $Root -ChildPath $ModuleName
-
-$CodeSourcePath = Join-Path -Path $Root -ChildPath "Code"
+if ($OutputPath) {
+    $null = New-Item -ItemType Directory -Path $OutputPath -Force
+    $OutputPath = (Resolve-Path -LiteralPath $OutputPath).ProviderPath
+    if ($OutputPath.TrimEnd('/', '\') -ne $ModuleFolderPath) {
+        Copy-Item -Path (Join-Path $ModuleFolderPath '*') -Destination $OutputPath -Recurse -Force -Exclude "$ModuleName.psm1"
+        $ModuleFolderPath = $OutputPath
+    }
+}
 
 $ExportPath = Join-Path -Path $ModuleFolderPath -ChildPath "$($ModuleName).psm1"
 
@@ -27,18 +49,36 @@ function Get-BuildSource {
     $files = @(Get-ChildItem -LiteralPath $Path -Filter *.ps1 -File)
     [System.Linq.Enumerable]::ToArray([System.Linq.Enumerable]::OrderBy($files, [Func[object, string]] { param($File) $File.Name }, [System.StringComparer]::OrdinalIgnoreCase))
 }
-$ClassFolderPath = Join-Path -Path $CodeSourcePath -ChildPath 'Classes'
-$PrivateFunctionsFolderPath = Join-Path -Path $CodeSourcePath -ChildPath 'Functions' -AdditionalChildPath 'Private'
-$PublicFunctionsFolderPath = Join-Path -Path $CodeSourcePath -ChildPath 'Functions' -AdditionalChildPath 'Public'
-$PublicFunctions = @(Get-BuildSource $PublicFunctionsFolderPath)
+# The folders of each source: its classes, its private and its public functions.
+$SourceFolders = @(
+    @{ Classes = 'Code/Classes'; Private = 'Code/Functions/Private'; Public = 'Code/Functions/Public' }
+    @{ Classes = 'OADUC/Code/Classes'; Private = 'OADUC/Code/Functions/Private'; Public = 'OADUC/Code/Functions/Public' }
+    @{ Classes = 'Code/HMAD/Classes'; Private = 'Code/HMAD/Private'; Public = 'Code/HMAD/Public' }
+)
+$PublicFunctions = @(foreach ($Folder in $SourceFolders) { Get-BuildSource (Join-Path $Root $Folder.Public) })
 # Classes first (the functions use them), then the private and public functions, then the post content.
-$Sources = @(Get-BuildSource $ClassFolderPath) + @(Get-BuildSource $PrivateFunctionsFolderPath) + $PublicFunctions
+$Sources = @(foreach ($Folder in $SourceFolders) { Get-BuildSource (Join-Path $Root $Folder.Classes) }) +
+    @(foreach ($Folder in $SourceFolders) { Get-BuildSource (Join-Path $Root $Folder.Private) }) + $PublicFunctions
 $PostContentPath = Join-Path -Path $Current -ChildPath '03_postContent.ps1'
 if (Test-Path -LiteralPath $PostContentPath) { $Sources += Get-Item -LiteralPath $PostContentPath }
 
+# The build would keep the last one of two functions or classes of the same name.
+$Names = @(foreach ($Source in $Sources) { [regex]::Matches([System.IO.File]::ReadAllText($Source.FullName), '(?m)^(?:function|class|enum) +([\w-]+)') | ForEach-Object { $_.Groups[1].Value } })
+$Twice = @($Names | Group-Object | Where-Object Count -GT 1 | ForEach-Object Name)
+if ($Twice.Count) { throw "Defined more than once: $($Twice -join ', ')." }
+
+# The aliases to export: those the public functions declare ([Alias()] on the function), and those
+# of the commands of HMAD (Set-Alias, at the end of the module).
+$AliasNames = @(foreach ($Source in $PublicFunctions) {
+        $Ast = [System.Management.Automation.Language.Parser]::ParseFile($Source.FullName, [ref]$null, [ref]$null)
+        foreach ($Function in $Ast.FindAll({ param($Node) $Node -is [System.Management.Automation.Language.FunctionDefinitionAst] -and $Node.Parent.Parent.Parent -eq $null }, $false)) {
+            foreach ($Attribute in @($Function.Body.ParamBlock.Attributes)) { if ($Attribute.TypeName.Name -eq 'Alias') { $Attribute.PositionalArguments.Value } }
+        }
+    }) | Sort-Object -Unique
+
 Write-Host "[BUILD][START][MAIN PSM1] Building main PSM1" -ForegroundColor RED -BackgroundColor White
 $Content = [System.Text.StringBuilder]::new()
-[void]$Content.Append("# Generated from Code/ by CI/03_Build.ps1 (build of Nicolas BAUDIN): edit Code/, not this file.`n")
+[void]$Content.Append("# Generated from Code/ by CI/03_Build.ps1 (build of Nicolas BAUDIN): edit Code/ and OADUC/Code/, not this file.`n")
 foreach ($Source in $Sources) {
     $Text = [System.IO.File]::ReadAllText($Source.FullName) -replace "`r`n", "`n"
     if (-not $Text.EndsWith("`n")) { $Text += "`n" }
@@ -52,11 +92,13 @@ $FunctionsToExport = @($PublicFunctions.BaseName | Sort-Object)
 $Manifest = Join-Path -Path $ModuleFolderPath -ChildPath "$($ModuleName).psd1"
 # Only when the public functions changed: Update-ModuleManifest rewrites the whole file (its date
 # included), so a build would otherwise always leave the manifest changed.
-$Exported = @((Import-PowerShellDataFile -Path $Manifest).FunctionsToExport | Sort-Object)
-if (($Exported -join ',') -ne ($FunctionsToExport -join ',')) {
-    Update-ModuleManifest -Path $Manifest -FunctionsToExport $FunctionsToExport
+$Data = Import-PowerShellDataFile -Path $Manifest
+$Exported = @($Data.FunctionsToExport | Sort-Object)
+$ExportedAliases = @($Data.AliasesToExport | Where-Object { $_ } | Sort-Object)
+if (($Exported -join ',') -ne ($FunctionsToExport -join ',') -or ($ExportedAliases -join ',') -ne (@($AliasNames) -join ',')) {
+    Update-ModuleManifest -Path $Manifest -FunctionsToExport $FunctionsToExport -AliasesToExport @($AliasNames)
     # Update-ModuleManifest comments out empty exports, which would fall back to '*'
-    (Get-Content -Path $Manifest) -replace '^# VariablesToExport = @\(\)', 'VariablesToExport = @()' |
+    (Get-Content -Path $Manifest) -replace '^# (Variables|Aliases|Cmdlets)ToExport = @\(\)', '$1ToExport = @()' |
         Set-Content -Path $Manifest -Encoding utf8
     Write-Host "[BUILD][PSD1] FunctionsToExport updated" -ForegroundColor RED -BackgroundColor White
 }

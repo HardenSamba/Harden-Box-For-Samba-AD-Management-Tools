@@ -12,6 +12,25 @@ La fenêtre est en [Avalonia 11](https://avaloniaui.net/), hébergée par PowerS
 - les données des listes et des arbres sont de petites classes PowerShell (`AvaloniaTreeNode`,
   `AvaloniaHistoryNode`, `AvaloniaConfigurationRow`…) : Avalonia se lie à leurs propriétés.
 
+## Une fenêtre pour toutes les consoles { #one-window }
+
+`Start-HMAD` ([sa page](../features/start-hmad.md)) montre les consoles des stratégies de groupe et de
+l'annuaire dans une seule fenêtre, avec le code qu'elles ont dans leur propre fenêtre
+(`Code/HMAD/Private/HMADConsoleHost.ps1`) :
+
+- Une console est une fonction (`Start-*Window`) dont les gestionnaires trouvent les variables dans la
+  portée en cours quand ils s'exécutent, la sienne, puisqu'elle reste dans sa boucle jusqu'à la
+  fermeture de la fenêtre. Dans la boucle d'une seule fenêtre, deux consoles prendraient les variables
+  l'une de l'autre. Chaque page tourne donc dans un **module dynamique à elle** : les fonctions `Start-*`
+  et `Initialize-*` qui font la console y sont recréées et dot-sourcées ; toutes les autres fonctions
+  sont celles de HMAD, avec son état (la langue, le thème, les caches, les add-ons).
+- `Open-HMADConsole` ouvre une console : dans sa fenêtre quand rien ne l'héberge, sinon dans la page en
+  construction. `New-HMADConsoleWindow` lui donne alors, au lieu d'une fenêtre, le contrôle de sa page :
+  le logo, le bouton du thème et la barre d'état de la console sont masqués, ceux de la fenêtre servent.
+- Une page est construite la première fois que son outil est choisi, puis gardée : un outil reste comme
+  il a été laissé. Une page qui ne peut pas s'ouvrir dit pourquoi, avec **Réessayer** ; les autres
+  continuent. Une autre langue reconstruit les pages.
+
 ## Le runtime
 
 `Resources/AvaloniaPackages.json` épingle les 21 paquets NuGet de la fenêtre (Avalonia, Skia,
@@ -81,14 +100,14 @@ Les tests de l'interface ouvrent les fenêtres sans elle : une erreur y arrête 
 La console GPO lit et écrit des choses qui prennent des secondes ou des minutes : Actualiser (F5)
 et Changer de contrôleur de domaine..., Détecter maintenant (onglet État), Sauvegarder et Tout
 sauvegarder (onglet Historique), Enregistrer le rapport.... Elles tournent dans un worker de la
-console : un runspace à lui, ouvert au démarrage de la console, où HGPM est importé une fois
+console : un runspace à lui, ouvert au démarrage de la console, où HMAD est importé une fois
 (quelques secondes sous Windows, où le module est analysé ; la première opération l'attend). La
 fenêtre reste dessinée et répond : un bandeau dit ce qui tourne, l'arbre et les détails du domaine
 attendent (aucune autre modification ne commence entre-temps), et **Annuler** arrête une lecture
 (pas une sauvegarde, qui écrit et n'est pas laissée à moitié).
 
 Le bloc d'une opération tourne dans la portée du module, dans le worker : il trouve les fonctions de
-HGPM, et ce dont il a besoin de la fenêtre lui est passé en arguments. Les objets de HGPM vont au
+HMAD, et ce dont il a besoin de la fenêtre lui est passé en arguments. Les objets de HMAD vont au
 worker et en reviennent tels quels, ses classes étant les mêmes types dans les deux runspaces ; le
 worker reçoit la langue et la configuration du domaine de la fenêtre au début de l'opération, et les
 fichiers ADMX chargés sont des membres statiques, déjà partagés (`PSGPOWindowOperation.ps1`,
@@ -97,7 +116,7 @@ sur le fil de la fenêtre, où sont leurs mocks ; le worker a ses propres tests 
 erreur, une annulation, une seconde opération refusée).
 
 !!! note "Les classes et les runspaces"
-    Une méthode d'une classe de HGPM qui appelle le module s'exécute dans le runspace qui a défini
+    Une méthode d'une classe de HMAD qui appelle le module s'exécute dans le runspace qui a défini
     la classe, celui de la fenêtre, même quand le worker l'appelle (la lecture des fichiers d'une
     GPO pour un rapport). Ce runspace ne prend un tel appel qu'entre deux commandes de son
     pipeline, jamais pendant la boucle de la fenêtre : le worker attendait sans fin. Pendant une
@@ -111,7 +130,8 @@ erreur, une annulation, une seconde opération refusée).
 ## Tests de la fenêtre
 
 `Start-PSGPOManagerWindow -OnShown { param($Ui) ... }` (et `Start-PSGPOPasswordPolicyWindow` pour
-la console des PSO, sa fenêtre d'un PSO dans `$Ui.Editor`) ouvre la vraie fenêtre et exécute le bloc
+la console des PSO, sa fenêtre d'un PSO dans `$Ui.Editor`, `Start-HMADWindow` pour la fenêtre de
+`Start-HMAD`) ouvre la vraie fenêtre et exécute le bloc
 une fois qu'elle est affichée, avec ses contrôles par nom : les tests de l'interface cliquent,
 saisissent et vérifient ce que montre la fenêtre, puis la fenêtre se ferme. Ils tournent sous
 Windows et dans la session X d'un ordinateur Linux.

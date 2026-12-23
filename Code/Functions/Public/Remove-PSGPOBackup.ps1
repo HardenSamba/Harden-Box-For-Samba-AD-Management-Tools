@@ -19,7 +19,7 @@ function Remove-PSGPOBackup {
     .EXAMPLE
         Get-PSGPOBackup -Path /srv/gpo-backups -Deleted -Name 'U - Lyon - Printers' | Remove-PSGPOBackup
     .LINK
-        https://jm2k69.github.io/PSGPOTools/en/reference/commands/remove-psgpobackup/
+        https://github.com/HardenSamba/Harden-Box-For-Samba-AD-Management-Tools/blob/master/docs/en/reference/commands/remove-psgpobackup.md
     .LINK
         Get-PSGPOBackup
     .LINK

@@ -15,7 +15,7 @@ function Get-PSGPOMigrationTable {
     .OUTPUTS
         PSGPOTools.MigrationEntry
     .LINK
-        https://jm2k69.github.io/PSGPOTools/en/reference/commands/get-psgpomigrationtable/
+        https://github.com/HardenSamba/Harden-Box-For-Samba-AD-Management-Tools/blob/master/docs/en/reference/commands/get-psgpomigrationtable.md
     #>
     [CmdletBinding()]
     [OutputType('PSGPOTools.MigrationEntry')]

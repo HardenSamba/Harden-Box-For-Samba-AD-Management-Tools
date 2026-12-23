@@ -6,12 +6,12 @@
 # into a folder or the central store. The real package is extracted by CI/Get-AdmxSource.ps1
 # before the tests; the copy into a real SYSVOL is tested in PSGPOTools.Ldap.tests.ps1.
 BeforeDiscovery {
-    $ModuleManifest = Join-Path $PSScriptRoot '..' '..' 'HGPM' 'HGPM.psd1'
-    Get-Module HGPM | Remove-Module -Force
+    $ModuleManifest = Join-Path $PSScriptRoot '..' '..' 'HMAD' 'HMAD.psd1'
+    Get-Module HMAD | Remove-Module -Force
     Import-Module $ModuleManifest -Force
 }
 
-InModuleScope -ModuleName HGPM {
+InModuleScope -ModuleName HMAD {
     BeforeAll {
         $Sources = Join-Path $PSScriptRoot '..' '..' 'sources' 'PolicyDefinitions'
         # A small PolicyDefinitions folder: two .admx files and two languages (named as the
@@ -155,7 +155,7 @@ InModuleScope -ModuleName HGPM {
             $script:Download = Join-Path $TestDrive 'other.msi'
             [System.IO.File]::WriteAllBytes($script:Download, [byte[]](200..1))
             $Path = Join-Path $TestDrive "folder-$([guid]::NewGuid().ToString('N'))"
-            { Install-PSGPOAdmx -Path $Path -UICulture en-US -Confirm:$false } | Should -Throw '*download of https://download.microsoft.com/*is not the package HGPM pins*SHA-256*nothing is installed*'
+            { Install-PSGPOAdmx -Path $Path -UICulture en-US -Confirm:$false } | Should -Throw '*download of https://download.microsoft.com/*is not the package HMAD pins*SHA-256*nothing is installed*'
             Should -Invoke Expand-PSGPOAdmxMsi -Times 0 -Exactly
             Test-Path -LiteralPath $Path | Should -BeFalse
         }
@@ -167,7 +167,7 @@ InModuleScope -ModuleName HGPM {
             Should -Invoke Invoke-WebRequest -Times 0 -Exactly
             $Other = Join-Path $TestDrive 'other-copy.msi'
             [System.IO.File]::WriteAllBytes($Other, [byte[]](1..199))
-            { Install-PSGPOAdmx -Path (Join-Path $TestDrive 'never') -MsiPath $Other -Confirm:$false } | Should -Throw "*other-copy.msi' is not the package HGPM pins*"
+            { Install-PSGPOAdmx -Path (Join-Path $TestDrive 'never') -MsiPath $Other -Confirm:$false } | Should -Throw "*other-copy.msi' is not the package HMAD pins*"
             { Install-PSGPOAdmx -Path (Join-Path $TestDrive 'never') -MsiPath (Join-Path $TestDrive 'missing.msi') -Confirm:$false } | Should -Throw "*No file*missing.msi*Administrative Templates.msi*"
             Test-Path -LiteralPath (Join-Path $TestDrive 'never') | Should -BeFalse
         }
@@ -178,7 +178,7 @@ InModuleScope -ModuleName HGPM {
             [System.IO.File]::WriteAllText((Join-Path $Tampered 'Two.admx'), "<policyDefinitions>changed</policyDefinitions>`n")
             $script:Extracted = $Tampered
             $Path = Join-Path $TestDrive "folder-$([guid]::NewGuid().ToString('N'))"
-            { Install-PSGPOAdmx -Path $Path -UICulture en-US -Confirm:$false } | Should -Throw '*does not hold the ADMX files HGPM pins*.admx files differ*nothing is installed*'
+            { Install-PSGPOAdmx -Path $Path -UICulture en-US -Confirm:$false } | Should -Throw '*does not hold the ADMX files HMAD pins*.admx files differ*nothing is installed*'
             Test-Path -LiteralPath $Path | Should -BeFalse
         }
 
@@ -223,6 +223,65 @@ InModuleScope -ModuleName HGPM {
             $Result.Path | Should -Be '\\dc.hardenbox.labo\SYSVOL\hardenbox.labo\Policies\PolicyDefinitions'
             $script:Copied | Should -Be @('en-US/One.adml', 'en-US/Two.adml', 'fr-FR/One.adml', 'fr-FR/Two.adml', 'One.admx', 'Two.admx')
             Should -Invoke Write-PSGPOAuditEntry -Times 1 -Exactly -ParameterFilter { $Action -eq 'InstallAdmx' -and $Details.Files -eq 6 -and $Details.Package -eq $script:Pin.Name -and $Details.Sha256 -eq $script:Pin.Sha256 }
+        }
+
+        It 'Creates the central store in one go: written aside, renamed once whole, and nothing left when it fails' -Skip:$IsWindows {
+            $Directory = [GPOToolsLdapDirectory]::new('hardenbox.labo', 'DC=hardenbox,DC=labo', 'dc.hardenbox.labo', 'Samba AD')
+            Mock Assert-PSGPOKerberosOnly { }
+            $script:Commands = [System.Collections.Generic.List[string]]::new()
+            $script:Fail = $null
+            Mock Invoke-PSGPOSmbClient {
+                $script:Commands.Add($Command)
+                if ($Command -like 'ls *') { return $null }
+                if ($script:Fail -and $Command -like $script:Fail) { throw 'NT_STATUS_DISK_FULL' }
+                , @()
+            }
+            Copy-PSGPOAdmxCentralStore -Directory $Directory -Source $script:Source | Should -Be '\\dc.hardenbox.labo\SYSVOL\hardenbox.labo\Policies\PolicyDefinitions'
+            $script:Commands.Count | Should -Be 3
+            $script:Commands[1] | Should -Match 'mkdir "(PolicyDefinitions\.[0-9a-f]{8}\.tmp)"; cd "\1"; prompt OFF; recurse ON; mput "en-US"; mput "fr-FR"; mput "\*\.admx"$'
+            $script:Commands[2] | Should -Match '^cd "hardenbox\.labo\\Policies"; rename "PolicyDefinitions\.[0-9a-f]{8}\.tmp" "PolicyDefinitions"$'
+            foreach ($Step in '*mput*', '*rename*') {
+                $script:Commands.Clear()
+                $script:Fail = $Step
+                { Copy-PSGPOAdmxCentralStore -Directory $Directory -Source $script:Source } | Should -Throw '*NT_STATUS_DISK_FULL*'
+                $script:Commands[-1] | Should -Match 'deltree "PolicyDefinitions\.[0-9a-f]{8}\.tmp"$'
+            }
+            # A store that is there: its files replaced in place, those of the languages first.
+            $script:Commands.Clear()
+            $script:Fail = $null
+            Mock Invoke-PSGPOSmbClient { '  PolicyDefinitions                   D        0  Mon Nov  2 10:00:00 2026' } -ParameterFilter { $Command -like 'ls *' }
+            $null = Copy-PSGPOAdmxCentralStore -Directory $Directory -Source $script:Source
+            $script:Commands | Should -HaveCount 1
+            $script:Commands[0] | Should -Match 'cd "hardenbox\.labo\\Policies\\PolicyDefinitions"; prompt OFF; recurse ON; mput "en-US"'
+        }
+
+        It 'Does the same on a share read as a folder' {
+            $Policies = Join-Path $TestDrive 'Policies'
+            $null = New-Item -ItemType Directory -Path $Policies
+            $Copy = @{ Source = $script:Source; PoliciesPath = $Policies; Folder = 'PolicyDefinitions'; Aside = 'PolicyDefinitions.0a1b2c3d.tmp' }
+            $script:Full = $true
+            $script:CopyItem = Get-Command -Name Copy-Item -CommandType Cmdlet
+            Mock Copy-Item {
+                if ($script:Full -and "$LiteralPath" -like '*Two.admx') { throw 'There is not enough space on the disk.' }
+                & $script:CopyItem -LiteralPath $LiteralPath -Destination $Destination -Recurse:([bool]$Recurse) -Force -ErrorAction Stop
+            }
+            { Copy-PSGPOAdmxFolder @Copy } | Should -Throw '*not enough space*'
+            @(Get-ChildItem -LiteralPath $Policies) | Should -BeNullOrEmpty -Because 'GPMC would use a store without all its files'
+            $script:Full = $false
+            Copy-PSGPOAdmxFolder @Copy
+            (Get-ChildItem -LiteralPath $Policies).Name | Should -Be 'PolicyDefinitions'
+            @(Get-ChildItem -LiteralPath $Policies -Recurse -File).Count | Should -Be 6
+            # Again, in the store that is there: the files of others are kept.
+            Set-Content -LiteralPath (Join-Path $Policies 'PolicyDefinitions' 'vendor.admx') -Value 'x'
+            Copy-PSGPOAdmxFolder @Copy
+            (Get-ChildItem -LiteralPath $Policies).Name | Should -Be 'PolicyDefinitions'
+            @(Get-ChildItem -LiteralPath $Policies -Recurse -File).Count | Should -Be 7
+        }
+
+        It 'Does not wait without end for a server that stops answering' {
+            Mock Invoke-WebRequest { throw 'The request was canceled due to the configured OperationTimeout of 60 seconds elapsing.' }
+            { Save-PSGPOAdmxPackage -Path (Join-Path $TestDrive 'package.msi') } | Should -Throw '*Cannot download*60 seconds*-MsiPath*'
+            Should -Invoke Invoke-WebRequest -Times 1 -Exactly -ParameterFilter { $OperationTimeoutSeconds -eq 60 -and $ConnectionTimeoutSeconds -eq 30 }
         }
 
         It 'Keeps the central store that has ADMX files unless -Force' {

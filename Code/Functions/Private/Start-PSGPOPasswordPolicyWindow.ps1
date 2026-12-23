@@ -30,7 +30,7 @@ function Start-PSGPOPasswordPolicyWindow {
     Initialize-PSGPOAvaloniaRuntime
     $null = Set-PSGPOLanguage -Language $Language
 
-    $window = [Avalonia.Markup.Xaml.AvaloniaRuntimeXamlLoader]::Parse((ConvertTo-PSGPOLocalizedXaml -Xaml (Get-PSGPOPasswordPolicyWindowXaml)))
+    $window = New-HMADConsoleWindow -Xaml (ConvertTo-PSGPOLocalizedXaml -Xaml (Get-PSGPOPasswordPolicyWindowXaml))
     Set-PSGPOWindowIcon -Window $window
     $names = 'logoImage', 'subtitleTextBlock', 'policiesButton', 'resultantButton', 'refreshButton', 'themeToggleButton', 'themeToggleIcon', 'themeToggleText',
     'demoBanner', 'errorBanner', 'errorBannerTextBlock', 'policiesView', 'policiesHeaderTextBlock', 'newPolicyButton', 'editPolicyButton', 'deletePolicyButton',
@@ -195,7 +195,7 @@ function Start-PSGPOPasswordPolicyWindow {
     $ui.policiesButton.Add_Click({ Show-View 'Policies' })
     $ui.resultantButton.Add_Click({ Show-View 'Resultant' })
     $ui.refreshButton.Add_Click({ Invoke-StoreRefresh })
-    $window.add_KeyDown({
+    (Get-HMADKeyTarget -Window $window).add_KeyDown({
         param($control, $e)
         if ($e.Key -eq [Avalonia.Input.Key]::F5) { Invoke-StoreRefresh; $e.Handled = $true }
     })
@@ -276,7 +276,7 @@ function Start-PSGPOPasswordPolicyWindow {
     } else {
         $statusItems.Add((& $newItem 'server' (Get-PSGPOText 'Domain controller not reached') $StoreError))
     }
-    # Then the version of HGPM, and whether a newer one is on the PowerShell Gallery.
+    # Then the version of HMAD, and whether a newer one is in the releases on GitHub.
     $statusItems.Add((Get-PSGPOVersionStatusItem).PSObject.BaseObject)
     $ui.statusBarList.ItemsSource = @($statusItems)
 

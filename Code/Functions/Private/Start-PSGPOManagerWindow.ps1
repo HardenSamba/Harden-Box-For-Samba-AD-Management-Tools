@@ -33,6 +33,9 @@ function Start-PSGPOManagerWindow {
         # of before it opens.
         [hashtable]$AdmxSource,
 
+        # The domain has no central store: the window that creates it, over the console once open.
+        [switch]$ProposeCentralStore,
+
         [scriptblock]$OnShown
     )
 
@@ -41,10 +44,10 @@ function Start-PSGPOManagerWindow {
 
     $xaml = Get-PSGPOManagerWindowXaml
 
-    # The configuration of HGPM for the domain shown (SYSVOL of its domain controller).
+    # The configuration of HMAD for the domain shown (SYSVOL of its domain controller).
     Use-PSGPODomainConfiguration -Directory $Directory -Force
-    $window = [Avalonia.Markup.Xaml.AvaloniaRuntimeXamlLoader]::Parse((ConvertTo-PSGPOLocalizedXaml -Xaml $xaml))
-    # The logo of HGPM: the icon of the window and the image of its header.
+    $window = New-HMADConsoleWindow -Xaml (ConvertTo-PSGPOLocalizedXaml -Xaml $xaml)
+    # The logo of HMAD: the icon of the window and the image of its header.
     Set-PSGPOWindowIcon -Window $window
     # Each named control of the window in a variable of its name ($treeView...), where the
     # handlers and the views find it; $ui holds them all (-OnShown).
@@ -72,6 +75,7 @@ function Start-PSGPOManagerWindow {
     . Initialize-PSGPOManagerStarterGpoView
     . Initialize-PSGPOManagerWmiFilterView
     . Initialize-PSGPOManagerToolbarView
+    . Initialize-PSGPOManagerCentralStoreView
     . Initialize-PSGPOManagerSomView
     . Initialize-PSGPOManagerStatusView
 
@@ -89,12 +93,14 @@ function Start-PSGPOManagerWindow {
     # The editor at once: through the gate of the ADMX files, so that they are read.
     if ($StartView -eq 'Editor' -and $AdmxSource) { Open-GpoEditor -Gpo $null } else { Show-View $StartView }
 
-    # Then the version of HGPM, and whether a newer one is on the PowerShell Gallery.
-    # The version of HGPM read once (the Gallery), kept when the domain is read again.
+    # Then the version of HMAD, and whether a newer one is in the releases on GitHub.
+    # The version of HMAD read once (the releases), kept when the domain is read again.
     $versionStatusItems = @(Get-PSGPOVersionStatusItem)
     $statusBarList.ItemsSource = @(Get-PSGPOStatusBarItem -Platform (Get-PSGPOPlatform) -Directory $Directory -DirectoryError $DirectoryError) + $versionStatusItems
 
     Show-PSGPOWindow -Window $window
+    # Posted: the console is drawn first.
+    if ($ProposeCentralStore) { [Avalonia.Threading.Dispatcher]::UIThread.Post([System.Action] { Open-CentralStoreWindow -Proposed }) }
 
     # A hashtable, because assigning a variable inside the posted action would only set a child-scope copy.
     $onShownState = @{ Error = $null }

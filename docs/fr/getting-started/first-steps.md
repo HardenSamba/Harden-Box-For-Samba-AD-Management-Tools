@@ -1,45 +1,53 @@
 # Premiers pas
 
-## Commencer par le lanceur
-
-```powershell
-Import-Module HGPM
-Start-HGPM
-```
-
-[Le lanceur](../features/launcher.md) a une tuile pour chaque outil de HGPM : Gestion de stratégie
-de groupe, Paramètres de mot de passe, Créateur de filtres WMI, Policy Analyzer et Journal
-d'audit. Un clic ouvre
-l'outil sur le domaine de l'ordinateur, dans la langue choisie dans sa liste. Chaque outil est aussi
-une commande, qui prend les paramètres que la tuile ne donne pas, comme ci-dessous.
-
-![Le lanceur](../assets/screenshots/56-launcher.fr.png)
-
-## Ouvrir la console sur votre domaine
-
-```powershell
-Import-Module HGPM
-Show-GPOManagerAvalonia
-```
-
-Sans paramètre, la console trouve le domaine toute seule : le domaine de l'ordinateur (Windows,
-ou `smb.conf` / `krb5.conf` sous Linux), ou l'ordinateur lui-même quand c'est un contrôleur de
-domaine. Donnez-lui le contrôleur de domaine quand elle ne peut pas :
+## Ouvrir HMAD
 
 ```powershell
 # Linux : d'abord un ticket Kerberos
 kinit administrator@HARDENBOX.LABO
-Show-GPOManagerAvalonia -Server dc.hardenbox.labo
+
+Import-Module HMAD
+Start-HMAD
+```
+
+[La fenêtre HMAD](../features/start-hmad.md) a tous les outils du module, dans la barre de navigation à
+gauche : les stratégies de groupe, les utilisateurs et ordinateurs, les mots de passe, la délégation, le
+DNS, le DHCP, les sites, l'éditeur AD, le journal d'audit et la configuration. Un outil s'ouvre sur le
+domaine de l'ordinateur la première fois qu'il est choisi, et reste comme vous l'avez laissé quand vous
+passez à un autre. La langue et le thème, dans l'en-tête, sont ceux de tous les outils.
+
+![La fenêtre HMAD](../assets/screenshots/hmad-window.fr.png)
+
+Cette page continue avec les stratégies de groupe ; les outils de l'annuaire ont
+[leurs propres premiers pas](https://hardensamba.github.io/Harden-Box-For-Samba-AD-Management-Tools/directory/fr/getting-started/first-steps/).
+
+## Choisir le domaine
+
+Sans paramètre, HMAD trouve le domaine tout seul : le domaine de l'ordinateur (Windows,
+ou `smb.conf` / `krb5.conf` sous Linux), ou l'ordinateur lui-même quand c'est un contrôleur de
+domaine. Donnez-lui le contrôleur de domaine quand il ne peut pas :
+
+```powershell
+Start-HMAD -Server dc.hardenbox.labo
 ```
 
 Quand le domaine ne peut pas être lu (pas de ticket, serveur injoignable…), la fenêtre s'ouvre
 quand même et dit pourquoi. Quand aucun domaine n'est trouvé, elle montre un annuaire d'exemple
 sous un bandeau **environnement de démonstration**, pour découvrir la console hors ligne.
 
+Chaque outil est aussi une commande, qui l'ouvre dans sa propre fenêtre et prend les paramètres que
+`Start-HMAD` n'a pas. Pour les stratégies de groupe :
+
+```powershell
+Show-GPOManagerAvalonia -Server dc.hardenbox.labo
+```
+
 ## Les modèles d'administration
 
-L'éditeur de stratégies a besoin des fichiers ADMX et ADML. La première fois, quand aucun magasin
-central du domaine n'est trouvé, une fenêtre demande le dossier `PolicyDefinitions` (le dossier local sous
+L'éditeur de stratégies a besoin des fichiers ADMX et ADML. Quand le domaine n'a pas de magasin central
+et que votre compte l'administre, une fenêtre
+[propose de le créer](installation.md#central-store-proposed), avec les fichiers de Windows et des
+produits que vous choisissez. Sinon, la première fois, une fenêtre demande le dossier `PolicyDefinitions` (le dossier local sous
 Windows, une copie ou le magasin central de SYSVOL sous Linux) et la langue de ses ADML, détectée
 d'après le nom de ses dossiers de langue ; le choix est mémorisé, et redemandé après un chargement
 qui a échoué. Ensuite, la console s'ouvre aussitôt et les lit la première fois qu'elle en a besoin
@@ -74,22 +82,15 @@ l'arborescence, et son info-bulle donne le dossier d'où viennent les fichiers A
 - **Clic droit** : ce que vous pouvez faire à cet endroit, comme dans GPMC (créer et lier, lier une
   GPO existante, modifier, supprimer un lien, supprimer, restaurer, approuver…). Seul ce que votre
   compte a le droit de faire est proposé.
-- **En haut** : le navigateur ADMX, la fenêtre **Settings** (configuration du domaine), les thèmes
-  clair et sombre.
+- **En haut** : Actualiser, le navigateur ADMX, la fenêtre **Paramètres** (configuration du domaine).
 - **En bas** : cet ordinateur, son domaine, et le contrôleur de domaine avec son service
   d'annuaire.
 
-## La console des stratégies de mot de passe
+## Les stratégies de mot de passe
 
-`Show-PSOManagerAvalonia` ouvre la deuxième console de HGPM, pour les stratégies de mot de passe
-affinées (PSO) du domaine, comme le Centre d'administration Active Directory : les mêmes `-Server`,
-`-Credential`, `-UseSsl` et `-Language`.
-
-```powershell
-Show-PSOManagerAvalonia -Server dc.hardenbox.labo -Language fr-FR
-```
-
-![La console des stratégies de mot de passe](../assets/screenshots/29-pso-list.fr.png)
+**Mots de passe**, dans la barre de navigation, gère les stratégies de mot de passe affinées (PSO) du
+domaine, comme le Centre d'administration Active Directory : les créer, les appliquer, et voir celle que
+reçoit un utilisateur ou un groupe, et pourquoi.
 
 Voir [stratégies de mot de passe](../features/password-policies.md).
 

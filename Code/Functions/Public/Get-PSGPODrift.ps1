@@ -39,7 +39,7 @@ function Get-PSGPODrift {
     .EXAMPLE
         (Get-PSGPODrift -Path D:\GPO_Backup -Name 'Default Domain Policy').Changes | Format-Table Change, Path, Name, Before, After
     .LINK
-        https://jm2k69.github.io/PSGPOTools/en/reference/commands/get-psgpodrift/
+        https://github.com/HardenSamba/Harden-Box-For-Samba-AD-Management-Tools/blob/master/docs/en/reference/commands/get-psgpodrift.md
     .LINK
         Backup-PSGPO
     .LINK

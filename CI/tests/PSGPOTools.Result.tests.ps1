@@ -5,12 +5,12 @@
 # Windows member CLI of powershell.labo, the Samba domain controller of hardenbox.labo), the commands
 # run as they are called, mocked.
 BeforeDiscovery {
-    $ModuleManifest = Join-Path $PSScriptRoot '..' '..' 'HGPM' 'HGPM.psd1'
-    Get-Module HGPM | Remove-Module -Force
+    $ModuleManifest = Join-Path $PSScriptRoot '..' '..' 'HMAD' 'HMAD.psd1'
+    Get-Module HMAD | Remove-Module -Force
     Import-Module $ModuleManifest -Force
 }
 
-InModuleScope -ModuleName HGPM {
+InModuleScope -ModuleName HMAD {
     BeforeAll {
         $Fixtures = Join-Path $PSScriptRoot 'Fixtures' 'Rsop'
         # A gpresult /x of one computer part: two GPOs applied, the others denied for each reason.
@@ -105,7 +105,7 @@ InModuleScope -ModuleName HGPM {
         }
 
         It 'Runs gpupdate through PowerShell remoting on another computer without RSAT, and says a failure' -Skip:(-not $IsWindows) {
-            Mock Get-Command { $null } -ParameterFilter { $Name -eq 'Invoke-GPUpdate' }
+            Mock Get-Command { $null } -ParameterFilter { $Name -eq 'GroupPolicy\Invoke-GPUpdate' }
             Mock Invoke-Command { 'Updating policy...'; 0 } -ParameterFilter { $ComputerName -eq 'PC01' }
             Mock Invoke-Command { throw 'WinRM cannot complete the operation' } -ParameterFilter { $ComputerName -eq 'PC02' }
             $Results = @(Invoke-PSGPOUpdate -ComputerName PC01, PC02 -Confirm:$false)

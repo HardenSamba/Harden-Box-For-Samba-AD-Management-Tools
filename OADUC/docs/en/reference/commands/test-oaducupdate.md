@@ -1,0 +1,75 @@
+# Test-OADUCUpdate
+
+Tells whether a newer version of HMAD, or of its add-ons, is published.
+
+_The help of the command, as `Get-Help Test-OADUCUpdate -Full` gives it._
+
+## Syntax
+
+```powershell
+Test-OADUCUpdate [[-Repository] <string>] [-Prerelease] [-Quiet] [<CommonParameters>]
+```
+
+## Description
+
+Compares the version of HMAD loaded in the session with the latest release of its repository on GitHub, as semantic versions: a prerelease comes before its release (1.0.0-preview1 before 1.0.0), and the prereleases sort by their label (alpha, beta, rc). HMAD is not on the PowerShell Gallery: -Repository gives a repository of PSResourceGet your company runs.
+
+The prereleases count when the version loaded is one, or with -Prerelease; a stable version is otherwise only compared with the stable ones. The result gives the command that updates HMAD: its release opened in the browser, or, with -Repository, Update-PSResource when HMAD was installed from it and Install-PSResource otherwise.
+
+The add-ons installed that follow a repository (their manifest requires a minimum version of HMAD, ModuleVersion) are compared too, in AddOns, with the one of -Repository, else the PowerShell Gallery. An add-on whose package brings HMAD (its manifest requires one version of HMAD only, RequiredVersion) is named in Package: HMAD is updated with that package, so UpdateAvailable is false and no command is given.
+
+Nothing is installed: the command only reads what is published.
+
+## Parameters
+
+### -Prerelease
+
+Takes the prereleases into account, even when the version loaded is stable.
+
+| Type | Required | Position | Default value | Accepts pipeline input |
+|---|---|---|---|---|
+| `SwitchParameter` | No | Named | None | No |
+
+### -Quiet
+
+Returns $true when a newer version of HMAD or of an add-on is published, $false otherwise, instead of the details.
+
+| Type | Required | Position | Default value | Accepts pipeline input |
+|---|---|---|---|---|
+| `SwitchParameter` | No | Named | None | No |
+
+### -Repository
+
+Repository of PSResourceGet to look in (Get-PSResourceRepository), instead of the releases of HMAD on GitHub.
+
+| Type | Required | Position | Default value | Accepts pipeline input |
+|---|---|---|---|---|
+| `String` | No | 1 | None | No |
+
+## Examples
+
+### Example 1
+
+```powershell
+Test-OADUCUpdate
+```
+
+### Example 2
+
+```powershell
+(Test-OADUCUpdate).AddOns
+```
+
+### Example 3
+
+```powershell
+if (Test-OADUCUpdate -Repository Internal -Quiet) { Update-PSResource -Name HMAD -Repository Internal }
+```
+
+## Outputs
+
+- `OADUC.Update`
+
+## Related
+
+- [All the commands](../commands.md)

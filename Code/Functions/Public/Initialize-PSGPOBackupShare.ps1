@@ -17,7 +17,7 @@ function Initialize-PSGPOBackupShare {
         Run it once by an account that can change the permissions of the share, and again when the
         approvers change: the backups are kept. The share is made first (New-PSGPOShare.ps1 on
         Windows, New-PSGPOShare.sh on Samba). On Linux, the consoles of Tier 0 mount the share
-        (New-PSGPOShareMount.sh): HGPM finds where in /proc/mounts.
+        (New-PSGPOShareMount.sh): HMAD finds where in /proc/mounts.
     .PARAMETER Path
         The share: \\server\share (//server/share on Linux too), or a folder in it. Backup.Path of the
         configuration of the domain by default.
@@ -36,7 +36,7 @@ function Initialize-PSGPOBackupShare {
     .OUTPUTS
         PSGPOTools.BackupShare
     .LINK
-        https://jm2k69.github.io/PSGPOTools/en/reference/commands/initialize-psgpobackupshare/
+        https://github.com/HardenSamba/Harden-Box-For-Samba-AD-Management-Tools/blob/master/docs/en/reference/commands/initialize-psgpobackupshare.md
     .LINK
         Initialize-PSGPOAuditShare
     .LINK
@@ -75,7 +75,7 @@ function Initialize-PSGPOBackupShare {
         $domain = @(Invoke-PSGPOLdapBinarySearch -Connection $connection -SearchBase $domainDN -Scope Base -Attribute 'objectSid') | Select-Object -First 1
         if (-not $domain -or -not $domain.Values['objectSid']) { throw "The SID of the domain $domainDN cannot be read." }
         $domainSid = ConvertFrom-PSGPOBinarySid -Bytes ([byte[]]$domain.Values['objectSid'][0])
-        $approvers = @(Find-PSGPODomainAccount -Connection $connection -DomainDistinguishedName $domainDN -Name @("$($configuration.Workflow.Approvers)" -split ',' | ForEach-Object Trim | Where-Object { $_ }))
+        $approvers = @(Find-PSGPODomainAccount -Connection $connection -DomainDistinguishedName $domainDN -Name @("$($configuration.Workflow.Approvers)" -split ',' | ForEach-Object { $_.Trim() } | Where-Object { $_ }))
     } finally {
         $connection.Dispose()
     }

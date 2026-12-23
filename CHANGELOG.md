@@ -1,4 +1,43 @@
-# HGPM Release History
+# HMAD Release History
+
+## 1.0.0 - preview1
+
+The first version of Harden Box for Samba AD - Management Tools (HMAD): a fork of HGPM 0.3.2
+(PSGPOTools), into which OADUC 0.1.0 was imported, both by JM2K69.
+
+### Added
+
+* One module, HMAD, with every command of HGPM (`*-PSGPO*`) and of OADUC (`*-OADUC*`), under their names and with what they do.
+* `Start-HMAD`: one window for every tool, with a navigation on the left, the language, the theme and the status bar shared by all of them. Group Policy (the GPOs, the WMI filters, Policy Analyzer), users and computers, passwords, delegation, DNS, DHCP, sites and services, the editor of the directory, the audit logs and the configuration: a tool is opened once, and keeps what is done in it when another one is shown. `Start-HGPM` and `Start-OADUC` are aliases of `Start-HMAD`, and `-View` opens a tool.
+* The 26 commands and the 2 aliases of the module GroupPolicy of Microsoft (`Get-GPO`, `New-GPO`, `Import-GPO`, `Backup-GPO` in the format of GPMC, `Set-GPLink`, `Set-GPPermission`, `Set-GPRegistryValue`, `Get-GPOReport`...), with their names, parameters and objects, over those of HGPM: a script written for that module runs on Windows and Linux, against Active Directory and Samba AD ([what differs](https://github.com/HardenSamba/Harden-Box-For-Samba-AD-Management-Tools/blob/master/docs/en/compatibility-grouppolicy.md)).
+* 77 commands of the module ActiveDirectory of Microsoft (`Get-ADUser`, `New-ADUser`, `Set-ADGroup`, `Get-ADDomain`, `New-ADFineGrainedPasswordPolicy`, `Get-ADReplicationSite`...), over those of OADUC, through LDAP and never ADWS, with the language of `-Filter` ([what differs, and the commands that are not written](https://github.com/HardenSamba/Harden-Box-For-Samba-AD-Management-Tools/blob/master/docs/en/compatibility-activedirectory.md)).
+* The central store of the ADMX files: when the domain has none, the console of the GPOs proposes to create it and to download the files of Windows, and those of Office, Edge, Chrome, Firefox and Adobe that are chosen, from their publishers (each file checked against its SHA-256). **Later** and **Do not propose it again for this domain** leave the domain as it is; the menu of the window opens it again.
+* The console of the GPOs opens without any ADMX file, and says what is missing.
+
+### Changed
+
+* The updates are read from the releases of HMAD on GitHub (`Test-PSGPOUpdate`, `Test-OADUCUpdate`, the status bar, the import), no longer from the PowerShell Gallery, where the name HMAD belongs to nobody yet. `-Repository` reads the repository of PSResourceGet your company runs.
+* An add-on is a module named `HMAD.<name>`, tagged `HMADAddOn`, which requires HMAD; it can register itself for the GPOs (`Register-PSGPOAddOn`), for the directory (`Register-OADUCAddOn`), or for both.
+
+### Fixed
+
+* A password the policy of the domain refuses is said to be so on Samba 4.25, which answers `UnwillingToPerform`: the message blamed the encryption of the connection.
+* `Install-PSGPOAdmx -CentralStore` and `Install-PSGPOProductAdmx -CentralStore` create the store in one go: written aside, then renamed once whole. A copy that failed left a part of a store, which GPMC then used on every computer.
+* On Windows, a central store that cannot be read is an error, no longer a domain without one; a download whose server stops answering ends with an error, no longer never.
+* An import keeps the comment of the GPO when the backup has none: it was emptied.
+* A migration table written again in UTF-8, which still declares utf-16, is read: it was refused.
+* The dot of the version in the status bar stays green or orange once the console of the GPOs was opened: it turned grey, since the background work of the window switched the check of the updates off for the whole process.
+* A name or a text with a `;` in a Registry.pol is read back as it was written: the GPO could not be read anymore.
+* The previews of `-WhatIf` say everything: names were lost in some of them, and `Import-PSGPO -WhatIf` accepted a folder that holds the backups of several GPOs.
+* `Set-OADUCObject -Add` works on an attribute without a value, and the name of a group may have 256 characters, no longer 20.
+* The configuration of a domain keeps what a console does not show: the settings of the add-ons and those of a newer version were lost when the module had read another directory since, and a window wrote back every setting it had read when it opened. The windows and the commands write what they change, over what the domain has at that moment. One role, or one DHCP server, no longer stops being a list once the configuration is saved.
+* The window of the console stays open until a backup, a copy of a GPO or a change of a Starter GPO is done: closed, it stopped them half-way.
+
+### Kept
+
+* The configurations of the domain in SYSVOL (`PSGPOTools` and `OADUC`), the settings of the user, the audit logs, the event sources `HGPM` and `OADUC` and the variables `PSGPOTOOLS_*` and `OADUC_*`: a domain managed with HGPM and OADUC is managed with HMAD without a migration.
+
+# HGPM Release History (before the fork)
 
 ## 0.3.2
 

@@ -1,6 +1,6 @@
 # Sauvegardes et historique
 
-HGPM garde l'historique de chaque GPO sous forme de sauvegardes, dans un dossier de votre
+HMAD garde l'historique de chaque GPO sous forme de sauvegardes, dans un dossier de votre
 choix (par défaut `PSGPOTools Backups` dans vos documents). L'onglet **History** d'une GPO les
 montre en frise.
 
@@ -19,7 +19,8 @@ montre en frise.
 - **Une sauvegarde n'est écrite que si la GPO a changé** depuis la précédente (ses fichiers ou ses
   propriétés : nom, statut, filtrage de sécurité, liens), comme `Backup-GPO` de GPMC par date de
   modification. `-Force` sauvegarde quand même.
-- Ce ne sont pas des sauvegardes GPMC : `Restore-GPO` et `Import-GPO` ne les lisent pas.
+- Ce ne sont pas des sauvegardes GPMC : les commandes `Restore-GPO` et `Import-GPO` de Microsoft ne
+  les lisent pas, celles de HMAD les lisent.
 
 **Back up now** (une GPO) et **Back up all GPOs** (celles que vous voyez) prennent le commentaire
 saisi au-dessus de la frise. La même chose en ligne de commande, pour une tâche planifiée :
@@ -141,7 +142,7 @@ administrateurs du domaine :
     Sur un serveur Samba, en root ; puis une fois sur chaque console Linux du Tier 0, `--fstab` ajoute
     le partage à `/etc/fstab` avec `x-systemd.automount` : seul root monte un partage, et il se monte
     ensuite tout seul quand la console d'un compte du Tier 0 l'atteint (Kerberos : chaque compte avec
-    son propre ticket). HGPM le trouve dans `/proc/mounts`, sinon dans `/etc/fstab` :
+    son propre ticket). HMAD le trouve dans `/proc/mounts`, sinon dans `/etc/fstab` :
 
     ```bash
     sudo ./New-PSGPOShare.sh gpo-backups /srv/gpo-backups                               # le serveur
@@ -207,7 +208,7 @@ Get-PSGPOAuditLog -Name 'C - Servers - Baseline' -Action SaveGpoFile, ApproveGpo
 ```
 
 !!! note
-    Le journal dit ce que les consoles et les commandes de HGPM ont modifié, pas ce que
+    Le journal dit ce que les consoles et les commandes de HMAD ont modifié, pas ce que
     GPMC ou un autre outil a modifié. Qui peut écrire dans son dossier peut le modifier : ne donnez
     le partage qu'aux administrateurs des GPO, et gardez-en une copie là où ils n'écrivent pas (un
     SIEM).

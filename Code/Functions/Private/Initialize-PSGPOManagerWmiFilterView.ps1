@@ -67,7 +67,7 @@ function Initialize-PSGPOManagerWmiFilterView {
         $users = @()
         try {
             if ($filter) {
-                $users = @($Directory.Gpos | Where-Object { $_.WmiFilterId -eq $filter.Id } | ForEach-Object DisplayName)
+                $users = @($Directory.Gpos | Where-Object { $_.WmiFilterId -eq $filter.Id } | ForEach-Object { $_.DisplayName })
                 $Directory.EditWmiFilter($filter, $newWmiFilterNameTextBox.Text, "$($newWmiFilterDescriptionTextBox.Text)".Trim(), $queries)
             } else {
                 $filter = $Directory.NewWmiFilter($newWmiFilterNameTextBox.Text, "$($newWmiFilterDescriptionTextBox.Text)".Trim(), $queries)
@@ -89,7 +89,7 @@ function Initialize-PSGPOManagerWmiFilterView {
         $filter = if ($domainTreeView.SelectedItem) { $domainTreeView.SelectedItem.Tag }
         if ($filter -isnot [GPOToolsWmiFilter]) { return }
         $deleteWmiFilter.Filter = $filter
-        $users = @($Directory.Gpos | Where-Object { $_.WmiFilterId -eq $filter.Id } | ForEach-Object DisplayName)
+        $users = @($Directory.Gpos | Where-Object { $_.WmiFilterId -eq $filter.Id } | ForEach-Object { $_.DisplayName })
         $deleteWmiFilterTextBlock.Text = (Get-PSGPOText "Delete the WMI filter '{0}'? " $filter.Name) +
             $(if ($users.Count) { Get-PSGPOText 'It is used by {0}: unlink them first (WMI Filter > (none)), it is not deleted otherwise.' ($users -join ', ') } else { Get-PSGPOText 'No GPO uses it.' })
         Hide-DirectoryForm
@@ -209,7 +209,7 @@ function Initialize-PSGPOManagerWmiFilterView {
         }
     })
 
-    # Import... on WMI Filters, as GPMC: a .mof file of GPMC or HGPM read first, its filter shown,
+    # Import... on WMI Filters, as GPMC: a .mof file of GPMC or HMAD read first, its filter shown,
     # then created in the domain with a new Id, under its name or the one given.
     $importWmiFilter = @{ Source = $null; File = $null }
     function Open-ImportWmiFilterForm {

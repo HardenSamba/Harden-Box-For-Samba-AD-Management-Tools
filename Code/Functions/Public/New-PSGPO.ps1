@@ -34,7 +34,7 @@ function New-PSGPO {
     .EXAMPLE
         New-PSGPO -Name 'C - Workstations - Lyon' -StarterGpo 'Workstations - Baseline'
     .LINK
-        https://jm2k69.github.io/PSGPOTools/en/reference/commands/new-psgpo/
+        https://github.com/HardenSamba/Harden-Box-For-Samba-AD-Management-Tools/blob/master/docs/en/reference/commands/new-psgpo.md
     .LINK
         Remove-PSGPO
     .LINK

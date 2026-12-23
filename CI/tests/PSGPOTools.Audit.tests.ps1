@@ -2,12 +2,12 @@
 
 # Audit log: each change a domain accepted is a line of the log, read by Get-PSGPOAuditLog.
 BeforeDiscovery {
-    $ModuleManifest = Join-Path $PSScriptRoot '..' '..' 'HGPM' 'HGPM.psd1'
-    Get-Module HGPM | Remove-Module -Force
+    $ModuleManifest = Join-Path $PSScriptRoot '..' '..' 'HMAD' 'HMAD.psd1'
+    Get-Module HMAD | Remove-Module -Force
     Import-Module $ModuleManifest -Force
 }
 
-InModuleScope -ModuleName HGPM {
+InModuleScope -ModuleName HMAD {
     Describe 'Audit log of the changes' {
         BeforeEach {
             $script:Log = Join-Path $TestDrive "audit-$([guid]::NewGuid())"
@@ -185,7 +185,7 @@ InModuleScope -ModuleName HGPM {
             $Lines | Should -Contain 'Path: Machine\Registry.pol'
             $Lines | Should -Contain 'Version: 3'
             # Every action the module writes has its name.
-            $Written = @(Select-String -Path (Join-Path $PSScriptRoot '..' '..' 'Code' '*' '*.ps1'), (Join-Path $PSScriptRoot '..' '..' 'Code' '*' '*' '*.ps1') -Pattern "-Action '(\w+)'" -AllMatches | ForEach-Object { $_.Matches } | ForEach-Object { $_.Groups[1].Value } | Sort-Object -Unique)
+            $Written = @(Select-String -Path (Join-Path $PSScriptRoot '..' '..' 'Code' '*' '*.ps1'), (Join-Path $PSScriptRoot '..' '..' 'Code' '*' '*' '*.ps1') -Pattern "-Action '(\w+)'" -AllMatches | Where-Object Line -NotLike '*OADUC*' | ForEach-Object { $_.Matches } | ForEach-Object { $_.Groups[1].Value } | Sort-Object -Unique)
             $Written += 'SetGpoPermission', 'SetGpoSecurityFiltering'
             @($Written | Where-Object { -not $script:PSGPOAuditActionText.Contains($_) }) | Should -BeNullOrEmpty
 

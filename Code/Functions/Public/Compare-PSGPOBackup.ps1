@@ -16,7 +16,7 @@ function Compare-PSGPOBackup {
         $Backups = Get-PSGPOBackup -Path /srv/gpo-backups -Name 'Default Domain Policy'
         Compare-PSGPOBackup -ReferenceBackup $Backups[1] -DifferenceBackup $Backups[0]
     .LINK
-        https://jm2k69.github.io/PSGPOTools/en/reference/commands/compare-psgpobackup/
+        https://github.com/HardenSamba/Harden-Box-For-Samba-AD-Management-Tools/blob/master/docs/en/reference/commands/compare-psgpobackup.md
     .LINK
         Backup-PSGPO
     #>

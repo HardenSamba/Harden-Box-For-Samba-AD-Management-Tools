@@ -1,6 +1,6 @@
 # Backups and history
 
-HGPM keeps the history of each GPO as backups, in a folder you choose (by default
+HMAD keeps the history of each GPO as backups, in a folder you choose (by default
 `PSGPOTools Backups` in your documents). The **History** tab of a GPO shows them as a timeline.
 
 ![The History tab](../assets/screenshots/04-history.png)
@@ -18,7 +18,8 @@ HGPM keeps the history of each GPO as backups, in a folder you choose (by defaul
 - **A backup is written only when the GPO changed** since the last one (its files or its
   properties: name, status, security filtering, links), as GPMC `Backup-GPO` by date of change.
   `-Force` backs it up anyway.
-- They are not GPMC backups: `Restore-GPO` and `Import-GPO` do not read them.
+- They are not GPMC backups: the `Restore-GPO` and `Import-GPO` of Microsoft do not read them, those
+  of HMAD do.
 
 **Back up now** (one GPO) and **Back up all GPOs** (those you can see) take the comment typed
 above the timeline. The same from the command line, for a scheduled task:
@@ -137,7 +138,7 @@ administrators of the domain:
     On a Samba server, as root; then once on each Linux console of Tier 0, `--fstab` adds the share
     to `/etc/fstab` with `x-systemd.automount`: only root mounts a share, and from then on it mounts
     itself when the console of an account of Tier 0 reaches it (Kerberos: each account with its own
-    ticket). HGPM finds it in `/proc/mounts`, else in `/etc/fstab`:
+    ticket). HMAD finds it in `/proc/mounts`, else in `/etc/fstab`:
 
     ```bash
     sudo ./New-PSGPOShare.sh gpo-backups /srv/gpo-backups                               # the server
@@ -200,6 +201,6 @@ Get-PSGPOAuditLog -Name 'C - Servers - Baseline' -Action SaveGpoFile, ApproveGpo
 ```
 
 !!! note
-    The log says what the consoles and the commands of HGPM changed, not what GPMC or
+    The log says what the consoles and the commands of HMAD changed, not what GPMC or
     another tool changed. Whoever can write its folder can change it: give the share to the
     administrators of the GPOs only, and keep a copy where they cannot write (a SIEM).

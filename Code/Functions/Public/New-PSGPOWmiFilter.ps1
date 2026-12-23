@@ -25,7 +25,7 @@ function New-PSGPOWmiFilter {
     .OUTPUTS
         PSGPOTools.WmiFilter
     .LINK
-        https://jm2k69.github.io/PSGPOTools/en/reference/commands/new-psgpowmifilter/
+        https://github.com/HardenSamba/Harden-Box-For-Samba-AD-Management-Tools/blob/master/docs/en/reference/commands/new-psgpowmifilter.md
     .LINK
         Get-PSGPOWmiFilter
     .LINK

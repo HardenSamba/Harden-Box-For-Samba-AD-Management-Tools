@@ -32,7 +32,7 @@ function Set-PSGPOWmiFilterPermission {
     .OUTPUTS
         PSGPOTools.WmiFilterPermission
     .LINK
-        https://jm2k69.github.io/PSGPOTools/en/reference/commands/set-psgpowmifilterpermission/
+        https://github.com/HardenSamba/Harden-Box-For-Samba-AD-Management-Tools/blob/master/docs/en/reference/commands/set-psgpowmifilterpermission.md
     .LINK
         Get-PSGPOWmiFilterPermission
     #>

@@ -222,7 +222,7 @@ function Initialize-PSGPOManagerGpoFormView {
         $approveGpoGroupsCheckBox.IsChecked = $approveGpoGroupsCheckBox.IsVisible -and [bool]$approveGpo.Groups.Create
         $approveGpoGroupsTextBlock.Text = if ($approveGpoGroupsCheckBox.IsVisible) {
             Get-PSGPOText '{0} applies it, {1} is denied it; created in {2} ({3}).' (Get-PSGPOFilteringGroupName -Role Apply -GpoName $gpo.DisplayName -Settings $approveGpo.Groups) (Get-PSGPOFilteringGroupName -Role Deny -GpoName $gpo.DisplayName -Settings $approveGpo.Groups) (Resolve-PSGPOGroupContainer -Directory $Directory -Container $approveGpo.Groups.Container) $approveGpo.Groups.Scope
-        } else { Get-PSGPOText 'Its groups exist: {0}.' (@($existing.Apply, $existing.Deny | Where-Object { $_ } | ForEach-Object Name) -join ', ') }
+        } else { Get-PSGPOText 'Its groups exist: {0}.' (@($existing.Apply, $existing.Deny | Where-Object { $_ } | ForEach-Object { $_.Name }) -join ', ') }
         Update-ApproveGpoGroupState
         $approveGpoErrorTextBlock.Text = if ($existing.Problem) { $existing.Problem } else { '' }
         # What the approver reviews: the GPO as it is now; its approval is refused if it changes.
@@ -289,7 +289,7 @@ function Initialize-PSGPOManagerGpoFormView {
         Show-DirectoryResult -Text ($lines -join [Environment]::NewLine) -Problem:([bool]($result.Problem -or $result.RemovedPermissions.Count))
     }
 
-    # Import Settings... of a GPO, as GPMC: the settings of a backup of GPMC or of HGPM, of this
+    # Import Settings... of a GPO, as GPMC: the settings of a backup of GPMC or of HMAD, of this
     # domain or another, with a migration table; the GPO backed up first in the folder of the History tab.
     $importGpo = @{ Gpo = $null; Sources = @() }
     function Open-ImportGpoForm {
@@ -320,7 +320,7 @@ function Initialize-PSGPOManagerGpoFormView {
             })
         $importGpoSourceComboBox.SelectedIndex = if ($importGpo.Sources.Count) { 0 } else { -1 }
         $importGpoConfirmButton.IsEnabled = $importGpo.Sources.Count -gt 0
-        if (-not $importGpo.Sources.Count -and -not $importGpoErrorTextBlock.Text) { $importGpoErrorTextBlock.Text = Get-PSGPOText 'No backup of GPMC or of HGPM in this folder.' }
+        if (-not $importGpo.Sources.Count -and -not $importGpoErrorTextBlock.Text) { $importGpoErrorTextBlock.Text = Get-PSGPOText 'No backup of GPMC or of HMAD in this folder.' }
     }
 
     function Submit-ImportGpo {
@@ -345,7 +345,7 @@ function Initialize-PSGPOManagerGpoFormView {
         $lines.Add((Get-PSGPOText "Settings of '{0}' imported into '{1}' (version {2})." $source.DisplayName $gpo.DisplayName $gpo.Version))
         foreach ($item in @($result.Migration | Where-Object Mode -In 'ByRelativeName', 'Explicit')) { $lines.Add((Get-PSGPOText '{0} -> {1}' $item.Source $item.Destination.QualifiedName)) }
         foreach ($item in @($result.Migration | Where-Object Mode -EQ 'None')) { $lines.Add((Get-PSGPOText '{0}: removed' $item.Source)) }
-        $kept = @($result.Migration | Where-Object Mode -EQ 'NotInTable' | ForEach-Object Source)
+        $kept = @($result.Migration | Where-Object Mode -EQ 'NotInTable' | ForEach-Object { $_.Source })
         if ($kept.Count) { $lines.Add((Get-PSGPOText 'Kept as they are (not in the migration table): {0}' ($kept -join ', '))) }
         Show-DirectoryResult -Text ($lines -join [Environment]::NewLine)
     }

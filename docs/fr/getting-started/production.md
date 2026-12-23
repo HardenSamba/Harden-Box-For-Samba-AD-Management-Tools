@@ -1,10 +1,14 @@
 # Production
 
-Le [lab](lab.md) montre HGPM sur un domaine fait pour lui. Cette page donne l'ordre à suivre sur un
+Le [lab](lab.md) montre HMAD sur un domaine fait pour lui. Cette page donne l'ordre à suivre sur un
 vrai domaine : chaque étape avec ce qu'elle fait, qui la lance et comment la vérifier. Les rôles
 sont ceux du [modèle de sécurité](../technical/security-model.md) : le **Tier 0** (les
 administrateurs du domaine et les approbateurs), le **Tier 1** et le **Tier 2** (les techniciens,
 qui créent des GPO qui attendent une approbation).
+
+Les étapes ci-dessous sont celles des stratégies de groupe. Les outils de l'annuaire ont leur propre
+configuration (`SYSVOL\<domaine>\OADUC`), leur propre journal d'audit et leurs propres rôles : la
+[documentation de l'annuaire](https://hardensamba.github.io/Harden-Box-For-Samba-AD-Management-Tools/directory/fr/).
 
 ## Avant de commencer
 
@@ -17,21 +21,21 @@ qui créent des GPO qui attendent une approbation).
 | Le premier lancement d'une console | nuget.org (ou un flux interne) pour le runtime Avalonia, ou le runtime installé avant ([installation](installation.md#le-runtime-avalonia), [hors ligne](offline.md)) |
 | Les groupes | les approbateurs (Tier 0), les créateurs de chaque tier, les auditeurs, les purgeurs : des groupes du domaine, créés avant |
 
-Gardez les consoles d'un domaine sur **la même version** de HGPM : la [configuration](../reference/configuration.md#console)
+Gardez les consoles d'un domaine sur **la même version** de HMAD : la [configuration](../reference/configuration.md#console)
 d'une console plus récente est ignorée par une plus ancienne.
 
 ## Les étapes
 
 | # | Étape | Qui | Commande ou endroit | Vérification |
 |---|---|---|---|---|
-| 1 | Installer le module sur chaque poste d'administration | chaque compte | `Install-PSResource HGPM` | `Get-Module HGPM -ListAvailable` |
-| 2 | Les fichiers ADMX : le magasin central du domaine (avant l'étape 5 : un créateur pourrait le créer), ou une copie à côté du module | Tier 0 | le magasin central (`SYSVOL\<domaine>\Policies\PolicyDefinitions`), ou `Install-PSGPOAdmx` | la console liste les stratégies |
-| 3 | La configuration du domaine : ouvrir la console une fois | un Domain Admin | `Show-GPOManagerAvalonia` crée `SYSVOL\<domaine>\PSGPOTools\Configuration.psd1` | `Get-PSGPOConfiguration` |
+| 1 | Installer le module sur chaque poste d'administration, HGPM et OADUC désinstallés | un administrateur du poste | l'archive de la release, vérifiée, dans le dossier de modules de tous les utilisateurs ([installation hors ligne](offline.md)) | `Get-Module HMAD, HGPM, OADUC -ListAvailable` : HMAD seulement |
+| 2 | Les fichiers ADMX : le magasin central du domaine (avant l'étape 5 : un créateur pourrait le créer), ou une copie à côté du module | Tier 0 | la console [propose le magasin central](installation.md#central-store-proposed) quand elle s'ouvre (étape 3), ou `Install-PSGPOAdmx -CentralStore` ; une copie : `Install-PSGPOAdmx` | la console liste les stratégies |
+| 3 | La configuration du domaine : ouvrir la console une fois | un Domain Admin | `Start-HMAD` : son outil Stratégies de groupe crée `SYSVOL\<domaine>\PSGPOTools\Configuration.psd1` | `Get-PSGPOConfiguration` |
 | 4 | Les rôles du circuit d'approbation | un Domain Admin | **Paramètres** : `Workflow.Enabled`, `Workflow.Approvers`, `Workflow.Creators`, `Workflow.ApprovedOwner`, `Workflow.CreatorRights` | `Get-PSGPOConfiguration` : aucun problème ; un rôle dans les deux listes est refusé |
 | 5 | La création de GPO pour les créateurs | un Domain Admin | `Initialize-PSGPOWorkflow -Apply` | `Initialize-PSGPOWorkflow` : chaque droit `Present`, le magasin central au Tier 0 |
 | 6 | Les liens de chaque tier sur ses UO | un Domain Admin | l'onglet Délégation des UO, comme GPMC (le script du lab `Grant-PSGPOTierDelegation.ps1` en est un exemple) | un technicien voit ses UO, les autres grisées |
 | 7 | Le partage du journal d'audit | l'administrateur du serveur de fichiers | `New-PSGPOShare.ps1` (Windows) ou `New-PSGPOShare.sh` (Samba) ([journal d'audit](../features/audit-log.md#1-le-partage)) | le partage existe, seuls les administrateurs ont le contrôle total |
-| 8 | Le journal d'audit : son partage et ses rôles | un Domain Admin | **Paramètres** : `Audit.Path`, `Audit.Tiers`, `Audit.Readers`, `Audit.TierReaders`, `Audit.Purgers` ; puis `Initialize-PSGPOAuditShare` | l'outil Journal d'audit d'un technicien : son tier seulement, ses modifications *Vérifiées* |
+| 8 | Le journal d'audit : son partage et ses rôles | un Domain Admin | **Paramètres** : `Audit.Path`, `Audit.Tiers`, `Audit.Readers`, `Audit.TierReaders`, `Audit.Purgers` ; puis `Initialize-PSGPOAuditShare` | l'outil Journal d'audit d'un technicien, page Stratégies de groupe : son tier seulement, ses modifications *Vérifiées* |
 | 9 | Les sauvegardes centrales, pour le Tier 0 | un Domain Admin | **Paramètres** : `Backup.Path` ; `Initialize-PSGPOBackupShare` ; sous Linux `New-PSGPOShareMount.sh --fstab` | l'onglet Historique du Tier 0 ; aucun pour les techniciens |
 | 10 | Le journal du système, pour un SIEM | un administrateur de chaque poste Windows | `Register-PSGPOEventSource` (Linux : journald, rien à faire) | les événements de source HGPM ([identifiants](../features/audit-log.md#le-journal-du-systeme-pour-un-siem)) |
 | 11 | La rétention du journal d'audit | un Domain Admin | un gMSA dans un groupe de `Audit.Purgers`, une tâche mensuelle ([rétention](../features/audit-log.md#retention-et-archives)) | `Invoke-PSGPOAuditRetention -WhatIf` en tant que gMSA |
@@ -49,27 +53,27 @@ constat *High*).
 
     ```powershell
     # Une fois, en administrateur du domaine
-    New-ADServiceAccount -Name hgpm-posture -DNSHostName hgpm-posture.contoso.com -PrincipalsAllowedToRetrieveManagedPassword 'ADMIN-SERVER$'
-    Install-ADServiceAccount hgpm-posture                                     # sur ADMIN-SERVER
+    New-ADServiceAccount -Name hmad-posture -DNSHostName hmad-posture.contoso.com -PrincipalsAllowedToRetrieveManagedPassword 'ADMIN-SERVER$'
+    Install-ADServiceAccount hmad-posture                                     # sur ADMIN-SERVER
     Register-PSGPOEventSource                                                 # sur ADMIN-SERVER, en administrateur
 
     # Chaque jour, en tant que gMSA : -LogonType Password sans mot de passe, Windows le récupère
-    $action = New-ScheduledTaskAction -Execute 'pwsh.exe' -Argument '-NoProfile -Command "Import-Module HGPM; Test-PSGPOSecurityPosture -SystemLog | Out-Null"'
-    $principal = New-ScheduledTaskPrincipal -UserId 'CONTOSO\hgpm-posture$' -LogonType Password
-    Register-ScheduledTask -TaskName 'HGPM posture' -Action $action -Principal $principal -Trigger (New-ScheduledTaskTrigger -Daily -At 6am)
+    $action = New-ScheduledTaskAction -Execute 'pwsh.exe' -Argument '-NoProfile -Command "Import-Module HMAD; Test-PSGPOSecurityPosture -SystemLog | Out-Null"'
+    $principal = New-ScheduledTaskPrincipal -UserId 'CONTOSO\hmad-posture$' -LogonType Password
+    Register-ScheduledTask -TaskName 'HMAD posture' -Action $action -Principal $principal -Trigger (New-ScheduledTaskTrigger -Daily -At 6am)
     ```
 
 === "Linux (un keytab)"
 
     ```bash
     # Une fois, sur un contrôleur de domaine Samba, en root
-    samba-tool user add hgpm-posture --random-password
-    samba-tool domain exportkeytab /root/hgpm-posture.keytab --principal=hgpm-posture
-    # Copié sur l'ordinateur du contrôle, pour le seul compte hgpm
-    sudo install -o hgpm -g hgpm -m 600 hgpm-posture.keytab /etc/hgpm/hgpm-posture.keytab
+    samba-tool user add hmad-posture --random-password
+    samba-tool domain exportkeytab /root/hmad-posture.keytab --principal=hmad-posture
+    # Copié sur l'ordinateur du contrôle, pour le seul compte hmad
+    sudo install -o hmad -g hmad -m 600 hmad-posture.keytab /etc/hmad/hmad-posture.keytab
 
     # Chaque jour
-    echo '0 6 * * * hgpm kinit -k -t /etc/hgpm/hgpm-posture.keytab hgpm-posture && pwsh -NoProfile -Command "Import-Module HGPM; Test-PSGPOSecurityPosture -Server dc.contoso.com -SystemLog | Out-Null"' | sudo tee /etc/cron.d/hgpm-posture
+    echo '0 6 * * * hmad kinit -k -t /etc/hmad/hmad-posture.keytab hmad-posture && pwsh -NoProfile -Command "Import-Module HMAD; Test-PSGPOSecurityPosture -Server dc.contoso.com -SystemLog | Out-Null"' | sudo tee /etc/cron.d/hmad-posture
     ```
 
 ## La recette
@@ -94,7 +98,7 @@ Avant que les techniciens l'utilisent, comme dans le [lab](lab.md#3-la-console-e
 - Vérifiez la posture chaque jour ([ci-dessus](#the-posture-each-day)) : un droit donné à côté
   du circuit, puis oublié, donne les contrôleurs de domaine à un compte hors du Tier 0.
 - Auditez aussi les contrôleurs de domaine ([Windows et Samba](../technical/dc-audit.md)) : une
-  modification faite avec un autre outil que HGPM est dans leurs journaux, pas dans le sien.
+  modification faite avec un autre outil que HMAD est dans leurs journaux, pas dans le sien.
 - Envoyez le journal du système au SIEM : il garde une copie de chaque modification hors de portée
   des techniciens.
 
@@ -106,7 +110,7 @@ Avant que les techniciens l'utilisent, comme dans le [lab](lab.md#3-la-console-e
 | La configuration du domaine | supprimez `SYSVOL\<domaine>\PSGPOTools`, une fois la délégation retirée |
 | Le journal d'audit et les sauvegardes | gardez les partages aussi longtemps que l'entreprise garde ses preuves, puis supprimez-les |
 | Le journal du système | `Remove-EventLog -Source HGPM`, sur chaque poste Windows |
-| Le module | `Uninstall-PSResource HGPM` ; les données de chaque compte : `%LOCALAPPDATA%\PSGPOTools`, `~/.local/share/PSGPOTools` |
+| Le module | supprimez son dossier `HMAD` dans le dossier de modules ; les données de chaque compte : les dossiers `PSGPOTools`, `OADUC` et `HMAD` de `%LOCALAPPDATA%` et `%APPDATA%`, ou de `~/.local/share`, `~/.config` et `~/.cache` |
 
 Les GPO, leurs liens et leurs approbations restent tels qu'ils sont : ils sont au domaine, comme
 GPMC les laisse.

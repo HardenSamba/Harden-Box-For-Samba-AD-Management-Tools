@@ -12,7 +12,7 @@ function Get-PSGPOSupportedOn {
     .OUTPUTS
         GPOToolsSupportedOn
     .LINK
-        https://jm2k69.github.io/PSGPOTools/en/reference/commands/get-psgposupportedon/
+        https://github.com/HardenSamba/Harden-Box-For-Samba-AD-Management-Tools/blob/master/docs/en/reference/commands/get-psgposupportedon.md
     .LINK
         Initialize-PSGPOAdmx
     #>

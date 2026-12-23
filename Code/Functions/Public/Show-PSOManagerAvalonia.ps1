@@ -20,7 +20,7 @@ function Show-PSOManagerAvalonia {
         Without -Server, the domain of the computer is read; when no domain is discovered, the window
         shows sample policies (Samples/PasswordPolicy.sample.json) under a "demonstration environment"
         banner, and their changes stay in memory. The changes of a domain are written over LDAP, and
-        to the audit log of HGPM (Get-PSGPOAuditLog).
+        to the audit log of HMAD (Get-PSGPOAuditLog).
 
         Hosted on Avalonia UI under PowerShell 7+, as Show-GPOManagerAvalonia; the call blocks until
         the window is closed.
@@ -45,7 +45,7 @@ function Show-PSOManagerAvalonia {
     .EXAMPLE
         Show-PSOManagerAvalonia -View Resultant
     .LINK
-        https://jm2k69.github.io/PSGPOTools/en/reference/commands/show-psomanageravalonia/
+        https://github.com/HardenSamba/Harden-Box-For-Samba-AD-Management-Tools/blob/master/docs/en/reference/commands/show-psomanageravalonia.md
     .LINK
         Get-PSGPOFineGrainedPasswordPolicy
     .LINK
@@ -84,5 +84,5 @@ function Show-PSOManagerAvalonia {
             Write-Warning "No domain discovered and the demonstration policies cannot be read: $($_.Exception.Message)"
         }
     }
-    Start-PSGPOPasswordPolicyWindow -Store $store -StoreError $storeError -StartView $View -Language $Language
+    Open-HMADConsole -Name 'Start-PSGPOPasswordPolicyWindow' -Parameter @{ Store = $store; StoreError = $storeError; StartView = $View; Language = $Language }
 }

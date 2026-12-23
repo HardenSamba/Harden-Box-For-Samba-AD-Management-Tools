@@ -1,0 +1,411 @@
+#Requires -Modules @{ ModuleName = 'Pester'; ModuleVersion = '5.5.0' }
+
+# GUI tests of the one window of HMAD (Start-HMAD), on the sample directories: each test opens the
+# real window (-OnShown of Start-HMADWindow), drives it, then the window closes. Skipped when the
+# Avalonia runtime is not installed.
+BeforeDiscovery {
+    $ModuleManifest = Join-Path $PSScriptRoot '..' '..' 'HMAD' 'HMAD.psd1'
+    Get-Module HMAD | Remove-Module -Force
+    Import-Module $ModuleManifest -Force
+}
+
+InModuleScope -ModuleName HMAD {
+    $Rid = Get-PSGPOAvaloniaRid
+    $AvaloniaMissing = -not (Get-PSGPOAvaloniaPath -Rid $Rid)
+
+    BeforeAll {
+        # Runs the Avalonia loop until $Until is true or the timeout.
+        function Invoke-UiLoop {
+            param([scriptblock]$Until = { $false }, [int]$TimeoutMilliseconds = 30000)
+            $Frame = [Avalonia.Threading.DispatcherFrame]::new()
+            $Timer = [Avalonia.Threading.DispatcherTimer]::new()
+            $Timer.Interval = [TimeSpan]::FromMilliseconds(20)
+            $Deadline = [DateTime]::UtcNow.AddMilliseconds($TimeoutMilliseconds)
+            $Timer.Add_Tick({
+                    if ((& $Until) -or [DateTime]::UtcNow -gt $Deadline) {
+                        $Timer.Stop()
+                        $Frame.Continue = $false
+                    }
+                }.GetNewClosure())
+            $Timer.Start()
+            [Avalonia.Threading.Dispatcher]::UIThread.PushFrame($Frame)
+        }
+
+        function Invoke-Click {
+            param($Control)
+            $Control.RaiseEvent([Avalonia.Interactivity.RoutedEventArgs]::new([Avalonia.Controls.Button]::ClickEvent))
+        }
+
+        function Send-Key {
+            param($Control, [Avalonia.Input.Key]$Key, [Avalonia.Input.KeyModifiers]$Modifiers = 'None')
+            $KeyEvent = [Avalonia.Input.KeyEventArgs]::new()
+            $KeyEvent.RoutedEvent = [Avalonia.Input.InputElement]::KeyDownEvent
+            $KeyEvent.Key = $Key
+            $KeyEvent.KeyModifiers = $Modifiers
+            $KeyEvent.Source = $Control
+            $Control.RaiseEvent($KeyEvent)
+        }
+
+        # Shows a page as a click on the navigation bar does, and waits for its console.
+        function Open-Page {
+            param($Ui, [string]$Name)
+            & $Ui.ShowPage -Name $Name
+            Invoke-UiLoop -Until { $Ui.State.Page.State -ne 'Opening' }
+            $Ui.State.Page
+        }
+
+        # A language chosen in the header, and the item shown.
+        function Select-Language {
+            param($Ui, [string]$Name)
+            $Ui.hmadLanguageComboBox.SelectedItem = @($Ui.hmadLanguageComboBox.Items | Where-Object Tag -EQ $Name)[0]
+        }
+
+        # A variable of the console of a page, as its handlers find it.
+        function Get-PageVariable {
+            param($Page, [string]$Name)
+            $Page.Module.SessionState.PSVariable.GetValue($Name)
+        }
+
+        # No domain: the consoles open on the samples, nothing is read from a real one.
+        $script:TestPlatform = Get-PSGPOPlatform
+        $script:TestPlatform.DomainName = ''
+        $script:TestDirectoryPlatform = Get-OADUCPlatform
+        $script:TestDirectoryPlatform.DomainName = ''
+        Mock Get-PSGPOPlatform { $script:TestPlatform }
+        Mock Get-OADUCPlatform { $script:TestDirectoryPlatform }
+        Mock Get-PSGPOAdmxStartSource { @{ Path = (Join-Path $PSScriptRoot 'NoAdmx'); UICulture = 'en-US'; CentralStore = @(); StoreProblem = $null } }
+    }
+
+    Describe 'Window of Start-HMAD' -Skip:$AvaloniaMissing {
+        It 'Has a tool for each console of HGPM and OADUC' {
+            $Pages = @(Get-HMADTool | ForEach-Object { $_.Pages })
+            foreach ($Command in (Get-Module HMAD).ExportedFunctions.Values | Where-Object Name -Like 'Show-*') {
+                if ($Command.Name -eq 'Show-PSOManagerAvalonia') { continue } # the password policies: the console of OADUC
+                $Pages.Command | Should -Contain $Command.Name
+            }
+            foreach ($Page in $Pages) { Get-Command -Name $Page.Command -Module HMAD -ErrorAction Ignore | Should -Not -BeNullOrEmpty -Because $Page.Command }
+            @($Pages.Name | Sort-Object -Unique).Count | Should -Be $Pages.Count
+        }
+
+        It 'Opens every tool in the window, without another window, each with its own variables' {
+            Start-HMADWindow -OnShown {
+                param($Ui)
+                $Names = @(Get-HMADTool | ForEach-Object { $_.Pages.Name })
+                foreach ($Name in $Names) {
+                    $Page = Open-Page $Ui $Name
+                    if ($Page.Error) { throw $Page.Error }
+                    $Page.Name | Should -Be $Name
+                    $Page.State | Should -Be 'Open' -Because $Name
+                    @($Ui.State.Pages.Values | Where-Object { $_.Container.IsVisible }).Name | Should -Be $Name -Because 'the page shown is alone'
+                    # What the window has once for all.
+                    foreach ($Hidden in 'logoImage', 'themeToggleButton', 'statusBar') {
+                        $Control = $Page.Scope.Find($Hidden)
+                        if ($Control) { $Control.IsVisible | Should -BeFalse -Because "$Hidden of $Name" }
+                    }
+                }
+                @($Ui.State.Pages.Values.Module | Select-Object -Unique).Count | Should -Be $Names.Count
+                # The same name in two consoles: two variables.
+                [object]::ReferenceEquals((Get-PageVariable $Ui.State.Pages.GpoManager 'subtitleTextBlock'), (Get-PageVariable $Ui.State.Pages.Users 'subtitleTextBlock')) | Should -BeFalse
+                Get-Variable -Name 'subtitleTextBlock' -ErrorAction Ignore | Should -BeNullOrEmpty -Because 'nothing of a console is in the window'
+            }
+            $script:HMADHost | Should -BeNullOrEmpty
+        }
+
+        It 'Keeps a tool as it was left, and gives the keys to the tool shown only' {
+            Start-HMADWindow -View 'Users' -OnShown {
+                param($Ui)
+                Invoke-UiLoop -Until { $Ui.State.Page.State -ne 'Opening' }
+                $Users = $Ui.State.Page
+                (Get-PageVariable $Users 'searchTextBox').Text = 'Paris'
+                $Delegation = Open-Page $Ui 'Delegation'
+                $Ui.hmadToolList.SelectedItem.Tag | Should -Be 'Delegation'
+
+                # F5 with nothing of the page focused: the delegation reads its domain again, not the users.
+                $Before = (Get-PageVariable $Users 'console').Directory
+                $null = $Ui.hmadToolList.Focus()
+                Send-Key $Ui.hmadToolList 'F5'
+                [object]::ReferenceEquals((Get-PageVariable $Users 'console').Directory, $Before) | Should -BeTrue
+
+                # The navigation bar brings the users back, with the search typed.
+                $Ui.hmadToolList.SelectedItem = @($Ui.hmadToolList.Items | Where-Object Tag -EQ 'Users')[0]
+                [object]::ReferenceEquals($Ui.State.Page, $Users) | Should -BeTrue
+                (Get-PageVariable $Users 'searchTextBox').Text | Should -Be 'Paris'
+                $Users.Container.IsVisible | Should -BeTrue
+                $Delegation.Container.IsVisible | Should -BeFalse
+
+                # Ctrl+5: the fifth tool.
+                Send-Key $Ui.Window 'D5' 'Control'
+                Invoke-UiLoop -Until { $Ui.State.Page.State -ne 'Opening' }
+                $Ui.State.Page.Name | Should -Be 'Dns'
+            }
+        }
+
+        It 'Shows the pages of a tool that has several, and the last one seen when it is chosen again' {
+            Start-HMADWindow -OnShown {
+                param($Ui)
+                Invoke-UiLoop -Until { $Ui.State.Page.State -ne 'Opening' }
+                $Ui.hmadPageBar.IsVisible | Should -BeTrue
+                @($Ui.hmadPagePanel.Children).Tag | Should -Be @('GpoManager', 'WmiFilter', 'PolicyAnalyzer')
+                Invoke-Click @($Ui.hmadPagePanel.Children)[1]
+                Invoke-UiLoop -Until { $Ui.State.Page.State -ne 'Opening' }
+                $Ui.State.Page.Name | Should -Be 'WmiFilter'
+                @($Ui.hmadPagePanel.Children | Where-Object { $_.Classes.Contains('active') }).Tag | Should -Be 'WmiFilter'
+                $null = Open-Page $Ui 'Sites'
+                $Ui.hmadPageBar.IsVisible | Should -BeFalse
+                $null = Open-Page $Ui 'Gpo'
+                $Ui.State.Page.Name | Should -Be 'WmiFilter'
+            }
+        }
+
+        It 'Has the status bar of the tool shown' {
+            Start-HMADWindow -View 'Users' -OnShown {
+                param($Ui)
+                Invoke-UiLoop -Until { $Ui.State.Page.State -ne 'Opening' }
+                $List = Get-PageVariable $Ui.State.Page 'statusBarList'
+                @($Ui.hmadStatusList.ItemsSource).Text | Should -Be @($List.ItemsSource).Text
+                @($Ui.hmadStatusList.ItemsSource).Text | Should -Contain "HMAD $(Get-PSGPOEditionVersion)"
+                $List.ItemsSource = @(@($List.ItemsSource)[0])
+                @($Ui.hmadStatusList.ItemsSource).Count | Should -Be 1 -Because 'it follows the console'
+            }
+        }
+
+        It 'Says why a tool did not open, and tries again' {
+            $script:TestOpenings = 0
+            $script:TestDnsManager = ${function:Show-OADUCDnsManager}
+            Mock Show-OADUCDnsManager { $script:TestOpenings++; if ($script:TestOpenings -eq 1) { throw 'The server is not operational.' }; & $script:TestDnsManager }
+            Start-HMADWindow -View 'Dns' -OnShown {
+                param($Ui)
+                Invoke-UiLoop -Until { $Ui.State.Page.State -ne 'Opening' }
+                $Panel = $Ui.State.Page.Container.Child
+                @($Panel.Children)[1].Text | Should -Be 'The server is not operational.'
+                $Ui.hmadToolList.IsEnabled | Should -BeTrue -Because 'the other tools go on'
+                Invoke-Click @($Panel.Children)[2]
+                Invoke-UiLoop -Until { $Ui.State.Page.State -ne 'Opening' }
+                $Ui.State.Page.State | Should -Be 'Open'
+            }
+        }
+
+        It 'Says what a tool that opens nothing said, in the language of the window' {
+            Mock Show-GPOManagerAvalonia {
+                Write-Warning 'The domain could not be read: the ticket has expired.'
+                Write-Warning 'No ADMX file loaded: the console is not opened. Choose a PolicyDefinitions folder, give -PolicyDefinitions, or install the ADMX files of Windows with Install-PSGPOAdmx (from the package of Microsoft).'
+            }
+            Start-HMADWindow -View 'Gpo' -Language 'fr-FR' -OnShown {
+                param($Ui)
+                Invoke-UiLoop -Until { $Ui.State.Page.State -ne 'Opening' }
+                $Text = @($Ui.State.Page.Container.Child.Children)[1].Text
+                $Text | Should -BeLike 'The domain could not be read: the ticket has expired.*Aucun fichier ADMX charg* : la console n''est pas ouverte*'
+            }
+        }
+
+        It 'Changes the theme of the window, of its tools and of the windows they open, and keeps it' {
+            try {
+                Start-HMADWindow -View 'Users' -OnShown {
+                    param($Ui)
+                    Invoke-UiLoop -Until { $Ui.State.Page.State -ne 'Opening' }
+                    $Before = $Ui.Window.RequestedThemeVariant
+                    Invoke-Click $Ui.hmadThemeButton
+                    $Ui.Window.RequestedThemeVariant | Should -Not -Be $Before
+                    (Get-PSGPOUserSetting).Theme | Should -Be "$($Ui.Window.RequestedThemeVariant)"
+                    foreach ($Register in 'Register-PSGPOThemeWindow', 'Register-OADUCThemeWindow') {
+                        $Other = [Avalonia.Controls.Window]::new()
+                        & $Register -Window $Other
+                        $Other.RequestedThemeVariant | Should -Be $Ui.Window.RequestedThemeVariant
+                        $Other.Close()
+                    }
+                }
+            } finally {
+                $script:PSGPOThemeDark = $null
+                Set-PSGPOUserSetting -Values @{ Theme = $null } -Confirm:$false
+            }
+        }
+
+        It 'Follows the theme chosen in another process' {
+            try {
+                Set-PSGPOUserSetting -Values @{ Theme = 'Light' } -Confirm:$false
+                $script:PSGPOThemeDark = $null
+                Start-HMADWindow -View 'Users' -OnShown {
+                    param($Ui)
+                    "$($Ui.Window.RequestedThemeVariant)" | Should -Be 'Light'
+                    Start-Sleep -Milliseconds 50
+                    $Settings = Get-PSGPOUserSetting
+                    $Settings.Theme = 'Dark'
+                    $Settings | ConvertTo-Json | Set-Content -LiteralPath (Get-PSGPOUserSettingPath) -Encoding utf8
+                    Invoke-UiLoop -Until { "$($Ui.Window.RequestedThemeVariant)" -eq 'Dark' } -TimeoutMilliseconds 5000
+                    "$($Ui.Window.RequestedThemeVariant)" | Should -Be 'Dark'
+                }
+            } finally {
+                $script:PSGPOThemeDark = $null
+                Set-PSGPOUserSetting -Values @{ Theme = $null } -Confirm:$false
+            }
+        }
+
+        It 'Changes the language of every tool: the window again, on the same tool, and kept for the next time' {
+            $script:TestSeen = [System.Collections.Generic.List[hashtable]]::new()
+            try {
+                Start-HMADWindow -View 'Passwords' -OnShown {
+                    param($Ui)
+                    Invoke-UiLoop -Until { $Ui.State.Page.State -ne 'Opening' }
+                    $script:TestSeen.Add(@{ Page = $Ui.State.Page.Name; Language = $Ui.State.Language; Tool = @(Get-HMADTool)[2].Title; Tab = (Get-OADUCText 'Password Settings') })
+                    if ($script:TestSeen.Count -gt 1) { return }
+                    Select-Language $Ui 'fr-FR'
+                    # The tool open is closed: asked first.
+                    $Ui.hmadLanguagePanel.IsVisible | Should -BeTrue
+                    $Ui.Window.IsVisible | Should -BeTrue
+                    Invoke-Click $Ui.hmadLanguageNowButton
+                    $Ui.Window.IsVisible | Should -BeFalse
+                }
+                $script:TestSeen.Count | Should -Be 2
+                $script:TestSeen[1].Page | Should -Be 'Passwords'
+                $script:TestSeen[0].Tool | Should -Be 'Passwords'
+                $script:TestSeen[1].Tool | Should -Be 'Mots de passe'
+                $script:TestSeen[1].Tab | Should -Not -Be $script:TestSeen[0].Tab -Because 'the consoles of the directory change too'
+                (Get-PSGPOUserSetting).Language | Should -Be 'fr-FR'
+            } finally {
+                Set-PSGPOUserSetting -Values @{ Language = $null } -Confirm:$false
+                $null = Set-OADUCLanguage -Language 'en-US'
+            }
+        }
+
+        It 'Keeps what is typed in the tools when the change of language waits for the next start, or is cancelled' {
+            try {
+                Start-HMADWindow -View 'WmiFilter' -Language 'en-US' -OnShown {
+                    param($Ui)
+                    Invoke-UiLoop -Until { $Ui.State.Page.State -ne 'Opening' }
+                    $Name = (Get-PageVariable $Ui.State.Page 'ui').filterNameTextBox
+                    $Name.Text = 'Not saved'
+                    Select-Language $Ui 'fr-FR'
+                    Send-Key $Ui.Window 'D5' 'Control'
+                    $Ui.State.Page.Name | Should -Be 'WmiFilter' -Because 'the question comes first'
+                    Send-Key $Ui.Window 'Escape'
+                    $Ui.hmadLanguagePanel.IsVisible | Should -BeFalse
+                    $Ui.hmadLanguageComboBox.SelectedItem.Tag | Should -Be 'en-US'
+                    (Get-PSGPOUserSetting).Language | Should -BeNullOrEmpty
+                    Select-Language $Ui 'fr-FR'
+                    Invoke-Click $Ui.hmadLanguageLaterButton
+                    $Ui.Window.IsVisible | Should -BeTrue
+                    $Ui.hmadLanguageComboBox.SelectedItem.Tag | Should -Be 'en-US' -Because 'it is the language shown'
+                    (Get-PSGPOUserSetting).Language | Should -Be 'fr-FR'
+                    $Name.Text | Should -Be 'Not saved'
+                }
+            } finally {
+                Set-PSGPOUserSetting -Values @{ Language = $null } -Confirm:$false
+            }
+        }
+
+        It 'Opens each tool once when two shortcuts come one after the other' {
+            Start-HMADWindow -View 'Audit' -OnShown {
+                param($Ui)
+                Invoke-UiLoop -Until { $Ui.State.Page.State -ne 'Opening' }
+                Send-Key $Ui.Window 'D5' 'Control'
+                Send-Key $Ui.Window 'D7' 'Control'
+                Invoke-UiLoop -Until { $Ui.State.Page.State -ne 'Opening' }
+                $Ui.State.Page.Name | Should -Be 'Dns' -Because 'one tool opens at a time'
+                $Ui.State.Page.State | Should -Be 'Open'
+                $Ui.State.Pages.ContainsKey('Sites') | Should -BeFalse
+                Send-Key $Ui.Window 'D7' 'Control'
+                Invoke-UiLoop -Until { $Ui.State.Page.State -ne 'Opening' }
+                $Ui.State.Page.Name | Should -Be 'Sites'
+                @($Ui.State.Pages.Values | Where-Object State -NE 'Open') | Should -BeNullOrEmpty
+            }
+        }
+
+        It 'Stays open, on its tool, while an operation writes; the language stays too' {
+            Start-HMADWindow -View 'GpoManager' -Language 'en-US' -OnShown {
+                param($Ui)
+                Invoke-UiLoop -Until { $Ui.State.Page.State -ne 'Opening' }
+                $Operation = Get-PageVariable $Ui.State.Page 'consoleOperation'
+                $Operation.Worker | Should -Not -BeNullOrEmpty -Because 'the console works in the background here'
+                $null = Open-Page $Ui 'Audit'
+                $Operation.Running = $true
+                $Operation.NoCancel = $true
+                $Operation.Text = 'Backing up 29 GPO(s)...'
+                Select-Language $Ui 'fr-FR'
+                Invoke-Click $Ui.hmadLanguageNowButton
+                $Ui.Window.IsVisible | Should -BeTrue
+                $Ui.hmadLanguageComboBox.SelectedItem.Tag | Should -Be 'en-US'
+                (Get-PSGPOUserSetting).Language | Should -BeNullOrEmpty -Because 'the change was refused'
+                Invoke-UiLoop -Until { $Ui.State.Page.Name -eq 'GpoManager' } -TimeoutMilliseconds 5000
+                $Ui.State.Page.Name | Should -Be 'GpoManager' -Because 'it says there why the window stays'
+                (Get-PageVariable $Ui.State.Page 'operationTextBlock').Text | Should -BeLike 'Backing up 29 GPO(s)...*stays open*'
+                # An operation that only reads does not hold it.
+                $Operation.NoCancel = $false
+                $Ui.Window.Close()
+                $Ui.Window.IsVisible | Should -BeFalse
+            }
+        }
+
+        It 'Stays open on the configuration when its changes are not saved' {
+            Start-HMADWindow -View 'Configuration' -OnShown {
+                param($Ui)
+                Invoke-UiLoop -Until { $Ui.State.Page.State -ne 'Opening' }
+                (Get-PageVariable $Ui.State.Page 'config').Dirty = $true
+                $null = Open-Page $Ui 'Audit'
+                $Ui.Window.Close()
+                $Ui.Window.IsVisible | Should -BeTrue
+                Invoke-UiLoop -Until { $Ui.State.Page.Name -eq 'Configuration' } -TimeoutMilliseconds 5000
+                $Ui.State.Page.Name | Should -Be 'Configuration' -Because 'it says there why the window stays'
+            }
+        }
+
+        It 'Asks about the changes of the configuration after the operation that kept the window open' {
+            Start-HMADWindow -View 'Configuration' -OnShown {
+                param($Ui)
+                Invoke-UiLoop -Until { $Ui.State.Page.State -ne 'Opening' }
+                $Config = Get-PageVariable $Ui.State.Page 'config'
+                $Config.Dirty = $true
+                $null = Open-Page $Ui 'GpoManager'
+                $Operation = Get-PageVariable $Ui.State.Page 'consoleOperation'
+                $Operation.Running = $true
+                $Operation.NoCancel = $true
+                $Ui.Window.Close()
+                $Ui.Window.IsVisible | Should -BeTrue
+                Invoke-UiLoop -Until { -not $Config.CloseAsked } -TimeoutMilliseconds 5000
+                $Ui.State.Page.Name | Should -Be 'GpoManager'
+                $Operation.Running = $false
+                $Ui.Window.Close()
+                $Ui.Window.IsVisible | Should -BeTrue -Because 'the changes were not asked about yet'
+                Invoke-UiLoop -Until { $Ui.State.Page.Name -eq 'Configuration' } -TimeoutMilliseconds 5000
+                $Ui.State.Page.Name | Should -Be 'Configuration'
+                $Ui.Window.Close()
+                $Ui.Window.IsVisible | Should -BeFalse
+            }
+        }
+
+        It 'Says in About the version, where it is installed and where it comes from; Escape closes it' {
+            Start-HMADWindow -View 'Audit' -OnShown {
+                param($Ui)
+                Invoke-Click $Ui.hmadAboutButton
+                $Ui.hmadAboutPanel.IsVisible | Should -BeTrue
+                $Ui.hmadVersionTextBlock.Text | Should -BeLike "*$(Get-PSGPOEditionVersion)*"
+                $Ui.hmadPathTextBlock.Text | Should -BeLike "*$((Get-PSGPOModuleVersion).Path)*"
+                $Ui.hmadSourceLink.NavigateUri | Should -Be ([uri]'https://github.com/HardenSamba/Harden-Box-For-Samba-AD-Management-Tools')
+                Send-Key $Ui.Window 'Escape'
+                $Ui.hmadAboutPanel.IsVisible | Should -BeFalse
+            }
+        }
+
+        It 'Is opened by Start-HMAD, Start-HGPM and Start-OADUC, on the tool asked for' {
+            Mock Start-HMADWindow { }
+            Start-HMAD -Language 'fr-FR'
+            Should -Invoke Start-HMADWindow -Times 1 -Exactly -ParameterFilter { $View -eq 'Gpo' -and $Language -eq 'fr-FR' -and -not $DomainParameters.Count }
+            Start-HGPM
+            Should -Invoke Start-HMADWindow -Times 2 -Exactly -ParameterFilter { $View -eq 'Gpo' }
+            Start-OADUC
+            HMAD\Start-OADUC
+            Should -Invoke Start-HMADWindow -Times 2 -Exactly -ParameterFilter { $View -eq 'Users' }
+            Start-OADUC -View Dns -Server 'dc1.contoso.com' -UseSsl
+            Should -Invoke Start-HMADWindow -Times 1 -Exactly -ParameterFilter { $View -eq 'Dns' -and $DomainParameters.Server -eq 'dc1.contoso.com' -and $DomainParameters.UseSsl }
+            # The language was their first argument.
+            Start-HGPM it-IT
+            Should -Invoke Start-HMADWindow -Times 1 -Exactly -ParameterFilter { $View -eq 'Gpo' -and $Language -eq 'it-IT' }
+            Start-OADUC it-IT
+            Should -Invoke Start-HMADWindow -Times 1 -Exactly -ParameterFilter { $View -eq 'Users' -and $Language -eq 'it-IT' }
+            { Start-HMAD it-IT } | Should -Throw "*no tool 'it-IT'*Gpo, Users*"
+            { Start-OADUC Nowhere } | Should -Throw "*no tool 'Nowhere'*"
+            foreach ($Name in @(Get-HMADTool).Name) { { Start-HMAD -View $Name } | Should -Not -Throw }
+            (Get-Command Start-HGPM).ResolvedCommand.Name | Should -Be 'Start-HMAD'
+            (Get-Command Start-OADUC).ResolvedCommand.Name | Should -Be 'Start-HMAD'
+        }
+    }
+}

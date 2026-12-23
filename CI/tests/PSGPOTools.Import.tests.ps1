@@ -5,12 +5,12 @@
 # Migration Table Editor with each kind of destination), and a backup of GPMC with settings that
 # reference accounts and UNC paths, migrated into a domain in memory.
 BeforeDiscovery {
-    $ModuleManifest = Join-Path $PSScriptRoot '..' '..' 'HGPM' 'HGPM.psd1'
-    Get-Module HGPM | Remove-Module -Force
+    $ModuleManifest = Join-Path $PSScriptRoot '..' '..' 'HMAD' 'HMAD.psd1'
+    Get-Module HMAD | Remove-Module -Force
     Import-Module $ModuleManifest -Force
 }
 
-InModuleScope -ModuleName HGPM {
+InModuleScope -ModuleName HMAD {
     BeforeAll {
         $Fixture = Join-Path $PSScriptRoot 'Fixtures' 'GpmcBackup'
         $Lab = 'S-1-5-21-204864384-581126797-2929775416'
@@ -119,6 +119,14 @@ InModuleScope -ModuleName HGPM {
         }
 
         It 'Writes a table GPMC reads, and reads it back' {
+            # Written by another tool in another encoding, which its declaration or its byte order mark says.
+            $Encoded = '<?xml version="1.0" encoding="{0}"?><MigrationTable><Mapping><Type>GlobalGroup</Type><Source>Opérateurs@a.test</Source><Destination>Éditeurs@b.test</Destination></Mapping></MigrationTable>'
+            foreach ($Encoding in [System.Text.Encoding]::Latin1, [System.Text.Encoding]::BigEndianUnicode, [System.Text.Encoding]::Unicode, [System.Text.UTF8Encoding]::new($false)) {
+                $Other = Join-Path $TestDrive "encoded-$($Encoding.WebName).migtable"
+                [System.IO.File]::WriteAllText($Other, ($Encoded -f $Encoding.WebName), $Encoding)
+                $Row = Read-PSGPOMigrationTable -Path $Other
+                "$($Row.Source) > $($Row.Destination)" | Should -BeExactly 'Opérateurs@a.test > Éditeurs@b.test' -Because $Encoding.WebName
+            }
             $Path = Join-Path $TestDrive 'round.migtable'
             Save-PSGPOMigrationTable -Path $Path -Entry @(Read-PSGPOMigrationTable -Path (Join-Path $Fixture 'test.migtable'))
             $Bytes = [System.IO.File]::ReadAllBytes($Path)
@@ -127,6 +135,22 @@ InModuleScope -ModuleName HGPM {
             $Again = @(Read-PSGPOMigrationTable -Path $Path)
             ($Again | ForEach-Object { "$($_.Type)|$($_.Source)|$($_.Mode)|$($_.Destination)" }) |
                 Should -Be @(Read-PSGPOMigrationTable -Path (Join-Path $Fixture 'test.migtable') | ForEach-Object { "$($_.Type)|$($_.Source)|$($_.Mode)|$($_.Destination)" })
+        }
+
+        It 'Reads a table by its byte order mark, whatever encoding its XML declaration gives: <Case>' -ForEach @(
+            @{ Case = 'UTF-8 without mark, declared utf-16'; Encoding = [System.Text.UTF8Encoding]::new($false); Declared = 'utf-16' }
+            @{ Case = 'UTF-8 with its mark, declared utf-16'; Encoding = [System.Text.UTF8Encoding]::new($true); Declared = 'utf-16' }
+            @{ Case = 'UTF-8 with its mark, declared iso-8859-1'; Encoding = [System.Text.UTF8Encoding]::new($true); Declared = 'iso-8859-1' }
+            @{ Case = 'UTF-16 with its mark, declared utf-8'; Encoding = [System.Text.UnicodeEncoding]::new($false, $true); Declared = 'utf-8' }
+        ) {
+            # As a script leaves it that replaces the names in the table of another domain.
+            $Path = Join-Path $TestDrive "$([guid]::NewGuid()).migtable"
+            $Name = "Op$([char]0xE9)rateurs"
+            $Text = "<?xml version=""1.0"" encoding=""$Declared""?>`r`n<MigrationTable xmlns=""http://www.microsoft.com/GroupPolicy/GPOOperations/MigrationTable""><Mapping><Type>GlobalGroup</Type><Source>$Name@contoso.com</Source><Destination>LAB\$Name</Destination></Mapping></MigrationTable>"
+            [System.IO.File]::WriteAllText($Path, $Text, $Encoding)
+            $Table = @(Read-PSGPOMigrationTable -Path $Path)
+            $Table.Count | Should -Be 1
+            "$($Table[0].Source) $($Table[0].Mode) $($Table[0].Destination)" | Should -BeExactly "$Name@contoso.com Explicit LAB\$Name"
         }
 
         It 'Refuses what GPMC refuses: <Case>' -ForEach @(
@@ -232,6 +256,12 @@ InModuleScope -ModuleName HGPM {
             ($Result.Migration | Where-Object Source -EQ 'DENY_TEST@powershell.labo').Mode | Should -Be 'None'
         }
 
+        It 'Keeps the comment of the GPO when the backup has none' {
+            $Directory.WriteGpoComment($Target, 'Set by a script')
+            $null = Import-PSGPO -Path $Root -TargetName 'C - Imported' -Directory $Directory -NoBackup
+            $Directory.ReadGpoComment($Target) | Should -Be 'Set by a script'
+        }
+
         It 'Changes nothing with -WhatIf, refuses a GPO the domain does not have, creates it with -CreateIfNeeded' {
             $Version = $Target.Version
             Import-PSGPO -Path $Root -TargetName 'C - Imported' -Directory $Directory -BackupPath $BackupPath -WhatIf
@@ -253,14 +283,15 @@ InModuleScope -ModuleName HGPM {
 
         It 'Asks which GPO when the folder holds backups of several' {
             { Import-PSGPO -Path $Fixture -TargetName 'C - Imported' -Directory $Directory -NoBackup } | Should -Throw -ExpectedMessage '*several GPOs*'
+            { Import-PSGPO -Path $Fixture -TargetName 'C - Imported' -Directory $Directory -NoBackup -WhatIf } | Should -Throw -ExpectedMessage '*several GPOs*'
             (Import-PSGPO -Path $Fixture -SourceName 'Default Domain Controllers Policy' -TargetName 'C - Imported' -Directory $Directory -NoBackup).Source.DisplayName |
                 Should -Be 'Default Domain Controllers Policy'
             (Import-PSGPO -Path $Fixture -BackupId '{80F43592-2458-436C-8E1A-2E8CBFC4C6AE}' -TargetName 'C - Imported' -Directory $Directory -NoBackup).Source.DisplayName |
                 Should -Be 'Default Domain Policy'
         }
 
-        It 'Imports a backup of HGPM into another GPO' {
-            $Sample = Import-PSGPODirectory -Path (Join-Path $PSScriptRoot '..' '..' 'HGPM' 'Samples' 'Directory.sample.json')
+        It 'Imports a backup of HMAD into another GPO' {
+            $Sample = Import-PSGPODirectory -Path (Join-Path $PSScriptRoot '..' '..' 'HMAD' 'Samples' 'Directory.sample.json')
             $Gpo = $Sample.FindGpo('C - Servers - Security Baseline')
             $Sample.WriteSecurityTemplate($Gpo, $Unicode.GetPreamble() + $Unicode.GetBytes("[Unicode]`r`nUnicode=yes`r`n[System Access]`r`nMinimumPasswordLength = 14`r`n[Version]`r`nsignature=""`$CHICAGO`$""`r`nRevision=1`r`n"))
             $Own = Join-Path $TestDrive "own-$([guid]::NewGuid())"

@@ -11,6 +11,26 @@ The window is [Avalonia 11](https://avaloniaui.net/), hosted by PowerShell 7:
 - the data of the lists and trees are small PowerShell classes (`AvaloniaTreeNode`,
   `AvaloniaHistoryNode`, `AvaloniaConfigurationRow`...): Avalonia binds to their properties.
 
+## One window for every console { #one-window }
+
+`Start-HMAD` ([its page](../features/start-hmad.md)) shows the consoles of the Group Policy and of the
+directory in one window, with the code they have in a window of their own
+(`Code/HMAD/Private/HMADConsoleHost.ps1`):
+
+- A console is a function (`Start-*Window`) whose handlers find its variables in the scope running when
+  they run, its own, as it stays in its loop until the window is closed. In the loop of one window, two
+  consoles would take the variables of each other. So each page runs in a **dynamic module of its own**:
+  the functions `Start-*` and `Initialize-*` that make the console are made again in it and
+  dot-sourced; every other function is the one of HMAD, with its state (the language, the theme, the
+  caches, the add-ons).
+- `Open-HMADConsole` opens a console: in its window when nothing hosts it, in the page being built
+  otherwise. `New-HMADConsoleWindow` then gives it, instead of a window, the control of its page: the
+  logo, the button of the theme and the status bar of the console are hidden, those of the window are
+  used.
+- A page is built the first time its tool is chosen, and kept: a tool stays as it was left. One that
+  cannot open says why in its page, with **Retry**; the others go on. Another language builds the
+  pages again.
+
 ## The runtime
 
 `Resources/AvaloniaPackages.json` pins the 21 NuGet packages of the window (Avalonia, Skia,
@@ -76,13 +96,13 @@ windows without it: an error there stops the loop and fails the test.
 The GPO console reads and writes some things that take seconds or minutes: Refresh (F5) and
 Change Domain Controller..., Detect Now (Status tab), Back up and Back up all (History tab), Save
 report.... They run in a worker of the console: a runspace of its own, opened as the console
-starts, with HGPM imported in it once (some seconds on Windows, where the module is scanned; the
+starts, with HMAD imported in it once (some seconds on Windows, where the module is scanned; the
 first operation waits for it). The window stays drawn and answers: a banner says what runs, the
 tree and the details of the domain wait (no other change starts meanwhile), and **Cancel** stops
 a read (not a backup, which writes and is not left half-way).
 
 The block of an operation runs in the scope of the module in the worker: it finds the functions of
-HGPM, and what it needs from the window is given as arguments. The objects of HGPM go to the
+HMAD, and what it needs from the window is given as arguments. The objects of HMAD go to the
 worker and back as they are, as its classes are the same types in both runspaces; the worker gets
 the language and the configuration of the domain of the window when the operation starts, and the
 ADMX files loaded are static members, shared already (`PSGPOWindowOperation.ps1`,
@@ -91,7 +111,7 @@ window instead, where their mocks are; the worker has tests of its own (a result
 cancellation, a second operation refused).
 
 !!! note "Classes and runspaces"
-    A method of a class of HGPM that calls the module runs in the runspace that defined the class,
+    A method of a class of HMAD that calls the module runs in the runspace that defined the class,
     the one of the window, even when the worker calls it (reading the files of a GPO for a
     report). That runspace takes such a call between two commands of its pipeline, never while it
     runs the loop of the window: the worker waited forever. While an operation runs, its timer
@@ -104,6 +124,7 @@ cancellation, a second operation refused).
 ## Tests of the window
 
 `Start-PSGPOManagerWindow -OnShown { param($Ui) ... }` (and `Start-PSGPOPasswordPolicyWindow` for
-the PSO console, its window of a PSO in `$Ui.Editor`) opens the real window and runs the block
+the PSO console, its window of a PSO in `$Ui.Editor`, `Start-HMADWindow` for the window of
+`Start-HMAD`) opens the real window and runs the block
 once it is shown, with its controls by name: the GUI tests click, type and check what the window
 shows, then the window closes. They run on Windows and in the X session of a Linux computer.

@@ -49,7 +49,7 @@ function Set-PSGPOFineGrainedPasswordPolicy {
     .OUTPUTS
         PSGPOTools.FineGrainedPasswordPolicy
     .LINK
-        https://jm2k69.github.io/PSGPOTools/en/reference/commands/set-psgpofinegrainedpasswordpolicy/
+        https://github.com/HardenSamba/Harden-Box-For-Samba-AD-Management-Tools/blob/master/docs/en/reference/commands/set-psgpofinegrainedpasswordpolicy.md
     .LINK
         Get-PSGPOFineGrainedPasswordPolicy
     #>

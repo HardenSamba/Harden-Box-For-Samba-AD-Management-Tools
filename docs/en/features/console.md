@@ -1,8 +1,8 @@
 # The console
 
-![The Group Policy Management tile](../assets/screenshots/57-tile-group-policy.png){ align=right width="170" }
-
-`Show-GPOManagerAvalonia` opens one window with three views, switched from its toolbar.
+The console of the Group Policy is the first tool of [Start-HMAD](start-hmad.md): **Group Policy**, page
+**Group Policy Management**. `Show-GPOManagerAvalonia` opens it in a window of its own, with more
+parameters. It has three views, switched from its toolbar.
 
 ## Group Policy Management
 
@@ -73,6 +73,10 @@ not the PDC emulator. The details of a GPO show its versions in the directory an
 
 ![Change Domain Controller...](../assets/screenshots/83-change-dc.png){ width="640" }
 
+**Central Store (ADMX)...**, in the same menu, creates the central store of the domain, or adds to it the
+ADMX files of other products and languages. The console proposes it by itself when the domain has none
+([installation](../getting-started/installation.md#central-store-proposed)).
+
 The **Status** tab of the domain shows, as the one of GPMC (*Group Policy Infrastructure Status*),
 whether the domain controllers agree: **Detect Now** reads the GPOs of each domain controller, in
 its directory and in its SYSVOL, and compares them to the baseline, the domain controller the
@@ -103,37 +107,34 @@ registry path or the `Get-ItemProperty` command that reads it.
 
 At the bottom: this computer (name, system, addresses), its domain, the domain controller the
 directory was read from, its directory service (`Samba AD` or `Active Directory`) and whether it is
-the PDC emulator, the account connected, and the version of HGPM with a dot:
+the PDC emulator, the account connected, and the version of HMAD with a dot:
 
-- **green**: the latest version of the PowerShell Gallery;
-- **orange**: a newer version is on the Gallery (`HGPM 0.3.2: 0.3.3 available`); its
-  tooltip gives the command that installs it (`Update-PSResource -Name HGPM`, or
-  `Install-PSResource` for a module not installed from the Gallery, a checkout of the repository
-  for instance), then open a new PowerShell session;
-- **grey**: the Gallery was not read (no network, or the check is off), the updates are unknown.
+- **green**: the latest version;
+- **orange**: a newer version is released (`HMAD 1.0.0: 1.0.1 available`); its tooltip gives the command
+  that opens the page of the release, to [install it](../getting-started/installation.md#update-hmad);
+- **grey**: the releases were not read (no network, or the check is off), the updates are unknown.
 
-![A newer version on the PowerShell Gallery](../assets/screenshots/43-update-available.png)
-
-The Gallery is read as at the import of the module (see [Updates](../getting-started/installation.md#updates)):
+The releases of GitHub are read as at the import of the module (see [Updates](../getting-started/installation.md#updates)):
 at most once a day, 8 seconds at most: a version published since the last check shows the next
 day, or at once after deleting `UpdateCheck.json` from the local data folder of the user
-(`~/.local/share/PSGPOTools` on Linux, `%LOCALAPPDATA%\PSGPOTools` on Windows). The console of the
-password settings has the same status bar.
+(`~/.local/share/HMAD` on Linux, `%LOCALAPPDATA%\HMAD` on Windows). In the window of `Start-HMAD`, the
+status bar at the bottom shows these items for the tool shown.
 
-The version shows the [add-ons](../technical/add-ons.md#versions) loaded beside that of HGPM
-(`HGPM 0.3.2 + Contoso 1.0.0`), and the command of the tooltip updates those installed from the
-Gallery with HGPM. With an add-on whose package brings HGPM, the Gallery is not read: HGPM is
-updated with that package.
+The version shows the [add-ons](../technical/add-ons.md#versions) loaded beside that of HMAD
+(`HMAD 1.0.0 + Contoso 1.0.0`). With an add-on whose package brings HMAD, the releases are not read:
+HMAD is updated with that package.
 
 ## Themes and settings
 
-The toolbar switches between the light and dark themes, and opens the **Settings** window: the
-[configuration of the domain](configuration.md).
+**Settings**, in the toolbar, opens the [configuration of the domain](configuration.md). The light and
+dark themes are switched in the header of the window of `Start-HMAD`, for every tool, or in the toolbar
+when the console is in a window of its own.
 
 ## Language
 
 The console is in the language of the PowerShell session: French on a French system, English
-otherwise, and `-Language` chooses it. The texts come from `Resources/Strings/<language>.psd1`
+otherwise, and `-Language` chooses it. In the window of `Start-HMAD`, the list of the header changes it
+for every tool, and the choice is kept. The texts come from `Resources/Strings/<language>.psd1`
 of the module (`fr-FR.psd1`, with the words of the French GPMC); a text it does not translate
 stays in English. The names of the security settings, of the preferences and the descriptions of
 the configuration come from `Resources/Strings/Catalogs/<language>.psd1`, with the names of the
@@ -152,6 +153,6 @@ Without a domain, the window shows `Samples/Directory.sample.json` under a banne
 domain with OUs, links and GPOs, to discover the console. Its changes stay in memory.
 
 ```powershell
-$Sample = Join-Path (Split-Path (Get-Module HGPM).Path) 'Samples' 'Directory.sample.json'
+$Sample = Join-Path (Split-Path (Get-Module HMAD).Path) 'Samples' 'Directory.sample.json'
 Show-GPOManagerAvalonia -Directory (Import-PSGPODirectory -Path $Sample)
 ```

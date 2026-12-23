@@ -21,11 +21,12 @@ param([string]$OutputPath)
 
 $ErrorActionPreference = 'Stop'
 $root = Split-Path -Path $PSScriptRoot -Parent
-$site = 'https://jm2k69.github.io/PSGPOTools'
-$manifest = Join-Path $root 'HGPM' 'HGPM.psd1'
+$manifest = Join-Path $root 'HMAD' 'HMAD.psd1'
 Import-Module $manifest -Force
-$module = Get-Module HGPM
-$names = @($module.ExportedFunctions.Keys | Sort-Object)
+$module = Get-Module HMAD
+# Those of OADUC have their own site (OADUC/docs, OADUC/CI/Update-CommandReference.ps1).
+$names = @($module.ExportedFunctions.Keys | Where-Object { $_ -notmatch 'OADUC' } | Sort-Object)
+if (-not $names.Count) { throw 'No command: the module is not built (CI/03_Build.ps1). No page is written nor deleted.' }
 
 $text = @{
     en = @{ Syntax = 'Syntax'; Description = 'Description'; Parameters = 'Parameters'; Examples = 'Examples'; Example = 'Example'; Outputs = 'Outputs'; Related = 'Related'
@@ -51,10 +52,23 @@ function ConvertTo-HelpMarkdown {
     ($paragraphs | Where-Object { $_ }) -join "`n`n"
 }
 
+# The help and the syntax of a command. Get-Help reads the whole file of a function each time: about
+# two seconds for each command of the module, built in one file. The function, defined again alone in
+# the module (its classes and its types), has the same help in some milliseconds.
+function Get-CommandHelp {
+    param([string]$Name)
+    & $module {
+        param($CommandName, $Definition)
+        . ([scriptblock]::Create($Definition))
+        Get-Help -Name $CommandName -Full
+        Get-Command -Name $CommandName -Syntax
+    } $Name (Get-Command -Name "HMAD\$Name").ScriptBlock.Ast.Extent.Text
+}
+
 function ConvertTo-CommandPage {
     param([string]$Name, [string]$Language)
     $t = $text[$Language]
-    $help = Get-Help -Name $Name -Full
+    $help, $syntaxes = Get-CommandHelp -Name $Name
     $lines = [System.Collections.Generic.List[string]]::new()
     $lines.Add("# $Name")
     $lines.Add('')
@@ -65,7 +79,7 @@ function ConvertTo-CommandPage {
     $lines.Add("## $($t.Syntax)")
     $lines.Add('')
     $lines.Add('```powershell')
-    foreach ($syntax in @((Get-Command -Name $Name -Syntax) -split '\r?\n' | Where-Object { $_.Trim() })) { $lines.Add($syntax.Trim()) }
+    foreach ($syntax in @($syntaxes -split '\r?\n' | Where-Object { $_.Trim() })) { $lines.Add($syntax.Trim()) }
     $lines.Add('```')
     $description = ConvertTo-HelpMarkdown (@($help.description | ForEach-Object Text) -join "`n`n")
     if ($description) {
@@ -149,6 +163,19 @@ foreach ($language in 'en', 'fr') {
     # The table of reference/commands.md: each command links to its page.
     $summary = Join-Path $root 'docs' $language 'reference' 'commands.md'
     $content = [System.IO.File]::ReadAllText($summary)
+    # The commands named after those of Microsoft: one row for each kind of object, written here (what
+    # each one does, and where it differs, is in the pages compatibility-*.md).
+    $rows = foreach ($origin in 'GroupPolicy', 'ActiveDirectory') {
+        $prefix = if ($origin -eq 'GroupPolicy') { 'GP' } else { 'AD' }
+        $nouns = @($names | Where-Object { $_ -cmatch "^[A-Z][a-z]+-$prefix[A-Z]" -and $_ -notlike '*Avalonia' } | Group-Object { ($_ -split '-', 2)[1] } | Sort-Object Name)
+        foreach ($noun in $nouns) { '| `{0}` | {1} | {2} |' -f $noun.Name, $origin, (@($noun.Group | ForEach-Object { '[`{0}`](commands/{1}.md)' -f $_, (Get-CommandPageName $_) }) -join ', ') }
+    }
+    $start = '<!-- The names of Microsoft: written by CI/Update-CommandReference.ps1 -->'
+    $end = '<!-- End of the names of Microsoft -->'
+    if (-not $content.Contains($start) -or -not $content.Contains($end)) { throw "$summary has no longer the marks of the commands named after those of Microsoft." }
+    $headings = if ($language -eq 'en') { '| Object | Module of Microsoft | Commands |' } else { '| Objet | Module de Microsoft | Commandes |' }
+    $written = @($start, '', $headings, '|---|---|---|') + @($rows) + @('', $end) -join "`n"
+    $content = $content.Substring(0, $content.IndexOf($start)) + $written + $content.Substring($content.IndexOf($end) + $end.Length)
     foreach ($name in $names) {
         $content = [regex]::Replace($content, "(?m)^\| ``$([regex]::Escape($name))( [^``]*)?`` \|", {
                 param($m)

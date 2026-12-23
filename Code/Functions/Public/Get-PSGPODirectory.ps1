@@ -10,7 +10,7 @@ function Get-PSGPODirectory {
         with Windows and Samba domain controllers, from Windows and Linux, through
         System.DirectoryServices.Protocols.
 
-        The configuration of HGPM for the domain (Get-PSGPOConfiguration: SYSVOL\<domain>\
+        The configuration of HMAD for the domain (Get-PSGPOConfiguration: SYSVOL\<domain>\
         PSGPOTools\Configuration.psd1) is read with it, and used from then on.
 
         As GPMC, the domain is read from its PDC emulator (the fSMORoleOwner of the domain), where
@@ -48,7 +48,7 @@ function Get-PSGPODirectory {
     .EXAMPLE
         Get-PSGPODirectory -Server dc.contoso.com -Credential (Get-Credential) -UseSsl
     .LINK
-        https://jm2k69.github.io/PSGPOTools/en/reference/commands/get-psgpodirectory/
+        https://github.com/HardenSamba/Harden-Box-For-Samba-AD-Management-Tools/blob/master/docs/en/reference/commands/get-psgpodirectory.md
     #>
     [CmdletBinding()]
     [OutputType([GPOToolsDirectory])]
@@ -95,7 +95,7 @@ function Get-PSGPODirectory {
             $directory.Account = $account
             # The version of Samba: the ACL of a SYSVOL folder it checks depends on it (Get-PSGPOSysvolAclRule).
             $directory.ServerVersion = "$(Get-PSGPOLdapValue $rootDse 'vendorVersion')"
-            # The configuration of HGPM for the domain is changed by its administrators only.
+            # The configuration of HMAD for the domain is changed by its administrators only.
             $directory.IsDomainAdministrator = Test-PSGPODomainAdministrator -Connection $connection -DomainDistinguishedName $domainDN -Account $account
             # Security filtering of the GPOs, as GPMC shows it: not a reason to fail the reading.
             try {
@@ -150,7 +150,7 @@ function Get-PSGPODirectory {
     foreach ($value in @($domain.Attributes['wellKnownObjects'])) {
         if ("$value" -match '^B:32:A9D1CA15768811D1ADED00C04FD8D5CD:(.+)$') { $directory.UsersContainer = $Matches[1] }
     }
-    # The configuration of HGPM for this domain, from its SYSVOL, and its approval workflow.
+    # The configuration of HMAD for this domain, from its SYSVOL, and its approval workflow.
     Use-PSGPODomainConfiguration -Directory $directory
     # And the tier of the account in the central audit log and backups.
     $workflow = (Get-PSGPOWorkflowSetting).Enabled

@@ -18,7 +18,7 @@ function Remove-PSGPOFineGrainedPasswordPolicy {
     .EXAMPLE
         Remove-PSGPOFineGrainedPasswordPolicy -Name 'PSO - Old'
     .LINK
-        https://jm2k69.github.io/PSGPOTools/en/reference/commands/remove-psgpofinegrainedpasswordpolicy/
+        https://github.com/HardenSamba/Harden-Box-For-Samba-AD-Management-Tools/blob/master/docs/en/reference/commands/remove-psgpofinegrainedpasswordpolicy.md
     .LINK
         Set-PSGPOFineGrainedPasswordPolicy
     #>

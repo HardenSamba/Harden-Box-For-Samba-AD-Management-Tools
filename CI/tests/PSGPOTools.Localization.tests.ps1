@@ -3,19 +3,21 @@
 # Language of the interface: every text of the code has its translation in each file of
 # Resources/Strings, with the same values ({0}...), and the windows parse once translated.
 BeforeDiscovery {
-    $ModuleManifest = Join-Path $PSScriptRoot '..' '..' 'HGPM' 'HGPM.psd1'
-    Get-Module HGPM | Remove-Module -Force
+    $ModuleManifest = Join-Path $PSScriptRoot '..' '..' 'HMAD' 'HMAD.psd1'
+    Get-Module HMAD | Remove-Module -Force
     Import-Module $ModuleManifest -Force
 }
 
-InModuleScope -ModuleName HGPM {
+InModuleScope -ModuleName HMAD {
     # Evaluated during discovery, here: the variables of BeforeDiscovery are not visible in InModuleScope.
-    $Languages = @(Get-ChildItem (Join-Path $PSScriptRoot '..' '..' 'HGPM' 'Resources' 'Strings') -Filter '*.psd1' | ForEach-Object { @{ Language = $_.BaseName; File = $_.FullName } })
+    $Languages = @(Get-ChildItem (Join-Path $PSScriptRoot '..' '..' 'HMAD' 'Resources' 'Strings') -Filter '*.psd1' | ForEach-Object { @{ Language = $_.BaseName; File = $_.FullName } })
 
     Describe 'Texts of the interface' {
         BeforeAll {
             . (Join-Path $PSScriptRoot 'PSGPOTextKey.ps1')
             $Keys = Get-PSGPOTextKey -Path (Join-Path $PSScriptRoot '..' '..' 'Code' 'Functions')
+            # What HMAD adds speaks with the same texts.
+            $Keys.UnionWith((Get-PSGPOTextKey -Path (Join-Path $PSScriptRoot '..' '..' 'Code' 'HMAD')))
             # The keys the code gives by a value (Get-PSGPOText $state).
             foreach ($Key in 'Enabled', 'Disabled', 'NotConfigured', 'Added', 'Changed', 'Removed', 'Category', 'Value', 'Range', 'Values', 'User', 'Machine',
                 'User configuration settings disabled', 'Computer configuration settings disabled', 'All settings disabled',
@@ -47,14 +49,14 @@ InModuleScope -ModuleName HGPM {
 
         It 'Parses the windows once translated in <Language>' -ForEach $Languages {
             $null = Set-PSGPOLanguage -Language $Language
-            foreach ($Xaml in (Get-PSGPOManagerWindowXaml), (Get-PSGPOPasswordPolicyWindowXaml), (Get-PSGPOPasswordPolicyEditorXaml), (Get-PSGPOLauncherWindowXaml), (Get-PSGPOWmiFilterCreatorWindowXaml), (Get-PSGPOPolicyAnalyzerWindowXaml), (Get-PSGPOAuditLogWindowXaml)) {
+            foreach ($Xaml in (Get-PSGPOManagerWindowXaml), (Get-PSGPOPasswordPolicyWindowXaml), (Get-PSGPOPasswordPolicyEditorXaml), (Get-HMADWindowXaml), (Get-PSGPOWmiFilterCreatorWindowXaml), (Get-PSGPOPolicyAnalyzerWindowXaml), (Get-PSGPOAuditLogWindowXaml)) {
                 { [xml](ConvertTo-PSGPOLocalizedXaml -Xaml $Xaml) } | Should -Not -Throw
             }
         }
     }
 
     # The names the console shows of the catalogs: Resources/Strings/Catalogs/<language>.psd1.
-    $Catalogs = @(Get-ChildItem (Join-Path $PSScriptRoot '..' '..' 'HGPM' 'Resources' 'Strings' 'Catalogs') -Filter '*.psd1' | ForEach-Object { @{ Language = $_.BaseName; File = $_.FullName } })
+    $Catalogs = @(Get-ChildItem (Join-Path $PSScriptRoot '..' '..' 'HMAD' 'Resources' 'Strings' 'Catalogs') -Filter '*.psd1' | ForEach-Object { @{ Language = $_.BaseName; File = $_.FullName } })
 
     Describe 'Names of the catalogs' {
         BeforeAll {

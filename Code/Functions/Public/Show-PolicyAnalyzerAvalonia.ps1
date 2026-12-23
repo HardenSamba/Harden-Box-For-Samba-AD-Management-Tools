@@ -4,7 +4,7 @@ function Show-PolicyAnalyzerAvalonia {
         Cross-platform (Windows/Linux/macOS) graphical Policy Analyzer: GPOs and the security
         baselines of Microsoft compared setting by setting.
     .DESCRIPTION
-        The Policy Analyzer of HGPM, as the one of the Microsoft Security Compliance Toolkit, with the
+        The Policy Analyzer of HMAD, as the one of the Microsoft Security Compliance Toolkit, with the
         same .PolicyRules files:
 
         - Rule sets: the .PolicyRules files of a folder (Documents\PolicyAnalyzer by default, as
@@ -51,7 +51,7 @@ function Show-PolicyAnalyzerAvalonia {
         kinit administrator@HARDENBOX.LABO
         Show-PolicyAnalyzerAvalonia -Server dc.hardenbox.labo -PolicyDefinitions ~/PolicyDefinitions
     .LINK
-        https://jm2k69.github.io/PSGPOTools/en/reference/commands/show-policyanalyzeravalonia/
+        https://github.com/HardenSamba/Harden-Box-For-Samba-AD-Management-Tools/blob/master/docs/en/reference/commands/show-policyanalyzeravalonia.md
     .LINK
         Get-PSGPOPolicyRuleSet
     .LINK
@@ -103,5 +103,5 @@ function Show-PolicyAnalyzerAvalonia {
     $window = @{ DomainParameters = $parameters; Language = $Language }
     if ($Directory) { $window.Directory = $Directory }
     if ($Path) { $window.Path = $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($Path) }
-    Start-PSGPOPolicyAnalyzerWindow @window
+    Open-HMADConsole -Name 'Start-PSGPOPolicyAnalyzerWindow' -Parameter $window
 }

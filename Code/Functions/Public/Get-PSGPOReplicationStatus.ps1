@@ -39,7 +39,7 @@ function Get-PSGPOReplicationStatus {
     .EXAMPLE
         Get-PSGPOReplicationStatus -Name 'Default Domain Policy' -DomainController dc2.contoso.com
     .LINK
-        https://jm2k69.github.io/PSGPOTools/en/reference/commands/get-psgporeplicationstatus/
+        https://github.com/HardenSamba/Harden-Box-For-Samba-AD-Management-Tools/blob/master/docs/en/reference/commands/get-psgporeplicationstatus.md
     .LINK
         Test-PSGPOHealth
     #>

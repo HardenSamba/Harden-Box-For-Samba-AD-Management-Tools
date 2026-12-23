@@ -1,66 +1,75 @@
 # Add-ons
 
-Un add-on est un module installé à côté de HGPM qui le complète. HGPM n'en a jamais besoin : un
+Un add-on est un module installé à côté de HMAD qui le complète. HMAD n'en a jamais besoin : un
 add-on absent, ou qui ne peut pas être chargé, laisse les consoles telles qu'elles sont.
 
 On parle d'add-ons, pas d'extensions : une GPO a déjà des extensions côté client.
 
 ## Ce qui fait d'un module un add-on
 
-- Son nom est `HGPM.<nom>` (`HGPM.Contoso`).
-- Son manifeste le marque `HGPMAddOn` (`PrivateData.PSData.Tags`).
-- Il exige HGPM (`RequiredModules`) : la version qui a les points d'accroche qu'il utilise, ou une
+- Son nom est `HMAD.<nom>` (`HMAD.Contoso`).
+- Son manifeste le marque `HMADAddOn` (`PrivateData.PSData.Tags`).
+- Il exige HMAD (`RequiredModules`) : la version qui a les points d'accroche qu'il utilise, ou une
   plus récente. La façon dont il l'exige dit comment les deux se mettent à jour (voir
   [Versions](#versions)).
 - Quand il est importé, il s'enregistre avec
   [`Register-PSGPOAddOn`](../reference/commands/register-psgpoaddon.md), en donnant le
-  **contrat** des points d'extension pour lequel il a été fait, et ses points d'accroche.
+  **contrat** des points d'extension pour lequel il a été fait, et ses points d'accroche. Cette page
+  parle des add-ons des stratégies de groupe ; ceux de l'annuaire s'enregistrent avec
+  `Register-OADUCAddOn`
+  ([add-ons de l'annuaire](https://hardensamba.github.io/Harden-Box-For-Samba-AD-Management-Tools/directory/fr/technical/add-ons/)). Un
+  même module peut faire les deux.
+
+Un add-on fait pour HGPM ou OADUC (`HGPM.<nom>`, `OADUC.<nom>`) n'est pas chargé : renommez le module en
+`HMAD.<nom>`, avec l'étiquette `HMADAddOn` et HMAD dans `RequiredModules`. Ses points d'accroche ne
+changent pas.
 
 ```powershell
-# HGPM.Contoso.psd1
+# HMAD.Contoso.psd1
 @{
-    RootModule      = 'HGPM.Contoso.psm1'
+    RootModule      = 'HMAD.Contoso.psm1'
     ModuleVersion   = '1.0.0'
-    RequiredModules = @(@{ ModuleName = 'HGPM'; ModuleVersion = '0.3.2' })
-    PrivateData     = @{ PSData = @{ Tags = @('HGPMAddOn') } }
+    RequiredModules = @(@{ ModuleName = 'HMAD'; ModuleVersion = '1.0.0' })
+    PrivateData     = @{ PSData = @{ Tags = @('HMADAddOn') } }
 }
 ```
 
 ```powershell
-# HGPM.Contoso.psm1 : sa version est lue dans son manifeste
-Register-PSGPOAddOn -Name 'HGPM.Contoso' -Contract 1 -Edition 'Contoso' -WindowLogo {
+# HMAD.Contoso.psm1 : sa version est lue dans son manifeste
+Register-PSGPOAddOn -Name 'HMAD.Contoso' -Contract 1 -Edition 'Contoso' -WindowLogo {
     param($Kind)
     Join-Path $PSScriptRoot "$Kind.png"
 }
 ```
 
-## Comment HGPM les charge
+## Comment HMAD les charge
 
-HGPM cherche les add-ons installés (`Get-Module -ListAvailable HGPM.*`, la version la plus récente
-de chacun de ceux marqués `HGPMAddOn`) la première fois que quelque chose en a besoin : une
-fenêtre, un rapport, la barre d'état. Il le fait dans chaque processus, puisque chaque console de
-`Start-HGPM` tourne dans le sien, et les importe dans la session.
+HMAD cherche les add-ons installés (`Get-Module -ListAvailable HMAD.*`, la version la plus récente
+de chacun de ceux marqués `HMADAddOn`) la première fois que quelque chose en a besoin : une
+fenêtre, un rapport, la barre d'état. Il le fait une fois par session PowerShell, pour toutes les
+consoles de la fenêtre de `Start-HMAD`, et les importe dans cette session.
 
 | État | Pourquoi | Ce que font les consoles |
 |---|---|---|
-| Loaded | il s'est enregistré avec le contrat de ce HGPM | elles appellent ses points d'accroche et montrent sa version |
-| Refused | fait pour un autre contrat, ou pour une autre version de HGPM que celle chargée (voir [Versions](#versions)) : jamais importé | elles s'ouvrent sans lui |
+| Loaded | il s'est enregistré avec le contrat de ce HMAD | elles appellent ses points d'accroche et montrent sa version |
+| Refused | fait pour un autre contrat, ou pour une autre version de HMAD que celle chargée (voir [Versions](#versions)) : jamais importé | elles s'ouvrent sans lui |
 | Failed | il ne peut pas être importé (une erreur), ou ne s'est pas enregistré | elles s'ouvrent sans lui |
 
-Un add-on laissé de côté est signalé dans le journal technique et dans **À propos** du lanceur,
-avec la raison. `PSGPOTOOLS_NO_ADDON=1` n'en charge aucun (les tests le posent).
+Un add-on laissé de côté est signalé dans le journal technique et dans **À propos** de la
+[fenêtre HMAD](../features/start-hmad.md#a-propos), avec la raison. `PSGPOTOOLS_NO_ADDON=1` n'en charge aucun (les tests le posent).
 
 Le premier contrat, celui de HGPM 0.3.0, qui apporte les add-ons, est le **1**. Il change
 quand un point d'accroche change ou disparaît, de sorte qu'un add-on fait pour lui ne marcherait
 plus : un add-on fait pour un autre contrat est refusé avec un message qui dit quel paquet
 installer, jamais avec une erreur dans une console. Un point d'accroche **ajouté** garde le
 contrat : les add-ons faits avant lui marchent comme avant, et celui qui l'utilise exige la
-version de HGPM qui l'a.
+version de HMAD qui l'a. HMAD a tous les points d'accroche ci-dessous depuis sa première version ; la
+version de HGPM qui en a apporté un est donnée à côté de lui.
 
 ## Les points d'accroche du contrat 1
 
 Chaque point d'accroche est un scriptblock, appelé dans un try : une erreur, ou rien de renvoyé,
-laisse ce que fait HGPM tel quel.
+laisse ce que fait HMAD tel quel.
 
 | Point d'accroche | Appelé avec | Renvoie | Où |
 |---|---|---|---|
@@ -82,17 +91,17 @@ add-on est dans la page.
 ### Formats de rapport
 
 `ReportFormat` donne les formats de fichier dans lesquels un add-on écrit les rapports, en plus de
-la page HTML et du document XML de HGPM. Chacun est une table de hachage :
+la page HTML et du document XML de HMAD. Chacun est une table de hachage :
 
 | Clé | Quoi |
 |---|---|
 | `Name` | son nom (`Text`), dans le journal technique |
-| `Extension` | son extension, lettres et chiffres (`txt`) ; ni `html`, ni `htm`, ni `xml`, celles de HGPM |
+| `Extension` | son extension, lettres et chiffres (`txt`) ; ni `html`, ni `htm`, ni `xml`, celles de HMAD |
 | `TypeName` | le type de fichier de la boîte d'enregistrement : un texte, ou un texte par langue (`@{ 'en-US' = 'Text file'; 'fr-FR' = 'Fichier texte' }`, l'anglais quand la langue de l'interface n'en a pas) |
 | `Save` | `param($Html, $Path)` : écrit le rapport HTML dans `$Path` dans ce format |
 
 ```powershell
-Register-PSGPOAddOn -Name 'HGPM.Contoso' -Contract 1 -ReportFormat @{
+Register-PSGPOAddOn -Name 'HMAD.Contoso' -Contract 1 -ReportFormat @{
     Name      = 'Text'
     Extension = 'txt'
     TypeName  = @{ 'en-US' = 'Text file'; 'fr-FR' = 'Fichier texte' }
@@ -104,7 +113,7 @@ Register-PSGPOAddOn -Name 'HGPM.Contoso' -Contract 1 -ReportFormat @{
 fichier choisi ; `Get-PSGPOReport -ReportType Html -Path ./gpo.txt` fait de même. Contrairement
 aux autres points d'accroche, l'erreur de `Save` est celle de l'enregistrement : la console dit
 que le rapport n'est pas enregistré, avec elle, et un `Save` qui n'écrit aucun fichier est aussi
-une erreur. Un format qui ne convient pas (une extension de HGPM, pas de `Save`...) arrête
+une erreur. Un format qui ne convient pas (une extension de HMAD, pas de `Save`...) arrête
 l'enregistrement : l'add-on n'est pas chargé, et le journal technique dit pourquoi.
 
 ### Une valeur de la console, avant chaque modification
@@ -122,7 +131,7 @@ ticket de changement, par exemple. Un champ est une table de hachage :
 | `Set` | `param($Value)` : la valeur saisie (Entrée, ou le champ quitté) ; son erreur est dite dans la console, en rouge, et le champ montre la valeur que l'add-on garde |
 
 ```powershell
-Register-PSGPOAddOn -Name 'HGPM.Contoso' -Contract 1 -ConsoleField @{
+Register-PSGPOAddOn -Name 'HMAD.Contoso' -Contract 1 -ConsoleField @{
     Name  = 'Ticket'
     Label = @{ 'en-US' = 'Ticket'; 'fr-FR' = 'Ticket' }
     Get   = { $env:CONTOSO_TICKET }
@@ -158,7 +167,7 @@ Chaque colonne est une table de hachage :
 | `All` | le premier élément de cette liste : un texte, ou un texte par langue (`<titre> : toutes les valeurs` sinon) |
 
 ```powershell
-Register-PSGPOAddOn -Name 'HGPM.Contoso' -Contract 1 -AuditColumn @{
+Register-PSGPOAddOn -Name 'HMAD.Contoso' -Contract 1 -AuditColumn @{
     Name   = 'Ticket'
     Header = 'Ticket'
     Filter = $true
@@ -178,7 +187,7 @@ qu'il sait d'une GPO en attente (`ApprovalNote` : sa demande, son ticket...) et 
 approbation (`BeforeApproval`) : les deux sont appelés avec l'annuaire et la GPO.
 
 ```powershell
-Register-PSGPOAddOn -Name 'HGPM.Contoso' -Contract 1 -ApprovalNote {
+Register-PSGPOAddOn -Name 'HMAD.Contoso' -Contract 1 -ApprovalNote {
     param($Directory, $Gpo)
     "Ticket de cette session : $env:CONTOSO_TICKET"
 } -BeforeApproval {
@@ -201,14 +210,14 @@ lisent, seul un administrateur du domaine les écrit.
 en donne une copie (`-Directory` : ceux de son domaine), et
 [`Save-PSGPOAddOnConfiguration -Directory $Directory -Name Contoso -Settings @{ ... }`](../reference/commands/save-psgpoaddonconfiguration.md)
 les écrit (`$null` les retire), les autres réglages tels que le domaine les a, dans le journal
-d'audit comme toute configuration enregistrée. HGPM les garde tels quels : l'add-on vérifie les
+d'audit comme toute configuration enregistrée. HMAD les garde tels quels : l'add-on vérifie les
 siens.
 
 ### La langue de l'interface
 
 Un add-on donne ses textes dans la langue de la console :
 [`Get-PSGPOInterfaceLanguage`](../reference/commands/get-psgpointerfacelanguage.md) la donne
-(`en-US`, `fr-FR`), et `-ListAvailable` les langues qu'a HGPM. Les lignes de `ApprovalNote` et le
+(`en-US`, `fr-FR`), et `-ListAvailable` les langues qu'a HMAD. Les lignes de `ApprovalNote` et le
 message de l'erreur de `BeforeChange` ou `BeforeApproval` s'affichent dans la console tels que
 l'add-on les écrit. Hors d'une console, les commandes restent en anglais, comme celles de
 PowerShell.
@@ -220,40 +229,40 @@ if (-not $Text) { $Text = $Texts['en-US'] }
 ```
 
 Ces trois commandes et `Register-PSGPOAddOn` sont l'API des add-ons, en plus de leurs points
-d'accroche et des commandes de HGPM : un add-on qui suit la PowerShell Gallery n'utilise qu'elles,
-jamais l'intérieur du module, pour qu'une mise à jour de HGPM le laisse fonctionner.
+d'accroche et des commandes de HMAD : un add-on qui prend toute version plus récente de HMAD
+n'utilise qu'elles, jamais l'intérieur du module, pour qu'une mise à jour de HMAD le laisse fonctionner.
 
 ## Versions
 
-Un add-on n'arrête jamais les mises à jour de HGPM. La façon dont son manifeste exige HGPM dit
+Un add-on n'arrête jamais les mises à jour de HMAD. La façon dont son manifeste exige HMAD dit
 comment les deux se mettent à jour :
 
 | Son manifeste exige | L'add-on | Les mises à jour |
 |---|---|---|
-| une version minimale : `@{ ModuleName = 'HGPM'; ModuleVersion = '0.3.2' }` | suit la PowerShell Gallery, comme HGPM | HGPM propose celles de la Gallery, et sa commande met à jour avec lui les add-ons installés depuis la Gallery : `Update-PSResource -Name HGPM, HGPM.Contoso` |
-| une seule version : `@{ ModuleName = 'HGPM'; RequiredVersion = '0.3.2' }` | vient dans un paquet qui apporte ce HGPM, testé avec lui | HGPM se met à jour avec le paquet de l'add-on : les consoles ne proposent jamais la Gallery |
+| une version minimale : `@{ ModuleName = 'HMAD'; ModuleVersion = '1.0.0' }` | suit un dépôt PSResourceGet : la PowerShell Gallery, ou celui de votre entreprise | HMAD propose ses propres releases, et sa commande met aussi à jour les add-ons installés avec PSResourceGet : `...; Update-PSResource -Name HMAD.Contoso` |
+| une seule version : `@{ ModuleName = 'HMAD'; RequiredVersion = '1.0.0' }` | vient dans un paquet qui apporte ce HMAD, testé avec lui | HMAD se met à jour avec le paquet de l'add-on : les consoles ne proposent jamais de release |
 
-Un add-on publié sur la PowerShell Gallery exige une version **minimale** : la première version de
-HGPM qui a les points d'accroche qu'il utilise. Un point d'accroche ajouté garde le contrat : les
-versions de HGPM qui suivent laissent l'add-on fonctionner. `MaximumVersion` est respecté aussi,
-pour un add-on qui connaît la version de HGPM qu'il ne prend plus.
+Un add-on publié dans un dépôt exige une version **minimale** : la première version de HMAD qui a les
+points d'accroche qu'il utilise. Un point d'accroche ajouté garde le contrat : les versions de HMAD
+qui suivent laissent l'add-on fonctionner. `MaximumVersion` est respecté aussi, pour un add-on qui
+connaît la version de HMAD qu'il ne prend plus. HMAD n'est pas sur la PowerShell Gallery :
+installez-le d'abord, `Install-PSResource` ne l'y trouve pas pour l'add-on (`-SkipDependencyCheck`).
 
-Un add-on qui vient dans un paquet exige **une seule** version de HGPM. Sa version est celle de HGPM
-avec un quatrième nombre à lui : `HGPM.Contoso` `0.3.2.1` est fait pour HGPM `0.3.2`, et une
-nouvelle version de HGPM amène un nouveau paquet de l'add-on.
+Un add-on qui vient dans un paquet exige **une seule** version de HMAD. Sa version est celle de HMAD
+avec un quatrième nombre à lui : `HMAD.Contoso` `1.0.0.1` est fait pour HMAD `1.0.0`, et une
+nouvelle version de HMAD amène un nouveau paquet de l'add-on.
 
-Un add-on qui ne prend pas le HGPM chargé est refusé **avant** d'être importé, avec la raison dans
-le journal technique et dans **À propos** du lanceur :
+Un add-on qui ne prend pas le HMAD chargé est refusé **avant** d'être importé, avec la raison dans
+le journal technique et dans **À propos** de la fenêtre HMAD :
 
 - une seule version, autre que celle chargée : installez le paquet de l'add-on fait pour elle ;
-- une version minimale plus récente que celle chargée : mettez HGPM à jour ;
+- une version minimale plus récente que celle chargée : mettez HMAD à jour ;
 - une version maximale plus ancienne que celle chargée : mettez l'add-on à jour.
 
-Importé, un tel add-on ferait charger par PowerShell le HGPM qu'il exige à côté de celui de la
-session, puisque `Update-PSResource` garde les versions d'avant à côté de la nouvelle : deux HGPM
-dans une même session.
+Importé, un tel add-on ferait charger par PowerShell le HMAD qu'il exige à côté de celui de la
+session, quand les deux versions sont installées : deux HMAD dans une même session.
 
-Avec des add-ons chargés, les consoles montrent leurs versions à côté de celle de HGPM
-(`HGPM 0.3.2 + Contoso 1.0.0`). [`Test-PSGPOUpdate`](../reference/commands/test-psgpoupdate.md)
-donne les add-ons qui suivent la Gallery dans `AddOns`, chacun avec sa version installée et la
-dernière, et l'add-on dont le paquet apporte HGPM dans `Package`.
+Avec des add-ons chargés, les consoles montrent leurs versions à côté de celle de HMAD
+(`HMAD 1.0.0 + Contoso 1.0.0`). [`Test-PSGPOUpdate`](../reference/commands/test-psgpoupdate.md)
+donne les add-ons qui suivent un dépôt dans `AddOns`, chacun avec sa version installée et la
+dernière, et l'add-on dont le paquet apporte HMAD dans `Package`.

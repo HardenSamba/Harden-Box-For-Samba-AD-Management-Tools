@@ -1,10 +1,12 @@
 # Password policies (PSO)
 
-![The Password Settings tile](../assets/screenshots/58-tile-password-settings.png){ align=right width="170" }
+The tool **Passwords** of [Start-HMAD](start-hmad.md) manages the **fine-grained password policies** of
+the domain (password settings objects, PSO), as the *Active Directory Administrative Center* does, for
+**Windows and Samba AD domains**, from **Windows or Linux**. It has its page in the
+[documentation of the directory](https://hardensamba.github.io/Harden-Box-For-Samba-AD-Management-Tools/directory/en/features/password-settings/).
 
-`Show-PSOManagerAvalonia` opens the second console of HGPM: the **fine-grained password policies**
-of the domain (password settings objects, PSO), as the *Active Directory Administrative Center*
-manages them, for **Windows and Samba AD domains**, from **Windows or Linux**.
+`Show-PSOManagerAvalonia`, on this page, opens the console of the PSOs of the commands `*-PSGPO*` in a
+window of its own: the same views and the same rules, its changes in the audit log of the Group Policy.
 
 ```powershell
 # The domain of the computer (Windows session, or a Kerberos ticket on Linux)
@@ -117,8 +119,8 @@ For a group, the view shows the PSO its members get through it, when no closer P
 ## Rights
 
 By default, only the administrators of the domain read and change the PSOs: another account sees
-an empty container, and **New...** is greyed. The changes go to the audit log of HGPM
-(`Get-PSGPOAuditLog`): `NewPasswordPolicy`, `SetPasswordPolicy` (what changed, the subjects added
+an empty container, and **New...** is greyed. The changes go to the audit log of the Group
+Policy (`Get-PSGPOAuditLog`): `NewPasswordPolicy`, `SetPasswordPolicy` (what changed, the subjects added
 and removed), `RemovePasswordPolicy`.
 
 ## The commands
