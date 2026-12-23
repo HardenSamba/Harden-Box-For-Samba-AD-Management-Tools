@@ -25,7 +25,8 @@ The first version of Harden Box for Samba AD - Management Tools (HMAD): a fork o
 * `Install-PSGPOAdmx -CentralStore` and `Install-PSGPOProductAdmx -CentralStore` create the store in one go: written aside, then renamed once whole. A copy that failed left a part of a store, which GPMC then used on every computer.
 * On Windows, a central store that cannot be read is an error, no longer a domain without one; a download whose server stops answering ends with an error, no longer never.
 * An import keeps the comment of the GPO when the backup has none: it was emptied.
-* A migration table is read by its byte order mark: one written again in UTF-8, which still declares utf-16, was refused.
+* A migration table written again in UTF-8, which still declares utf-16, is read: it was refused.
+* The dot of the version in the status bar stays green or orange once the console of the GPOs was opened: it turned grey, since the background work of the window switched the check of the updates off for the whole process.
 * A name or a text with a `;` in a Registry.pol is read back as it was written: the GPO could not be read anymore.
 * The previews of `-WhatIf` say everything: names were lost in some of them, and `Import-PSGPO -WhatIf` accepted a folder that holds the backups of several GPOs.
 * `Set-OADUCObject -Add` works on an attribute without a value, and the name of a group may have 256 characters, no longer 20.

@@ -98,11 +98,31 @@ throw 'The broken add-on of the tests.'
             $env:PSGPOTOOLS_NO_ADDON = '1'
             @(Find-PSGPOAddOn) | Should -BeNullOrEmpty
             @(Get-PSGPOAddOnState) | Should -BeNullOrEmpty
-            # One the other part of HMAD loaded, which registered here too: it stays out.
-            Add-PSGPOAddOnItem -Name 'HMAD.Other' -Version '1.0' -Contract 1 -State Loaded
-            @(Get-PSGPOLoadedAddOn) | Should -BeNullOrEmpty
-            $env:PSGPOTOOLS_NO_ADDON = $null
-            @(Get-PSGPOLoadedAddOn).Name | Should -Contain 'HMAD.Other'
+        }
+
+        It 'Leaves out with PSGPOTOOLS_NO_ADDON=1 an add-on the other part of HMAD loads, not one the user registers' {
+            $Both = Join-Path $TestDrive 'Both'
+            $null = New-TestAddOn -Root $Both -Name 'HMAD.TestBoth' -Version '1.0.0' -Code @'
+Register-PSGPOAddOn -Name 'HMAD.TestBoth' -Contract 1
+Register-OADUCAddOn -Name 'HMAD.TestBoth' -Contract 1
+'@
+            $Other = $script:OADUCAddOn
+            $OtherBefore = $env:OADUC_NO_ADDON
+            try {
+                $script:OADUCAddOn = @{ Searched = $false; Found = @(); Loaded = $false; Items = [System.Collections.Generic.List[object]]::new(); Logo = @{} }
+                $env:PSModulePath = $Both + [System.IO.Path]::PathSeparator + $script:PathBefore
+                $env:OADUC_NO_ADDON = $null
+                $env:PSGPOTOOLS_NO_ADDON = '1'
+                @(Get-OADUCLoadedAddOn).Name | Should -Be @('HMAD.TestBoth')
+                @(Get-PSGPOLoadedAddOn) | Should -BeNullOrEmpty
+                @(Get-PSGPOAddOnState).Reason | Should -BeLike 'PSGPOTOOLS_NO_ADDON=1*'
+                Get-PSGPOEditionVersion | Should -Not -BeLike '*TestBoth*'
+                $null = Register-PSGPOAddOn -Name 'HMAD.TestUser' -Version '1.0' -Contract 1
+                @(Get-PSGPOLoadedAddOn).Name | Should -Be @('HMAD.TestUser')
+            } finally {
+                $script:OADUCAddOn = $Other
+                $env:OADUC_NO_ADDON = $OtherBefore
+            }
         }
 
         It 'Loads an add-on once, its version from its manifest; refuses another contract, says why one fails' {

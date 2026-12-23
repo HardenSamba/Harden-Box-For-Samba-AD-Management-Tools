@@ -187,6 +187,12 @@ function Add-OADUCAddOnItem {
         [scriptblock]$AuditEntry
     )
 
+    # An add-on for both parts, which the other part loads: OADUC_NO_ADDON=1 keeps it out of this one. One
+    # the user imports or registers is loaded.
+    if ($State -eq 'Loaded' -and $env:OADUC_NO_ADDON -eq '1' -and $script:PSGPOAddOn.Loading) {
+        $State = 'Refused'
+        $Reason = 'OADUC_NO_ADDON=1 loads no add-on for the directory.'
+    }
     $known = @($script:OADUCAddOn.Items | Where-Object Name -EQ $Name)
     foreach ($item in $known) { [void]$script:OADUCAddOn.Items.Remove($item) }
     $script:OADUCAddOn.Items.Add([pscustomobject]@{
@@ -229,7 +235,8 @@ function Initialize-OADUCAddOn {
         } elseif (-not @($script:OADUCAddOn.Items | Where-Object Name -EQ $module.Name).Count) {
             try {
                 # Global: its commands are those of the session, as if the user had imported it.
-                Import-Module -Name $module.Path -Global -ErrorAction Stop -WarningAction SilentlyContinue -Verbose:$false
+                $script:OADUCAddOn.Loading = $true
+                try { Import-Module -Name $module.Path -Global -ErrorAction Stop -WarningAction SilentlyContinue -Verbose:$false } finally { $script:OADUCAddOn.Loading = $false }
                 # An add-on can be for the other part of HMAD only (Register-PSGPOAddOn).
                 if (-not @(@($script:OADUCAddOn.Items) + @($script:PSGPOAddOn.Items) | Where-Object Name -EQ $module.Name).Count) {
                     Add-OADUCAddOnItem -Name $module.Name -Version $module.Version -State Failed -Path $module.ModuleBase -Reason 'It did not register itself (Register-OADUCAddOn).'
@@ -263,8 +270,6 @@ function Get-OADUCLoadedAddOn {
     [CmdletBinding()]
     param()
 
-    # The GPO part loads the same modules, which register here too: the variable leaves them out.
-    if ($env:OADUC_NO_ADDON -eq '1') { return }
     @(Get-OADUCAddOnState | Where-Object State -EQ 'Loaded')
 }
 

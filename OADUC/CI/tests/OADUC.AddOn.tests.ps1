@@ -85,11 +85,31 @@ throw 'The broken add-on of the tests.'
             $env:OADUC_NO_ADDON = '1'
             @(Find-OADUCAddOn) | Should -BeNullOrEmpty
             @(Get-OADUCAddOnState) | Should -BeNullOrEmpty
-            # One the other part of HMAD loaded, which registered here too: it stays out.
-            Add-OADUCAddOnItem -Name 'HMAD.Other' -Version '1.0' -Contract 1 -State Loaded
-            @(Get-OADUCLoadedAddOn) | Should -BeNullOrEmpty
-            $env:OADUC_NO_ADDON = $null
-            @(Get-OADUCLoadedAddOn).Name | Should -Contain 'HMAD.Other'
+        }
+
+        It 'Leaves out with OADUC_NO_ADDON=1 an add-on the other part of HMAD loads, not one the user registers' {
+            $Both = Join-Path $TestDrive 'Both'
+            $null = New-TestAddOn -Root $Both -Name 'HMAD.TestBoth' -Version '1.0.0' -Code @'
+Register-PSGPOAddOn -Name 'HMAD.TestBoth' -Contract 1
+Register-OADUCAddOn -Name 'HMAD.TestBoth' -Contract 1
+'@
+            $Other = $script:PSGPOAddOn
+            $OtherBefore = $env:PSGPOTOOLS_NO_ADDON
+            try {
+                $script:PSGPOAddOn = @{ Searched = $false; Found = @(); Loaded = $false; Items = [System.Collections.Generic.List[object]]::new(); Logo = @{} }
+                $env:PSModulePath = $Both + [System.IO.Path]::PathSeparator + $script:PathBefore
+                $env:PSGPOTOOLS_NO_ADDON = $null
+                $env:OADUC_NO_ADDON = '1'
+                @(Get-PSGPOLoadedAddOn).Name | Should -Be @('HMAD.TestBoth')
+                @(Get-OADUCLoadedAddOn) | Should -BeNullOrEmpty
+                @(Get-OADUCAddOnState).Reason | Should -BeLike 'OADUC_NO_ADDON=1*'
+                Get-OADUCEditionVersion | Should -Not -BeLike '*TestBoth*'
+                $null = Register-OADUCAddOn -Name 'HMAD.TestUser' -Version '1.0' -Contract 1
+                @(Get-OADUCLoadedAddOn).Name | Should -Be @('HMAD.TestUser')
+            } finally {
+                $script:PSGPOAddOn = $Other
+                $env:PSGPOTOOLS_NO_ADDON = $OtherBefore
+            }
         }
 
         It 'Loads an add-on once, its version from its manifest; refuses another contract, says why one fails' {
@@ -140,8 +160,12 @@ throw 'The broken add-on of the tests.'
             $Folder = Join-Path $TestDrive 'GpoOnly'
             $null = New-TestAddOn -Root $Folder -Name 'HMAD.TestGpoOnly' -Version '1.0.0' -Code "Register-PSGPOAddOn -Name 'HMAD.TestGpoOnly' -Contract 1 -Edition 'GPO only'"
             $env:PSModulePath = $Folder + [System.IO.Path]::PathSeparator + $script:PathBefore
-            @(Get-OADUCAddOnState) | Should -BeNullOrEmpty
-            ($script:PSGPOAddOn.Items | Where-Object Name -EQ 'HMAD.TestGpoOnly').State | Should -Be 'Loaded'
+            $GpoBefore = $env:PSGPOTOOLS_NO_ADDON
+            try {
+                $env:PSGPOTOOLS_NO_ADDON = $null
+                @(Get-OADUCAddOnState) | Should -BeNullOrEmpty
+                ($script:PSGPOAddOn.Items | Where-Object Name -EQ 'HMAD.TestGpoOnly').State | Should -Be 'Loaded'
+            } finally { $env:PSGPOTOOLS_NO_ADDON = $GpoBefore }
         }
 
         It 'Refuses Register-OADUCAddOn for another contract, or another name than HMAD.<name>' {
