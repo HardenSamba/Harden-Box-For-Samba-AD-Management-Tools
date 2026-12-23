@@ -32,7 +32,7 @@ function Get-OADUCObjectPermission {
     .OUTPUTS
         OADUCPermission
     .LINK
-        https://jm2k69.github.io/OADUC/en/reference/commands/get-oaducobjectpermission/
+        https://github.com/HardenSamba/Harden-Box-For-Samba-AD-Management-Tools/blob/master/OADUC/docs/en/reference/commands/get-oaducobjectpermission.md
     .LINK
         Get-OADUCObjectSecurity
     #>

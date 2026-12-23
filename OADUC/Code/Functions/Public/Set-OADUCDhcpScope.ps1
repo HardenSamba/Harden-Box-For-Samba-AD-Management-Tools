@@ -34,7 +34,7 @@ function Set-OADUCDhcpScope {
     .OUTPUTS
         OADUCDhcpScope
     .LINK
-        https://jm2k69.github.io/OADUC/en/reference/commands/set-oaducdhcpscope/
+        https://github.com/HardenSamba/Harden-Box-For-Samba-AD-Management-Tools/blob/master/OADUC/docs/en/reference/commands/set-oaducdhcpscope.md
     .LINK
         Get-OADUCDhcpScope
     #>

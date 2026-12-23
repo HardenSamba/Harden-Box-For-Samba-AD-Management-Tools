@@ -29,7 +29,7 @@ function Disable-OADUCObjectInheritance {
     .EXAMPLE
         Disable-OADUCObjectInheritance -Identity 'OU=Tier 1,DC=corp,DC=contoso,DC=com' -KeepInherited -WhatIf
     .LINK
-        https://jm2k69.github.io/OADUC/en/reference/commands/disable-oaducobjectinheritance/
+        https://github.com/HardenSamba/Harden-Box-For-Samba-AD-Management-Tools/blob/master/OADUC/docs/en/reference/commands/disable-oaducobjectinheritance.md
     .LINK
         Enable-OADUCObjectInheritance
     .LINK

@@ -47,7 +47,7 @@ function Show-OADUCAuditLog {
         kinit administrator@HARDENBOX.LABO
         Show-OADUCAuditLog -Server dc.hardenbox.labo
     .LINK
-        https://jm2k69.github.io/OADUC/en/reference/commands/show-oaducauditlog/
+        https://github.com/HardenSamba/Harden-Box-For-Samba-AD-Management-Tools/blob/master/OADUC/docs/en/reference/commands/show-oaducauditlog.md
     .LINK
         Get-OADUCAuditLog
     #>

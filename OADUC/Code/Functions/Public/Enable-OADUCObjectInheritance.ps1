@@ -25,7 +25,7 @@ function Enable-OADUCObjectInheritance {
     .EXAMPLE
         Enable-OADUCObjectInheritance -Identity 'OU=Tier 1,DC=corp,DC=contoso,DC=com'
     .LINK
-        https://jm2k69.github.io/OADUC/en/reference/commands/enable-oaducobjectinheritance/
+        https://github.com/HardenSamba/Harden-Box-For-Samba-AD-Management-Tools/blob/master/OADUC/docs/en/reference/commands/enable-oaducobjectinheritance.md
     .LINK
         Disable-OADUCObjectInheritance
     .LINK

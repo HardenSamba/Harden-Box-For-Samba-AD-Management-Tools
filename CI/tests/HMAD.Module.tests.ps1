@@ -53,6 +53,11 @@ Describe 'HMAD, one module' {
         $Notice | Should -BeLike '*What HMAD changed in them*'
     }
 
+    It 'Pins the same Avalonia runtime for the windows of the GPOs and for those of the directory' {
+        $Pinned = foreach ($Folder in @('Resources'), @('OADUC', 'Resources')) { (Get-FileHash -LiteralPath (Join-Path $Root 'HMAD' @Folder 'AvaloniaPackages.json')).Hash }
+        $Pinned[1] | Should -Be $Pinned[0] -Because 'CI/Update-AvaloniaFiles.ps1 writes both'
+    }
+
     It 'Has a section of CHANGELOG.md for its version, which the release publishes' {
         $Data = Import-PowerShellDataFile -Path $ModuleManifest
         $Prerelease = "$($Data.PrivateData.PSData.Prerelease)".Trim()

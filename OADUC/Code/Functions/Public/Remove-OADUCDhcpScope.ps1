@@ -12,7 +12,7 @@ function Remove-OADUCDhcpScope {
     .EXAMPLE
         Get-OADUCDhcpServer -ComputerName dhcp1.contoso.com | Get-OADUCDhcpScope 192.168.250.0 | Remove-OADUCDhcpScope -WhatIf
     .LINK
-        https://jm2k69.github.io/OADUC/en/reference/commands/remove-oaducdhcpscope/
+        https://github.com/HardenSamba/Harden-Box-For-Samba-AD-Management-Tools/blob/master/OADUC/docs/en/reference/commands/remove-oaducdhcpscope.md
     .LINK
         New-OADUCDhcpScope
     #>

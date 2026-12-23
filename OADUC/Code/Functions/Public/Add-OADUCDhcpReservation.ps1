@@ -32,7 +32,7 @@ function Add-OADUCDhcpReservation {
     .OUTPUTS
         OADUCDhcpReservation
     .LINK
-        https://jm2k69.github.io/OADUC/en/reference/commands/add-oaducdhcpreservation/
+        https://github.com/HardenSamba/Harden-Box-For-Samba-AD-Management-Tools/blob/master/OADUC/docs/en/reference/commands/add-oaducdhcpreservation.md
     .LINK
         Set-OADUCDhcpReservation
     .LINK

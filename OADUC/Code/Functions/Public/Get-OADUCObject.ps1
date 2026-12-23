@@ -47,7 +47,7 @@ function Get-OADUCObject {
     .OUTPUTS
         OADUCObject
     .LINK
-        https://jm2k69.github.io/OADUC/en/reference/commands/get-oaducobject/
+        https://github.com/HardenSamba/Harden-Box-For-Samba-AD-Management-Tools/blob/master/OADUC/docs/en/reference/commands/get-oaducobject.md
     .LINK
         Get-OADUCDirectory
     #>

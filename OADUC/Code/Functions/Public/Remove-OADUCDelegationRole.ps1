@@ -23,7 +23,7 @@ function Remove-OADUCDelegationRole {
     .EXAMPLE
         Remove-OADUCDelegationRole -Name 'Phone book' -WhatIf
     .LINK
-        https://jm2k69.github.io/OADUC/en/reference/commands/remove-oaducdelegationrole/
+        https://github.com/HardenSamba/Harden-Box-For-Samba-AD-Management-Tools/blob/master/OADUC/docs/en/reference/commands/remove-oaducdelegationrole.md
     .LINK
         Get-OADUCDelegationRole
     #>

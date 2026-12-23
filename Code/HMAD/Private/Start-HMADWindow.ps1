@@ -286,7 +286,8 @@ function Show-HMADWindow {
     $hmadModule = Get-PSGPOModuleVersion
     $hmadUi.hmadVersionTextBlock.Text = Get-PSGPOText 'Version {0}' (Get-PSGPOEditionVersion)
     $hmadUi.hmadPathTextBlock.Text = Get-PSGPOText 'Installed in {0}' $hmadModule.Path
-    $hmadLeft = @(Get-PSGPOAddOnState | Where-Object State -NE 'Loaded')
+    # Those of the GPOs and those of the directory: an add-on refused by both is said once.
+    $hmadLeft = @(@(Get-PSGPOAddOnState) + @(Get-OADUCAddOnState) | Where-Object State -NE 'Loaded' | Sort-Object -Property Name, Version, Reason -Unique)
     $hmadUi.hmadAddOnTextBlock.Text = @($hmadLeft | ForEach-Object { Get-PSGPOText 'The add-on {0} {1} is not loaded: {2}' $_.Name $_.Version $_.Reason }) -join "`n"
     $hmadUi.hmadAddOnTextBlock.IsVisible = $hmadLeft.Count -gt 0
     $hmadUi.hmadRuntimeTextBlock.Text = Get-PSGPOText 'PowerShell {0} on {1}' $PSVersionTable.PSVersion ([System.Runtime.InteropServices.RuntimeInformation]::OSDescription)

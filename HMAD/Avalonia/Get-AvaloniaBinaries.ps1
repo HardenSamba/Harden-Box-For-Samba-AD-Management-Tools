@@ -37,7 +37,7 @@ $ErrorActionPreference = 'Stop'
 $moduleRoot = Join-Path $PSScriptRoot '..'
 if (-not (Test-Path -LiteralPath (Join-Path $moduleRoot 'HMAD.psm1'))) {
     # A clone of the repository: the module is built from Code/ by CI/03_Build.ps1.
-    throw "The HGPM module is not built in $((Resolve-Path $moduleRoot).Path): run CI/03_Build.ps1 first."
+    throw "The module HMAD is not built in $((Resolve-Path $moduleRoot).Path): run CI/03_Build.ps1 first."
 }
 $module = Import-Module (Join-Path $moduleRoot 'HMAD.psd1') -PassThru -Force
 & $module {

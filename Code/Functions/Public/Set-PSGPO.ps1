@@ -39,7 +39,7 @@ function Set-PSGPO {
     .OUTPUTS
         GPOToolsGpo
     .LINK
-        https://jm2k69.github.io/PSGPOTools/en/reference/commands/set-psgpo/
+        https://github.com/HardenSamba/Harden-Box-For-Samba-AD-Management-Tools/blob/master/docs/en/reference/commands/set-psgpo.md
     #>
     [CmdletBinding(SupportsShouldProcess)]
     [OutputType([GPOToolsGpo])]

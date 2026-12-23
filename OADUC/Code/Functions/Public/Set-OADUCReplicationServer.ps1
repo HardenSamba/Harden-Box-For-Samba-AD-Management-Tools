@@ -40,7 +40,7 @@ function Set-OADUCReplicationServer {
     .OUTPUTS
         OADUCReplicationServer
     .LINK
-        https://jm2k69.github.io/OADUC/en/reference/commands/set-oaducreplicationserver/
+        https://github.com/HardenSamba/Harden-Box-For-Samba-AD-Management-Tools/blob/master/OADUC/docs/en/reference/commands/set-oaducreplicationserver.md
     .LINK
         Get-OADUCReplicationServer
     .LINK

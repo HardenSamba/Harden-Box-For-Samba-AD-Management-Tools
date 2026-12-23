@@ -88,7 +88,7 @@ function Import-OADUCDirectory {
     .EXAMPLE
         Import-OADUCDirectory -Path (Join-Path (Split-Path (Get-Module HMAD).Path) 'OADUC' 'Samples' 'Directory.sample.json')
     .LINK
-        https://jm2k69.github.io/OADUC/en/reference/commands/import-oaducdirectory/
+        https://github.com/HardenSamba/Harden-Box-For-Samba-AD-Management-Tools/blob/master/OADUC/docs/en/reference/commands/import-oaducdirectory.md
     #>
     [CmdletBinding()]
     [OutputType([OADUCDirectory])]

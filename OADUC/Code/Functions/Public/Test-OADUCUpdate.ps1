@@ -37,7 +37,7 @@ function Test-OADUCUpdate {
     .OUTPUTS
         OADUC.Update
     .LINK
-        https://jm2k69.github.io/OADUC/en/reference/commands/test-oaducupdate/
+        https://github.com/HardenSamba/Harden-Box-For-Samba-AD-Management-Tools/blob/master/OADUC/docs/en/reference/commands/test-oaducupdate.md
     #>
     [CmdletBinding()]
     [OutputType('OADUC.Update', [bool])]

@@ -26,7 +26,7 @@ function Get-OADUCAddOnConfiguration {
     .OUTPUTS
         System.Collections.Hashtable
     .LINK
-        https://jm2k69.github.io/OADUC/en/reference/commands/get-oaducaddonconfiguration/
+        https://github.com/HardenSamba/Harden-Box-For-Samba-AD-Management-Tools/blob/master/OADUC/docs/en/reference/commands/get-oaducaddonconfiguration.md
     #>
     [CmdletBinding()]
     [OutputType([hashtable])]

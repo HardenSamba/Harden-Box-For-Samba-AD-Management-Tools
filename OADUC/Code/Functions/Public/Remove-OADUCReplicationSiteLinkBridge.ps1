@@ -24,7 +24,7 @@ function Remove-OADUCReplicationSiteLinkBridge {
     .EXAMPLE
         Remove-OADUCReplicationSiteLinkBridge -Identity Paris-Lyon -Confirm:$false
     .LINK
-        https://jm2k69.github.io/OADUC/en/reference/commands/remove-oaducreplicationsitelinkbridge/
+        https://github.com/HardenSamba/Harden-Box-For-Samba-AD-Management-Tools/blob/master/OADUC/docs/en/reference/commands/remove-oaducreplicationsitelinkbridge.md
     .LINK
         New-OADUCReplicationSiteLinkBridge
     #>

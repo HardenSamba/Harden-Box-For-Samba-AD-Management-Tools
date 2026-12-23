@@ -24,7 +24,7 @@ function New-PSGPOLink {
     .OUTPUTS
         PSGPOTools.Link
     .LINK
-        https://jm2k69.github.io/PSGPOTools/en/reference/commands/new-psgpolink/
+        https://github.com/HardenSamba/Harden-Box-For-Samba-AD-Management-Tools/blob/master/docs/en/reference/commands/new-psgpolink.md
     .LINK
         Set-PSGPOLink
     .LINK

@@ -38,7 +38,7 @@ function Add-OADUCDhcpOptionDefinition {
     .OUTPUTS
         OADUCDhcpOptionDefinition
     .LINK
-        https://jm2k69.github.io/OADUC/en/reference/commands/add-oaducdhcpoptiondefinition/
+        https://github.com/HardenSamba/Harden-Box-For-Samba-AD-Management-Tools/blob/master/OADUC/docs/en/reference/commands/add-oaducdhcpoptiondefinition.md
     .LINK
         Get-OADUCDhcpOptionDefinition
     #>

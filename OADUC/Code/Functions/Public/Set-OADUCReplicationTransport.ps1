@@ -35,7 +35,7 @@ function Set-OADUCReplicationTransport {
     .OUTPUTS
         OADUCReplicationTransport
     .LINK
-        https://jm2k69.github.io/OADUC/en/reference/commands/set-oaducreplicationtransport/
+        https://github.com/HardenSamba/Harden-Box-For-Samba-AD-Management-Tools/blob/master/OADUC/docs/en/reference/commands/set-oaducreplicationtransport.md
     .LINK
         Get-OADUCReplicationTransport
     .LINK

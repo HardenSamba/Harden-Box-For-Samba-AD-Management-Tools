@@ -76,7 +76,7 @@ function Get-PSGPOPolicyRuleSet {
     .OUTPUTS
         GPOToolsPolicyRuleSet
     .LINK
-        https://jm2k69.github.io/PSGPOTools/en/reference/commands/get-psgpopolicyruleset/
+        https://github.com/HardenSamba/Harden-Box-For-Samba-AD-Management-Tools/blob/master/docs/en/reference/commands/get-psgpopolicyruleset.md
     .LINK
         Compare-PSGPOPolicyRuleSet
     .LINK

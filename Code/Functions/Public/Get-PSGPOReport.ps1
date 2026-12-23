@@ -47,7 +47,7 @@ function Get-PSGPOReport {
     .OUTPUTS
         PSGPOTools.GpoReport, System.String, System.IO.FileInfo
     .LINK
-        https://jm2k69.github.io/PSGPOTools/en/reference/commands/get-psgporeport/
+        https://github.com/HardenSamba/Harden-Box-For-Samba-AD-Management-Tools/blob/master/docs/en/reference/commands/get-psgporeport.md
     .LINK
         Approve-PSGPO
     #>

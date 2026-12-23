@@ -66,7 +66,7 @@ function New-OADUCPassword {
         System.String
         System.Security.SecureString
     .LINK
-        https://jm2k69.github.io/OADUC/en/reference/commands/new-oaducpassword/
+        https://github.com/HardenSamba/Harden-Box-For-Samba-AD-Management-Tools/blob/master/OADUC/docs/en/reference/commands/new-oaducpassword.md
     .LINK
         Get-OADUCResultantPasswordPolicy
     .LINK

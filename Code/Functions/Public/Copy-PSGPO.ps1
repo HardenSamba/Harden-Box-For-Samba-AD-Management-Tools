@@ -28,7 +28,7 @@ function Copy-PSGPO {
     .OUTPUTS
         GPOToolsGpo
     .LINK
-        https://jm2k69.github.io/PSGPOTools/en/reference/commands/copy-psgpo/
+        https://github.com/HardenSamba/Harden-Box-For-Samba-AD-Management-Tools/blob/master/docs/en/reference/commands/copy-psgpo.md
     .LINK
         New-PSGPOLink
     #>

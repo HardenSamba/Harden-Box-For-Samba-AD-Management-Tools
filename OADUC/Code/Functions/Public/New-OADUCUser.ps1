@@ -62,7 +62,7 @@ function New-OADUCUser {
         OADUCUser
         OADUC.GeneratedPassword
     .LINK
-        https://jm2k69.github.io/OADUC/en/reference/commands/new-oaducuser/
+        https://github.com/HardenSamba/Harden-Box-For-Samba-AD-Management-Tools/blob/master/OADUC/docs/en/reference/commands/new-oaducuser.md
     .LINK
         Set-OADUCAccountPassword
     .LINK

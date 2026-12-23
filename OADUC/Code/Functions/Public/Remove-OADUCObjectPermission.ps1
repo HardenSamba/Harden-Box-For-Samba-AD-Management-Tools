@@ -46,7 +46,7 @@ function Remove-OADUCObjectPermission {
     .EXAMPLE
         Remove-OADUCObjectPermission -Identity 'OU=Workstations,OU=Paris,OU=Sites,DC=corp,DC=contoso,DC=com' -Principal 'GG-Paris-Helpdesk' -ObjectType computer
     .LINK
-        https://jm2k69.github.io/OADUC/en/reference/commands/remove-oaducobjectpermission/
+        https://github.com/HardenSamba/Harden-Box-For-Samba-AD-Management-Tools/blob/master/OADUC/docs/en/reference/commands/remove-oaducobjectpermission.md
     .LINK
         Add-OADUCObjectPermission
     .LINK

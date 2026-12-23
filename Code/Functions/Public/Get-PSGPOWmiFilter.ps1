@@ -17,7 +17,7 @@ function Get-PSGPOWmiFilter {
     .OUTPUTS
         PSGPOTools.WmiFilter
     .LINK
-        https://jm2k69.github.io/PSGPOTools/en/reference/commands/get-psgpowmifilter/
+        https://github.com/HardenSamba/Harden-Box-For-Samba-AD-Management-Tools/blob/master/docs/en/reference/commands/get-psgpowmifilter.md
     #>
     [CmdletBinding()]
     [OutputType('PSGPOTools.WmiFilter')]

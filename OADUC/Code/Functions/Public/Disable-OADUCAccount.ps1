@@ -30,7 +30,7 @@ function Disable-OADUCAccount {
         OADUCUser
         OADUCComputer
     .LINK
-        https://jm2k69.github.io/OADUC/en/reference/commands/disable-oaducaccount/
+        https://github.com/HardenSamba/Harden-Box-For-Samba-AD-Management-Tools/blob/master/OADUC/docs/en/reference/commands/disable-oaducaccount.md
     .LINK
         Enable-OADUCAccount
     #>

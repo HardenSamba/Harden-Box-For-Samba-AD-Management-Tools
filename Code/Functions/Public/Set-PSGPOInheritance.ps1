@@ -18,7 +18,7 @@ function Set-PSGPOInheritance {
     .EXAMPLE
         Set-PSGPOInheritance -Target 'OU=Kiosks,DC=contoso,DC=com' -Blocked $true
     .LINK
-        https://jm2k69.github.io/PSGPOTools/en/reference/commands/set-psgpoinheritance/
+        https://github.com/HardenSamba/Harden-Box-For-Samba-AD-Management-Tools/blob/master/docs/en/reference/commands/set-psgpoinheritance.md
     #>
     [CmdletBinding(SupportsShouldProcess, ConfirmImpact = 'High')]
     param(

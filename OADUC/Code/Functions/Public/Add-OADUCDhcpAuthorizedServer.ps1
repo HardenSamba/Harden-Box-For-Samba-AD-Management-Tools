@@ -30,7 +30,7 @@ function Add-OADUCDhcpAuthorizedServer {
     .OUTPUTS
         OADUCDhcpAuthorizedServer
     .LINK
-        https://jm2k69.github.io/OADUC/en/reference/commands/add-oaducdhcpauthorizedserver/
+        https://github.com/HardenSamba/Harden-Box-For-Samba-AD-Management-Tools/blob/master/OADUC/docs/en/reference/commands/add-oaducdhcpauthorizedserver.md
     .LINK
         Remove-OADUCDhcpAuthorizedServer
     #>

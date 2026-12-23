@@ -38,7 +38,7 @@ function Get-OADUCDirectoryEntry {
     .OUTPUTS
         OADUCDirectoryEntry
     .LINK
-        https://jm2k69.github.io/OADUC/en/reference/commands/get-oaducdirectoryentry/
+        https://github.com/HardenSamba/Harden-Box-For-Samba-AD-Management-Tools/blob/master/OADUC/docs/en/reference/commands/get-oaducdirectoryentry.md
     .LINK
         Show-OADUCDirectoryEditor
     .LINK

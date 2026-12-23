@@ -15,7 +15,7 @@ function Remove-PSGPOWmiFilter {
     .EXAMPLE
         Remove-PSGPOWmiFilter -Name 'Windows 7'
     .LINK
-        https://jm2k69.github.io/PSGPOTools/en/reference/commands/remove-psgpowmifilter/
+        https://github.com/HardenSamba/Harden-Box-For-Samba-AD-Management-Tools/blob/master/docs/en/reference/commands/remove-psgpowmifilter.md
     #>
     [CmdletBinding(SupportsShouldProcess, ConfirmImpact = 'High')]
     param(

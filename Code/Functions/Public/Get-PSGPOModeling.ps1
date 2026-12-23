@@ -45,7 +45,7 @@ function Get-PSGPOModeling {
     .OUTPUTS
         PSGPOTools.Modeling
     .LINK
-        https://jm2k69.github.io/PSGPOTools/en/reference/commands/get-psgpomodeling/
+        https://github.com/HardenSamba/Harden-Box-For-Samba-AD-Management-Tools/blob/master/docs/en/reference/commands/get-psgpomodeling.md
     .LINK
         Get-PSGPOInheritance
     #>

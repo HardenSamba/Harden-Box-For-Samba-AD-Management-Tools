@@ -56,7 +56,7 @@ function Test-PSGPOSecurityPosture {
         # A daily task, as a gMSA: the High findings to the SIEM
         Test-PSGPOSecurityPosture -Server dc1.contoso.com -SystemLog | Out-Null
     .LINK
-        https://jm2k69.github.io/PSGPOTools/en/reference/commands/test-psgposecurityposture/
+        https://github.com/HardenSamba/Harden-Box-For-Samba-AD-Management-Tools/blob/master/docs/en/reference/commands/test-psgposecurityposture.md
     .LINK
         Initialize-PSGPOWorkflow
     .LINK

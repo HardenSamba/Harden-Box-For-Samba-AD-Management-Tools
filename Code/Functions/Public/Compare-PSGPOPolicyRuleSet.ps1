@@ -37,7 +37,7 @@ function Compare-PSGPOPolicyRuleSet {
     .OUTPUTS
         PSGPOTools.PolicyRuleComparison
     .LINK
-        https://jm2k69.github.io/PSGPOTools/en/reference/commands/compare-psgpopolicyruleset/
+        https://github.com/HardenSamba/Harden-Box-For-Samba-AD-Management-Tools/blob/master/docs/en/reference/commands/compare-psgpopolicyruleset.md
     .LINK
         Get-PSGPOPolicyRuleSet
     .LINK

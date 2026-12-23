@@ -30,7 +30,7 @@ function Get-PSGPOInheritance {
     .EXAMPLE
         Get-PSGPOInheritance -Target contoso.com | Select-Object -ExpandProperty GpoLinks
     .LINK
-        https://jm2k69.github.io/PSGPOTools/en/reference/commands/get-psgpoinheritance/
+        https://github.com/HardenSamba/Harden-Box-For-Samba-AD-Management-Tools/blob/master/docs/en/reference/commands/get-psgpoinheritance.md
     .LINK
         Set-PSGPOLink
     .LINK

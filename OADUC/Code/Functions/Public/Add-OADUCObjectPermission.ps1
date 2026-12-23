@@ -57,7 +57,7 @@ function Add-OADUCObjectPermission {
     .OUTPUTS
         OADUCPermission
     .LINK
-        https://jm2k69.github.io/OADUC/en/reference/commands/add-oaducobjectpermission/
+        https://github.com/HardenSamba/Harden-Box-For-Samba-AD-Management-Tools/blob/master/OADUC/docs/en/reference/commands/add-oaducobjectpermission.md
     .LINK
         Remove-OADUCObjectPermission
     .LINK

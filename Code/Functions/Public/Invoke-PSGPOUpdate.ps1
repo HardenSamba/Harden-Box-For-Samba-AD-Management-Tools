@@ -24,7 +24,7 @@ function Invoke-PSGPOUpdate {
     .OUTPUTS
         PSGPOTools.UpdateResult
     .LINK
-        https://jm2k69.github.io/PSGPOTools/en/reference/commands/invoke-psgpoupdate/
+        https://github.com/HardenSamba/Harden-Box-For-Samba-AD-Management-Tools/blob/master/docs/en/reference/commands/invoke-psgpoupdate.md
     .LINK
         Get-PSGPOResult
     #>

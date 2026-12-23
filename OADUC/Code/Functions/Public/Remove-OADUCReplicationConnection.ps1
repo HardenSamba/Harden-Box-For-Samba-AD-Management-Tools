@@ -26,7 +26,7 @@ function Remove-OADUCReplicationConnection {
     .EXAMPLE
         Remove-OADUCReplicationConnection -Identity 'From DC01 (by hand)' -ReplicatingServer DC02 -Confirm:$false
     .LINK
-        https://jm2k69.github.io/OADUC/en/reference/commands/remove-oaducreplicationconnection/
+        https://github.com/HardenSamba/Harden-Box-For-Samba-AD-Management-Tools/blob/master/OADUC/docs/en/reference/commands/remove-oaducreplicationconnection.md
     .LINK
         New-OADUCReplicationConnection
     #>

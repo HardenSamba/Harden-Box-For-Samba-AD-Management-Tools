@@ -26,7 +26,7 @@ function Get-PSGPOAddOnConfiguration {
     .OUTPUTS
         System.Collections.Hashtable
     .LINK
-        https://jm2k69.github.io/PSGPOTools/en/reference/commands/get-psgpoaddonconfiguration/
+        https://github.com/HardenSamba/Harden-Box-For-Samba-AD-Management-Tools/blob/master/docs/en/reference/commands/get-psgpoaddonconfiguration.md
     #>
     [CmdletBinding()]
     [OutputType([hashtable])]

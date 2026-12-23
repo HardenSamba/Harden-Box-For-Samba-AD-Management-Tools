@@ -12,7 +12,7 @@ function Remove-OADUCDhcpLease {
     .EXAMPLE
         $scope | Get-OADUCDhcpLease -State Declined | Remove-OADUCDhcpLease
     .LINK
-        https://jm2k69.github.io/OADUC/en/reference/commands/remove-oaducdhcplease/
+        https://github.com/HardenSamba/Harden-Box-For-Samba-AD-Management-Tools/blob/master/OADUC/docs/en/reference/commands/remove-oaducdhcplease.md
     .LINK
         Get-OADUCDhcpLease
     #>

@@ -55,7 +55,7 @@ function Show-OADUCPasswordSettings {
         # What applies to an account, and why
         Show-OADUCPasswordSettings -Identity adm-t0-amartin -Language fr-FR
     .LINK
-        https://jm2k69.github.io/OADUC/en/reference/commands/show-oaducpasswordsettings/
+        https://github.com/HardenSamba/Harden-Box-For-Samba-AD-Management-Tools/blob/master/OADUC/docs/en/reference/commands/show-oaducpasswordsettings.md
     .LINK
         Get-OADUCFineGrainedPasswordPolicy
     .LINK

@@ -11,7 +11,7 @@ function Remove-OADUCDhcpClass {
     .EXAMPLE
         $server | Get-OADUCDhcpClass -Name 'IP Phones' | Remove-OADUCDhcpClass
     .LINK
-        https://jm2k69.github.io/OADUC/en/reference/commands/remove-oaducdhcpclass/
+        https://github.com/HardenSamba/Harden-Box-For-Samba-AD-Management-Tools/blob/master/OADUC/docs/en/reference/commands/remove-oaducdhcpclass.md
     .LINK
         Add-OADUCDhcpClass
     #>

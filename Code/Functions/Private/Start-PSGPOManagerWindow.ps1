@@ -93,8 +93,8 @@ function Start-PSGPOManagerWindow {
     # The editor at once: through the gate of the ADMX files, so that they are read.
     if ($StartView -eq 'Editor' -and $AdmxSource) { Open-GpoEditor -Gpo $null } else { Show-View $StartView }
 
-    # Then the version of HMAD, and whether a newer one is on the PowerShell Gallery.
-    # The version of HMAD read once (the Gallery), kept when the domain is read again.
+    # Then the version of HMAD, and whether a newer one is in the releases on GitHub.
+    # The version of HMAD read once (the releases), kept when the domain is read again.
     $versionStatusItems = @(Get-PSGPOVersionStatusItem)
     $statusBarList.ItemsSource = @(Get-PSGPOStatusBarItem -Platform (Get-PSGPOPlatform) -Directory $Directory -DirectoryError $DirectoryError) + $versionStatusItems
 

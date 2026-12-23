@@ -37,7 +37,7 @@ function Show-OADUCDnsManager {
         kinit administrator@HARDENBOX.LABO
         Show-OADUCDnsManager -Server dc.hardenbox.labo -Zone hardenbox.labo
     .LINK
-        https://jm2k69.github.io/OADUC/en/reference/commands/show-oaducdnsmanager/
+        https://github.com/HardenSamba/Harden-Box-For-Samba-AD-Management-Tools/blob/master/OADUC/docs/en/reference/commands/show-oaducdnsmanager.md
     .LINK
         Get-OADUCDnsZone
     .LINK

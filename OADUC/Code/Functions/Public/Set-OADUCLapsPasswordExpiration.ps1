@@ -36,7 +36,7 @@ function Set-OADUCLapsPasswordExpiration {
     .OUTPUTS
         OADUCComputer
     .LINK
-        https://jm2k69.github.io/OADUC/en/reference/commands/set-oaduclapspasswordexpiration/
+        https://github.com/HardenSamba/Harden-Box-For-Samba-AD-Management-Tools/blob/master/OADUC/docs/en/reference/commands/set-oaduclapspasswordexpiration.md
     .LINK
         Get-OADUCLapsPassword
     #>

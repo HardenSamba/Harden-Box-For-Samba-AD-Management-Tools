@@ -20,7 +20,7 @@ function Unregister-OADUCDhcpServer {
     .EXAMPLE
         Unregister-OADUCDhcpServer -Name 'Kea lab'
     .LINK
-        https://jm2k69.github.io/OADUC/en/reference/commands/unregister-oaducdhcpserver/
+        https://github.com/HardenSamba/Harden-Box-For-Samba-AD-Management-Tools/blob/master/OADUC/docs/en/reference/commands/unregister-oaducdhcpserver.md
     .LINK
         Register-OADUCDhcpServer
     #>

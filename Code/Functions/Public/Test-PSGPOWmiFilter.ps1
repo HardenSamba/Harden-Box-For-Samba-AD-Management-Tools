@@ -37,7 +37,7 @@ function Test-PSGPOWmiFilter {
     .OUTPUTS
         PSGPOTools.WmiFilterTest
     .LINK
-        https://jm2k69.github.io/PSGPOTools/en/reference/commands/test-psgpowmifilter/
+        https://github.com/HardenSamba/Harden-Box-For-Samba-AD-Management-Tools/blob/master/docs/en/reference/commands/test-psgpowmifilter.md
     .LINK
         Show-WmiFilterCreatorAvalonia
     .LINK

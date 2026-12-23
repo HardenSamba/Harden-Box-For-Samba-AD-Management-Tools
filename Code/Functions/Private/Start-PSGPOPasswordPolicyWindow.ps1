@@ -276,7 +276,7 @@ function Start-PSGPOPasswordPolicyWindow {
     } else {
         $statusItems.Add((& $newItem 'server' (Get-PSGPOText 'Domain controller not reached') $StoreError))
     }
-    # Then the version of HMAD, and whether a newer one is on the PowerShell Gallery.
+    # Then the version of HMAD, and whether a newer one is in the releases on GitHub.
     $statusItems.Add((Get-PSGPOVersionStatusItem).PSObject.BaseObject)
     $ui.statusBarList.ItemsSource = @($statusItems)
 

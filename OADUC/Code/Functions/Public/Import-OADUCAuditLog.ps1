@@ -36,7 +36,7 @@ function Import-OADUCAuditLog {
     .OUTPUTS
         OADUC.AuditImport
     .LINK
-        https://jm2k69.github.io/OADUC/en/reference/commands/import-oaducauditlog/
+        https://github.com/HardenSamba/Harden-Box-For-Samba-AD-Management-Tools/blob/master/OADUC/docs/en/reference/commands/import-oaducauditlog.md
     .LINK
         Initialize-OADUCAuditShare
     .LINK

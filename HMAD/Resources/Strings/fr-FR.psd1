@@ -567,7 +567,7 @@
     'Configuration of the domain {0}, for every console of the domain: {1}.' = 'Configuration du domaine {0}, pour toutes les consoles du domaine : {1}.'
     'Configuration of the domain {0}, for every console of the domain: {1} (not created yet).' = 'Configuration du domaine {0}, pour toutes les consoles du domaine : {1} (pas encore créée).'
     ' Only the administrators of the domain change it: the configuration is shown, not saved.' = ' Seuls les administrateurs du domaine la modifient : la configuration est affichée, pas enregistrée.'
-    'Only the administrators of the domain change the configuration of HMAD' = 'Seuls les administrateurs du domaine modifient la configuration de PSGPOTools'
+    'Only the administrators of the domain change the configuration of HMAD' = 'Seuls les administrateurs du domaine modifient la configuration de HMAD'
     ' This directory cannot be written: the configuration is shown, not saved.' = ' Cet annuaire ne peut pas être écrit : la configuration est affichée, pas enregistrée.'
     'No domain: the defaults of the module apply.' = 'Aucun domaine : les valeurs par défaut du module s''appliquent.'
     '(empty)' = '(vide)'

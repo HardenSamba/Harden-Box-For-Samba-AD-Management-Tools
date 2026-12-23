@@ -55,7 +55,7 @@ function Approve-PSGPO {
     .EXAMPLE
         Approve-PSGPO -Name 'T1 - *' -CreatorRights EditSettings
     .LINK
-        https://jm2k69.github.io/PSGPOTools/en/reference/commands/approve-psgpo/
+        https://github.com/HardenSamba/Harden-Box-For-Samba-AD-Management-Tools/blob/master/docs/en/reference/commands/approve-psgpo.md
     .LINK
         Initialize-PSGPOWorkflow
     #>

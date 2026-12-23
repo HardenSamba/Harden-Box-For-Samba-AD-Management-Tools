@@ -26,7 +26,7 @@ function Get-OADUCDelegationTask {
     .OUTPUTS
         OADUCDelegationTask
     .LINK
-        https://jm2k69.github.io/OADUC/en/reference/commands/get-oaducdelegationtask/
+        https://github.com/HardenSamba/Harden-Box-For-Samba-AD-Management-Tools/blob/master/OADUC/docs/en/reference/commands/get-oaducdelegationtask.md
     .LINK
         Grant-OADUCDelegation
     #>

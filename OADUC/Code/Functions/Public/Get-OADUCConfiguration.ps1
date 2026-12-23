@@ -28,7 +28,7 @@ function Get-OADUCConfiguration {
         $Path = (Get-OADUCConfiguration).DomainPath
         Set-Content -Path $Path -Value "@{ Audit = @{ Path = '\\files\ad-audit' } }"
     .LINK
-        https://jm2k69.github.io/OADUC/en/reference/commands/get-oaducconfiguration/
+        https://github.com/HardenSamba/Harden-Box-For-Samba-AD-Management-Tools/blob/master/OADUC/docs/en/reference/commands/get-oaducconfiguration.md
     #>
     [CmdletBinding()]
     [OutputType([pscustomobject])]

@@ -66,7 +66,7 @@ Describe 'Help of the commands' {
         (Import-PowerShellDataFile -Path (Join-Path $PSScriptRoot '..' '..' '..' 'HMAD' 'HMAD.psd1')).FunctionsToExport | Where-Object { $_ -match 'OADUC' } | ForEach-Object { @{ Command = $_ } }
     ) {
         # Get-Help -Online opens the first link of the help.
-        @((Get-TestHelp -Name $Command).relatedLinks.navigationLink)[0].uri | Should -Be "https://jm2k69.github.io/OADUC/en/reference/commands/$($Command.ToLowerInvariant())/"
+        @((Get-TestHelp -Name $Command).relatedLinks.navigationLink)[0].uri | Should -Be "https://github.com/HardenSamba/Harden-Box-For-Samba-AD-Management-Tools/blob/master/OADUC/docs/en/reference/commands/$($Command.ToLowerInvariant()).md"
     }
 
     It 'Has the page of each command on the documentation site, as its help is, in its menu and its table' {

@@ -11,7 +11,7 @@ function Remove-OADUCDhcpOption {
     .EXAMPLE
         $scope | Get-OADUCDhcpOption -OptionId 15 | Remove-OADUCDhcpOption
     .LINK
-        https://jm2k69.github.io/OADUC/en/reference/commands/remove-oaducdhcpoption/
+        https://github.com/HardenSamba/Harden-Box-For-Samba-AD-Management-Tools/blob/master/OADUC/docs/en/reference/commands/remove-oaducdhcpoption.md
     .LINK
         Set-OADUCDhcpOption
     #>

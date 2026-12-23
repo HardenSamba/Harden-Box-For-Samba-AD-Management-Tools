@@ -45,7 +45,7 @@ function Show-PSOManagerAvalonia {
     .EXAMPLE
         Show-PSOManagerAvalonia -View Resultant
     .LINK
-        https://jm2k69.github.io/PSGPOTools/en/reference/commands/show-psomanageravalonia/
+        https://github.com/HardenSamba/Harden-Box-For-Samba-AD-Management-Tools/blob/master/docs/en/reference/commands/show-psomanageravalonia.md
     .LINK
         Get-PSGPOFineGrainedPasswordPolicy
     .LINK

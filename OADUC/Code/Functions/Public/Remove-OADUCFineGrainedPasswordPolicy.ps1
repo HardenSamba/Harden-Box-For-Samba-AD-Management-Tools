@@ -27,7 +27,7 @@ function Remove-OADUCFineGrainedPasswordPolicy {
         Set-OADUCFineGrainedPasswordPolicy -Name 'PSO - Old' -ProtectedFromAccidentalDeletion $false
         Remove-OADUCFineGrainedPasswordPolicy -Name 'PSO - Old' -Confirm:$false
     .LINK
-        https://jm2k69.github.io/OADUC/en/reference/commands/remove-oaducfinegrainedpasswordpolicy/
+        https://github.com/HardenSamba/Harden-Box-For-Samba-AD-Management-Tools/blob/master/OADUC/docs/en/reference/commands/remove-oaducfinegrainedpasswordpolicy.md
     .LINK
         Set-OADUCFineGrainedPasswordPolicy
     #>

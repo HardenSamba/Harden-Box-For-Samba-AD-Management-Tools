@@ -22,7 +22,7 @@ function Get-OADUCDhcpScope {
     .OUTPUTS
         OADUCDhcpScope
     .LINK
-        https://jm2k69.github.io/OADUC/en/reference/commands/get-oaducdhcpscope/
+        https://github.com/HardenSamba/Harden-Box-For-Samba-AD-Management-Tools/blob/master/OADUC/docs/en/reference/commands/get-oaducdhcpscope.md
     .LINK
         New-OADUCDhcpScope
     .LINK

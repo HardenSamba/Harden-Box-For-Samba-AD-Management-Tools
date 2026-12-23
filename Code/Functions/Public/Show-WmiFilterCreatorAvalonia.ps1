@@ -48,7 +48,7 @@ function Show-WmiFilterCreatorAvalonia {
         kinit administrator@HARDENBOX.LABO
         Show-WmiFilterCreatorAvalonia -Server dc.hardenbox.labo -Language fr-FR
     .LINK
-        https://jm2k69.github.io/PSGPOTools/en/reference/commands/show-wmifiltercreatoravalonia/
+        https://github.com/HardenSamba/Harden-Box-For-Samba-AD-Management-Tools/blob/master/docs/en/reference/commands/show-wmifiltercreatoravalonia.md
     .LINK
         Get-PSGPOWmiQueryTemplate
     .LINK

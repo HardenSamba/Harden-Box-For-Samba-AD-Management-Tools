@@ -45,7 +45,7 @@ function Test-PSGPOHealth {
         # Nothing returned: no problem
         if (-not (Test-PSGPOHealth -Server dc.hardenbox.labo)) { 'The GPOs are healthy.' }
     .LINK
-        https://jm2k69.github.io/PSGPOTools/en/reference/commands/test-psgpohealth/
+        https://github.com/HardenSamba/Harden-Box-For-Samba-AD-Management-Tools/blob/master/docs/en/reference/commands/test-psgpohealth.md
     .LINK
         Get-PSGPOReplicationStatus
     #>

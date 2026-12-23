@@ -25,7 +25,7 @@ function Save-OADUCAddOnConfiguration {
     .EXAMPLE
         Save-OADUCAddOnConfiguration -Directory (Get-OADUCDirectory) -Name Contoso -Settings $null -WhatIf
     .LINK
-        https://jm2k69.github.io/OADUC/en/reference/commands/save-oaducaddonconfiguration/
+        https://github.com/HardenSamba/Harden-Box-For-Samba-AD-Management-Tools/blob/master/OADUC/docs/en/reference/commands/save-oaducaddonconfiguration.md
     #>
     [CmdletBinding(SupportsShouldProcess, ConfirmImpact = 'Medium')]
     param(

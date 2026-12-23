@@ -35,7 +35,7 @@ function New-OADUCContact {
     .OUTPUTS
         OADUCContact
     .LINK
-        https://jm2k69.github.io/OADUC/en/reference/commands/new-oaduccontact/
+        https://github.com/HardenSamba/Harden-Box-For-Samba-AD-Management-Tools/blob/master/OADUC/docs/en/reference/commands/new-oaduccontact.md
     #>
     [CmdletBinding(SupportsShouldProcess, ConfirmImpact = 'Medium', DefaultParameterSetName = 'Domain')]
     [OutputType([OADUCContact])]

@@ -28,7 +28,7 @@ function Get-OADUCReplicationSite {
     .OUTPUTS
         OADUCReplicationSite
     .LINK
-        https://jm2k69.github.io/OADUC/en/reference/commands/get-oaducreplicationsite/
+        https://github.com/HardenSamba/Harden-Box-For-Samba-AD-Management-Tools/blob/master/OADUC/docs/en/reference/commands/get-oaducreplicationsite.md
     .LINK
         Get-OADUCReplicationSubnet
     .LINK

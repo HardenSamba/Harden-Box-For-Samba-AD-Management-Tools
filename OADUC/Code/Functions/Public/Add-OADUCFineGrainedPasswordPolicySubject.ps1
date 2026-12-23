@@ -29,7 +29,7 @@ function Add-OADUCFineGrainedPasswordPolicySubject {
     .OUTPUTS
         OADUC.FineGrainedPasswordPolicy
     .LINK
-        https://jm2k69.github.io/OADUC/en/reference/commands/add-oaducfinegrainedpasswordpolicysubject/
+        https://github.com/HardenSamba/Harden-Box-For-Samba-AD-Management-Tools/blob/master/OADUC/docs/en/reference/commands/add-oaducfinegrainedpasswordpolicysubject.md
     .LINK
         Remove-OADUCFineGrainedPasswordPolicySubject
     .LINK

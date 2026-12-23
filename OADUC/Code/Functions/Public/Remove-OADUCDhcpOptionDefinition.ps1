@@ -11,7 +11,7 @@ function Remove-OADUCDhcpOptionDefinition {
     .EXAMPLE
         $server | Get-OADUCDhcpOptionDefinition -OptionId 252 | Remove-OADUCDhcpOptionDefinition
     .LINK
-        https://jm2k69.github.io/OADUC/en/reference/commands/remove-oaducdhcpoptiondefinition/
+        https://github.com/HardenSamba/Harden-Box-For-Samba-AD-Management-Tools/blob/master/OADUC/docs/en/reference/commands/remove-oaducdhcpoptiondefinition.md
     .LINK
         Add-OADUCDhcpOptionDefinition
     #>

@@ -48,7 +48,7 @@ function Get-OADUCLapsPassword {
     .OUTPUTS
         OADUC.LapsPassword
     .LINK
-        https://jm2k69.github.io/OADUC/en/reference/commands/get-oaduclapspassword/
+        https://github.com/HardenSamba/Harden-Box-For-Samba-AD-Management-Tools/blob/master/OADUC/docs/en/reference/commands/get-oaduclapspassword.md
     .LINK
         Set-OADUCLapsPasswordExpiration
     #>

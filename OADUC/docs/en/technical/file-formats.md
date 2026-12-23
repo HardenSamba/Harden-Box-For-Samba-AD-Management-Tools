@@ -227,7 +227,7 @@ is made from, and each file of the runtime of each platform.
 A package whose SHA-512 differs is not extracted. A runtime is loaded only when each of its files
 has its SHA-256, with no other library (`.dll`, `.so`, `.dylib`) next to them.
 `CI/Update-AvaloniaFiles.ps1` writes `Files` again after a change of the packages, in
-`HMAD/Resources/AvaloniaPackages.json`, the one of the Group Policy part; the file of the directory is
-a copy of it, to replace then. The folder of
+`HMAD/Resources/AvaloniaPackages.json`, the one of the Group Policy part, and in the file of the
+directory, a copy of it. The folder of
 an installed runtime has a `packages.json`: the `Id`, `Version` and `Sha512` of the packages it was
 made from.

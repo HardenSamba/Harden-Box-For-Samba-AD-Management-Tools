@@ -64,7 +64,7 @@ function Get-OADUCDhcpServer {
     .OUTPUTS
         OADUCDhcpServer
     .LINK
-        https://jm2k69.github.io/OADUC/en/reference/commands/get-oaducdhcpserver/
+        https://github.com/HardenSamba/Harden-Box-For-Samba-AD-Management-Tools/blob/master/OADUC/docs/en/reference/commands/get-oaducdhcpserver.md
     .LINK
         Get-OADUCDhcpScope
     .LINK

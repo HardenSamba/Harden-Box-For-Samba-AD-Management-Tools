@@ -36,7 +36,7 @@ function Set-PSGPOPermission {
     .OUTPUTS
         PSGPOTools.Permission
     .LINK
-        https://jm2k69.github.io/PSGPOTools/en/reference/commands/set-psgpopermission/
+        https://github.com/HardenSamba/Harden-Box-For-Samba-AD-Management-Tools/blob/master/docs/en/reference/commands/set-psgpopermission.md
     #>
     [CmdletBinding(SupportsShouldProcess, DefaultParameterSetName = 'Permission')]
     [OutputType('PSGPOTools.Permission')]

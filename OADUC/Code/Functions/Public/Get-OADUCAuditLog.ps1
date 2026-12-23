@@ -32,7 +32,7 @@ function Get-OADUCAuditLog {
     .OUTPUTS
         OADUC.AuditEntry
     .LINK
-        https://jm2k69.github.io/OADUC/en/reference/commands/get-oaducauditlog/
+        https://github.com/HardenSamba/Harden-Box-For-Samba-AD-Management-Tools/blob/master/OADUC/docs/en/reference/commands/get-oaducauditlog.md
     #>
     [CmdletBinding()]
     [OutputType('OADUC.AuditEntry')]

@@ -33,7 +33,7 @@ function Revoke-OADUCDelegation {
     .EXAMPLE
         Revoke-OADUCDelegation -Identity 'OU=Users,OU=Paris,OU=Sites,DC=corp,DC=contoso,DC=com' -Principal 'GG-Paris-Helpdesk' -Task UnlockUsers -WhatIf
     .LINK
-        https://jm2k69.github.io/OADUC/en/reference/commands/revoke-oaducdelegation/
+        https://github.com/HardenSamba/Harden-Box-For-Samba-AD-Management-Tools/blob/master/OADUC/docs/en/reference/commands/revoke-oaducdelegation.md
     .LINK
         Grant-OADUCDelegation
     .LINK

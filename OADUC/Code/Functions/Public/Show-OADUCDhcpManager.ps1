@@ -46,7 +46,7 @@ function Show-OADUCDhcpManager {
     .EXAMPLE
         Show-OADUCDhcpManager -DhcpServer (Get-OADUCDhcpServer -KeaUri http://kea1:8000/ -KeaCredential (Get-Credential kea-api))
     .LINK
-        https://jm2k69.github.io/OADUC/en/reference/commands/show-oaducdhcpmanager/
+        https://github.com/HardenSamba/Harden-Box-For-Samba-AD-Management-Tools/blob/master/OADUC/docs/en/reference/commands/show-oaducdhcpmanager.md
     .LINK
         Get-OADUCDhcpServer
     .LINK

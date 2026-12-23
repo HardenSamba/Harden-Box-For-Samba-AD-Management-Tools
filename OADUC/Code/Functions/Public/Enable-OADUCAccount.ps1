@@ -27,7 +27,7 @@ function Enable-OADUCAccount {
         OADUCUser
         OADUCComputer
     .LINK
-        https://jm2k69.github.io/OADUC/en/reference/commands/enable-oaducaccount/
+        https://github.com/HardenSamba/Harden-Box-For-Samba-AD-Management-Tools/blob/master/OADUC/docs/en/reference/commands/enable-oaducaccount.md
     .LINK
         Disable-OADUCAccount
     #>

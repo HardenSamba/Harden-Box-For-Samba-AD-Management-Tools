@@ -39,7 +39,7 @@ function Show-OADUCSitesAndServices {
         kinit administrator@HARDENBOX.LABO
         Show-OADUCSitesAndServices -Server dc.hardenbox.labo -Site Default-First-Site-Name
     .LINK
-        https://jm2k69.github.io/OADUC/en/reference/commands/show-oaducsitesandservices/
+        https://github.com/HardenSamba/Harden-Box-For-Samba-AD-Management-Tools/blob/master/OADUC/docs/en/reference/commands/show-oaducsitesandservices.md
     .LINK
         Get-OADUCReplicationSite
     .LINK

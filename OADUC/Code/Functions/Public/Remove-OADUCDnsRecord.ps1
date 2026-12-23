@@ -29,7 +29,7 @@ function Remove-OADUCDnsRecord {
     .EXAMPLE
         Get-OADUCDnsRecord -Zone corp.contoso.com -Name www | Remove-OADUCDnsRecord -RemovePtr
     .LINK
-        https://jm2k69.github.io/OADUC/en/reference/commands/remove-oaducdnsrecord/
+        https://github.com/HardenSamba/Harden-Box-For-Samba-AD-Management-Tools/blob/master/OADUC/docs/en/reference/commands/remove-oaducdnsrecord.md
     .LINK
         Get-OADUCDnsRecord
     .LINK

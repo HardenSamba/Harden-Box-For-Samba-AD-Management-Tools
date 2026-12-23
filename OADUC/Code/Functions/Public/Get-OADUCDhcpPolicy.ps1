@@ -20,7 +20,7 @@ function Get-OADUCDhcpPolicy {
     .OUTPUTS
         OADUCDhcpPolicy
     .LINK
-        https://jm2k69.github.io/OADUC/en/reference/commands/get-oaducdhcppolicy/
+        https://github.com/HardenSamba/Harden-Box-For-Samba-AD-Management-Tools/blob/master/OADUC/docs/en/reference/commands/get-oaducdhcppolicy.md
     .LINK
         New-OADUCDhcpPolicy
     #>

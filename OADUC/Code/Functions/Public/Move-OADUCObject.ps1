@@ -35,7 +35,7 @@ function Move-OADUCObject {
         OADUCObject
         OADUCContainer
     .LINK
-        https://jm2k69.github.io/OADUC/en/reference/commands/move-oaducobject/
+        https://github.com/HardenSamba/Harden-Box-For-Samba-AD-Management-Tools/blob/master/OADUC/docs/en/reference/commands/move-oaducobject.md
     .LINK
         Rename-OADUCObject
     #>

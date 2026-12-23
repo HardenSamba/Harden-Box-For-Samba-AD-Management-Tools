@@ -40,7 +40,7 @@ function Register-OADUCDhcpServer {
     .EXAMPLE
         Register-OADUCDhcpServer -Name dhcp2 -OmapiHost dhcp2.contoso.com -KeyName omapi_key -ConfigurationPath \\dhcp2\dhcp\dhcpd.conf -LeasesPath \\dhcp2\dhcp\dhcpd.leases
     .LINK
-        https://jm2k69.github.io/OADUC/en/reference/commands/register-oaducdhcpserver/
+        https://github.com/HardenSamba/Harden-Box-For-Samba-AD-Management-Tools/blob/master/OADUC/docs/en/reference/commands/register-oaducdhcpserver.md
     .LINK
         Unregister-OADUCDhcpServer
     .LINK

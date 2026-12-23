@@ -45,7 +45,7 @@ function Set-OADUCDhcpOption {
     .OUTPUTS
         OADUCDhcpOption
     .LINK
-        https://jm2k69.github.io/OADUC/en/reference/commands/set-oaducdhcpoption/
+        https://github.com/HardenSamba/Harden-Box-For-Samba-AD-Management-Tools/blob/master/OADUC/docs/en/reference/commands/set-oaducdhcpoption.md
     .LINK
         Remove-OADUCDhcpOption
     #>

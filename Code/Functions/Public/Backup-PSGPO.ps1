@@ -40,7 +40,7 @@ function Backup-PSGPO {
     .EXAMPLE
         Backup-PSGPO -Path D:\GPO_Backup -Name 'C - *' -Server dc1.contoso.com
     .LINK
-        https://jm2k69.github.io/PSGPOTools/en/reference/commands/backup-psgpo/
+        https://github.com/HardenSamba/Harden-Box-For-Samba-AD-Management-Tools/blob/master/docs/en/reference/commands/backup-psgpo.md
     .LINK
         Get-PSGPOBackup
     .LINK

@@ -48,7 +48,7 @@ function Set-OADUCAccountPassword {
         OADUC.GeneratedPassword
         OADUCUser
     .LINK
-        https://jm2k69.github.io/OADUC/en/reference/commands/set-oaducaccountpassword/
+        https://github.com/HardenSamba/Harden-Box-For-Samba-AD-Management-Tools/blob/master/OADUC/docs/en/reference/commands/set-oaducaccountpassword.md
     .LINK
         New-OADUCPassword
     .LINK

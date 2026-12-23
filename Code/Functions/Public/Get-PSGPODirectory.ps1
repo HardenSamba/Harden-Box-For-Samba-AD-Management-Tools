@@ -48,7 +48,7 @@ function Get-PSGPODirectory {
     .EXAMPLE
         Get-PSGPODirectory -Server dc.contoso.com -Credential (Get-Credential) -UseSsl
     .LINK
-        https://jm2k69.github.io/PSGPOTools/en/reference/commands/get-psgpodirectory/
+        https://github.com/HardenSamba/Harden-Box-For-Samba-AD-Management-Tools/blob/master/docs/en/reference/commands/get-psgpodirectory.md
     #>
     [CmdletBinding()]
     [OutputType([GPOToolsDirectory])]

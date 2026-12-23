@@ -28,7 +28,7 @@ function Get-PSGPOConfiguration {
         $Path = (Get-PSGPOConfiguration).DomainPath
         Set-Content -Path $Path -Value "@{ NewGpo = @{ SecurityFilteringGroups = @{ Create = `$true; Container = 'OU=GPO,OU=Groups' } } }"
     .LINK
-        https://jm2k69.github.io/PSGPOTools/en/reference/commands/get-psgpoconfiguration/
+        https://github.com/HardenSamba/Harden-Box-For-Samba-AD-Management-Tools/blob/master/docs/en/reference/commands/get-psgpoconfiguration.md
     #>
     [CmdletBinding()]
     [OutputType([pscustomobject])]

@@ -51,7 +51,7 @@ function Get-OADUCObjectProperty {
     .OUTPUTS
         OADUCPropertySheet
     .LINK
-        https://jm2k69.github.io/OADUC/en/reference/commands/get-oaducobjectproperty/
+        https://github.com/HardenSamba/Harden-Box-For-Samba-AD-Management-Tools/blob/master/OADUC/docs/en/reference/commands/get-oaducobjectproperty.md
     .LINK
         Get-OADUCObject
     .LINK

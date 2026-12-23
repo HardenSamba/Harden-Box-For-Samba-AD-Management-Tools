@@ -79,7 +79,7 @@ function Install-PSGPOProductAdmx {
     .OUTPUTS
         PSGPOTools.AdmxInstall
     .LINK
-        https://jm2k69.github.io/PSGPOTools/en/reference/commands/install-psgpoproductadmx/
+        https://github.com/HardenSamba/Harden-Box-For-Samba-AD-Management-Tools/blob/master/docs/en/reference/commands/install-psgpoproductadmx.md
     .LINK
         Get-PSGPOProductAdmx
     .LINK

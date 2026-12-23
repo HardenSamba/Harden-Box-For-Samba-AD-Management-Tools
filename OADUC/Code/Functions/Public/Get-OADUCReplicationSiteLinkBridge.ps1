@@ -27,7 +27,7 @@ function Get-OADUCReplicationSiteLinkBridge {
     .OUTPUTS
         OADUCReplicationSiteLinkBridge
     .LINK
-        https://jm2k69.github.io/OADUC/en/reference/commands/get-oaducreplicationsitelinkbridge/
+        https://github.com/HardenSamba/Harden-Box-For-Samba-AD-Management-Tools/blob/master/OADUC/docs/en/reference/commands/get-oaducreplicationsitelinkbridge.md
     .LINK
         Get-OADUCReplicationSiteLink
     .LINK

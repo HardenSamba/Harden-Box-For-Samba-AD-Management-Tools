@@ -46,7 +46,7 @@ function Show-AuditLogAvalonia {
         kinit administrator@HARDENBOX.LABO
         Show-AuditLogAvalonia -Server dc.hardenbox.labo
     .LINK
-        https://jm2k69.github.io/PSGPOTools/en/reference/commands/show-auditlogavalonia/
+        https://github.com/HardenSamba/Harden-Box-For-Samba-AD-Management-Tools/blob/master/docs/en/reference/commands/show-auditlogavalonia.md
     .LINK
         Get-PSGPOAuditLog
     #>

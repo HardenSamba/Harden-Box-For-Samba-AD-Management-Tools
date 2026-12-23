@@ -38,7 +38,7 @@ function Get-OADUCResultantPasswordPolicy {
     .OUTPUTS
         OADUC.ResultantPasswordPolicy
     .LINK
-        https://jm2k69.github.io/OADUC/en/reference/commands/get-oaducresultantpasswordpolicy/
+        https://github.com/HardenSamba/Harden-Box-For-Samba-AD-Management-Tools/blob/master/OADUC/docs/en/reference/commands/get-oaducresultantpasswordpolicy.md
     .LINK
         Get-OADUCFineGrainedPasswordPolicy
     .LINK

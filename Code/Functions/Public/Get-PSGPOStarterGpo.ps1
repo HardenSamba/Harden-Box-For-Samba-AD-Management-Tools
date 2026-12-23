@@ -21,7 +21,7 @@ function Get-PSGPOStarterGpo {
     .OUTPUTS
         PSGPOTools.StarterGpo
     .LINK
-        https://jm2k69.github.io/PSGPOTools/en/reference/commands/get-psgpostartergpo/
+        https://github.com/HardenSamba/Harden-Box-For-Samba-AD-Management-Tools/blob/master/docs/en/reference/commands/get-psgpostartergpo.md
     .LINK
         New-PSGPOStarterGpo
     .LINK

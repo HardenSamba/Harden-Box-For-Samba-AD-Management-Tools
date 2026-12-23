@@ -67,7 +67,7 @@ function Show-OADUCUsersAndComputers {
     .EXAMPLE
         Show-OADUCUsersAndComputers -Directory (Import-OADUCDirectory -Path ./contoso.json) -Language fr-FR
     .LINK
-        https://jm2k69.github.io/OADUC/en/reference/commands/show-oaducusersandcomputers/
+        https://github.com/HardenSamba/Harden-Box-For-Samba-AD-Management-Tools/blob/master/OADUC/docs/en/reference/commands/show-oaducusersandcomputers.md
     .LINK
         Get-OADUCObject
     .LINK

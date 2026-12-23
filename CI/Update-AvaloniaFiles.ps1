@@ -2,7 +2,8 @@
 <#
 .SYNOPSIS
     Pins the SHA-256 of each file of the Avalonia runtime of each RID (Files of
-    HMAD/Resources/AvaloniaPackages.json).
+    HMAD/Resources/AvaloniaPackages.json, and its copy the windows of the directory read,
+    HMAD/OADUC/Resources/AvaloniaPackages.json).
 .DESCRIPTION
     Run after a change of the packages of AvaloniaPackages.json (a new version of Avalonia): the
     runtime of each RID is installed from the pinned packages (each checked against its SHA-512)
@@ -48,4 +49,5 @@ foreach ($runtime in $Rid) {
 # The keys in a fixed order: the same file from the same packages.
 $ordered = [ordered]@{ Source = $data.Source; Packages = $data.Packages; Files = $files }
 [System.IO.File]::WriteAllText($path, (($ordered | ConvertTo-Json -Depth 6) -replace "`r`n", "`n") + "`n", [System.Text.UTF8Encoding]::new($false))
-Write-Host "[Avalonia] $path written."
+Copy-Item -LiteralPath $path -Destination (Join-Path $root 'HMAD' 'OADUC' 'Resources' 'AvaloniaPackages.json') -Force
+Write-Host "[Avalonia] $path written, and its copy for the directory."

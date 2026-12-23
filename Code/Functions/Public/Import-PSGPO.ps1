@@ -46,7 +46,7 @@ function Import-PSGPO {
     .OUTPUTS
         PSGPOTools.ImportResult
     .LINK
-        https://jm2k69.github.io/PSGPOTools/en/reference/commands/import-psgpo/
+        https://github.com/HardenSamba/Harden-Box-For-Samba-AD-Management-Tools/blob/master/docs/en/reference/commands/import-psgpo.md
     #>
     [CmdletBinding(SupportsShouldProcess)]
     [OutputType('PSGPOTools.ImportResult')]

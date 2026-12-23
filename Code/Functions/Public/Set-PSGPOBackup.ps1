@@ -23,7 +23,7 @@ function Set-PSGPOBackup {
         Get-PSGPOBackup -Path /srv/gpo-backups -Name 'Default Domain Policy' | Select-Object -First 1 |
             Set-PSGPOBackup -Approve -Comment 'Reviewed with the security team'
     .LINK
-        https://jm2k69.github.io/PSGPOTools/en/reference/commands/set-psgpobackup/
+        https://github.com/HardenSamba/Harden-Box-For-Samba-AD-Management-Tools/blob/master/docs/en/reference/commands/set-psgpobackup.md
     .LINK
         Get-PSGPOBackup
     .LINK

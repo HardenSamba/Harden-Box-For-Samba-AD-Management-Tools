@@ -28,7 +28,7 @@ function Remove-OADUCDhcpAuthorizedServer {
     .EXAMPLE
         Remove-OADUCDhcpAuthorizedServer -DnsName dhcp1.contoso.com -IPAddress 10.0.0.20 -WhatIf
     .LINK
-        https://jm2k69.github.io/OADUC/en/reference/commands/remove-oaducdhcpauthorizedserver/
+        https://github.com/HardenSamba/Harden-Box-For-Samba-AD-Management-Tools/blob/master/OADUC/docs/en/reference/commands/remove-oaducdhcpauthorizedserver.md
     .LINK
         Add-OADUCDhcpAuthorizedServer
     #>

@@ -63,7 +63,7 @@ function Add-OADUCDnsRecord {
     .OUTPUTS
         OADUCDnsRecord
     .LINK
-        https://jm2k69.github.io/OADUC/en/reference/commands/add-oaducdnsrecord/
+        https://github.com/HardenSamba/Harden-Box-For-Samba-AD-Management-Tools/blob/master/OADUC/docs/en/reference/commands/add-oaducdnsrecord.md
     .LINK
         Set-OADUCDnsRecord
     .LINK

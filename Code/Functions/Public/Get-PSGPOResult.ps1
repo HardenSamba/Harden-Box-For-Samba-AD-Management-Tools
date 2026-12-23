@@ -32,7 +32,7 @@ function Get-PSGPOResult {
     .OUTPUTS
         PSGPOTools.Result
     .LINK
-        https://jm2k69.github.io/PSGPOTools/en/reference/commands/get-psgporesult/
+        https://github.com/HardenSamba/Harden-Box-For-Samba-AD-Management-Tools/blob/master/docs/en/reference/commands/get-psgporesult.md
     .LINK
         Get-PSGPOModeling
     .LINK

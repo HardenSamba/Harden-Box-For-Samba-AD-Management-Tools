@@ -36,7 +36,7 @@ function Show-OADUCDirectoryEditor {
         kinit administrator@HARDENBOX.LABO
         Show-OADUCDirectoryEditor -Server dc.hardenbox.labo -Path 'CN=Sites,CN=Configuration,DC=hardenbox,DC=labo'
     .LINK
-        https://jm2k69.github.io/OADUC/en/reference/commands/show-oaducdirectoryeditor/
+        https://github.com/HardenSamba/Harden-Box-For-Samba-AD-Management-Tools/blob/master/OADUC/docs/en/reference/commands/show-oaducdirectoryeditor.md
     .LINK
         Get-OADUCDirectoryEntry
     .LINK

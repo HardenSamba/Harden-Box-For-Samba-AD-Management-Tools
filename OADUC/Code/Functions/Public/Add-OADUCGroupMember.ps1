@@ -34,7 +34,7 @@ function Add-OADUCGroupMember {
     .OUTPUTS
         OADUCObject
     .LINK
-        https://jm2k69.github.io/OADUC/en/reference/commands/add-oaducgroupmember/
+        https://github.com/HardenSamba/Harden-Box-For-Samba-AD-Management-Tools/blob/master/OADUC/docs/en/reference/commands/add-oaducgroupmember.md
     .LINK
         Remove-OADUCGroupMember
     #>

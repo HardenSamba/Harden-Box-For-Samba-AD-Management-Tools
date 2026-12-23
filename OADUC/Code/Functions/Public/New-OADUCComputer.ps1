@@ -30,7 +30,7 @@ function New-OADUCComputer {
     .OUTPUTS
         OADUCComputer
     .LINK
-        https://jm2k69.github.io/OADUC/en/reference/commands/new-oaduccomputer/
+        https://github.com/HardenSamba/Harden-Box-For-Samba-AD-Management-Tools/blob/master/OADUC/docs/en/reference/commands/new-oaduccomputer.md
     #>
     [CmdletBinding(SupportsShouldProcess, ConfirmImpact = 'Medium', DefaultParameterSetName = 'Domain')]
     [OutputType([OADUCComputer])]

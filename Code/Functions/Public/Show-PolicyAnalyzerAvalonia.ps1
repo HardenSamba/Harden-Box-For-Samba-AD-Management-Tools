@@ -51,7 +51,7 @@ function Show-PolicyAnalyzerAvalonia {
         kinit administrator@HARDENBOX.LABO
         Show-PolicyAnalyzerAvalonia -Server dc.hardenbox.labo -PolicyDefinitions ~/PolicyDefinitions
     .LINK
-        https://jm2k69.github.io/PSGPOTools/en/reference/commands/show-policyanalyzeravalonia/
+        https://github.com/HardenSamba/Harden-Box-For-Samba-AD-Management-Tools/blob/master/docs/en/reference/commands/show-policyanalyzeravalonia.md
     .LINK
         Get-PSGPOPolicyRuleSet
     .LINK

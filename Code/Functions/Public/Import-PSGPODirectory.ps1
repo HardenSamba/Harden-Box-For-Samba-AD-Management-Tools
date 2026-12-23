@@ -23,7 +23,7 @@ function Import-PSGPODirectory {
         $Directory = Import-PSGPODirectory -Path (Join-Path (Split-Path (Get-Module HMAD).Path) 'Samples' 'Directory.sample.json')
         Show-GPOManagerAvalonia -Directory $Directory
     .LINK
-        https://jm2k69.github.io/PSGPOTools/en/reference/commands/import-psgpodirectory/
+        https://github.com/HardenSamba/Harden-Box-For-Samba-AD-Management-Tools/blob/master/docs/en/reference/commands/import-psgpodirectory.md
     #>
     [CmdletBinding()]
     [OutputType([GPOToolsDirectory])]

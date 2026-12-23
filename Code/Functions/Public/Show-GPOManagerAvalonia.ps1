@@ -16,9 +16,9 @@ function Show-GPOManagerAvalonia {
 
         A status bar shows this computer (name, system, addresses), its domain and the domain
         controller the directory was read from, with its directory service, then the version of
-        HMAD with a dot: green when it is the latest of the PowerShell Gallery, orange when a newer
-        one is there (its tooltip gives the command that installs it), grey when the Gallery was
-        not read.
+        HMAD with a dot: green when it is the latest of the releases on GitHub, orange when a
+        newer one is there (its tooltip says how to install it), grey when the releases were not
+        read.
 
         The policy editor displays the security settings of the computer (Windows Settings >
         Security Settings) and the policies loaded by Initialize-PSGPOAdmx (scope > categories >
@@ -28,11 +28,12 @@ function Show-GPOManagerAvalonia {
         not open without them. When the domain has no central store and the account administers it,
         the console opens and proposes to create the store, with the ADMX files of Windows and of
         the products chosen (as Install-PSGPOAdmx -CentralStore and Install-PSGPOProductAdmx do);
-        the menu of the domain does it later (Central Store (ADMX)...). The central store of the domain shown (as GPMC), or the folder chosen
-        instead in that window, is not asked for again: the console opens at once and reads them
-        the first time it needs them (the policy editor, the Settings and History tabs, a report).
-        The window asks again at the next start when that load fails. -PolicyDefinitions loads a
-        folder without asking, before the console opens.
+        the menu of the domain does it later (Central Store (ADMX)...). The central store of the
+        domain shown (as GPMC), or the folder chosen instead in that window, is not asked for
+        again: the console opens at once and reads them the first time it needs them (the policy
+        editor, the Settings and History tabs, a report). The window asks again at the next start
+        when that load fails. -PolicyDefinitions loads a folder without asking, before the console
+        opens.
         Editing a GPO, each setting is read from the GPO (Registry.pol, GptTmpl.inf) and Apply saves
         it there.
 
@@ -78,7 +79,7 @@ function Show-GPOManagerAvalonia {
         $Sample = Join-Path (Split-Path (Get-Module HMAD).Path) 'Samples' 'Directory.sample.json'
         Show-GPOManagerAvalonia -Directory (Import-PSGPODirectory -Path $Sample)
     .LINK
-        https://jm2k69.github.io/PSGPOTools/en/reference/commands/show-gpomanageravalonia/
+        https://github.com/HardenSamba/Harden-Box-For-Samba-AD-Management-Tools/blob/master/docs/en/reference/commands/show-gpomanageravalonia.md
     .LINK
         Get-PSGPODirectory
     #>

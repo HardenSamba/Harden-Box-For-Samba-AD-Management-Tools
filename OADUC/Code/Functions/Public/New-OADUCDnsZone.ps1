@@ -42,7 +42,7 @@ function New-OADUCDnsZone {
     .OUTPUTS
         OADUCDnsZone
     .LINK
-        https://jm2k69.github.io/OADUC/en/reference/commands/new-oaducdnszone/
+        https://github.com/HardenSamba/Harden-Box-For-Samba-AD-Management-Tools/blob/master/OADUC/docs/en/reference/commands/new-oaducdnszone.md
     .LINK
         Set-OADUCDnsZone
     .LINK

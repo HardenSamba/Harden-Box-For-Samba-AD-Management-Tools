@@ -59,7 +59,7 @@ function Find-PSGPO {
     .OUTPUTS
         GPOToolsGpo
     .LINK
-        https://jm2k69.github.io/PSGPOTools/en/reference/commands/find-psgpo/
+        https://github.com/HardenSamba/Harden-Box-For-Samba-AD-Management-Tools/blob/master/docs/en/reference/commands/find-psgpo.md
     .LINK
         Set-PSGPO
     #>

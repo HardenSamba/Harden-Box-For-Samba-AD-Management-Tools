@@ -27,7 +27,7 @@ function Get-PSGPOWmiQueryTemplate {
     .OUTPUTS
         PSGPOTools.WmiQueryTemplate
     .LINK
-        https://jm2k69.github.io/PSGPOTools/en/reference/commands/get-psgpowmiquerytemplate/
+        https://github.com/HardenSamba/Harden-Box-For-Samba-AD-Management-Tools/blob/master/docs/en/reference/commands/get-psgpowmiquerytemplate.md
     .LINK
         Show-WmiFilterCreatorAvalonia
     .LINK

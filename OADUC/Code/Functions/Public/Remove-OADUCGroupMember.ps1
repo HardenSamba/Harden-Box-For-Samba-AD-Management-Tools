@@ -31,7 +31,7 @@ function Remove-OADUCGroupMember {
     .OUTPUTS
         OADUCObject
     .LINK
-        https://jm2k69.github.io/OADUC/en/reference/commands/remove-oaducgroupmember/
+        https://github.com/HardenSamba/Harden-Box-For-Samba-AD-Management-Tools/blob/master/OADUC/docs/en/reference/commands/remove-oaducgroupmember.md
     .LINK
         Add-OADUCGroupMember
     #>

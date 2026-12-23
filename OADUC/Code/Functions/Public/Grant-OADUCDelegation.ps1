@@ -47,7 +47,7 @@ function Grant-OADUCDelegation {
     .OUTPUTS
         OADUCDelegation
     .LINK
-        https://jm2k69.github.io/OADUC/en/reference/commands/grant-oaducdelegation/
+        https://github.com/HardenSamba/Harden-Box-For-Samba-AD-Management-Tools/blob/master/OADUC/docs/en/reference/commands/grant-oaducdelegation.md
     .LINK
         Revoke-OADUCDelegation
     .LINK

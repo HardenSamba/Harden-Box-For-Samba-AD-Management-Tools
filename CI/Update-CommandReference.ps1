@@ -21,7 +21,6 @@ param([string]$OutputPath)
 
 $ErrorActionPreference = 'Stop'
 $root = Split-Path -Path $PSScriptRoot -Parent
-$site = 'https://jm2k69.github.io/PSGPOTools'
 $manifest = Join-Path $root 'HMAD' 'HMAD.psd1'
 Import-Module $manifest -Force
 $module = Get-Module HMAD

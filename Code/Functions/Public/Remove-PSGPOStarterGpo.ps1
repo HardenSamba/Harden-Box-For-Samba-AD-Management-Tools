@@ -15,7 +15,7 @@ function Remove-PSGPOStarterGpo {
     .EXAMPLE
         Remove-PSGPOStarterGpo -Name 'Workstations - Baseline (old)'
     .LINK
-        https://jm2k69.github.io/PSGPOTools/en/reference/commands/remove-psgpostartergpo/
+        https://github.com/HardenSamba/Harden-Box-For-Samba-AD-Management-Tools/blob/master/docs/en/reference/commands/remove-psgpostartergpo.md
     .LINK
         Get-PSGPOStarterGpo
     #>

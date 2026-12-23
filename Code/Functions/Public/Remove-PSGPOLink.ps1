@@ -17,7 +17,7 @@ function Remove-PSGPOLink {
     .EXAMPLE
         Remove-PSGPOLink -Name 'U - Lyon - Printers' -Target Lyon
     .LINK
-        https://jm2k69.github.io/PSGPOTools/en/reference/commands/remove-psgpolink/
+        https://github.com/HardenSamba/Harden-Box-For-Samba-AD-Management-Tools/blob/master/docs/en/reference/commands/remove-psgpolink.md
     .LINK
         New-PSGPOLink
     #>

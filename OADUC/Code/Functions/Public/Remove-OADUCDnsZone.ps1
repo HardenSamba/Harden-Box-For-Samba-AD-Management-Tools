@@ -26,7 +26,7 @@ function Remove-OADUCDnsZone {
     .EXAMPLE
         Remove-OADUCDnsZone -Zone apps.corp.contoso.com -Confirm:$false
     .LINK
-        https://jm2k69.github.io/OADUC/en/reference/commands/remove-oaducdnszone/
+        https://github.com/HardenSamba/Harden-Box-For-Samba-AD-Management-Tools/blob/master/OADUC/docs/en/reference/commands/remove-oaducdnszone.md
     .LINK
         New-OADUCDnsZone
     #>

@@ -37,7 +37,7 @@ function Invoke-OADUCAuditRetention {
     .OUTPUTS
         OADUC.AuditRetention
     .LINK
-        https://jm2k69.github.io/OADUC/en/reference/commands/invoke-oaducauditretention/
+        https://github.com/HardenSamba/Harden-Box-For-Samba-AD-Management-Tools/blob/master/OADUC/docs/en/reference/commands/invoke-oaducauditretention.md
     .LINK
         Get-OADUCAuditLog
     #>

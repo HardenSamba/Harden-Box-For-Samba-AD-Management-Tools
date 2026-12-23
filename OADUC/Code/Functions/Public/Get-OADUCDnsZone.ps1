@@ -32,7 +32,7 @@ function Get-OADUCDnsZone {
     .OUTPUTS
         OADUCDnsZone
     .LINK
-        https://jm2k69.github.io/OADUC/en/reference/commands/get-oaducdnszone/
+        https://github.com/HardenSamba/Harden-Box-For-Samba-AD-Management-Tools/blob/master/OADUC/docs/en/reference/commands/get-oaducdnszone.md
     .LINK
         Get-OADUCDnsRecord
     #>

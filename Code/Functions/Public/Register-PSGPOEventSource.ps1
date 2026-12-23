@@ -20,7 +20,7 @@ function Register-PSGPOEventSource {
     .OUTPUTS
         PSGPOTools.EventSource
     .LINK
-        https://jm2k69.github.io/PSGPOTools/en/reference/commands/register-psgpoeventsource/
+        https://github.com/HardenSamba/Harden-Box-For-Samba-AD-Management-Tools/blob/master/docs/en/reference/commands/register-psgpoeventsource.md
     .LINK
         Invoke-PSGPOAuditRetention
     #>

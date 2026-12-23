@@ -11,7 +11,7 @@ function Remove-OADUCDhcpReservation {
     .EXAMPLE
         $scope | Get-OADUCDhcpReservation 192.168.250.110 | Remove-OADUCDhcpReservation
     .LINK
-        https://jm2k69.github.io/OADUC/en/reference/commands/remove-oaducdhcpreservation/
+        https://github.com/HardenSamba/Harden-Box-For-Samba-AD-Management-Tools/blob/master/OADUC/docs/en/reference/commands/remove-oaducdhcpreservation.md
     .LINK
         Add-OADUCDhcpReservation
     #>

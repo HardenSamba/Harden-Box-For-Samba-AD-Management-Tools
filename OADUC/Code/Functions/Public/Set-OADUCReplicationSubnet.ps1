@@ -35,7 +35,7 @@ function Set-OADUCReplicationSubnet {
     .OUTPUTS
         OADUCReplicationSubnet
     .LINK
-        https://jm2k69.github.io/OADUC/en/reference/commands/set-oaducreplicationsubnet/
+        https://github.com/HardenSamba/Harden-Box-For-Samba-AD-Management-Tools/blob/master/OADUC/docs/en/reference/commands/set-oaducreplicationsubnet.md
     .LINK
         Get-OADUCReplicationSubnet
     .LINK

@@ -60,6 +60,8 @@ create it: see [the central store](../getting-started/installation.md#central-st
   is kept in the settings of the user too, and the windows of HMAD open in other PowerShell sessions
   follow it within a second.
 
+![The HMAD window in dark mode](../assets/screenshots/hmad-window-dark.png)
+
 ## A tool in a window of its own
 
 Each tool still has its command, which opens it alone, in a window of its own, with parameters

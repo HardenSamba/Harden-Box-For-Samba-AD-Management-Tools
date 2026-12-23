@@ -22,7 +22,7 @@ function Remove-OADUCReplicationSubnet {
     .EXAMPLE
         Remove-OADUCReplicationSubnet -Identity 10.0.9.0/24 -Confirm:$false
     .LINK
-        https://jm2k69.github.io/OADUC/en/reference/commands/remove-oaducreplicationsubnet/
+        https://github.com/HardenSamba/Harden-Box-For-Samba-AD-Management-Tools/blob/master/OADUC/docs/en/reference/commands/remove-oaducreplicationsubnet.md
     .LINK
         New-OADUCReplicationSubnet
     #>

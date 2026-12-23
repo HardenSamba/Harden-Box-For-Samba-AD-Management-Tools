@@ -15,7 +15,7 @@ function Get-PSGPOGpmcBackup {
     .OUTPUTS
         PSGPOTools.GpmcBackup
     .LINK
-        https://jm2k69.github.io/PSGPOTools/en/reference/commands/get-psgpogpmcbackup/
+        https://github.com/HardenSamba/Harden-Box-For-Samba-AD-Management-Tools/blob/master/docs/en/reference/commands/get-psgpogpmcbackup.md
     #>
     [CmdletBinding()]
     [OutputType('PSGPOTools.GpmcBackup')]

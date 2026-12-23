@@ -17,7 +17,7 @@ function Get-OADUCDhcpLease {
     .OUTPUTS
         OADUCDhcpLease
     .LINK
-        https://jm2k69.github.io/OADUC/en/reference/commands/get-oaducdhcplease/
+        https://github.com/HardenSamba/Harden-Box-For-Samba-AD-Management-Tools/blob/master/OADUC/docs/en/reference/commands/get-oaducdhcplease.md
     .LINK
         Remove-OADUCDhcpLease
     .LINK

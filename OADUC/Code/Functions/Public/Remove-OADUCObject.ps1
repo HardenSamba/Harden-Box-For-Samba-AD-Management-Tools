@@ -33,7 +33,7 @@ function Remove-OADUCObject {
         Set-OADUCObject -Directory $domain -Identity $unit -ProtectedFromAccidentalDeletion $false
         Remove-OADUCObject -Directory $domain -Identity $unit -Recursive -Confirm:$false
     .LINK
-        https://jm2k69.github.io/OADUC/en/reference/commands/remove-oaducobject/
+        https://github.com/HardenSamba/Harden-Box-For-Samba-AD-Management-Tools/blob/master/OADUC/docs/en/reference/commands/remove-oaducobject.md
     .LINK
         Set-OADUCObject
     #>

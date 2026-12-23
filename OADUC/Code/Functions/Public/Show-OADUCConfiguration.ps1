@@ -48,7 +48,7 @@ function Show-OADUCConfiguration {
         kinit administrator@HARDENBOX.LABO
         Show-OADUCConfiguration -Server dc.hardenbox.labo
     .LINK
-        https://jm2k69.github.io/OADUC/en/reference/commands/show-oaducconfiguration/
+        https://github.com/HardenSamba/Harden-Box-For-Samba-AD-Management-Tools/blob/master/OADUC/docs/en/reference/commands/show-oaducconfiguration.md
     .LINK
         Get-OADUCConfiguration
     .LINK

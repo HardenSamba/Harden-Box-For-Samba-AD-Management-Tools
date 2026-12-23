@@ -28,7 +28,7 @@ function Export-PSGPOPolicyRuleComparison {
     .OUTPUTS
         System.IO.FileInfo
     .LINK
-        https://jm2k69.github.io/PSGPOTools/en/reference/commands/export-psgpopolicyrulecomparison/
+        https://github.com/HardenSamba/Harden-Box-For-Samba-AD-Management-Tools/blob/master/docs/en/reference/commands/export-psgpopolicyrulecomparison.md
     .LINK
         Compare-PSGPOPolicyRuleSet
     #>

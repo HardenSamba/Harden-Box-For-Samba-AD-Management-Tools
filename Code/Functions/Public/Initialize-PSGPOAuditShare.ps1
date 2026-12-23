@@ -53,7 +53,7 @@ function Initialize-PSGPOAuditShare {
     .OUTPUTS
         PSGPOTools.AuditShareFolder
     .LINK
-        https://jm2k69.github.io/PSGPOTools/en/reference/commands/initialize-psgpoauditshare/
+        https://github.com/HardenSamba/Harden-Box-For-Samba-AD-Management-Tools/blob/master/docs/en/reference/commands/initialize-psgpoauditshare.md
     .LINK
         Show-AuditLogAvalonia
     .LINK

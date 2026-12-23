@@ -22,7 +22,7 @@ function Get-PSGPODefaultPasswordPolicy {
     .OUTPUTS
         PSGPOTools.DefaultPasswordPolicy
     .LINK
-        https://jm2k69.github.io/PSGPOTools/en/reference/commands/get-psgpodefaultpasswordpolicy/
+        https://github.com/HardenSamba/Harden-Box-For-Samba-AD-Management-Tools/blob/master/docs/en/reference/commands/get-psgpodefaultpasswordpolicy.md
     .LINK
         Get-PSGPOFineGrainedPasswordPolicy
     #>

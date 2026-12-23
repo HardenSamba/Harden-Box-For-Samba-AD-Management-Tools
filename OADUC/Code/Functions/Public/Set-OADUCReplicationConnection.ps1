@@ -46,7 +46,7 @@ function Set-OADUCReplicationConnection {
     .OUTPUTS
         OADUCReplicationConnection
     .LINK
-        https://jm2k69.github.io/OADUC/en/reference/commands/set-oaducreplicationconnection/
+        https://github.com/HardenSamba/Harden-Box-For-Samba-AD-Management-Tools/blob/master/OADUC/docs/en/reference/commands/set-oaducreplicationconnection.md
     .LINK
         Get-OADUCReplicationConnection
     .LINK

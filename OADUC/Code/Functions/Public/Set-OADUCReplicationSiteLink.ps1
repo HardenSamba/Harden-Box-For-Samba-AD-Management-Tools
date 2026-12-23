@@ -50,7 +50,7 @@ function Set-OADUCReplicationSiteLink {
     .OUTPUTS
         OADUCReplicationSiteLink
     .LINK
-        https://jm2k69.github.io/OADUC/en/reference/commands/set-oaducreplicationsitelink/
+        https://github.com/HardenSamba/Harden-Box-For-Samba-AD-Management-Tools/blob/master/OADUC/docs/en/reference/commands/set-oaducreplicationsitelink.md
     .LINK
         Get-OADUCReplicationSiteLink
     .LINK

@@ -31,7 +31,7 @@ function New-OADUCOrganizationalUnit {
     .OUTPUTS
         OADUCContainer
     .LINK
-        https://jm2k69.github.io/OADUC/en/reference/commands/new-oaducorganizationalunit/
+        https://github.com/HardenSamba/Harden-Box-For-Samba-AD-Management-Tools/blob/master/OADUC/docs/en/reference/commands/new-oaducorganizationalunit.md
     #>
     [CmdletBinding(SupportsShouldProcess, ConfirmImpact = 'Medium', DefaultParameterSetName = 'Domain')]
     [OutputType([OADUCContainer])]

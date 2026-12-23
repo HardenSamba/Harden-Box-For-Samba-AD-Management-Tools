@@ -44,7 +44,7 @@ function Get-OADUCDirectory {
     .EXAMPLE
         Get-OADUCDirectory -Server dc.contoso.com -Credential (Get-Credential) -UseSsl
     .LINK
-        https://jm2k69.github.io/OADUC/en/reference/commands/get-oaducdirectory/
+        https://github.com/HardenSamba/Harden-Box-For-Samba-AD-Management-Tools/blob/master/OADUC/docs/en/reference/commands/get-oaducdirectory.md
     #>
     [CmdletBinding()]
     [OutputType([OADUCDirectory])]

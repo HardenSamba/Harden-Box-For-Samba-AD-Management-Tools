@@ -35,7 +35,7 @@ function New-OADUCGroup {
     .OUTPUTS
         OADUCGroup
     .LINK
-        https://jm2k69.github.io/OADUC/en/reference/commands/new-oaducgroup/
+        https://github.com/HardenSamba/Harden-Box-For-Samba-AD-Management-Tools/blob/master/OADUC/docs/en/reference/commands/new-oaducgroup.md
     #>
     [CmdletBinding(SupportsShouldProcess, ConfirmImpact = 'Medium', DefaultParameterSetName = 'Domain')]
     [OutputType([OADUCGroup])]

@@ -233,7 +233,7 @@ il est fait, et chaque fichier du runtime de chaque plateforme.
 Un paquet dont le SHA-512 diffère n'est pas extrait. Un runtime n'est chargé que si chacun de ses
 fichiers a son SHA-256, sans autre bibliothèque (`.dll`, `.so`, `.dylib`) à côté.
 `CI/Update-AvaloniaFiles.ps1` réécrit `Files` après un changement des paquets, dans
-`HMAD/Resources/AvaloniaPackages.json`, celui de la partie stratégies de groupe ; le fichier de
-l'annuaire en est une copie, à remplacer ensuite. Le dossier d'un
+`HMAD/Resources/AvaloniaPackages.json`, celui de la partie stratégies de groupe, et dans le fichier
+de l'annuaire, qui en est une copie. Le dossier d'un
 runtime installé a un `packages.json` : l'`Id`, la `Version` et le `Sha512` des paquets dont il est
 fait.
