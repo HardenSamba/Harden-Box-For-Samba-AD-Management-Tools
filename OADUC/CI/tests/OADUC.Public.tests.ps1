@@ -6,6 +6,17 @@ BeforeAll {
     $ModuleManifest = Join-Path $PSScriptRoot '..' '..' '..' 'HMAD' 'HMAD.psd1'
     Get-Module HMAD | Remove-Module -Force
     Import-Module $ModuleManifest -Force
+    # The help of a command of the module. Get-Help reads the whole file of a function each time, about
+    # two seconds for a command of a module built in one file: the function is defined again, alone,
+    # in the module.
+    function Get-TestHelp {
+        param([string]$Name)
+        & (Get-Module HMAD) {
+            param($CommandName, $Definition)
+            . ([scriptblock]::Create($Definition))
+            Get-Help -Name $CommandName -Full
+        } $Name (Get-Command -Name "HMAD\$Name").ScriptBlock.Ast.Extent.Text
+    }
 }
 
 Describe 'Module manifest' {
@@ -41,7 +52,7 @@ Describe 'Help of the commands' {
         # At discovery: the module is imported after it.
         (Import-PowerShellDataFile -Path (Join-Path $PSScriptRoot '..' '..' '..' 'HMAD' 'HMAD.psd1')).FunctionsToExport | Where-Object { $_ -match 'OADUC' } | ForEach-Object { @{ Command = $_ } }
     ) {
-        $Help = Get-Help -Name $Command -Full
+        $Help = Get-TestHelp -Name $Command
         "$($Help.Synopsis)".Trim() | Should -Not -BeLike "$Command*" -Because 'a command without help shows its syntax as synopsis'
         @($Help.Examples.Example).Count | Should -BeGreaterThan 0
         $Common = [System.Management.Automation.Cmdlet]::CommonParameters + [System.Management.Automation.Cmdlet]::OptionalCommonParameters
@@ -55,7 +66,7 @@ Describe 'Help of the commands' {
         (Import-PowerShellDataFile -Path (Join-Path $PSScriptRoot '..' '..' '..' 'HMAD' 'HMAD.psd1')).FunctionsToExport | Where-Object { $_ -match 'OADUC' } | ForEach-Object { @{ Command = $_ } }
     ) {
         # Get-Help -Online opens the first link of the help.
-        @((Get-Help -Name $Command -Full).relatedLinks.navigationLink)[0].uri | Should -Be "https://jm2k69.github.io/OADUC/en/reference/commands/$($Command.ToLowerInvariant())/"
+        @((Get-TestHelp -Name $Command).relatedLinks.navigationLink)[0].uri | Should -Be "https://jm2k69.github.io/OADUC/en/reference/commands/$($Command.ToLowerInvariant())/"
     }
 
     It 'Has the page of each command on the documentation site, as its help is, in its menu and its table' {

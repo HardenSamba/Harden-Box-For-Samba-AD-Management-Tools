@@ -52,10 +52,23 @@ function ConvertTo-HelpMarkdown {
     ($paragraphs | Where-Object { $_ }) -join "`n`n"
 }
 
+# The help and the syntax of a command. Get-Help reads the whole file of a function each time: about
+# two seconds for each command of the module, built in one file. The function, defined again alone in
+# the module (its classes and its types), has the same help in some milliseconds.
+function Get-CommandHelp {
+    param([string]$Name)
+    & $module {
+        param($CommandName, $Definition)
+        . ([scriptblock]::Create($Definition))
+        Get-Help -Name $CommandName -Full
+        Get-Command -Name $CommandName -Syntax
+    } $Name (Get-Command -Name "HMAD\$Name").ScriptBlock.Ast.Extent.Text
+}
+
 function ConvertTo-CommandPage {
     param([string]$Name, [string]$Language)
     $t = $text[$Language]
-    $help = Get-Help -Name $Name -Full
+    $help, $syntaxes = Get-CommandHelp -Name $Name
     $lines = [System.Collections.Generic.List[string]]::new()
     $lines.Add("# $Name")
     $lines.Add('')
@@ -66,7 +79,7 @@ function ConvertTo-CommandPage {
     $lines.Add("## $($t.Syntax)")
     $lines.Add('')
     $lines.Add('```powershell')
-    foreach ($syntax in @((Get-Command -Name $Name -Syntax) -split '\r?\n' | Where-Object { $_.Trim() })) { $lines.Add($syntax.Trim()) }
+    foreach ($syntax in @($syntaxes -split '\r?\n' | Where-Object { $_.Trim() })) { $lines.Add($syntax.Trim()) }
     $lines.Add('```')
     $description = ConvertTo-HelpMarkdown (@($help.description | ForEach-Object Text) -join "`n`n")
     if ($description) {
