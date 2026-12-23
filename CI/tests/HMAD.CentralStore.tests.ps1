@@ -207,6 +207,7 @@ InModuleScope -ModuleName HMAD {
                 Open-GpoEditor -Gpo $null
                 Invoke-UiLoop -Until { -not $admx.Loading -and -not $admx.Source }
                 @([GPOToolsUtility]::Policies).Count | Should -Be 1
+                $Ui.breadcrumbTextBlock.Text | Should -Not -BeLike '*Initialize-PSGPOAdmx*' -Because 'they are loaded now'
                 Invoke-Click $StoreUi.storeLaterButton
                 $StoreUi.Window.IsVisible | Should -BeFalse
                 $script:HMADCentralStoreLater.Count | Should -Be 0 -Because 'it was created'
