@@ -10,9 +10,9 @@ function Start-HMAD {
         that nothing typed or selected is lost.
 
         The language and the theme are chosen in the header, for every tool, and kept for the next
-        time. The keys Ctrl+1 to Ctrl+0 show the tools in their order; F5 reads the domain of the
-        tool shown again when it has a Refresh button, Ctrl+F searches in Group Policy and in the
-        users and computers.
+        time. The keys Ctrl+1 to Ctrl+0 show the tools in their order. F5 reads the domain again in
+        Group Policy Management and in the tools of the directory, except the audit log and the
+        configuration; Ctrl+F searches in Group Policy Management and in the users and computers.
 
         When the domain has no central store, the Group Policy tool offers to create it and to
         download the ADMX files of Microsoft and of the products chosen.
