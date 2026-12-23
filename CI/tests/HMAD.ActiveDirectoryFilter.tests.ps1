@@ -92,6 +92,12 @@ InModuleScope -ModuleName HMAD {
             # An attribute without a value
             , @('User', 'Description -eq $null', '(!(description=*))')
             , @('User', 'Description -ne $null', '(description=*)')
+            , @('User', "Description -ne ''", '(description=*)')
+            , @('User', "EmployeeID -ne ''", '(employeeID=*)')
+            # The name of a class, which the domain controller takes as its category
+            , @('Object', 'ObjectCategory -eq "person" -and ObjectClass -eq "user"', '(&(objectCategory=person)(objectClass=user))')
+            , @('Object', 'ObjectCategory -ne "computer"', '(&(objectCategory=*)(!(objectCategory=computer)))')
+            , @('Object', 'ObjectCategory -eq "CN=Person,CN=Schema,CN=Configuration,DC=x"', '(objectCategory=CN=Person,CN=Schema,CN=Configuration,DC=x)')
             # The precedence, the parentheses, the line breaks
             , @('User', 'Name -eq "a" -and Name -eq "b"', '(&(name=a)(name=b))')
             , @('User', 'Name -eq "a" -or Name -eq "b"', '(|(name=a)(name=b))')
@@ -132,6 +138,11 @@ InModuleScope -ModuleName HMAD {
             , @('userAccountControl -band "abc"', '*the bits of a number*')
             , @('LastLogonDate -gt "not a date"', '*is compared with a date*')
             , @('GroupScope -eq "Nowhere"', '*')
+            # An empty cell of a file: every account without a value would be found.
+            , @("EmployeeID -eq ''", '*EmployeeID is compared with an empty text by -eq: EmployeeID -eq $null finds*')
+            , @('EmailAddress -eq ""', '*is compared with an empty text by -eq*')
+            , @('EmailAddress -eq "$null"', '*is compared with an empty text by -eq*')
+            , @("Name -like ''", '*is compared with an empty text by -like*')
         ) | ForEach-Object { @{ Filter = $_[0]; Message = $_[1] } }
     }
 
@@ -236,6 +247,12 @@ InModuleScope -ModuleName HMAD {
                 $Tree = ConvertFrom-HMADActiveDirectoryFilter -Filter $Filter -SessionState $ExecutionContext.SessionState
                 Test-HMADActiveDirectoryFilter -Tree $Tree -InputObject $Controller -Filter $Filter
             }
+        }
+
+        It 'Refuses an empty text as the filter of a domain controller does, not $null' {
+            { Test-TestFilter "IPv6Address -eq ''" } | Should -Throw '*is compared with an empty text by -eq*'
+            Test-TestFilter 'IPv6Address -eq $null' | Should -BeTrue
+            Test-TestFilter "Site -ne ''" | Should -BeTrue
         }
 
         It '<_> is true' -ForEach @(

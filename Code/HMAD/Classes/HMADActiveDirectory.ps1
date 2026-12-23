@@ -32,6 +32,21 @@ class HMADSecurityIdentifier : System.IComparable {
     [string] ToString() { return $this.Value }
 }
 
+# An object a command returns, its properties added to it. Its text is its distinguished name (or the
+# one given to New-HMADActiveDirectoryEntity): what Select-Object -Unique, Sort-Object -Unique,
+# Get-Unique and Group-Object compare, where all the [pscustomobject] are the same one. Its method
+# calls nothing of the module: it runs in the runspace that asks, ForEach-Object -Parallel included.
+[NoRunspaceAffinity()]
+class HMADActiveDirectoryEntity {
+    [string] ToString() {
+        $Text = $this.PSObject.Methods['ToString']
+        if ($Text -is [System.Management.Automation.PSScriptMethod]) { return "$($Text.Invoke())" }
+        $Name = $this.PSObject.Properties['DistinguishedName']
+        if ($Name -and $Name.Value) { return "$($Name.Value)" }
+        return $this.PSObject.TypeNames[0]
+    }
+}
+
 # An entry of a search: its DN and its values by attribute, whatever the case of its name. Over
 # LDAP the values stay those of the answer (read as texts or as bytes when they are converted); in
 # memory they are the texts of the directory.

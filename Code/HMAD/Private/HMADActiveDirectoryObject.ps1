@@ -319,8 +319,6 @@ $script:HMADActiveDirectoryEnum = @{
 # never set in userAccountControl.
 $script:HMADComputedFlag = @{ LockedOut = 0x10; PasswordExpired = 0x800000 }
 $script:HMADKerberosEncryption = [ordered]@{ DES = 0x3; RC4 = 0x4; AES128 = 0x8; AES256 = 0x10 }
-# The type data of the objects returned is set (New-HMADActiveDirectoryPlan)
-$script:HMADActiveDirectoryTypeData = $false
 
 # The definition of a friendly property for a class of object: Name, Kind, Attribute, Bit, Invert;
 # nothing for another name. Email is taken for EmailAddress, as Microsoft's own examples do.
@@ -416,11 +414,6 @@ function New-HMADActiveDirectoryPlan {
         [AllowNull()] [AllowEmptyCollection()] [string[]]$Property = @()
     )
 
-    if (-not $script:HMADActiveDirectoryTypeData) {
-        # An object given to a text parameter is its DN, as with Microsoft's module.
-        Update-TypeData -TypeName 'HMAD.ActiveDirectoryEntity' -MemberType ScriptMethod -MemberName 'ToString' -Value { "$($this.DistinguishedName)" } -Force -WhatIf:$false -Confirm:$false
-        $script:HMADActiveDirectoryTypeData = $true
-    }
     $class = $script:HMADActiveDirectoryClass[$Type]
     $asked = @($Property | Where-Object { $_ })
     $all = $asked -contains '*'
@@ -455,7 +448,7 @@ function New-HMADActiveDirectoryPlan {
     }
     @{
         Type = $Type; Property = $definitions; All = $all; Attribute = [string[]]@($attributes); Security = $attributes.Contains('nTSecurityDescriptor')
-        TypeName = [string[]]@($class.TypeName | ForEach-Object { "Microsoft.ActiveDirectory.Management.$_" }) + @('HMAD.ActiveDirectoryEntity', 'System.Management.Automation.PSCustomObject', 'System.Object')
+        TypeName = [string[]]@($class.TypeName)
         # The DNs of the primary groups found, by their SID; the NTDS Site Settings, by the DN of their site
         PrimaryGroup = @{}
         SiteSetting = $null
@@ -943,6 +936,36 @@ function Test-HMADCannotChangePassword {
     $false
 }
 
+# An object a command returns: its properties, in their order, the names of its types in Microsoft's
+# module, and the text it is where a text is expected (its distinguished name when none is given).
+function New-HMADActiveDirectoryEntity {
+    [CmdletBinding()]
+    [Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSUseShouldProcessForStateChangingFunctions', '', Justification = 'An object made to be returned.')]
+    param([Parameter(Mandatory)] [System.Collections.IDictionary]$Property, [Parameter(Mandatory)] [string[]]$TypeName, [string]$Text)
+
+    $object = [HMADActiveDirectoryEntity]::new()
+    foreach ($name in $Property.Keys) { $object.PSObject.Properties.Add([psnoteproperty]::new($name, $Property[$name])) }
+    $object.PSObject.TypeNames.Clear()
+    foreach ($name in $TypeName) { $object.PSObject.TypeNames.Add("Microsoft.ActiveDirectory.Management.$name") }
+    foreach ($name in 'HMAD.ActiveDirectoryEntity', 'System.Object') { $object.PSObject.TypeNames.Add($name) }
+    if ($Text) {
+        $method = [psscriptmethod]::new('ToString', [scriptblock]::Create("'$([System.Management.Automation.Language.CodeGeneration]::EscapeSingleQuotedStringContent($Text))'"))
+        $object.PSObject.Members.Add($method, $true)
+    }
+    $object
+}
+
+# The value of a property as it is kept to see later whether it was changed: a list and a schedule
+# can be changed in place.
+function Copy-HMADActiveDirectoryValue {
+    [CmdletBinding()]
+    param([AllowNull()] [object]$Value)
+
+    if ($Value -is [array]) { return , $Value.Clone() }
+    if ($Value -is [OADUCReplicationSchedule] -or ($null -ne $Value -and $Value.PSObject.Properties['RawSchedule'])) { return (ConvertTo-HMADReplicationScheduleText -Schedule $Value) }
+    , $Value
+}
+
 # The object a command returns for an entry, as its plan says (New-HMADActiveDirectoryPlan). It keeps
 # its values as they were read, for -Instance.
 function ConvertTo-HMADActiveDirectoryObject {
@@ -964,15 +987,8 @@ function ConvertTo-HMADActiveDirectoryObject {
     }
     $values = [ordered]@{}
     foreach ($definition in $definitions.Values) { $values[$definition.Name] = Get-HMADActiveDirectoryValue -Entry $Entry -Definition $definition -Plan $Plan -Directory $Directory }
-    $object = [pscustomobject]$values
-    # A schedule can be changed in place: what it was is kept apart.
-    if (@($definitions.Values | Where-Object Kind -EQ 'Schedule').Count) {
-        $original = [ordered]@{}
-        foreach ($name in $values.Keys) { $original[$name] = if ($definitions[$name].Kind -eq 'Schedule') { ConvertTo-HMADReplicationScheduleText -Schedule $values[$name] } else { $values[$name] } }
-        $values = $original
-    }
-    $object.PSObject.TypeNames.Clear()
-    foreach ($name in $Plan.TypeName) { $object.PSObject.TypeNames.Add($name) }
+    $object = New-HMADActiveDirectoryEntity -Property $values -TypeName $Plan.TypeName
+    foreach ($name in @($values.Keys)) { if ($null -ne $values[$name] -and $values[$name] -isnot [string]) { $values[$name] = Copy-HMADActiveDirectoryValue -Value $values[$name] } }
     $object.PSObject.Members.Add([System.Management.Automation.PSMemberSet]::new('HMADOriginal', [System.Management.Automation.PSMemberInfo[]]@([psnoteproperty]::new('Values', $values), [psnoteproperty]::new('Type', $Plan.Type))))
     $object
 }

@@ -384,6 +384,7 @@ function Resolve-HMADReplicationChange {
         $plan.Changes = $changes.ToArray()
         $target.Plan = $plan
         $target.Protected = $split.Protected
+        $target.Instance = $BoundParameters['Instance']
     } catch {
         Write-HMADActiveDirectoryError -Cmdlet $Cmdlet -ErrorObject $_ -TargetObject $target.DistinguishedName
         return

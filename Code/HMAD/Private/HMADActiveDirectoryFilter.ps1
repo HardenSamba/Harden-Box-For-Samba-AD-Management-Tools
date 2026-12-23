@@ -30,6 +30,16 @@ function New-HMADFilterException {
     New-HMADActiveDirectoryException -Type 'ADFilterParsingException' -Message "Error parsing query: '$Filter' Error Message: '$Message'$where."
 }
 
+# The error of a comparison with an empty text, or with nothing by another operator than -eq and -ne.
+function New-HMADFilterEmptyException {
+    [CmdletBinding()]
+    [Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSUseShouldProcessForStateChangingFunctions', '', Justification = 'An exception made, not thrown.')]
+    [OutputType([System.Exception])]
+    param([Parameter(Mandatory)] [hashtable]$Node, [Parameter(Mandatory)] [string]$Name, [AllowEmptyString()] [string]$Filter)
+
+    New-HMADFilterException -Filter $Filter -Message "$Name is compared with an empty text by -$($Node.Operator): $Name -eq `$null finds the objects that have no value" -Position $Node.Position
+}
+
 # The value of a variable of the caller a filter names, with the properties asked of it
 # ($user.Department). A variable that is not set is an error: compared with nothing, the filter
 # would give every object, or none.
@@ -375,13 +385,14 @@ function ConvertTo-HMADLdapComparison {
     if ($kind -in 'Setting', 'SettingFlag', 'Place') { return (ConvertTo-HMADReplicationComparison -Node $Node -Definition $definition -Type $Type -Directory $Directory -Filter $Filter) }
     if ($kind -in 'None', 'Schedule' -or -not $attribute) { throw (New-HMADFilterException -Filter $Filter -Message "The property $name is computed: a domain controller does not search it. Filter what the command returns with Where-Object" -Position $Node.Position) }
 
-    # A value, or none: -like "*", -notlike "*", -eq $null, -ne $null.
-    if (($operator -in 'like', 'notlike' -and $text -match '^\*+$') -or ($operator -in 'eq', 'ne' -and $text -eq '')) {
+    # A value, or none: -like "*", -notlike "*", -eq $null, -ne $null (and -ne ''). -eq '' is refused
+    # below: the empty cell of a file would find every object without a value.
+    if (($operator -in 'like', 'notlike' -and $text -match '^\*+$') -or ($operator -eq 'eq' -and $null -eq $Node.Value) -or ($operator -eq 'ne' -and $text -eq '')) {
         $present = if ($isDate) { if ($attribute -eq 'accountExpires') { "(&(accountExpires>=1)(!(accountExpires=$script:HMADFileTimeNever)))" } else { "($attribute>=1)" } } else { "($attribute=*)" }
         if (($operator -in 'like', 'ne')) { return $present }
         return "(!$present)"
     }
-    if ($text -eq '') { throw (New-HMADFilterException -Filter $Filter -Message "$name is compared with no value by -$operator" -Position $Node.Position) }
+    if ($text -eq '') { throw (New-HMADFilterEmptyException -Node $Node -Name $name -Filter $Filter) }
 
     if ($operator -in 'band', 'bor') { return "(${attribute}:$($script:HMADFilterRule[$operator]):=$(ConvertTo-HMADFilterNumber -Node $Node -Filter $Filter))" }
     if ($operator -eq 'recursivematch') {
@@ -479,6 +490,8 @@ function Resolve-HMADFilterDistinguishedName {
     [OutputType([string])]
     param([Parameter(Mandatory)] [hashtable]$Node, [Parameter(Mandatory)] [string]$Text, [AllowNull()] [OADUCDirectory]$Directory, [string]$Filter, [string]$Type = 'Principal')
 
+    # The name of a class (ObjectCategory -eq "person"): the domain controller knows its category.
+    if ($Node.Property -eq 'ObjectCategory' -and $Text -match '^[A-Za-z][\w-]*$') { return $Text }
     if ($Type -eq 'Server' -and $Directory) {
         $server = Find-HMADReplicationServer -Directory $Directory -Identity $Text
         if ($server) { return "CN=NTDS Settings,$($server.DistinguishedName)" }
@@ -567,6 +580,7 @@ function Test-HMADActiveDirectoryFilter {
     $values = @($property.Value | Where-Object { $null -ne $_ -and "$_" -ne '' })
     $text = ConvertTo-HMADFilterText -Value $Tree.Value
     $operator = $Tree.Operator
+    if ($text -eq '' -and $operator -ne 'ne' -and ($operator -ne 'eq' -or $null -ne $Tree.Value)) { throw (New-HMADFilterEmptyException -Node $Tree -Name $Tree.Property -Filter $Filter) }
     if ($text -eq '' -or ($operator -in 'like', 'notlike' -and $text -match '^\*+$')) { return $(if ($operator -in 'ne', 'like') { $values.Count -gt 0 } else { $values.Count -eq 0 }) }
     if (-not $values.Count) { return $false }
     foreach ($value in $values) {

@@ -47,13 +47,7 @@ function New-HMADActiveDirectoryResult {
 
     $sorted = [ordered]@{}
     foreach ($name in @($Property.Keys | Sort-Object)) { $sorted[$name] = $Property[$name] }
-    $object = [pscustomobject]$sorted
-    for ($i = $TypeName.Count - 1; $i -ge 0; $i--) { $object.PSObject.TypeNames.Insert(0, "Microsoft.ActiveDirectory.Management.$($TypeName[$i])") }
-    if ($Text) {
-        $method = [psscriptmethod]::new('ToString', [scriptblock]::Create("'$([System.Management.Automation.Language.CodeGeneration]::EscapeSingleQuotedStringContent($Text))'"))
-        $object.PSObject.Members.Add($method, $true)
-    }
-    $object
+    New-HMADActiveDirectoryEntity -Property $sorted -TypeName $TypeName -Text $Text
 }
 
 # The rootDSE of the domain controller of a directory, as an entry; in memory, what the directory

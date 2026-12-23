@@ -79,6 +79,7 @@ function Invoke-HMADActiveDirectoryCommand {
         if ($Command -is [scriptblock]) { $null = & $Command $Target }
         else { $null = & $Command -Identity $Target.DistinguishedName -Directory $Target.Directory @Parameter -Confirm:$false -ErrorAction Stop }
         if ($PassThru) { $result = Get-HMADActiveDirectoryObject -Directory $Target.Directory -Identity $(if ($Target.Guid) { $Target.Guid } else { $Target.DistinguishedName }) -Type $Target.Type }
+        if ($null -ne $Target.Instance) { Update-HMADActiveDirectoryInstance -Instance $Target.Instance }
     } catch {
         Write-HMADActiveDirectoryError -Cmdlet $Cmdlet -ErrorObject $_ -TargetObject $Target.DistinguishedName
         return
@@ -351,6 +352,20 @@ function Get-HMADActiveDirectoryInstanceChange {
     $found
 }
 
+# The object of an -Instance once it is written: its values are those of the directory, so that a
+# property put back to what it was is written the next time.
+function Update-HMADActiveDirectoryInstance {
+    [CmdletBinding()]
+    [Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSUseShouldProcessForStateChangingFunctions', '', Justification = 'The object of the caller, after a change that was confirmed.')]
+    param([Parameter(Mandatory)] [object]$Instance)
+
+    $original = $Instance.HMADOriginal
+    if (-not $original) { return }
+    foreach ($property in $Instance.PSObject.Properties) {
+        if ($property.Name -notin $script:HMADActiveDirectoryFixedProperty) { $original.Values[$property.Name] = Copy-HMADActiveDirectoryValue -Value $property.Value }
+    }
+}
+
 # What the parameters of a Set-AD* command give, not resolved yet: Property, the ones named as the
 # parameters of Microsoft, and Change, the attributes given by their LDAP names (-Add, -Replace...,
 # or changed in the -Instance).
@@ -403,6 +418,7 @@ function Resolve-HMADActiveDirectoryChange {
         Assert-HMADActiveDirectoryAccountOption -Parameter $properties
         foreach ($name in $properties.Keys) { Add-HMADActiveDirectoryPropertyChange -Change $change -Directory $target.Directory -Type $Type -Name $name -Value $properties[$name] -Entry $target.Entry }
         $target.Change = $change
+        $target.Instance = $instance
     } catch {
         Write-HMADActiveDirectoryError -Cmdlet $Cmdlet -ErrorObject $_ -TargetObject $target.DistinguishedName
         return

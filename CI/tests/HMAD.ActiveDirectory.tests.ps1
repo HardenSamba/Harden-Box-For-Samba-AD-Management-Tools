@@ -208,6 +208,36 @@ InModuleScope -ModuleName HMAD {
             @(Get-ADUser -Filter *).SamAccountName | Should -Not -Contain 'DC01$' -Because 'a computer is not a user here'
         }
 
+        It 'Finds no account with the empty cell of a file: an error, not every account without a value' {
+            $Rows = "SamAccountName,EmployeeID`na,no-such-id`nb," | ConvertFrom-Csv
+            $Row = $Rows[0]
+            Get-ADUser -Filter "EmployeeID -eq '$($Row.EmployeeID)'" | Should -BeNullOrEmpty
+            $Row = $Rows[1]
+            { Get-ADUser -Filter "EmployeeID -eq '$($Row.EmployeeID)'" } | Should -Throw '*is compared with an empty text by -eq*'
+            { Get-ADUser -Filter { EmployeeID -eq $Row.EmployeeID } } | Should -Throw '*EmployeeID*has no value*'
+            $Empty = ''
+            { Get-ADUser -Filter { EmployeeID -eq $Empty } } | Should -Throw '*is compared with an empty text by -eq*'
+            @(Get-ADUser -Filter 'EmployeeID -eq $null').Count | Should -Be @(Get-ADUser -Filter *).Count
+        }
+
+        It 'Gives objects that differ by their DN: Select-Object -Unique, Sort-Object -Unique, Get-Unique, Group-Object' {
+            $Users = @(Get-ADUser -Filter *)
+            $Twice = $Users + @(Get-ADUser -Filter *)
+            $Users.Count | Should -BeGreaterThan 3
+            @($Twice | Select-Object -Unique).Count | Should -Be $Users.Count
+            @($Twice | Sort-Object -Unique).Count | Should -Be $Users.Count
+            @($Twice | Sort-Object | Get-Unique).Count | Should -Be $Users.Count
+            @($Twice | Group-Object).Count | Should -Be $Users.Count
+            "$($Users[0])" | Should -BeExactly $Users[0].DistinguishedName
+            @(Compare-Object $Users $Twice[$Users.Count..($Twice.Count - 1)]) | Should -BeNullOrEmpty
+            # From another runspace, which the objects do not wait for.
+            $Users[0..1] | ForEach-Object -Parallel { "$_" } | Sort-Object | Should -Be @($Users[0..1].DistinguishedName | Sort-Object)
+            # Their properties, and nothing else, for what writes them.
+            ($Users[0] | ConvertTo-Json | ConvertFrom-Json).PSObject.Properties.Name | Should -Be @($Users[0].PSObject.Properties.Name)
+            ($Users[0] | ConvertTo-Csv | ConvertFrom-Csv).SamAccountName | Should -Be $Users[0].SamAccountName
+            "$(Get-ADDomain)" | Should -Be $Domain
+        }
+
         It 'Gives the scope and the category of a group, the protection of an organizational unit' {
             $Group = Get-ADGroup -Identity Administrators
             $Group.GroupScope | Should -Be 'DomainLocal'
@@ -473,6 +503,36 @@ InModuleScope -ModuleName HMAD {
             { Set-ADUser -Instance $User } | Should -Throw '*SID*is not changed*'
         }
 
+        It 'Writes a property put back to what it was in the same object (-Instance)' {
+            Set-ADUser -Identity amartin -Description 'Office 12' -Replace @{ otherTelephone = '111', '222' }
+            $User = Get-ADUser -Identity amartin -Properties Description, otherTelephone
+            $User.Enabled | Should -BeTrue
+            $User.Enabled = $false
+            $User.Description = 'Migration in progress'
+            Set-ADUser -Instance $User -WhatIf 6>$null
+            (Get-ADUser -Identity amartin).Enabled | Should -BeTrue
+            Set-ADUser -Instance $User
+            (Get-ADUser -Identity amartin).Enabled | Should -BeFalse
+            $User.Enabled = $true
+            $User.Description = 'Office 12'
+            Set-ADUser -Instance $User
+            $Now = Get-ADUser -Identity amartin -Properties Description
+            $Now.Enabled | Should -BeTrue
+            $Now.Description | Should -Be 'Office 12'
+            # A value of a list changed in place
+            $User.otherTelephone[0] = '999'
+            Set-ADUser -Instance $User
+            (Get-ADUser -Identity amartin -Properties otherTelephone).otherTelephone | Sort-Object | Should -Be @('222', '999')
+            $Unit = New-ADOrganizationalUnit -Name 'Instance' -Path $Domain -ProtectedFromAccidentalDeletion $false -PassThru
+            $Unit = Get-ADOrganizationalUnit -Identity $Unit -Properties ProtectedFromAccidentalDeletion
+            foreach ($Wanted in $true, $false) {
+                $Unit.ProtectedFromAccidentalDeletion = $Wanted
+                Set-ADOrganizationalUnit -Instance $Unit
+                (Get-ADOrganizationalUnit -Identity $Unit -Properties ProtectedFromAccidentalDeletion).ProtectedFromAccidentalDeletion | Should -Be $Wanted
+            }
+            Remove-ADOrganizationalUnit -Identity $Unit -Confirm:$false
+        }
+
         It 'Keeps the bytes of an attribute whole' {
             Set-ADUser -Identity amartin -Replace @{ thumbnailPhoto = [byte[]](1, 2, 3) }
             [byte[]](Get-ADUser -Identity amartin -Properties thumbnailPhoto).thumbnailPhoto | Should -Be ([byte[]](1, 2, 3))
@@ -687,6 +747,11 @@ InModuleScope -ModuleName HMAD {
             $Search.Filter | Should -Be '(&(objectClass=user)(!(objectClass=computer)))'
             $Search.Attribute | Should -Not -Contain 'nTSecurityDescriptor'
             $Search.Attribute | Should -Not -Contain '*'
+        }
+
+        It 'Asks for the objects of a class named in ObjectCategory as the script names it' {
+            $null = Get-ADObject -Filter 'ObjectCategory -eq "person" -and ObjectClass -eq "user"'
+            @($Fake.Searches | Where-Object Scope -EQ 'Subtree')[-1].Filter | Should -BeLike '*(&(objectCategory=person)(objectClass=user))*'
         }
 
         It 'Types the values as Microsoft''s module: SID, GUID, dates, flags' {

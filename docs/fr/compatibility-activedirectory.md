@@ -24,7 +24,9 @@ chacune avec sa raison.
   `[Microsoft.ActiveDirectory.Management.ADIdentityNotFoundException]`. Avec
   `-ErrorAction SilentlyContinue`, la commande ne renvoie rien.
 - `-Filter` a le langage du module : `-eq`, `-like`, `-and`, les variables du script. Il est traduit en
-  filtre LDAP. Un `-SearchBase` vide est une erreur, sauf sur un catalogue global.
+  filtre LDAP. Un texte vide après `-eq` est une erreur, pour que la cellule vide d'un fichier CSV ne
+  trouve pas tous les comptes sans valeur : `-eq $null` les trouve. Un `-SearchBase` vide est une erreur,
+  sauf sur un catalogue global.
 - `-Replace`, `-Add` et `-OtherAttributes` refusent les attributs d'un mot de passe (`unicodePwd`,
   `userPassword`), dont les valeurs seraient dans le journal d'audit : `Set-ADAccountPassword` définit un
   mot de passe. Quand un paramètre et `-Replace` nomment le même attribut, c'est le paramètre qui est écrit.

@@ -79,6 +79,7 @@ function Resolve-HMADPasswordPolicyChange {
             if (@($script:HMADPasswordPolicySetting + 'Description', 'ProtectedFromAccidentalDeletion' | Where-Object { $changed.$_ -cne $target.Policy.$_ }).Count) { $target.Changed = $changed }
         }
         $target.Change = $given.Change
+        $target.Instance = $BoundParameters['Instance']
     } catch {
         Write-HMADActiveDirectoryError -Cmdlet $Cmdlet -ErrorObject $_ -TargetObject $target.DistinguishedName
         return
