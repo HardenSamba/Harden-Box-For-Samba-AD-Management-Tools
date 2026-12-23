@@ -98,6 +98,11 @@ throw 'The broken add-on of the tests.'
             $env:PSGPOTOOLS_NO_ADDON = '1'
             @(Find-PSGPOAddOn) | Should -BeNullOrEmpty
             @(Get-PSGPOAddOnState) | Should -BeNullOrEmpty
+            # One the other part of HMAD loaded, which registered here too: it stays out.
+            Add-PSGPOAddOnItem -Name 'HMAD.Other' -Version '1.0' -Contract 1 -State Loaded
+            @(Get-PSGPOLoadedAddOn) | Should -BeNullOrEmpty
+            $env:PSGPOTOOLS_NO_ADDON = $null
+            @(Get-PSGPOLoadedAddOn).Name | Should -Contain 'HMAD.Other'
         }
 
         It 'Loads an add-on once, its version from its manifest; refuses another contract, says why one fails' {

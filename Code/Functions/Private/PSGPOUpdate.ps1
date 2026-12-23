@@ -140,6 +140,8 @@ function Test-PSGPOUpdateCheckSkipped {
 
     # The variable of OADUC too: one module reads the releases for both.
     if ('1' -in $env:PSGPOTOOLS_SKIP_UPDATE_CHECK, $env:OADUC_SKIP_UPDATE_CHECK) { return $true }
+    # The worker of a window: its runspace says so, since a variable of the environment is of the whole process.
+    if (Get-Variable -Name 'HMADWorker' -Scope Global -ValueOnly -ErrorAction Ignore) { return $true }
     foreach ($name in 'CI', 'GITHUB_ACTIONS', 'TF_BUILD') { if ([Environment]::GetEnvironmentVariable($name)) { return $true } }
     if (-not [Environment]::UserInteractive) { return $true }
     [bool](@([Environment]::GetCommandLineArgs()) | Where-Object { $_ -match '^-(?i:noni|noninteractive)$' })

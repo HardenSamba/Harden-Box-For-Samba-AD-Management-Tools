@@ -263,6 +263,8 @@ function Get-OADUCLoadedAddOn {
     [CmdletBinding()]
     param()
 
+    # The GPO part loads the same modules, which register here too: the variable leaves them out.
+    if ($env:OADUC_NO_ADDON -eq '1') { return }
     @(Get-OADUCAddOnState | Where-Object State -EQ 'Loaded')
 }
 

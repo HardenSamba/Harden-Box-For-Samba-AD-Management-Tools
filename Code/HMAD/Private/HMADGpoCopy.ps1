@@ -80,7 +80,7 @@ function Get-HMADGpoCopyPlan {
                 if ($sourceSid -and $targetSid -and $sid -match "^$([regex]::Escape($sourceSid))-(\d{3})$") { $sid = "$targetSid-$($Matches[1])" }
                 else { $notMapped.Add("the permission of $($accounts[$row.Sid].QualifiedName), which $($TargetDirectory.DomainName) does not have: name it in a migration table"); continue }
             }
-            [pscustomobject]@{ Sid = $sid; Name = $accounts[$row.Sid].Name; Permission = $row.Permission; Inherited = $false; Denied = $row.Denied }
+            [pscustomobject]@{ Sid = $sid; Name = $accounts[$row.Sid].Name; Permission = $row.Permission; Inherited = $false; Denied = $row.Denied; Applies = $row.Applies }
         })
     [pscustomobject]@{
         Files = Convert-PSGPOMigratedFile -Files $files -Plan $migration

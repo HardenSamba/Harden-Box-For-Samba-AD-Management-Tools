@@ -293,6 +293,8 @@ function Get-PSGPOLoadedAddOn {
     [CmdletBinding()]
     param()
 
+    # The directory part loads the same modules, which register here too: the variable leaves them out.
+    if ($env:PSGPOTOOLS_NO_ADDON -eq '1') { return }
     @(Get-PSGPOAddOnState | Where-Object State -EQ 'Loaded')
 }
 

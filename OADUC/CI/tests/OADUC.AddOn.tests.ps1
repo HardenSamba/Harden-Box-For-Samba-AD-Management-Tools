@@ -85,6 +85,11 @@ throw 'The broken add-on of the tests.'
             $env:OADUC_NO_ADDON = '1'
             @(Find-OADUCAddOn) | Should -BeNullOrEmpty
             @(Get-OADUCAddOnState) | Should -BeNullOrEmpty
+            # One the other part of HMAD loaded, which registered here too: it stays out.
+            Add-OADUCAddOnItem -Name 'HMAD.Other' -Version '1.0' -Contract 1 -State Loaded
+            @(Get-OADUCLoadedAddOn) | Should -BeNullOrEmpty
+            $env:OADUC_NO_ADDON = $null
+            @(Get-OADUCLoadedAddOn).Name | Should -Contain 'HMAD.Other'
         }
 
         It 'Loads an add-on once, its version from its manifest; refuses another contract, says why one fails' {

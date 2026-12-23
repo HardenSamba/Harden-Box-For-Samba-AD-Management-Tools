@@ -235,5 +235,23 @@ InModuleScope -ModuleName HMAD {
             $before = $env:OADUC_SKIP_UPDATE_CHECK
             try { $env:OADUC_SKIP_UPDATE_CHECK = '1'; Test-PSGPOUpdateCheckSkipped | Should -BeTrue } finally { $env:OADUC_SKIP_UPDATE_CHECK = $before }
         }
+
+        It 'Skips the check in the worker of a window, and leaves the environment of the process as it is' {
+            $Saved = @{}
+            foreach ($Name in 'PSGPOTOOLS_SKIP_UPDATE_CHECK', 'OADUC_SKIP_UPDATE_CHECK') { $Saved[$Name] = [Environment]::GetEnvironmentVariable($Name); [Environment]::SetEnvironmentVariable($Name, $null) }
+            $Worker = New-PSGPOWindowWorker
+            try {
+                $null = $Worker.PowerShell.EndInvoke($Worker.Handle)
+                $env:PSGPOTOOLS_SKIP_UPDATE_CHECK | Should -BeNullOrEmpty
+                $env:OADUC_SKIP_UPDATE_CHECK | Should -BeNullOrEmpty
+                $Worker.PowerShell.Commands.Clear()
+                $null = $Worker.PowerShell.AddScript('& (Get-Module HMAD) { $env:CI = $null; Test-PSGPOUpdateCheckSkipped; Test-OADUCUpdateCheckSkipped }')
+                @($Worker.PowerShell.Invoke()) | Should -Be $true, $true
+                Get-Variable -Name 'HMADWorker' -Scope Global -ErrorAction Ignore | Should -BeNullOrEmpty
+            } finally {
+                Remove-PSGPOWindowWorker -Worker $Worker
+                foreach ($Name in $Saved.Keys) { [Environment]::SetEnvironmentVariable($Name, $Saved[$Name]) }
+            }
+        }
     }
 }

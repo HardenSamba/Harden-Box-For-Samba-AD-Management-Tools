@@ -119,6 +119,14 @@ InModuleScope -ModuleName HMAD {
         }
 
         It 'Writes a table GPMC reads, and reads it back' {
+            # Written by another tool in another encoding, which its declaration or its byte order mark says.
+            $Encoded = '<?xml version="1.0" encoding="{0}"?><MigrationTable><Mapping><Type>GlobalGroup</Type><Source>Opérateurs@a.test</Source><Destination>Éditeurs@b.test</Destination></Mapping></MigrationTable>'
+            foreach ($Encoding in [System.Text.Encoding]::Latin1, [System.Text.Encoding]::BigEndianUnicode, [System.Text.Encoding]::Unicode, [System.Text.UTF8Encoding]::new($false)) {
+                $Other = Join-Path $TestDrive "encoded-$($Encoding.WebName).migtable"
+                [System.IO.File]::WriteAllText($Other, ($Encoded -f $Encoding.WebName), $Encoding)
+                $Row = Read-PSGPOMigrationTable -Path $Other
+                "$($Row.Source) > $($Row.Destination)" | Should -BeExactly 'Opérateurs@a.test > Éditeurs@b.test' -Because $Encoding.WebName
+            }
             $Path = Join-Path $TestDrive 'round.migtable'
             Save-PSGPOMigrationTable -Path $Path -Entry @(Read-PSGPOMigrationTable -Path (Join-Path $Fixture 'test.migtable'))
             $Bytes = [System.IO.File]::ReadAllBytes($Path)

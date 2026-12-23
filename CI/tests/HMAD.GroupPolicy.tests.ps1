@@ -438,6 +438,20 @@ InModuleScope -ModuleName HMAD {
                 Get-PermissionText $Directory $Copy.Source | Should -Be (Get-PermissionText $Directory $Source)
             }
 
+            It 'Keeps the security filtering of an editor with -CopyAcl, with a migration table as without one' {
+                $Directory.SetGpoPermission($Source, 'S-1-5-21-1-2-3-1500', 'GpoApply')
+                $Directory.SetGpoPermission($Source, 'S-1-5-21-1-2-3-1500', 'GpoEdit')
+                $Directory.SetGpoPermission($Source, 'S-1-5-21-1-2-3-1600', 'GpoEdit')
+                $Expected = @('S-1-5-21-1-2-3-1500=GpoEdit/True', 'S-1-5-21-1-2-3-1600=GpoEdit/False')
+                @(Get-PermissionText $Directory $Source | Where-Object { $_ -like '*-1[56]00=*' }) | Should -Be $Expected
+                $Table = Join-Path (New-TestFolder) 'empty.migtable'
+                Set-Content -LiteralPath $Table -Encoding utf8 -Value '<MigrationTable xmlns="http://www.microsoft.com/GroupPolicy/GPOOperations/MigrationTable" />'
+                foreach ($With in @{ TargetName = 'C - Copy' }, @{ TargetName = 'C - Copy 2'; MigrationTable = $Table }) {
+                    $Copy = Copy-GPO -SourceName $Kiosks -CopyAcl @With -WarningAction SilentlyContinue
+                    @(Get-PermissionText $Directory $Copy.Source | Where-Object { $_ -like '*-1[56]00=*' }) | Should -Be $Expected -Because "$($With.TargetName) is a copy of the permissions"
+                }
+            }
+
             It 'Refuses a target that exists, -CopyAcl to a creator of the workflow, and creates nothing with -WhatIf' {
                 (Get-CommandError { Copy-GPO -SourceName $Kiosks -TargetName 'U - Lyon - Printers' })[0].FullyQualifiedErrorId | Should -Be 'GpoAlreadyExists,Copy-GPO'
                 Copy-GPO -SourceName $Kiosks -TargetName 'C - Copy' -WhatIf 6>$null | Should -BeNullOrEmpty
@@ -693,6 +707,24 @@ InModuleScope -ModuleName HMAD {
                 Assert-TestRestored $Gpo
                 $Warnings | Should -BeNullOrEmpty
                 @($Directory.GetLinksOf($Source)).Count | Should -Be $Links
+            }
+
+            It 'Puts back the security filtering of an editor, and the rights a level does not say' {
+                $Directory.SetGpoPermission($Source, 'S-1-5-21-1-2-3-1500', 'GpoApply')
+                $Directory.SetGpoPermission($Source, 'S-1-5-21-1-2-3-1500', 'GpoEdit')
+                # Apply Group Policy only, without the right to read: a custom entry.
+                $Descriptor = $Directory.LoadGpoDescriptor($Source)
+                $Descriptor.AddAce([GPOToolsAce]::new([GPOToolsAce]::AccessAllowedObject, 0, [GPOToolsSecurityDescriptor]::ControlAccess, 'S-1-5-21-1-2-3-1700', [GPOToolsSecurityDescriptor]::ApplyGroupPolicy))
+                $Before = @(Get-PSGPOPermissionFromDescriptor -Descriptor $Descriptor | ForEach-Object { "$($_.Sid) $($_.Permission) $($_.Applies) $($_.Mask)" } | Sort-Object)
+                "$Before" | Should -BeLike '*-1700 GpoCustom True 0*'
+                $null = Backup-GPO -Name $Kiosks -Path $Root
+                $Directory.SetGpoSecurityFiltering($Source, 'S-1-5-21-1-2-3-1500', $false)
+                $null = Restore-GPO -Name $Kiosks -Path $Root
+                @(Get-PSGPOPermissionFromDescriptor -Descriptor $Directory.LoadGpoDescriptor($Source) | ForEach-Object { "$($_.Sid) $($_.Permission) $($_.Applies) $($_.Mask)" } | Sort-Object) | Should -Be $Before
+                # A right added to the custom entry: it is still a custom one.
+                $Directory.LoadGpoDescriptor($Source).AddAce([GPOToolsAce]::new([GPOToolsAce]::AccessAllowed, 0, 0x28, 'S-1-5-21-1-2-3-1700', [guid]::Empty))
+                $null = Restore-GPO -Name $Kiosks -Path $Root
+                @(Get-PSGPOPermissionFromDescriptor -Descriptor $Directory.LoadGpoDescriptor($Source) | ForEach-Object { "$($_.Sid) $($_.Permission) $($_.Applies) $($_.Mask)" } | Sort-Object) | Should -Be $Before
             }
 
             It 'Puts a GPO back from a backup of HGPM' {

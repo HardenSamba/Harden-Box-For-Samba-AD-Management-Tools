@@ -518,7 +518,15 @@ function Restore-HMADGpoPermission {
 
     if (-not $Descriptor -and $null -eq $Permission) { return }
     $current = $Directory.LoadGpoDescriptor($Gpo)
-    $text = { param($Rows) @($Rows | Where-Object { -not $_.Inherited } | ForEach-Object { "$($_.Sid)|$($_.Permission)|$([bool]$_.Denied)" } | Sort-Object) -join "`n" }
+    # The security filtering and the rights beside the level, of the rows that say them: two accounts of
+    # the same level may differ by them. A backup of HGPM keeps the level only.
+    $detailed = $Descriptor -or @($Permission | Where-Object { $null -ne $_.Applies }).Count
+    $text = {
+        param($Rows)
+        @($Rows | Where-Object { -not $_.Inherited } | ForEach-Object {
+                "$($_.Sid)|$($_.Permission)|$([bool]$_.Denied)$(if ($detailed) { "|$([bool]$_.Applies)" })$(if ($Descriptor) { "|$($_.Mask)" })"
+            } | Sort-Object) -join "`n"
+    }
     $now = & $text (Get-PSGPOPermissionFromDescriptor -Descriptor $current)
     $wanted = if ($Descriptor) { & $text (Get-PSGPOPermissionFromDescriptor -Descriptor $Descriptor) } else { & $text $Permission }
     if ($now -eq $wanted) { return }
@@ -532,9 +540,15 @@ function Restore-HMADGpoPermission {
         $before = @(Get-PSGPOPermissionFromDescriptor -Descriptor $current | Where-Object { -not $_.Inherited })
         foreach ($row in @($Permission | Where-Object { -not $_.Inherited })) {
             [void]$kept.Add($row.Sid)
-            if (@($before | Where-Object { $_.Sid -eq $row.Sid -and $_.Permission -eq $row.Permission -and [bool]$_.Denied -eq [bool]$row.Denied }).Count) { continue }
-            if ($row.Denied -or $row.Permission -notin $levels) { "the permission of $($row.Name) ($($row.Permission)$(if ($row.Denied) { ', denied' }))"; continue }
-            $Directory.SetGpoPermission($Gpo, $row.Sid, $row.Permission)
+            $same = @($before | Where-Object { $_.Sid -eq $row.Sid -and $_.Permission -eq $row.Permission -and [bool]$_.Denied -eq [bool]$row.Denied })[0]
+            if (-not $same) {
+                if ($row.Denied -or $row.Permission -notin $levels) { "the permission of $($row.Name) ($($row.Permission)$(if ($row.Denied) { ', denied' }))"; continue }
+                $Directory.SetGpoPermission($Gpo, $row.Sid, $row.Permission)
+            }
+            # An editor may be in the security filtering too: it takes that of the row.
+            if ($null -eq $row.Applies -or $row.Denied -or $row.Permission -notin 'GpoEdit', 'GpoEditDeleteModifySecurity') { continue }
+            $applies = @(Get-PSGPOPermissionFromDescriptor -Descriptor $Directory.LoadGpoDescriptor($Gpo) | Where-Object { $_.Sid -eq $row.Sid -and -not $_.Inherited -and -not $_.Denied -and $_.Applies }).Count -gt 0
+            if ($applies -ne [bool]$row.Applies) { $Directory.SetGpoSecurityFiltering($Gpo, $row.Sid, [bool]$row.Applies) }
         }
         foreach ($row in $before) {
             if (-not $kept.Contains($row.Sid) -and -not $row.Denied -and $row.Permission -in $levels) { $Directory.SetGpoPermission($Gpo, $row.Sid, 'None') }

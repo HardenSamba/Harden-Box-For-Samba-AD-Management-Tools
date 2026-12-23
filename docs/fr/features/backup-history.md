@@ -19,7 +19,8 @@ montre en frise.
 - **Une sauvegarde n'est écrite que si la GPO a changé** depuis la précédente (ses fichiers ou ses
   propriétés : nom, statut, filtrage de sécurité, liens), comme `Backup-GPO` de GPMC par date de
   modification. `-Force` sauvegarde quand même.
-- Ce ne sont pas des sauvegardes GPMC : `Restore-GPO` et `Import-GPO` ne les lisent pas.
+- Ce ne sont pas des sauvegardes GPMC : les commandes `Restore-GPO` et `Import-GPO` de Microsoft ne
+  les lisent pas, celles de HMAD les lisent.
 
 **Back up now** (une GPO) et **Back up all GPOs** (celles que vous voyez) prennent le commentaire
 saisi au-dessus de la frise. La même chose en ligne de commande, pour une tâche planifiée :
