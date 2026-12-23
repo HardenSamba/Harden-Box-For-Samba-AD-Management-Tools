@@ -56,9 +56,10 @@ groupe propose de le créer : voir
 ## Langue et thème
 
 - **La liste des langues** (English, Français) change la langue de tous les outils. La fenêtre est
-  refaite sur l'outil affiché, et les outils ouverts sont relus : enregistrez d'abord ce que vous avez
-  saisi. Le choix est gardé dans les paramètres de l'utilisateur, `Start-HMAD` démarre dessus la fois
-  suivante ; `-Language` en choisit une autre.
+  refaite sur l'outil affiché, et les outils ouverts sont relus : HMAD demande d'abord, car ce qui est
+  saisi et n'est pas enregistré est perdu. **Au prochain démarrage** laisse la fenêtre telle quelle et
+  enregistre seulement le choix. Il est gardé dans les paramètres de l'utilisateur, `Start-HMAD`
+  démarre dessus la fois suivante ; `-Language` en choisit une autre.
 - **Mode sombre / Mode clair** change le thème de tous les outils et des fenêtres qu'ils ouvrent. Le
   choix est aussi gardé dans les paramètres de l'utilisateur, et les fenêtres de HMAD ouvertes dans
   d'autres sessions PowerShell le suivent en une seconde.

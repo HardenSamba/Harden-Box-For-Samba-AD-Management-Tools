@@ -231,6 +231,9 @@ InModuleScope -ModuleName HMAD {
             $env:PSGPOTOOLS_SKIP_UPDATE_CHECK = $null
             $ci = $env:CI
             try { $env:CI = 'true'; Test-PSGPOUpdateCheckSkipped | Should -BeTrue } finally { $env:CI = $ci }
+            # The variable of the other part of HMAD: one module reads the releases for both.
+            $before = $env:OADUC_SKIP_UPDATE_CHECK
+            try { $env:OADUC_SKIP_UPDATE_CHECK = '1'; Test-PSGPOUpdateCheckSkipped | Should -BeTrue } finally { $env:OADUC_SKIP_UPDATE_CHECK = $before }
         }
     }
 }

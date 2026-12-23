@@ -246,7 +246,7 @@ function Start-OADUCConfigurationConsole {
     # Closing with changes not saved asks once more.
     $configWindow.add_Closing({
             param($closing, $e)
-            if ($config.Dirty -and -not $config.CloseAsked -and -not $config.Closing) {
+            if (-not $e.Cancel -and $config.Dirty -and -not $config.CloseAsked -and -not $config.Closing) {
                 $e.Cancel = $true
                 $config.CloseAsked = $true
                 Show-ConfigStatus -Text (Get-OADUCText 'Your changes are not saved: Save them, or close again to drop them.') -Problem

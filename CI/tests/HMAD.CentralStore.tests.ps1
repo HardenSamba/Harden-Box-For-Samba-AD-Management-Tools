@@ -85,6 +85,42 @@ InModuleScope -ModuleName HMAD {
             @((Get-PSGPOUserSetting).CentralStoreDeclined).Count | Should -Be 2
         }
 
+        It 'Reads a store of a share as a folder: a store out of reach is an error, not a domain without one' {
+            $Policies = Join-Path $TestDrive 'Policies'
+            $null = New-Item -ItemType Directory -Path (Join-Path $Policies 'PolicyDefinitions' 'en-US') -Force
+            @(Get-PSGPOAdmxStoreFileName -PoliciesPath $Policies).Count | Should -Be 0
+            Set-Content -LiteralPath (Join-Path $Policies 'PolicyDefinitions' 'windows.admx') -Value 'x'
+            Set-Content -LiteralPath (Join-Path $Policies 'PolicyDefinitions' 'readme.txt') -Value 'x'
+            Get-PSGPOAdmxStoreFileName -PoliciesPath $Policies | Should -Be 'windows.admx'
+            $Empty = Join-Path $TestDrive 'EmptyPolicies'
+            $null = New-Item -ItemType Directory -Path $Empty
+            @(Get-PSGPOAdmxStoreFileName -PoliciesPath $Empty).Count | Should -Be 0
+            { Get-PSGPOAdmxStoreFileName -PoliciesPath (Join-Path $TestDrive 'NoSuchServer') } | Should -Throw
+        }
+
+        It 'Has an error, not an empty store, when its folder cannot be opened' -Skip:($IsWindows -or [Environment]::UserName -eq 'root') {
+            $Denied = Join-Path $TestDrive 'DeniedPolicies'
+            $Folder = Join-Path $Denied 'PolicyDefinitions'
+            $null = New-Item -ItemType Directory -Path $Folder -Force
+            Set-Content -LiteralPath (Join-Path $Folder 'windows.admx') -Value 'x'
+            chmod 000 $Folder
+            try { { Get-PSGPOAdmxStoreFileName -PoliciesPath $Denied } | Should -Throw } finally { chmod 755 $Folder }
+        }
+
+        It 'Takes the templates of Windows of this computer meanwhile, unless their last load failed' {
+            $Folder = Join-Path $TestDrive 'WindowsPolicyDefinitions'
+            Get-HMADComputerAdmxSource -Path $Folder | Should -BeNullOrEmpty
+            $null = New-Item -ItemType Directory -Path (Join-Path $Folder 'en-US') -Force
+            Set-Content -LiteralPath (Join-Path $Folder 'windows.admx') -Value 'x'
+            Set-Content -LiteralPath (Join-Path $Folder 'en-US' 'windows.adml') -Value 'x'
+            $Source = Get-HMADComputerAdmxSource -Path $Folder
+            $Source.Path | Should -Be $Folder
+            $Source.UICulture | Should -Be 'en-US'
+            Set-PSGPOUserSetting -Values @{ AdmxFailed = $true } -Confirm:$false
+            Get-HMADComputerAdmxSource -Path $Folder | Should -BeNullOrEmpty
+            if (-not $IsWindows) { Get-HMADComputerAdmxSource | Should -BeNullOrEmpty }
+        }
+
         It 'Lists Windows first, then the products of the module, those in the store marked' {
             $Products = @(Get-HMADCentralStoreProduct)
             $Products[0].Name | Should -Be 'Windows'
@@ -96,6 +132,7 @@ InModuleScope -ModuleName HMAD {
 
         It 'Opens the console with the proposal, without asking for a folder when this computer has no ADMX file' {
             Mock Show-PSGPOAdmxWindow { $false }
+            Mock Get-HMADComputerAdmxSource { }
             Mock Initialize-PSGPODomainConfiguration { $false }
             Mock Get-PSGPOAdmxStartSource { $NoStore }
             Mock Start-PSGPOManagerWindow { $script:Given = @{ Propose = [bool]$ProposeCentralStore; Admx = $AdmxSource } }
@@ -108,6 +145,9 @@ InModuleScope -ModuleName HMAD {
             Show-GPOManagerAvalonia -Directory $Directory -Language 'en-US'
             $script:Given.Propose | Should -BeFalse
             Should -Invoke Show-PSGPOAdmxWindow -Times 0 -Exactly
+            Mock Get-HMADComputerAdmxSource { @{ Path = 'C:\Windows\PolicyDefinitions'; UICulture = 'en-US' } }
+            Show-GPOManagerAvalonia -Directory $Directory -Language 'en-US'
+            $script:Given.Admx.Path | Should -Be 'C:\Windows\PolicyDefinitions' -Because 'GPMC uses them too'
             # The files of this computer meanwhile.
             $script:HMADCentralStoreLater.Clear()
             Mock Get-PSGPOAdmxStartSource { @{ Path = '/x/PolicyDefinitions'; UICulture = 'fr-FR'; CentralStore = @(); StoreProblem = $null } }
@@ -189,6 +229,7 @@ InModuleScope -ModuleName HMAD {
                 (Get-Product $centralStore 'Windows').IsEnabled | Should -BeFalse -Because 'the other templates need it'
                 @($centralStore.Languages | Where-Object IsChecked).Tag | Should -Be @('en-US', 'fr-FR')
                 $StoreUi.storeCreateButton.Content | Should -Be 'Créer le magasin central'
+                $StoreUi.storeCreateButton.IsDefault | Should -BeFalse -Because 'the user did not ask for this window: Enter was for something else'
                 $Before = $StoreUi.storeSizeTextBlock.Text
                 (Get-Product $centralStore 'Edge').IsChecked = $true
                 $StoreUi.storeSizeTextBlock.Text | Should -Not -Be $Before
@@ -277,6 +318,116 @@ InModuleScope -ModuleName HMAD {
                 Invoke-UiLoop -Until { -not $centralStore.Running }
                 Should -Invoke Install-PSGPOAdmx -Times 0 -Exactly
                 Should -Invoke Install-PSGPOProductAdmx -Times 1 -Exactly -ParameterFilter { "$Name" -eq 'Chrome' -and $Force }
+            }
+        }
+
+        It 'Takes the folder chosen instead of the store, not the one of the last time' {
+            $script:Old = Join-Path $TestDrive 'Old'
+            Set-PSGPOUserSetting -Values @{ PolicyDefinitions = $script:Old } -Confirm:$false
+            Mock Show-PSGPOAdmxWindow { Initialize-PSGPOAdmx -Path $script:Store -UICulture 'en-US' -WarningAction SilentlyContinue; $true }
+            Start-PSGPOManagerWindow -Directory (New-TestAdministeredDirectory) -AdmxSource @{ Path = $script:Old; UICulture = 'en-US' } -ProposeCentralStore -OnShown {
+                param($Ui)
+                Invoke-UiLoop -Until { $centralStore.Ui.Window.IsVisible }
+                Invoke-Click $centralStore.Ui.storeFolderButton
+                Should -Invoke Show-PSGPOAdmxWindow -Times 1 -Exactly -ParameterFilter { [object]::ReferenceEquals($Owner, $window) }
+                $admx.Source | Should -BeNullOrEmpty
+                Open-GpoEditor -Gpo $null
+                Invoke-UiLoop -TimeoutMilliseconds 200
+                @([GPOToolsUtility]::Policies).Count | Should -Be 1
+                (Get-PSGPOUserSetting).PolicyDefinitions | Should -BeNullOrEmpty -Because 'the next start takes the folder just chosen'
+            }
+        }
+
+        It 'Has a way to a folder after Later, when no template is loaded' {
+            Mock Get-PSGPOAdmxCentralStoreFile { }
+            Start-PSGPOManagerWindow -Directory (New-TestAdministeredDirectory) -ProposeCentralStore -OnShown {
+                param($Ui)
+                Invoke-UiLoop -Until { $centralStore.Ui.Window.IsVisible }
+                Invoke-Click $centralStore.Ui.storeLaterButton
+                $Ui.admxMissingBanner.IsVisible | Should -BeTrue
+                Invoke-Click $Ui.admxMissingButton
+                $centralStore.Ui.Window.IsVisible | Should -BeTrue
+                $centralStore.Ui.storeFolderButton.IsVisible | Should -BeTrue
+                $centralStore.Ui.storeCreateButton.IsDefault | Should -BeTrue -Because 'it was asked for'
+            }
+            # An account that cannot create the store: the folder is in the banner.
+            $Directory = New-TestAdministeredDirectory
+            $Directory.IsDomainAdministrator = $false
+            Start-PSGPOManagerWindow -Directory $Directory -OnShown {
+                param($Ui)
+                $Ui.admxMissingBanner.IsVisible | Should -BeTrue
+                $Ui.admxMissingFolderButton.IsVisible | Should -BeTrue
+            }
+        }
+
+        It 'Stops a download with Cancel, the steps left not started; not once it writes in SYSVOL' {
+            $script:Progress = @()
+            Mock Start-PSGPOWindowOperation { $script:Started = @{ Name = @($ArgumentList)[1]; Cancelled = $Cancelled; Done = $Done } }
+            Mock Stop-PSGPOWindowOperation { & $script:Started.Cancelled }
+            Mock Remove-PSGPOWindowWorker { }
+            Start-PSGPOManagerWindow -Directory (New-TestAdministeredDirectory) -ProposeCentralStore -OnShown {
+                param($Ui)
+                Invoke-UiLoop -Until { $centralStore.Ui.Window.IsVisible }
+                $centralStore.Worker = @{ PowerShell = @{ Streams = @{ Progress = [System.Collections.Generic.List[object]]::new() } } }
+                (Get-Product $centralStore 'Edge').IsChecked = $true
+                Invoke-Click $centralStore.Ui.storeCreateButton
+                $centralStore.Running | Should -BeTrue
+                $centralStore.Ui.storeLaterButton.Content | Should -Be 'Cancel'
+                $centralStore.Ui.storeLaterButton.IsEnabled | Should -BeTrue
+                $centralStore.Worker.PowerShell.Streams.Progress.Add(@{ StatusDescription = 'https://download.microsoft.com/x.msi' })
+                Invoke-Click $centralStore.Ui.storeLaterButton
+                Should -Invoke Stop-PSGPOWindowOperation -Times 1 -Exactly
+                $centralStore.Running | Should -BeFalse
+                $centralStore.Failed.Product.Name | Should -Be @('Windows', 'Edge')
+                $centralStore.Ui.storeStatusTextBlock.Text | Should -BeLike 'Cancelled*'
+                $centralStore.Ui.storeCreateButton.Content | Should -Be 'Try again'
+
+                # In SYSVOL now: the step ends, the window waits for it.
+                Invoke-Click $centralStore.Ui.storeCreateButton
+                $script:Started.Name | Should -Be 'Windows'
+                $centralStore.Worker.PowerShell.Streams.Progress.Add(@{ StatusDescription = '\\dc.hardenbox.labo\SYSVOL\hardenbox.labo\Policies\PolicyDefinitions' })
+                Invoke-Click $centralStore.Ui.storeLaterButton
+                Should -Invoke Stop-PSGPOWindowOperation -Times 1 -Exactly
+                $centralStore.Steps.Count | Should -Be 0
+                $centralStore.Running | Should -BeTrue
+                $centralStore.Ui.Window.Close()
+                $centralStore.Ui.Window.IsVisible | Should -BeTrue
+
+                # A download is left with the window.
+                $centralStore.Worker.PowerShell.Streams.Progress.Clear()
+                $centralStore.Ui.Window.Close()
+                $centralStore.Ui.Window.IsVisible | Should -BeFalse
+                $centralStore.Running | Should -BeFalse
+                $centralStore.Worker | Should -BeNullOrEmpty
+                Should -Invoke Remove-PSGPOWindowWorker -Times 1 -Exactly
+            }
+        }
+
+        It 'Keeps the domain controller while the store is written' {
+            Mock Read-PSGPODirectoryFromDomain { throw 'not here' }
+            Start-PSGPOManagerWindow -Directory (New-TestAdministeredDirectory) -OnShown {
+                param($Ui)
+                $centralStore.Running = $true
+                Invoke-DirectoryRefresh -Server 'dc2.hardenbox.labo'
+                $Ui.directoryResultTextBlock.Text | Should -BeLike 'The central store is being written*'
+                $consoleOperation.Running | Should -BeFalse
+                $centralStore.Running = $false
+            }
+        }
+
+        It 'Has its buttons on the screen, whatever its height' {
+            Start-PSGPOManagerWindow -Directory (New-TestAdministeredDirectory) -ProposeCentralStore -OnShown {
+                param($Ui)
+                Invoke-UiLoop -Until { $centralStore.Ui.Window.IsVisible }
+                $StoreWindow = $centralStore.Ui.Window
+                $Screen = $StoreWindow.Screens.ScreenFromWindow($StoreWindow)
+                $StoreWindow.MaxHeight | Should -BeLessOrEqual ([math]::Max(320, $Screen.WorkingArea.Height / $Screen.Scaling - 40))
+                $StoreWindow.MaxHeight = 400
+                Invoke-UiLoop -TimeoutMilliseconds 300
+                $Button = $centralStore.Ui.storeCreateButton
+                $Bottom = [Avalonia.VisualExtensions]::TranslatePoint($Button, [Avalonia.Point]::new(0, $Button.Bounds.Height), $StoreWindow)
+                $Bottom.Y | Should -BeLessOrEqual 400
+                $Button.Bounds.Height | Should -BeGreaterThan 20
             }
         }
 

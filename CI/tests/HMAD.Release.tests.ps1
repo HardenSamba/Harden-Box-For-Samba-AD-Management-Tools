@@ -89,6 +89,14 @@ Describe 'Package of a release' {
         { & (Join-Path $Root 'CI' '05_Package.ps1') -OutputPath $Release -Rid @() } | Should -Throw "$Release is not empty*"
     }
 
+    It 'Has the notes of its version only: not the history of HGPM, below it in CHANGELOG.md' {
+        $Notes = Join-Path $TestDrive 'notes.md'
+        $null = & (Join-Path $Root 'CI' '04_Publish.ps1') -Tag "v$Version" -NotesPath $Notes -PackagePath (Join-Path $TestDrive 'release' 'HMAD') 6>$null
+        $Text = [System.IO.File]::ReadAllText($Notes)
+        $Text | Should -Match '(?m)^### '
+        $Text | Should -Not -Match '(?m)^##? '
+    }
+
     It 'Signs the scripts of the package, and the catalog of all its files, with the certificate given' -Skip:(-not $IsWindows) {
         # A self-signed code signing certificate, for the test only: not trusted, but signing.
         $Key = [System.Security.Cryptography.RSA]::Create(3072)

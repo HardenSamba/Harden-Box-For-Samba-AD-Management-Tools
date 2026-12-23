@@ -96,13 +96,14 @@ function Get-PSGPOAvaloniaPath {
     Get-PSGPOAvaloniaFolder -Rid $Rid | Where-Object { Test-Path -LiteralPath (Join-Path $_ 'Avalonia.dll') -PathType Leaf } | Select-Object -First 1
 }
 
-# Where the packages come from, as a text for the messages: nuget.org, or PSGPOTOOLS_NUGET_SOURCE.
+# Where the packages come from, as a text for the messages: nuget.org, or PSGPOTOOLS_NUGET_SOURCE,
+# or OADUC_NUGET_SOURCE (one runtime for both parts of HMAD).
 function Get-PSGPONuGetSource {
     [CmdletBinding()]
     [OutputType([string])]
     param()
 
-    $source = "$env:PSGPOTOOLS_NUGET_SOURCE".Trim()
+    $source = @("$env:PSGPOTOOLS_NUGET_SOURCE".Trim(), "$env:OADUC_NUGET_SOURCE".Trim() | Where-Object { $_ })[0]
     if ($source) { $source } else { 'https://api.nuget.org/v3-flatcontainer/' }
 }
 
@@ -125,7 +126,7 @@ function Save-PSGPONuGetPackage {
     $name = "$id.$version.nupkg"
     $source = Get-PSGPONuGetSource
     if ($source -notmatch '^https?://') {
-        if (-not (Test-Path -LiteralPath $source -PathType Container)) { throw "PSGPOTOOLS_NUGET_SOURCE is neither an address nor a folder: $source" }
+        if (-not (Test-Path -LiteralPath $source -PathType Container)) { throw "$(if ("$env:PSGPOTOOLS_NUGET_SOURCE".Trim()) { 'PSGPOTOOLS' } else { 'OADUC' })_NUGET_SOURCE is neither an address nor a folder: $source" }
         # Any case: the names of the packages keep theirs (Avalonia.11.2.3.nupkg).
         $found = @(Get-ChildItem -LiteralPath $source -Filter '*.nupkg' -File -Recurse -Depth 2 -ErrorAction SilentlyContinue | Where-Object { $_.Name -ieq $name }) | Select-Object -First 1
         if (-not $found) { throw "$($Package.Id) $($Package.Version) is not in $source ($name)." }
@@ -170,8 +171,9 @@ function Install-PSGPOAvaloniaRuntime {
         [switch]$NoFileCheck
     )
 
-    if ($env:PSGPOTOOLS_AVALONIA_NO_DOWNLOAD -eq '1') {
-        throw "The Avalonia runtime ($Rid) is not installed and PSGPOTOOLS_AVALONIA_NO_DOWNLOAD=1 forbids its download: take the offline package of the release for $Rid, or run HMAD/Avalonia/Get-AvaloniaBinaries.ps1 -Rid $Rid on a computer with internet, then copy its bin\$Rid folder to $(@(Get-PSGPOAvaloniaFolder -Rid $Rid)[0])."
+    $forbidden = @('PSGPOTOOLS_AVALONIA_NO_DOWNLOAD', 'OADUC_AVALONIA_NO_DOWNLOAD' | Where-Object { [Environment]::GetEnvironmentVariable($_) -eq '1' })[0]
+    if ($forbidden) {
+        throw "The Avalonia runtime ($Rid) is not installed and $forbidden=1 forbids its download: take the offline package of the release for $Rid, or run HMAD/Avalonia/Get-AvaloniaBinaries.ps1 -Rid $Rid on a computer with internet, then copy its bin\$Rid folder to $(@(Get-PSGPOAvaloniaFolder -Rid $Rid)[0])."
     }
     if (-not $Destination) {
         foreach ($candidate in @(Get-PSGPOAvaloniaFolder -Rid $Rid)) {

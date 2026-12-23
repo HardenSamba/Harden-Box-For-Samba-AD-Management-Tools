@@ -13,10 +13,11 @@
 function Initialize-PSGPOManagerCentralStoreView {
     # Ui: the controls of the window; Products, Languages: their boxes; Steps: what is left to do;
     # Failed: the steps that failed; Exists: the store has ADMX files; Running; Worker: its own, so
-    # that the operations of the console (Refresh) go on; Created: what the last run wrote.
+    # that the operations of the console (Refresh) go on; Created: what the last run wrote; Cancelled:
+    # by the user.
     $centralStore = @{
         Ui = $null; Products = @(); Languages = @(); Steps = [System.Collections.Generic.Queue[hashtable]]::new(); Step = $null
-        Failed = [System.Collections.Generic.List[hashtable]]::new(); Exists = $false; Running = $false; Worker = $null; Created = 0; Proposed = $false
+        Failed = [System.Collections.Generic.List[hashtable]]::new(); Exists = $false; Running = $false; Worker = $null; Created = 0; Proposed = $false; Cancelled = $false
     }
     $window.add_Closed({ Remove-PSGPOWindowWorker -Worker $centralStore.Worker })
 
@@ -72,7 +73,10 @@ function Initialize-PSGPOManagerCentralStoreView {
         $storeUi.storePathTextBlock.Text = "\\$($Directory.DomainName)\SYSVOL\$($Directory.DomainName)\Policies\PolicyDefinitions"
         if ($centralStore.Exists) { $storeUi.storeCreateButton.Content = Get-PSGPOText 'Add to the Central Store' }
         $storeUi.storeNeverCheckBox.IsVisible = $Proposed
-        $storeUi.storeFolderButton.IsVisible = $Proposed
+        # No template at all after Later: a folder is the way without the central store.
+        $storeUi.storeFolderButton.IsVisible = $Proposed -or ([GPOToolsUtility]::Policies.Count -eq 0 -and -not $admx.Source)
+        # Not the default button of a window the user did not ask for: Enter was for something else.
+        $storeUi.storeCreateButton.IsDefault = -not $Proposed
 
         # Windows first: the templates of the other products are made on its own.
         $centralStore.Products = @(foreach ($product in Get-HMADCentralStoreProduct -Present $present) {
@@ -103,27 +107,71 @@ function Initialize-PSGPOManagerCentralStoreView {
         Set-CentralStoreStatus ''
 
         $storeUi.storeCreateButton.Add_Click({ Start-CentralStoreInstall })
-        $storeUi.storeLaterButton.Add_Click({ $centralStore.Ui.Window.Close() })
+        $storeUi.storeLaterButton.Add_Click({ if ($centralStore.Running) { Stop-CentralStoreInstall } else { $centralStore.Ui.Window.Close() } })
         $storeUi.storeFolderButton.Add_Click({
                 $centralStore.Ui.Window.Close()
-                # The window that asks for a folder, as when the console opens without a domain.
-                if (Show-PSGPOAdmxWindow -CentralStore @()) { Use-CentralStoreSource -Source $null }
+                Select-CentralStoreFolder
             })
-        # Not half-way: the files being written are finished first.
+        # Not half-way: the files being written are finished first. A download can be left.
         $storeWindow.add_Closing({
                 param($control, $e)
-                if (-not $centralStore.Running) { return }
+                if (-not $centralStore.Running -or -not (Test-CentralStoreWriting) -or $e.CloseReason -eq [Avalonia.Controls.WindowCloseReason]::OSShutdown) { return }
                 $e.Cancel = $true
                 Set-CentralStoreStatus (Get-PSGPOText 'The central store is being written: wait for the end to close HMAD.') -Problem
                 $centralStore.Ui.Window.Activate()
             })
         $storeWindow.add_Closed({
+                if ($centralStore.Running) {
+                    $centralStore.Steps.Clear()
+                    Remove-PSGPOWindowWorker -Worker $centralStore.Worker
+                    $centralStore.Worker = $null
+                    $centralStore.Running = $false
+                }
                 if ($centralStore.Proposed -and -not $centralStore.Created) {
                     Set-HMADCentralStoreLater -DomainName $Directory.DomainName -Never:$centralStore.Ui.storeNeverCheckBox.IsChecked -Confirm:$false
                 }
                 Update-AdmxMissingBanner
             })
+        # The buttons stay on the screen: the rest of the window scrolls.
+        $screen = $window.Screens.ScreenFromWindow($window)
+        if ($screen) { $storeWindow.MaxHeight = [math]::Max(320, [math]::Min(860, $screen.WorkingArea.Height / $screen.Scaling - 40)) }
         $storeWindow.Show($window)
+    }
+
+    # The window that asks for a folder, as when the console opens without a domain. The folder
+    # chosen replaces the one of the last time, for this console and for the next ones.
+    function Select-CentralStoreFolder {
+        if (-not (Show-PSGPOAdmxWindow -CentralStore @() -Owner $window)) { return }
+        Set-PSGPOUserSetting -Values @{ PolicyDefinitions = $null } -Confirm:$false
+        Use-CentralStoreSource -Source $null
+    }
+
+    # The step writes in SYSVOL, or did: a progress of the worker names the folder there (they are
+    # cleared after each step). Without a worker (the GUI tests), nothing can stop a step.
+    function Test-CentralStoreWriting {
+        if (-not $centralStore.Worker) { return $true }
+        @($centralStore.Worker.PowerShell.Streams.Progress | Where-Object { "$($_.StatusDescription)" -like '\\*\SYSVOL\*' }).Count -gt 0
+    }
+
+    # Cancel: the step that downloads or extracts is stopped, those left are not started.
+    function Stop-CentralStoreInstall {
+        if (Test-CentralStoreWriting) {
+            Set-CentralStoreStatus (Get-PSGPOText 'The files are being written in SYSVOL: this step ends first, then the others are not started.')
+            Clear-CentralStoreStep
+            return
+        }
+        $centralStore.Ui.storeLaterButton.IsEnabled = $false
+        $centralStore.Cancelled = $true
+        Stop-PSGPOWindowOperation -Worker $centralStore.Worker
+    }
+
+    # The steps left, cancelled.
+    function Clear-CentralStoreStep {
+        foreach ($left in $centralStore.Steps) {
+            $left.Line.Text = Get-PSGPOText '{0}: cancelled' $left.Product.Text
+            $centralStore.Failed.Add($left)
+        }
+        $centralStore.Steps.Clear()
     }
 
     # The steps: a product each, then the store read as the console reads it at its start.
@@ -147,9 +195,11 @@ function Initialize-PSGPOManagerCentralStoreView {
         $centralStore.Ui.storeNeverCheckBox.IsVisible = $false
         $centralStore.Ui.storeStepPanel.IsVisible = $true
         $centralStore.Ui.storeProgressBar.IsVisible = $true
-        foreach ($button in $centralStore.Ui.storeCreateButton, $centralStore.Ui.storeLaterButton, $centralStore.Ui.storeFolderButton) { $button.IsEnabled = $false }
+        foreach ($button in $centralStore.Ui.storeCreateButton, $centralStore.Ui.storeFolderButton) { $button.IsEnabled = $false }
+        $centralStore.Ui.storeLaterButton.Content = Get-PSGPOText 'Cancel'
         Set-CentralStoreStatus ''
         $centralStore.Running = $true
+        $centralStore.Cancelled = $false
         # The GUI tests (-OnShown) have none: the steps run on the thread of the window.
         if (-not $centralStore.Worker -and $consoleOperation.Worker) { $centralStore.Worker = New-PSGPOWindowWorker }
         Step-CentralStoreInstall
@@ -190,6 +240,11 @@ function Initialize-PSGPOManagerCentralStoreView {
                     $centralStore.Steps.Clear()
                 }
                 Step-CentralStoreInstall
+            } -Cancelled {
+                $centralStore.Step.Line.Text = Get-PSGPOText '{0}: cancelled' $centralStore.Step.Product.Text
+                $centralStore.Failed.Add($centralStore.Step)
+                Clear-CentralStoreStep
+                Step-CentralStoreInstall
             }
     }
 
@@ -204,7 +259,7 @@ function Initialize-PSGPOManagerCentralStoreView {
                 param($ErrorRecord)
                 Write-PSGPOLogEntry -Level Warning -Source 'GPO console' -Message "The central store is written, not read: $($ErrorRecord.Exception.GetBaseException().Message)" -ErrorRecord $ErrorRecord
                 Complete-CentralStoreInstall -Source $null
-            }
+            } -Cancelled { Complete-CentralStoreInstall -Source $null }
     }
 
     function Complete-CentralStoreInstall {
@@ -217,6 +272,15 @@ function Initialize-PSGPOManagerCentralStoreView {
         $centralStore.Ui.storeCreateButton.IsVisible = $centralStore.Failed.Count -gt 0
         $centralStore.Ui.storeCreateButton.IsEnabled = $true
         $centralStore.Ui.storeCreateButton.Content = Get-PSGPOText 'Try again'
+        if (-not $centralStore.Created -and $centralStore.Cancelled) {
+            Set-CentralStoreStatus (Get-PSGPOText 'Cancelled: the files left are not installed.') -Problem
+            return
+        }
+        if (-not $centralStore.Created -and $centralStore.Exists) {
+            # In a store that was there, the files of a product are written one by one.
+            Set-CentralStoreStatus (Get-PSGPOText 'The files chosen are not in the central store, or not all of them: Try again writes them again.') -Problem
+            return
+        }
         if (-not $centralStore.Created) {
             Set-CentralStoreStatus (Get-PSGPOText 'Nothing is written in the central store. Without internet on this computer: Install-PSGPOAdmx -CentralStore -MsiPath, with the package downloaded on another one.') -Problem
             return
@@ -238,6 +302,8 @@ function Initialize-PSGPOManagerCentralStoreView {
             $admx.Source = @{ Path = $Source.Path; UICulture = $Source.UICulture }
             if ($loaded -or -not $managementView.IsVisible) { $null = Wait-ConsoleAdmx -Then { } }
         } else {
+            # Not the folder the console was to load later (that of the last time).
+            $admx.Source = $null
             $settingsCache.Clear()
             $history.Reports = @{}
             $history.Current = @{}
@@ -250,11 +316,14 @@ function Initialize-PSGPOManagerCentralStoreView {
     function Update-AdmxMissingBanner {
         $admxMissingBanner.IsVisible = $Directory -is [GPOToolsLdapDirectory] -and -not $admx.Source -and -not $admx.Loading -and [GPOToolsUtility]::Policies.Count -eq 0
         $admxMissingButton.IsVisible = $centralStoreMenuItem.IsEnabled
+        # The window of the central store has the same button.
+        $admxMissingFolderButton.IsVisible = -not $centralStoreMenuItem.IsEnabled
     }
 
     # Those who can write in SYSVOL: the administrators of the domain.
     $centralStoreMenuItem.IsEnabled = $Directory -is [GPOToolsLdapDirectory] -and -not $Directory.IsReadOnly -and $Directory.IsDomainAdministrator
     $centralStoreMenuItem.Add_Click({ Open-CentralStoreWindow })
     $admxMissingButton.Add_Click({ Open-CentralStoreWindow })
+    $admxMissingFolderButton.Add_Click({ Select-CentralStoreFolder })
     Update-AdmxMissingBanner
 }

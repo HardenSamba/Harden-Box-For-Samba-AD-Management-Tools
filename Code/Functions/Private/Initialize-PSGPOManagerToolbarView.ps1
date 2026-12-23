@@ -73,6 +73,11 @@ function Initialize-PSGPOManagerToolbarView {
     function Invoke-DirectoryRefresh {
         param([string]$Server)
         if ($Directory -isnot [GPOToolsLdapDirectory] -or -not $refreshButton.IsEnabled) { return }
+        # Its steps write on the domain controller of the directory: all of them on the same one.
+        if ($Server -and $centralStore.Running) {
+            Show-DirectoryResult -Text (Get-PSGPOText 'The central store is being written: change the domain controller once it is done.') -Problem
+            return
+        }
         $selected = $domainTreeView.SelectedItem
         $refresh.Item = if ($selected) { $selected.Tag }
         $refresh.LinkSom = if ($refresh.Item -is [GPOToolsGpoLink] -and $selected.Parent.Tag -is [GPOToolsSom]) { $selected.Parent.Tag.DistinguishedName }
@@ -83,6 +88,10 @@ function Initialize-PSGPOManagerToolbarView {
         # directory keeps it.
         $null = Start-ConsoleOperation -Text $text -ScriptBlock { param($Directory, $Server) Read-PSGPODirectoryFromDomain -Directory $Directory -Server $Server } -ArgumentList $Directory, $Server -Done {
             param($Result)
+            if ($refresh.Server -and $centralStore.Running) {
+                Show-DirectoryResult -Text (Get-PSGPOText 'The central store is being written: change the domain controller once it is done.') -Problem
+                return
+            }
             try {
                 Update-PSGPODirectoryFromDomain -Directory $Directory -Server $refresh.Server -Read $Result[0]
             } catch {

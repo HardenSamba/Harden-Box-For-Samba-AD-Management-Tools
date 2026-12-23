@@ -172,14 +172,19 @@ tous les ordinateurs du domaine.
   ([autres produits](#product-admx)).
 - **Langues** : l'anglais, toujours ; celles de l'interface et de la session sont cochées au départ.
 - **Créer le magasin central** télécharge les fichiers et les écrit dans SYSVOL, une ligne par produit.
-  La console reste utilisable pendant ce temps, mais ne se ferme pas. Elle lit le magasin dès qu'il est
-  prêt. Un produit en échec dit pourquoi, et **Réessayer** fait ce qui reste.
+  La console reste utilisable pendant ce temps, et lit le magasin dès qu'il est prêt. Un nouveau
+  magasin est écrit à côté, puis prend son nom une fois complet : une copie en échec ne laisse pas un
+  morceau de magasin. Un produit en échec dit pourquoi, et **Réessayer** fait ce qui reste. **Annuler**
+  arrête un téléchargement ; les fichiers en cours d'écriture dans SYSVOL sont terminés d'abord, et
+  HMAD reste ouvert jusque-là.
 - **Utiliser les fichiers ADMX d'un dossier...** prend plutôt un dossier `PolicyDefinitions`, pour cet
   ordinateur seulement.
 - **Plus tard** ferme la fenêtre : elle revient à la session PowerShell suivante, sauf si
-  **Ne plus le proposer pour ce domaine** est coché. Sans aucun fichier ADMX, la console s'ouvre quand
-  même : les paramètres que les modèles décrivent s'affichent comme des valeurs de Registre et ne
-  peuvent pas être modifiés, et un bandeau le dit.
+  **Ne plus le proposer pour ce domaine** est coché. La console prend le dossier choisi la dernière
+  fois, sinon sous Windows, comme GPMC, celui de l'ordinateur (`%windir%\PolicyDefinitions`). Sans
+  aucun fichier ADMX, elle s'ouvre quand même : les paramètres que les modèles décrivent s'affichent
+  comme des valeurs de Registre et ne peuvent pas être modifiés, et un bandeau le dit, avec un bouton
+  vers le magasin ou vers un dossier.
 
 **Magasin central (ADMX)...**, dans le menu du domaine (clic droit), ouvre la même fenêtre à tout
 moment : elle crée le magasin, ou y ajoute les fichiers d'autres produits et d'autres langues. Les

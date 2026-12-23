@@ -53,8 +53,9 @@ create it: see [the central store](../getting-started/installation.md#central-st
 ## Language and theme
 
 - **The list of languages** (English, Français) changes the language of every tool. The window is
-  made again on the tool shown, and the tools open are read again: save first what you typed. The
-  choice is kept in the settings of the user, `Start-HMAD` starts on it the next time;
+  made again on the tool shown, and the tools open are read again: HMAD asks first, since what is
+  typed and not saved is lost. **At the next start** keeps the window as it is and only saves the
+  choice. It is kept in the settings of the user, `Start-HMAD` starts on it the next time;
   `-Language` chooses another one.
 - **Dark mode / Light mode** changes the theme of every tool and of the windows they open. The choice
   is kept in the settings of the user too, and the windows of HMAD open in other PowerShell sessions

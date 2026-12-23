@@ -170,9 +170,10 @@ function Show-GPOManagerAvalonia {
                 $admxSource = $null
             }
         }
-        # No central store in the domain: the console proposes to create it, and opens without any
-        # ADMX file meanwhile when this computer has none.
+        # No central store in the domain: the console proposes to create it, and opens meanwhile with
+        # the templates of Windows of this computer, as GPMC, or without any when it has none.
         if (-not $NoDirectory) { $centralStore = Get-HMADCentralStoreState -Directory $Directory -Source $source }
+        if (-not $admxSource -and $centralStore -ne 'None') { $admxSource = Get-HMADComputerAdmxSource }
         if (-not $admxSource -and [GPOToolsUtility]::Policies.Count -eq 0 -and $centralStore -eq 'None') {
             $window = @{}
             if ($null -ne $source.CentralStore) { $window.CentralStore = $source.CentralStore }

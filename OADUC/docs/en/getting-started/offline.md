@@ -10,12 +10,13 @@ This page has what the consoles of the directory (`Show-OADUC*`) read of their o
 
 ## The variables
 
-So that nothing is ever looked for on the internet, give the variables of both parts of the module:
+So that nothing is ever looked for on the internet, give these variables; the module reads them under either
+name, for the GPOs and for the directory:
 
 | Variable | Effect |
 |---|---|
-| `PSGPOTOOLS_AVALONIA_NO_DOWNLOAD=1`, `OADUC_AVALONIA_NO_DOWNLOAD=1` | the Avalonia runtime is never downloaded, by `Start-HMAD` and by a console of the directory opened alone: the one of the archive is used |
-| `PSGPOTOOLS_SKIP_UPDATE_CHECK=1`, `OADUC_SKIP_UPDATE_CHECK=1` | the releases on GitHub are not read for a newer version, by the import of the module and by the status bar of the consoles |
+| `PSGPOTOOLS_AVALONIA_NO_DOWNLOAD=1` or `OADUC_AVALONIA_NO_DOWNLOAD=1` | the Avalonia runtime is never downloaded, by `Start-HMAD` and by a console of the directory opened alone: the one of the archive is used |
+| `PSGPOTOOLS_SKIP_UPDATE_CHECK=1` or `OADUC_SKIP_UPDATE_CHECK=1` | the releases on GitHub are not read for a newer version, by the import of the module and by the status bar of the consoles |
 
 ## The runtime is checked each time
 
@@ -27,9 +28,8 @@ runtime, and extract it again (or let HMAD install it, checked).
 
 ## An internal NuGet feed { #internal-nuget-feed }
 
-Where the computers reach an internal feed but not nuget.org, `PSGPOTOOLS_NUGET_SOURCE` gives it to
-`Start-HMAD` and to `Avalonia/Get-AvaloniaBinaries.ps1`, and `OADUC_NUGET_SOURCE` to a console of the
-directory opened alone:
+Where the computers reach an internal feed but not nuget.org, `PSGPOTOOLS_NUGET_SOURCE` or
+`OADUC_NUGET_SOURCE` gives it:
 
 - the address of its service index (`https://nuget.example.com/v3/index.json`: Artifactory,
   Nexus, ProGet, Azure Artifacts...), or the base address of its packages

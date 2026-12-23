@@ -7,11 +7,13 @@
 # here).
 BeforeDiscovery {
     $Code = Join-Path $PSScriptRoot '..' '..' 'Code' 'Functions' 'Private'
+    # The views added by HMAD (the central store).
+    $Added = Join-Path $PSScriptRoot '..' '..' 'Code' 'HMAD' 'Private'
     # A window, the views its function dot-sources (their variables live in its scope), its XAML.
     $Windows = @(
         @{
             Name  = 'The GPO console'
-            Files = @(Get-ChildItem -LiteralPath $Code -Filter '*.ps1' | Where-Object Name -Match '^(Start-PSGPOManagerWindow|Initialize-PSGPOManager\w+View)\.ps1$' | ForEach-Object FullName)
+            Files = @(Get-ChildItem -LiteralPath $Code, $Added -Filter '*.ps1' | Where-Object Name -Match '^(Start-PSGPOManagerWindow|Initialize-PSGPOManager\w+View)\.ps1$' | ForEach-Object FullName)
             Xaml  = @(Join-Path $Code 'Get-PSGPOManagerWindowXaml.ps1')
         }
     )

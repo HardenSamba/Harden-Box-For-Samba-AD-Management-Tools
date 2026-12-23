@@ -138,7 +138,8 @@ function Test-OADUCUpdateCheckSkipped {
     [OutputType([bool])]
     param()
 
-    if ($env:OADUC_SKIP_UPDATE_CHECK -eq '1') { return $true }
+    # The variable of HGPM too: one module reads the releases for both.
+    if ('1' -in $env:OADUC_SKIP_UPDATE_CHECK, $env:PSGPOTOOLS_SKIP_UPDATE_CHECK) { return $true }
     foreach ($name in 'CI', 'GITHUB_ACTIONS', 'TF_BUILD') { if ([Environment]::GetEnvironmentVariable($name)) { return $true } }
     if (-not [Environment]::UserInteractive) { return $true }
     [bool](@([Environment]::GetCommandLineArgs()) | Where-Object { $_ -match '^-(?i:noni|noninteractive)$' })

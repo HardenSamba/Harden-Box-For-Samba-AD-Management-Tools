@@ -54,6 +54,12 @@ InModuleScope -ModuleName HMAD {
             $Ui.State.Page
         }
 
+        # A language chosen in the header, and the item shown.
+        function Select-Language {
+            param($Ui, [string]$Name)
+            $Ui.hmadLanguageComboBox.SelectedItem = @($Ui.hmadLanguageComboBox.Items | Where-Object Tag -EQ $Name)[0]
+        }
+
         # A variable of the console of a page, as its handlers find it.
         function Get-PageVariable {
             param($Page, [string]$Name)
@@ -228,7 +234,13 @@ InModuleScope -ModuleName HMAD {
                     param($Ui)
                     Invoke-UiLoop -Until { $Ui.State.Page.State -ne 'Opening' }
                     $script:TestSeen.Add(@{ Page = $Ui.State.Page.Name; Language = $Ui.State.Language; Tool = @(Get-HMADTool)[2].Title; Tab = (Get-OADUCText 'Password Settings') })
-                    if ($script:TestSeen.Count -eq 1) { $Ui.hmadLanguageComboBox.SelectedItem = @($Ui.hmadLanguageComboBox.Items | Where-Object Tag -EQ 'fr-FR')[0] }
+                    if ($script:TestSeen.Count -gt 1) { return }
+                    Select-Language $Ui 'fr-FR'
+                    # The tool open is closed: asked first.
+                    $Ui.hmadLanguagePanel.IsVisible | Should -BeTrue
+                    $Ui.Window.IsVisible | Should -BeTrue
+                    Invoke-Click $Ui.hmadLanguageNowButton
+                    $Ui.Window.IsVisible | Should -BeFalse
                 }
                 $script:TestSeen.Count | Should -Be 2
                 $script:TestSeen[1].Page | Should -Be 'Passwords'
@@ -239,6 +251,74 @@ InModuleScope -ModuleName HMAD {
             } finally {
                 Set-PSGPOUserSetting -Values @{ Language = $null } -Confirm:$false
                 $null = Set-OADUCLanguage -Language 'en-US'
+            }
+        }
+
+        It 'Keeps what is typed in the tools when the change of language waits for the next start, or is cancelled' {
+            try {
+                Start-HMADWindow -View 'WmiFilter' -Language 'en-US' -OnShown {
+                    param($Ui)
+                    Invoke-UiLoop -Until { $Ui.State.Page.State -ne 'Opening' }
+                    $Name = (Get-PageVariable $Ui.State.Page 'ui').filterNameTextBox
+                    $Name.Text = 'Not saved'
+                    Select-Language $Ui 'fr-FR'
+                    Send-Key $Ui.Window 'D5' 'Control'
+                    $Ui.State.Page.Name | Should -Be 'WmiFilter' -Because 'the question comes first'
+                    Send-Key $Ui.Window 'Escape'
+                    $Ui.hmadLanguagePanel.IsVisible | Should -BeFalse
+                    $Ui.hmadLanguageComboBox.SelectedItem.Tag | Should -Be 'en-US'
+                    (Get-PSGPOUserSetting).Language | Should -BeNullOrEmpty
+                    Select-Language $Ui 'fr-FR'
+                    Invoke-Click $Ui.hmadLanguageLaterButton
+                    $Ui.Window.IsVisible | Should -BeTrue
+                    $Ui.hmadLanguageComboBox.SelectedItem.Tag | Should -Be 'en-US' -Because 'it is the language shown'
+                    (Get-PSGPOUserSetting).Language | Should -Be 'fr-FR'
+                    $Name.Text | Should -Be 'Not saved'
+                }
+            } finally {
+                Set-PSGPOUserSetting -Values @{ Language = $null } -Confirm:$false
+            }
+        }
+
+        It 'Opens each tool once when two shortcuts come one after the other' {
+            Start-HMADWindow -View 'Audit' -OnShown {
+                param($Ui)
+                Invoke-UiLoop -Until { $Ui.State.Page.State -ne 'Opening' }
+                Send-Key $Ui.Window 'D5' 'Control'
+                Send-Key $Ui.Window 'D7' 'Control'
+                Invoke-UiLoop -Until { $Ui.State.Page.State -ne 'Opening' }
+                $Ui.State.Page.Name | Should -Be 'Dns' -Because 'one tool opens at a time'
+                $Ui.State.Page.State | Should -Be 'Open'
+                $Ui.State.Pages.ContainsKey('Sites') | Should -BeFalse
+                Send-Key $Ui.Window 'D7' 'Control'
+                Invoke-UiLoop -Until { $Ui.State.Page.State -ne 'Opening' }
+                $Ui.State.Page.Name | Should -Be 'Sites'
+                @($Ui.State.Pages.Values | Where-Object State -NE 'Open') | Should -BeNullOrEmpty
+            }
+        }
+
+        It 'Stays open, on its tool, while an operation writes; the language stays too' {
+            Start-HMADWindow -View 'GpoManager' -Language 'en-US' -OnShown {
+                param($Ui)
+                Invoke-UiLoop -Until { $Ui.State.Page.State -ne 'Opening' }
+                $Operation = Get-PageVariable $Ui.State.Page 'consoleOperation'
+                $Operation.Worker | Should -Not -BeNullOrEmpty -Because 'the console works in the background here'
+                $null = Open-Page $Ui 'Audit'
+                $Operation.Running = $true
+                $Operation.NoCancel = $true
+                $Operation.Text = 'Backing up 29 GPO(s)...'
+                Select-Language $Ui 'fr-FR'
+                Invoke-Click $Ui.hmadLanguageNowButton
+                $Ui.Window.IsVisible | Should -BeTrue
+                $Ui.hmadLanguageComboBox.SelectedItem.Tag | Should -Be 'en-US'
+                (Get-PSGPOUserSetting).Language | Should -BeNullOrEmpty -Because 'the change was refused'
+                Invoke-UiLoop -Until { $Ui.State.Page.Name -eq 'GpoManager' } -TimeoutMilliseconds 5000
+                $Ui.State.Page.Name | Should -Be 'GpoManager' -Because 'it says there why the window stays'
+                (Get-PageVariable $Ui.State.Page 'operationTextBlock').Text | Should -BeLike 'Backing up 29 GPO(s)...*stays open*'
+                # An operation that only reads does not hold it.
+                $Operation.NoCancel = $false
+                $Ui.Window.Close()
+                $Ui.Window.IsVisible | Should -BeFalse
             }
         }
 

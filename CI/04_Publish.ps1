@@ -58,7 +58,7 @@ if ($Tag -cne "v$version") { throw "The tag '$Tag' is not the version of the man
 # The section of the version in CHANGELOG.md: its notes.
 $changelog = [System.IO.File]::ReadAllText((Join-Path $root 'CHANGELOG.md')) -replace '\r\n', "`n"
 $heading = '## {0}{1}' -f $data.ModuleVersion, $(if ($prerelease) { " - $prerelease" })
-$section = [regex]::Match($changelog, "(?ms)^$([regex]::Escape($heading))[ \t]*\n(.*?)(?=^## |\z)")
+$section = [regex]::Match($changelog, "(?ms)^$([regex]::Escape($heading))[ \t]*\n(.*?)(?=^##? |\z)")
 if (-not $section.Success) { throw "CHANGELOG.md has no section '$heading': name the changes of this version." }
 $notes = $section.Groups[1].Value.Trim()
 if ($NotesPath) { [System.IO.File]::WriteAllText($NotesPath, "$notes`n", [System.Text.UTF8Encoding]::new($false)) }

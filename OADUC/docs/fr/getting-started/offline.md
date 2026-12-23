@@ -10,12 +10,13 @@ Cette page a ce que les consoles de l'annuaire (`Show-OADUC*`) lisent en propre.
 
 ## Les variables
 
-Pour que rien ne soit jamais cherché sur internet, donnez les variables des deux parties du module :
+Pour que rien ne soit jamais cherché sur internet, donnez ces variables ; le module les lit sous l'un
+ou l'autre nom, pour les GPO et pour l'annuaire :
 
 | Variable | Effet |
 |---|---|
-| `PSGPOTOOLS_AVALONIA_NO_DOWNLOAD=1`, `OADUC_AVALONIA_NO_DOWNLOAD=1` | le runtime Avalonia n'est jamais téléchargé, ni par `Start-HMAD` ni par une console de l'annuaire ouverte seule : celui de l'archive est utilisé |
-| `PSGPOTOOLS_SKIP_UPDATE_CHECK=1`, `OADUC_SKIP_UPDATE_CHECK=1` | les releases sur GitHub ne sont pas lues pour une version plus récente, ni par l'import du module ni par la barre d'état des consoles |
+| `PSGPOTOOLS_AVALONIA_NO_DOWNLOAD=1` ou `OADUC_AVALONIA_NO_DOWNLOAD=1` | le runtime Avalonia n'est jamais téléchargé, ni par `Start-HMAD` ni par une console de l'annuaire ouverte seule : celui de l'archive est utilisé |
+| `PSGPOTOOLS_SKIP_UPDATE_CHECK=1` ou `OADUC_SKIP_UPDATE_CHECK=1` | les releases sur GitHub ne sont pas lues pour une version plus récente, ni par l'import du module ni par la barre d'état des consoles |
 
 ## Le runtime est vérifié à chaque fois
 
@@ -27,9 +28,8 @@ le dossier du runtime, et extrayez-le de nouveau (ou laissez HMAD l'installer, v
 
 ## Un flux NuGet interne { #un-flux-nuget-interne }
 
-Là où les ordinateurs joignent un flux interne mais pas nuget.org, `PSGPOTOOLS_NUGET_SOURCE` le donne à
-`Start-HMAD` et à `Avalonia/Get-AvaloniaBinaries.ps1`, et `OADUC_NUGET_SOURCE` à une console de
-l'annuaire ouverte seule :
+Là où les ordinateurs joignent un flux interne mais pas nuget.org, `PSGPOTOOLS_NUGET_SOURCE` ou
+`OADUC_NUGET_SOURCE` le donne :
 
 - l'adresse de son index de service (`https://nuget.example.com/v3/index.json` : Artifactory,
   Nexus, ProGet, Azure Artifacts...), ou l'adresse de base de ses paquets

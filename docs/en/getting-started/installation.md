@@ -166,14 +166,17 @@ computer: HMAD and GPMC then edit the GPOs with the same templates, on every com
   ([other products](#product-admx)).
 - **Languages**: English, always; those of the interface and of the session are checked at first.
 - **Create the Central Store** downloads the files and writes them in SYSVOL, one line for each
-  product. The console can be used meanwhile, not closed. It reads the store as soon as it is ready. A
-  product that fails says why, and **Try again** does what is left.
+  product. The console can be used meanwhile, and reads the store as soon as it is ready. A new store
+  is written aside, then takes its name once it is whole: a copy that fails leaves no part of a store.
+  A product that fails says why, and **Try again** does what is left. **Cancel** stops a download;
+  files being written in SYSVOL are finished first, and HMAD stays open until then.
 - **Use the ADMX files of a folder...** takes a `PolicyDefinitions` folder instead, for this computer
   only.
 - **Later** closes the window: it comes back at the next PowerShell session, unless
-  **Do not propose it again for this domain** is checked. Without any ADMX file, the console opens all
-  the same: the settings the templates describe show as registry values and cannot be edited, and a
-  banner says so.
+  **Do not propose it again for this domain** is checked. The console uses the folder chosen the last
+  time, else on Windows, as GPMC, the one of the computer (`%windir%\PolicyDefinitions`). Without any
+  ADMX file, it opens all the same: the settings the templates describe show as registry values and
+  cannot be edited, and a banner says so, with a button to the store or to a folder.
 
 **Central Store (ADMX)...**, in the menu of the domain (right click), opens the same window at any
 time: it creates the store, or adds to it the files of other products and languages. The files of the

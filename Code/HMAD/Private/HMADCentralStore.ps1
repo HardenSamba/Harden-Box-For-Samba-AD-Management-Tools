@@ -38,6 +38,20 @@ function Get-HMADCentralStoreState {
     'Propose'
 }
 
+# The templates of Windows on this computer, what GPMC uses in a domain without a central store:
+# %windir%\PolicyDefinitions; $null when there is none, or when the last load of the console failed.
+function Get-HMADComputerAdmxSource {
+    [CmdletBinding()]
+    [OutputType([hashtable])]
+    param([string]$Path = $(if ($IsWindows -and $env:windir) { Join-Path $env:windir 'PolicyDefinitions' }))
+
+    if (-not $Path -or (Get-PSGPOUserSetting).AdmxFailed) { return $null }
+    $folder = @(Select-PSGPOAdmxFolder -Path $Path)[0]
+    if (-not $folder) { return $null }
+    $culture = try { (Resolve-PSGPOAdmxCulture -Path $folder -NameOnly).Culture } catch { $null }
+    if ($culture) { @{ Path = $folder; UICulture = $culture } }
+}
+
 # The proposal of a domain was closed: not made again since then; -Never: nor the next times.
 function Set-HMADCentralStoreLater {
     [CmdletBinding(SupportsShouldProcess)]

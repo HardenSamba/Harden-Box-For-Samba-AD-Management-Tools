@@ -20,6 +20,9 @@ The first version of Harden Box for Samba AD - Management Tools (HMAD): a fork o
 ### Fixed
 
 * A password the policy of the domain refuses is said to be so on Samba 4.25, which answers `UnwillingToPerform`: the message blamed the encryption of the connection.
+* `Install-PSGPOAdmx -CentralStore` and `Install-PSGPOProductAdmx -CentralStore` create the store in one go: written aside, then renamed once whole. A copy that failed left a part of a store, which GPMC then used on every computer.
+* On Windows, a central store that cannot be read is an error, no longer a domain without one; a download whose server stops answering ends with an error, no longer never.
+* The window of the console stays open until a backup, a copy of a GPO or a change of a Starter GPO is done: closed, it stopped them half-way.
 
 ### Kept
 

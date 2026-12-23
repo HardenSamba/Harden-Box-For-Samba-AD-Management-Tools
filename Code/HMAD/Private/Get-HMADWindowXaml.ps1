@@ -91,6 +91,21 @@ $(Get-PSGPOWindowResourceXaml)
         </Border>
 
         <!-- About HMAD, over the window -->
+        <Border Grid.Row='0' Grid.RowSpan='3' Name='hmadLanguagePanel' IsVisible='False' Background='#99000000'>
+            <Border Background='{DynamicResource BackgroundBrush}' BorderBrush='{DynamicResource BorderBrush}' BorderThickness='1'
+                    CornerRadius='8' Padding='24,20' MaxWidth='620' Margin='16' HorizontalAlignment='Center' VerticalAlignment='Center'>
+                <StackPanel Spacing='10'>
+                    <TextBlock Text='Change the language now?' FontSize='18' FontWeight='SemiBold' Foreground='{DynamicResource TextBrush}'/>
+                    <TextBlock TextWrapping='Wrap' Foreground='{DynamicResource TextBrush}'
+                               Text='The tools open are closed, then opened again in the language chosen: what is typed in them and not saved is lost.'/>
+                    <WrapPanel Orientation='Horizontal' HorizontalAlignment='Right' Margin='0,6,0,0'>
+                        <Button Name='hmadLanguageNowButton' Content='Change now' Margin='0,0,8,8'/>
+                        <Button Name='hmadLanguageLaterButton' Content='At the next start' Margin='0,0,8,8'/>
+                        <Button Name='hmadLanguageCancelButton' Content='Cancel' MinWidth='96' HorizontalContentAlignment='Center' Margin='0,0,0,8'/>
+                    </WrapPanel>
+                </StackPanel>
+            </Border>
+        </Border>
         <Border Grid.Row='0' Grid.RowSpan='3' Name='hmadAboutPanel' IsVisible='False' Background='#99000000'>
             <Border Background='{DynamicResource BackgroundBrush}' BorderBrush='{DynamicResource BorderBrush}' BorderThickness='1'
                     CornerRadius='8' Padding='24,20' MaxWidth='620' Margin='16' HorizontalAlignment='Center' VerticalAlignment='Center'>

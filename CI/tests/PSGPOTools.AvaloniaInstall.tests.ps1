@@ -131,6 +131,19 @@ InModuleScope -ModuleName HMAD {
             Test-Path -LiteralPath $Destination | Should -BeFalse
         }
 
+        It 'Reads the variables of the other part of HMAD too' {
+            try {
+                $env:OADUC_NUGET_SOURCE = '/srv/feed'
+                Get-PSGPONuGetSource | Should -Be '/srv/feed'
+                $env:PSGPOTOOLS_NUGET_SOURCE = 'https://nuget.corp.example/v3/index.json'
+                Get-PSGPONuGetSource | Should -Be 'https://nuget.corp.example/v3/index.json'
+                $env:OADUC_AVALONIA_NO_DOWNLOAD = '1'
+                { Install-PSGPOAvaloniaRuntime } | Should -Throw '*OADUC_AVALONIA_NO_DOWNLOAD=1 forbids*HMAD/Avalonia/Get-AvaloniaBinaries.ps1*'
+            } finally {
+                $env:OADUC_NUGET_SOURCE = $env:OADUC_AVALONIA_NO_DOWNLOAD = $env:PSGPOTOOLS_NUGET_SOURCE = $null
+            }
+        }
+
         It 'Takes the packages from a folder of PSGPOTOOLS_NUGET_SOURCE, flat or as a feed lays them out, whatever their case' {
             $Mirror = Join-Path $TestDrive 'mirror'
             $null = New-Item -ItemType Directory -Path (Join-Path $Mirror 'test.native' '1.0.0') -Force

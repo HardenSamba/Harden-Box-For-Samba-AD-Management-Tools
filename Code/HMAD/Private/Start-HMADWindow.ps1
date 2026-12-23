@@ -59,7 +59,7 @@ function Show-HMADWindow {
 
     # Pages: the pages opened, by name; Page: the one shown; Next: what to show once closed.
     $hmad = @{
-        Tools = @(Get-HMADTool); Pages = @{}; Page = $null; LastPage = @{}; Next = $null; Navigating = $false; KeySent = $false
+        Tools = @(Get-HMADTool); Pages = @{}; Page = $null; LastPage = @{}; Next = $null; Navigating = $false; KeySent = $false; Opening = $null
         Language = $Language; StatusItems = @()
     }
     $script:HMADHost = @{ Window = $hmadWindow; Building = $null; State = $hmad }
@@ -119,7 +119,7 @@ function Show-HMADWindow {
     function Show-HMADPage {
         param([Parameter(Mandatory)] [string]$Name)
         # One console opens at a time.
-        if ($script:HMADHost.Building) { return }
+        if ($script:HMADHost.Building -or $hmad.Opening) { return }
         $found = Find-HMADPage -Name $Name
         $entry = $hmad.Pages[$found.Page.Name]
         if (-not $entry) {
@@ -223,6 +223,7 @@ function Show-HMADWindow {
                     Set-HMADPageText -Entry $opening -Text (Get-PSGPOText 'This tool did not open.') -Detail $_.Exception.GetBaseException().Message -Retry
                 } finally {
                     $script:HMADHost.Building = $null
+                    $hmad.Opening = $null
                     $hmadUi.hmadToolList.IsEnabled = $true
                     $hmadUi.hmadPageBar.IsEnabled = $true
                 }
@@ -237,11 +238,15 @@ function Show-HMADWindow {
             if ($item) { Show-HMADPage -Name $item.Tag }
         })
 
-    # The keys: Escape closes About; Ctrl+1 to Ctrl+0 show a tool; F5 or Ctrl+F while nothing of the
+    # The keys: Escape closes About, or the question about the language; Ctrl+1 to Ctrl+0 show a tool; F5 or Ctrl+F while nothing of the
     # page has the focus go to it.
     $hmadWindow.add_KeyDown({
             param($control, $e)
             if ($e.Handled -or $hmad.KeySent) { return }
+            if ($hmadUi.hmadLanguagePanel.IsVisible) {
+                if ($e.Key -eq [Avalonia.Input.Key]::Escape) { Restore-HMADLanguage; $e.Handled = $true }
+                return
+            }
             if ($e.Key -eq [Avalonia.Input.Key]::Escape -and $hmadUi.hmadAboutPanel.IsVisible) { $hmadUi.hmadAboutPanel.IsVisible = $false; $e.Handled = $true; return }
             if ($e.KeyModifiers -eq [Avalonia.Input.KeyModifiers]::Control -and "$($e.Key)" -match '^(D|NumPad)(\d)$') {
                 $index = ([int]$Matches[2] + 9) % 10
@@ -270,14 +275,37 @@ function Show-HMADWindow {
     }
     $hmadUi.hmadLanguageComboBox.add_SelectionChanged({
             $chosen = "$($hmadUi.hmadLanguageComboBox.SelectedItem.Tag)"
-            if (-not $chosen -or $chosen -eq $hmad.Language -or $script:HMADHost.Building) { return }
-            try { Set-PSGPOUserSetting -Values @{ Language = $chosen } -Confirm:$false } catch { Write-Verbose "Language not saved: $($_.Exception.Message)" }
-            $hmad.Next = @{ Language = $chosen; View = $(if ($hmad.Page) { $hmad.Page.Name } else { $hmad.Tools[0].Name }) }
-            $hmadWindow.Close()
-            # A window of a tool that waits (the central store being written) keeps this one open.
-            if ($hmadWindow.IsVisible) { Restore-HMADLanguage }
+            if (-not $chosen -or $chosen -eq $hmad.Language) { return }
+            if ($script:HMADHost.Building -or $hmad.Opening) { Restore-HMADLanguage; return }
+            # The tools open are closed: what is typed in them and not saved goes with them.
+            if (@($hmad.Pages.Values | Where-Object State -EQ 'Open').Count) {
+                $hmadUi.hmadLanguagePanel.IsVisible = $true
+                $null = $hmadUi.hmadLanguageCancelButton.Focus()
+            } else {
+                Switch-HMADLanguage
+            }
         })
+    $hmadUi.hmadLanguageNowButton.Add_Click({ $hmadUi.hmadLanguagePanel.IsVisible = $false; Switch-HMADLanguage })
+    $hmadUi.hmadLanguageLaterButton.Add_Click({
+            Save-HMADLanguage -Name "$($hmadUi.hmadLanguageComboBox.SelectedItem.Tag)"
+            Restore-HMADLanguage
+        })
+    $hmadUi.hmadLanguageCancelButton.Add_Click({ Restore-HMADLanguage })
+    function Save-HMADLanguage {
+        param([string]$Name)
+        try { Set-PSGPOUserSetting -Values @{ Language = $Name } -Confirm:$false } catch { Write-Verbose "Language not saved: $($_.Exception.Message)" }
+    }
+    # The window again, in the language chosen, on the tool shown.
+    function Switch-HMADLanguage {
+        $chosen = "$($hmadUi.hmadLanguageComboBox.SelectedItem.Tag)"
+        $hmad.Next = @{ Language = $chosen; View = $(if ($hmad.Page) { $hmad.Page.Name } else { $hmad.Tools[0].Name }) }
+        $hmadWindow.Close()
+        # A tool that waits (the central store being written, changes not saved) keeps it open.
+        if ($hmadWindow.IsVisible) { Restore-HMADLanguage; return }
+        Save-HMADLanguage -Name $chosen
+    }
     function Restore-HMADLanguage {
+        $hmadUi.hmadLanguagePanel.IsVisible = $false
         $hmad.Next = $null
         $hmadUi.hmadLanguageComboBox.SelectedItem = @($hmadUi.hmadLanguageComboBox.Items | Where-Object Tag -EQ $hmad.Language)[0]
     }
@@ -295,12 +323,18 @@ function Show-HMADWindow {
     $hmadUi.hmadAboutButton.Add_Click({ $hmadUi.hmadAboutPanel.IsVisible = $true; $null = $hmadUi.hmadAboutCloseButton.Focus() })
     $hmadUi.hmadAboutCloseButton.Add_Click({ $hmadUi.hmadAboutPanel.IsVisible = $false })
 
-    # A tool that keeps the window open (changes not saved): it is the one shown, with why.
+    # A tool that keeps the window open (it writes, or its changes are not saved): it is the one
+    # shown, with why.
     $hmadWindow.add_Closing({
             [Avalonia.Threading.Dispatcher]::UIThread.Post([System.Action] {
                     if (-not $hmadWindow.IsVisible) { return }
                     Restore-HMADLanguage
-                    if ($hmad.Pages.ContainsKey('Configuration')) { Show-HMADPage -Name 'Configuration' }
+                    $writing = @($hmad.Pages.Values | Where-Object {
+                            $operation = if ($_.Module) { $_.Module.SessionState.PSVariable.GetValue('consoleOperation') }
+                            $operation -and $operation.Running -and $operation.NoCancel
+                        })[0]
+                    if ($writing) { Show-HMADPage -Name $writing.Name }
+                    elseif ($hmad.Pages.ContainsKey('Configuration')) { Show-HMADPage -Name 'Configuration' }
                 }, [Avalonia.Threading.DispatcherPriority]::Background)
         })
 

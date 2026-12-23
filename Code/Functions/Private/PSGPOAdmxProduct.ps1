@@ -357,7 +357,8 @@ function Get-PSGPOAdmxCentralStoreNamespace {
 }
 
 # The names of the .admx files of the central store of the domain (SYSVOL\<domain>\Policies\
-# PolicyDefinitions), on the domain controller the directory was read from.
+# PolicyDefinitions), on the domain controller the directory was read from. Throws when SYSVOL cannot
+# be read.
 function Get-PSGPOAdmxCentralStoreFile {
     [CmdletBinding()]
     [OutputType([string])]
@@ -365,7 +366,7 @@ function Get-PSGPOAdmxCentralStoreFile {
 
     if ($IsWindows) {
         Use-PSGPOSysvolCredential -Directory $Directory -Share 'SYSVOL'
-        return @(Get-ChildItem -LiteralPath "\\$($Directory.Server)\SYSVOL\$($Directory.DomainName)\Policies\PolicyDefinitions" -File -Filter '*.admx' -ErrorAction SilentlyContinue | ForEach-Object Name)
+        return @(Get-PSGPOAdmxStoreFileName -PoliciesPath "\\$($Directory.Server)\SYSVOL\$($Directory.DomainName)\Policies")
     }
     Assert-PSGPOKerberosOnly -Directory $Directory
     $result = Invoke-PSGPOSmbClient -Server $Directory.Server -Share 'SYSVOL' -AllowMissing -IgnoreStatus 'NT_STATUS_NO_SUCH_FILE' `
