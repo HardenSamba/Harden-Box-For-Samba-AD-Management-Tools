@@ -8,11 +8,18 @@ The first version of Harden Box for Samba AD - Management Tools (HMAD): a fork o
 ### Added
 
 * One module, HMAD, with every command of HGPM (`*-PSGPO*`) and of OADUC (`*-OADUC*`), under their names and with what they do.
+* `Start-HMAD`: one window for every tool, with a navigation on the left, the language, the theme and the status bar shared by all of them. Group Policy (the GPOs, the WMI filters, Policy Analyzer), users and computers, passwords, delegation, DNS, DHCP, sites and services, the editor of the directory, the audit logs and the configuration: a tool is opened once, and keeps what is done in it when another one is shown. `Start-HGPM` and `Start-OADUC` are aliases of `Start-HMAD`, and `-View` opens a tool.
+* The central store of the ADMX files: when the domain has none, the console of the GPOs proposes to create it and to download the files of Windows, and those of Office, Edge, Chrome, Firefox and Adobe that are chosen, from their publishers (each file checked against its SHA-256). **Later** and **Do not propose it again for this domain** leave the domain as it is; the menu of the window opens it again.
+* The console of the GPOs opens without any ADMX file, and says what is missing.
 
 ### Changed
 
 * The updates are read from the releases of HMAD on GitHub (`Test-PSGPOUpdate`, `Test-OADUCUpdate`, the status bar, the import), no longer from the PowerShell Gallery, where the name HMAD belongs to nobody yet. `-Repository` reads the repository of PSResourceGet your company runs.
 * An add-on is a module named `HMAD.<name>`, tagged `HMADAddOn`, which requires HMAD; it can register itself for the GPOs (`Register-PSGPOAddOn`), for the directory (`Register-OADUCAddOn`), or for both.
+
+### Fixed
+
+* A password the policy of the domain refuses is said to be so on Samba 4.25, which answers `UnwillingToPerform`: the message blamed the encryption of the connection.
 
 ### Kept
 
