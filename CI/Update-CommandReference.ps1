@@ -163,6 +163,19 @@ foreach ($language in 'en', 'fr') {
     # The table of reference/commands.md: each command links to its page.
     $summary = Join-Path $root 'docs' $language 'reference' 'commands.md'
     $content = [System.IO.File]::ReadAllText($summary)
+    # The commands named after those of Microsoft: one row for each kind of object, written here (what
+    # each one does, and where it differs, is in the pages compatibility-*.md).
+    $rows = foreach ($origin in 'GroupPolicy', 'ActiveDirectory') {
+        $prefix = if ($origin -eq 'GroupPolicy') { 'GP' } else { 'AD' }
+        $nouns = @($names | Where-Object { $_ -cmatch "^[A-Z][a-z]+-$prefix[A-Z]" -and $_ -notlike '*Avalonia' } | Group-Object { ($_ -split '-', 2)[1] } | Sort-Object Name)
+        foreach ($noun in $nouns) { '| `{0}` | {1} | {2} |' -f $noun.Name, $origin, (@($noun.Group | ForEach-Object { '[`{0}`](commands/{1}.md)' -f $_, (Get-CommandPageName $_) }) -join ', ') }
+    }
+    $start = '<!-- The names of Microsoft: written by CI/Update-CommandReference.ps1 -->'
+    $end = '<!-- End of the names of Microsoft -->'
+    if (-not $content.Contains($start) -or -not $content.Contains($end)) { throw "$summary has no longer the marks of the commands named after those of Microsoft." }
+    $headings = if ($language -eq 'en') { '| Object | Module of Microsoft | Commands |' } else { '| Objet | Module de Microsoft | Commandes |' }
+    $written = @($start, '', $headings, '|---|---|---|') + @($rows) + @('', $end) -join "`n"
+    $content = $content.Substring(0, $content.IndexOf($start)) + $written + $content.Substring($content.IndexOf($end) + $end.Length)
     foreach ($name in $names) {
         $content = [regex]::Replace($content, "(?m)^\| ``$([regex]::Escape($name))( [^``]*)?`` \|", {
                 param($m)
