@@ -1,6 +1,6 @@
 # Gestionnaire DNS
 
-`Show-OADUCDnsManager` (ou la tuile **Gestionnaire DNS** de `Start-OADUC`) ouvre la console du
+`Show-OADUCDnsManager` (ou l'outil **DNS** de `Start-HMAD`) ouvre la console du
 **DNS** du domaine, comme le *Gestionnaire DNS* de Windows (dnsmgmt.msc) : les zones intégrées à
 Active Directory et leurs enregistrements, lus et écrits en LDAP, pour les domaines Windows et Samba
 AD de la même façon, depuis Windows ou Linux.
@@ -19,7 +19,7 @@ propriétés celles de `dNSProperty` ([MS-DNSP]). Le serveur DNS des contrôleur
 depuis là : celui de Samba AD lit l'annuaire à chaque requête ; celui de Windows le relit
 régulièrement, toutes les 3 minutes par défaut.
 
-OADUC écrit seulement l'annuaire, jamais par le RPC du serveur DNS : une modification est servie
+HMAD écrit seulement l'annuaire, jamais par le RPC du serveur DNS : une modification est servie
 aussitôt par Samba AD, et par Windows une fois qu'il a relu l'annuaire. La console, ses fenêtres et
 les commandes le disent sur un domaine Windows. Sur le labo Windows, une nouvelle zone a été servie
 après 81 secondes, une modification de son SOA après 3 minutes, une zone supprimée n'était plus

@@ -1,9 +1,10 @@
 # Audit log
 
-`Show-OADUCAuditLog` (or the **Audit Log** tile of `Start-OADUC`) shows the audit log of OADUC:
-each change the domain accepted, from a console or a command, newest first. Who, when, from which
-computer, on which domain controller, what and on which object. It needs no right on the domain:
-only the read of the folder of the log.
+`Show-OADUCAuditLog` (or the tool **Audit Log** of `Start-HMAD`, its page **Directory**) shows the
+audit log of the directory: each change of the directory the domain accepted, from a console or a
+command, newest first. Who, when, from which computer, on which domain controller, what and on which
+object. It needs no right on the domain: only the read of the folder of the log. The changes of the
+GPOs have a log of their own ([beside it](#beside-hgpm)).
 
 ```powershell
 Show-OADUCAuditLog
@@ -44,7 +45,7 @@ from the console or its commands:
 
 | Action | Shown as | Written by |
 |---|---|---|
-| `SaveConfiguration` | Configuration saved | the configuration of the domain written (`Save-OADUCAddOnConfiguration`) |
+| `SaveConfiguration` | Configuration saved | the configuration of the domain written (the tool **Configuration**, `Save-OADUCAddOnConfiguration`) |
 | `InitializeAuditShare` | Share of the audit log prepared | `Initialize-OADUCAuditShare` |
 | `PurgeAuditLog` | Old months of the audit log archived | `Invoke-OADUCAuditRetention` |
 | `EnableAccount`, `DisableAccount` | Account enabled, Account disabled | Enable Account, Disable Account; `Enable-OADUCAccount`, `Disable-OADUCAccount` |
@@ -117,9 +118,9 @@ The share has a folder per tier, and the permissions of the roles:
 Make the share first, on a Windows file server or a Samba server that keeps the permissions of
 Windows (NT ACLs). Its share permissions let the authenticated users change files and the
 administrators do everything: the permissions that `Initialize-OADUCAuditShare` writes on its
-folders decide. The share of the audit log of HGPM can be used as it is
-([beside HGPM](#beside-hgpm)); the scripts of HGPM that make one are on
-[its audit log page](https://jm2k69.github.io/PSGPOTools/en/features/audit-log/).
+folders decide. The share of the audit log of the Group Policy can be used as it is
+([beside it](#beside-hgpm)); the scripts that make one, for Windows and for Samba, are on
+[its page](https://hardensamba.github.io/Harden-Box-For-Samba-AD-Management-Tools/en/features/audit-log/).
 
 On a Windows file server, as an administrator:
 
@@ -146,9 +147,11 @@ In `Configuration.psd1` of the domain, the settings it changes only:
 
 The groups are names of groups of the domain, separated by commas. The file is
 `SYSVOL\<domain>\OADUC\Configuration.psd1` on the PDC emulator, where the consoles read it (Samba
-does not copy SYSVOL between domain controllers). OADUC has no window for it yet: an administrator
-of the domain writes the file, which is read as data. `Get-OADUCConfiguration` gives its path, and
-says in `Problem` why a configuration is left out (a wrong value: the defaults apply).
+does not copy SYSVOL between domain controllers). An administrator of the domain writes it with the
+tool **Configuration** of `Start-HMAD` (`Show-OADUCConfiguration`,
+[its window](../reference/configuration.md#configuration-window)), or puts the file there by hand, as
+below; it is read as data. `Get-OADUCConfiguration` gives its path, and says in `Problem` why a
+configuration is left out (a wrong value: the defaults apply).
 
 === "Windows"
 
@@ -200,27 +203,30 @@ not written twice, and `-Remove` deletes the files read. Only the changes of the
 imported: those of another domain are left with a warning, and their files kept. Run it as an
 account that writes every tier: an administrator of the domain.
 
-## Beside HGPM { #beside-hgpm }
+## Beside the audit log of the Group Policy { #beside-hgpm }
 
-The share of the audit log of [HGPM](https://jm2k69.github.io/PSGPOTools/en/features/audit-log/)
-can be the one of OADUC: its folders are the same (`Tier0`, `Tier1`, `Tier2`, `Unassigned`,
-`Archive`).
+HMAD writes two audit logs: the one of the directory (this page), and
+[the one of the Group Policy](https://hardensamba.github.io/Harden-Box-For-Samba-AD-Management-Tools/en/features/audit-log/). The tool **Audit Log** of `Start-HMAD` has
+a page for each. They keep the names OADUC and HGPM gave them, so that a log started before HMAD goes
+on. Both can be on the same share: their folders are the same (`Tier0`, `Tier1`, `Tier2`,
+`Unassigned`, `Archive`).
 
-- OADUC writes **files of its own** beside those of HGPM (`...-oaduc.jsonl`), and its lines have a
-  format of their own (`"Format":"OADUC.Audit/1"`; `PSGPOTools.Audit/1` for HGPM). Each reads its
-  own lines and leaves those of the other.
-- Each **retention** archives its own files only: `Invoke-OADUCAuditRetention` the files of
-  OADUC (their first line is an entry of OADUC, else their name ends with `-oaduc`), in
-  `Archive\audit-oaduc-<yyyy-MM>.zip`; the retention of HGPM its files, in
+- Each has **files of its own**: those of the directory end with `-oaduc.jsonl`, and their lines have
+  a format of their own (`"Format":"OADUC.Audit/1"`; `PSGPOTools.Audit/1` for the Group Policy). Each
+  window reads its own lines and leaves those of the other.
+- Each **retention** archives its own files only: `Invoke-OADUCAuditRetention` those of the directory
+  (their first line is an entry of the directory, else their name ends with `-oaduc`), in
+  `Archive\audit-oaduc-<yyyy-MM>.zip`; `Invoke-PSGPOAuditRetention` those of the Group Policy, in
   `Archive\audit-<yyyy-MM>.zip`. Each follows the `Audit.RetentionMonths` of its own
   configuration: plan both.
-- The **permissions** come from the configuration of each: OADUC has its own
-  (`SYSVOL\<domain>\OADUC\Configuration.psd1`). `Initialize-OADUCAuditShare` adds its permissions
+- The **permissions** come from the configuration of each: the directory has its own
+  (`SYSVOL\<domain>\OADUC\Configuration.psd1`), the Group Policy too
+  (`SYSVOL\<domain>\PSGPOTools\Configuration.psd1`). `Initialize-OADUCAuditShare` adds its permissions
   to those of the folders already there, and `Initialize-PSGPOAuditShare` does the same: the
-  approvers of the workflow of HGPM keep writing in `Tier0`, whichever runs last, and the same entry
-  is not doubled.
+  approvers of the GPOs keep writing in `Tier0`, whichever runs last, and the same entry is not
+  doubled.
 - In the log of the system, the actions of both have the same event IDs, under their own source
-  (**OADUC**, **HGPM**).
+  (**OADUC** for the directory, **HGPM** for the Group Policy).
 
 ## A log you can trust { #a-log-you-can-trust }
 
@@ -229,7 +235,7 @@ The log is evidence: a technician must not change what it did, nor write in the 
 - **Append only**: the owner of a file has `FILE_APPEND_DATA`, not `FILE_WRITE_DATA`
   (`0x12019d`). Windows appends at the end of the file whatever the writer asks; Samba refuses to
   open it to write (`smbclient put`, `del`: *access denied*), but lets a handle opened to append
-  write anywhere in it. On Linux, OADUC appends with the Python bindings of Samba (Kerberos, SMB
+  write anywhere in it. On Linux, HMAD appends with the Python bindings of Samba (Kerberos, SMB
   signing required), not `smbclient get` and `put`: the owner cannot write the file.
 - **Chained lines**: each line starts with `Seq` (1, 2...) and `PrevHash`, the SHA-256 of the
   previous line of its file. A line changed or removed in the middle breaks the chain: the next
@@ -255,12 +261,12 @@ reach of the technicians.
 ## Retention and archives { #retention }
 
 The log keeps `Audit.RetentionMonths` months (13 by default; `0` keeps everything): this month and
-the ones before it. `Invoke-OADUCAuditRetention` puts the files of OADUC of an older month,
+the ones before it. `Invoke-OADUCAuditRetention` puts the files of the directory of an older month,
 from every tier, in `Archive\audit-oaduc-<yyyy-MM>.zip` (their folder in it), checks the archive
-holds them, then deletes them (the files of HGPM are left to its own retention); a month already archived gets the files written since. The archives are kept: delete
-them, or copy them away, as the policy of your company says. The folder `Archive` is read by
-Tier 0 and the readers. The retention is written to the log itself (*Old months of the audit log
-archived*).
+holds them, then deletes them (the files of the Group Policy are left to their own retention); a month
+already archived gets the files written since. The archives are kept: delete them, or copy them away,
+as the policy of your company says. The folder `Archive` is read by Tier 0 and the readers. The
+retention is written to the log itself (*Old months of the audit log archived*).
 
 ```powershell
 Invoke-OADUCAuditRetention -WhatIf
@@ -283,7 +289,7 @@ months and write the archives, with no other right in the domain.
     Install-ADServiceAccount oaduc-purge                                      # on ADMIN-SERVER
 
     # Each month, as the gMSA: -LogonType Password with no password, Windows gets it
-    $action = New-ScheduledTaskAction -Execute 'pwsh.exe' -Argument '-NoProfile -Command "Import-Module OADUC; Invoke-OADUCAuditRetention"'
+    $action = New-ScheduledTaskAction -Execute 'pwsh.exe' -Argument '-NoProfile -Command "Import-Module HMAD; Invoke-OADUCAuditRetention"'
     $principal = New-ScheduledTaskPrincipal -UserId 'CONTOSO\oaduc-purge$' -LogonType Password
     Register-ScheduledTask -TaskName 'OADUC audit retention' -Action $action -Principal $principal -Trigger (New-ScheduledTaskTrigger -Weekly -WeeksInterval 4 -DaysOfWeek Sunday -At 3am)
     ```
@@ -302,7 +308,7 @@ months and write the archives, with no other right in the domain.
     sudo install -o oaduc -g oaduc -m 600 oaduc-purge.keytab /etc/oaduc/oaduc-purge.keytab
 
     # Each month
-    echo '0 3 1 * * oaduc kinit -k -t /etc/oaduc/oaduc-purge.keytab oaduc-purge && pwsh -NoProfile -Command "Import-Module OADUC; Invoke-OADUCAuditRetention -Server dc.contoso.com"' | sudo tee /etc/cron.d/oaduc-audit-retention
+    echo '0 3 1 * * oaduc kinit -k -t /etc/oaduc/oaduc-purge.keytab oaduc-purge && pwsh -NoProfile -Command "Import-Module HMAD; Invoke-OADUCAuditRetention -Server dc.contoso.com"' | sudo tee /etc/cron.d/oaduc-audit-retention
     ```
 
 ## The log of the system, for a SIEM { #system-log }

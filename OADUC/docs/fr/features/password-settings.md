@@ -1,10 +1,10 @@
 # Paramètres de mot de passe
 
-`Show-OADUCPasswordSettings` (ou la tuile **Paramètres de mot de passe** de `Start-OADUC`) ouvre la
+`Show-OADUCPasswordSettings` (ou l'outil **Mots de passe** de `Start-HMAD`) ouvre la
 console des **stratégies de mot de passe affinées** du domaine (objets de paramètres de mot de passe,
 PSO), comme le *Centre d'administration Active Directory* les gère, pour les domaines Windows et
-Samba AD, depuis Windows ou Linux. Elle vient du PSO Manager de
-[HGPM](https://jm2k69.github.io/PSGPOTools/fr/features/password-policies/).
+Samba AD, depuis Windows ou Linux. Elle vient du PSO Manager de HGPM, que HMAD a aussi
+(`Show-PSOManagerAvalonia`, [sa page](https://hardensamba.github.io/Harden-Box-For-Samba-AD-Management-Tools/fr/features/password-policies/)).
 
 ```powershell
 Show-OADUCPasswordSettings                                   # le domaine de l'ordinateur
@@ -113,12 +113,12 @@ PSO plus proche ne les concerne.
 Par défaut, seuls les administrateurs du domaine lisent et modifient les PSO : un autre compte voit
 un conteneur vide, et **Nouveaux paramètres de mot de passe** est grisé. Un annuaire en lecture seule
 n'affiche aucune modification ; sur un ordinateur hors domaine, la console affiche le domaine
-d'exemple d'OADUC en démonstration, ses modifications gardées en mémoire. Un
+d'exemple de HMAD en démonstration, ses modifications gardées en mémoire. Un
 [add-on](../technical/add-ons.md) peut refuser une modification avant qu'elle soit faite.
 
 Chaque modification va dans le [journal d'audit](audit-log.md) : `NewPasswordPolicy` (les paramètres
 et les sujets), `SetPasswordPolicy` (ce qui a changé, les sujets ajoutés et retirés),
-`RemovePasswordPolicy` ; identifiants d'événement 1050 à 1052, comme HGPM.
+`RemovePasswordPolicy` ; identifiants d'événement 1050 à 1052, comme le PSO Manager.
 
 ## La même chose, en ligne de commande
 

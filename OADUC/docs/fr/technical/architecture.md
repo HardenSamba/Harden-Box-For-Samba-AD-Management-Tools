@@ -1,43 +1,56 @@
 # Architecture
 
+HMAD réunit deux modules : HGPM (les stratégies de groupe, `*-PSGPO*`) et OADUC (l'annuaire,
+`*-OADUC*`). Les sources de chacun restent à leurs chemins, pour que ce que publient leurs projets
+puisse encore être fusionné. Cette page décrit l'annuaire ; la
+[page du site principal](https://hardensamba.github.io/Harden-Box-For-Samba-AD-Management-Tools/fr/technical/architecture/)
+décrit les stratégies de groupe et la fenêtre de `Start-HMAD`.
+
 ## Le dépôt
 
 ```text
-Code/
-  Classes/            classes PowerShell : le modèle (l'annuaire d'un domaine et ses conteneurs),
-                      la plateforme, descripteurs de sécurité, SID connus, les lignes des fenêtres
-  Functions/Private/  l'implémentation : LDAP, SYSVOL, configuration, journaux, journal d'audit,
-                      add-ons, mises à jour, langues, le runtime Avalonia et les fenêtres…
-  Functions/Public/   les commandes du module
+OADUC/                  l'annuaire (issu d'OADUC)
+  Code/
+    Classes/            classes PowerShell : le modèle (l'annuaire d'un domaine et ses conteneurs),
+                        la plateforme, descripteurs de sécurité, SID connus, les lignes des fenêtres
+    Functions/Private/  l'implémentation : LDAP, SYSVOL, configuration, journaux, journal d'audit,
+                        add-ons, mises à jour, langues, le runtime Avalonia et les fenêtres…
+    Functions/Public/   les commandes *-OADUC*
+  CI/tests/             ses tests Pester (et leurs fixtures)
+  docs/                 cette documentation (en, fr, assets)
+Code/                   les stratégies de groupe (issues de HGPM), dans les mêmes dossiers
+  HMAD/                 ce qu'ajoute HMAD : Start-HMAD et sa fenêtre, qui héberge les consoles des deux
 CI/
-  03_Build.ps1        construit le module depuis Code/
-  03_postContent.ps1  la fin du module : ce que dit son import
-  Invoke-Tests.ps1    construit le module et lance les tests
-  tests/              les tests Pester (et leurs fixtures)
-OADUC/
-  OADUC.psd1          le manifest (FunctionsToExport écrit par le build)
-  OADUC.psm1          construit : les classes, puis les fonctions privées et publiques (jamais modifié à la main)
-  Resources/          Configuration.psd1, AvaloniaPackages.json, Strings/ (fr-FR.psd1), Icons/, oaduc.png
-  Avalonia/           Get-AvaloniaBinaries.ps1, et bin/ (le runtime, non versionné)
-  Samples/            Directory.sample.json (un annuaire en mémoire)
-docs/                 cette documentation (en, fr, assets)
+  03_Build.ps1          construit le module depuis Code/, OADUC/Code/ et Code/HMAD/
+  03_postContent.ps1    la fin du module : ce que dit son import
+  Invoke-Tests.ps1      construit le module et lance les tests des deux parties
+  tests/                les tests des stratégies de groupe, et ceux de HMAD (HMAD.*.tests.ps1)
+HMAD/
+  HMAD.psd1             le manifest (FunctionsToExport écrit par le build)
+  HMAD.psm1             construit : les classes, puis les fonctions privées et publiques (jamais modifié à la main)
+  Avalonia/             Get-AvaloniaBinaries.ps1, et bin/ (le runtime, non versionné)
+  Resources/, Samples/  ceux des stratégies de groupe
+  OADUC/Resources/      Configuration.psd1, AvaloniaPackages.json, Strings/ (fr-FR.psd1), Icons/, oaduc.png
+  OADUC/Samples/        Directory.sample.json (un annuaire en mémoire)
 ```
 
-`CI/03_Build.ps1` concatène les classes, les fonctions privées, les fonctions publiques, puis
-`CI/03_postContent.ps1` dans `OADUC.psm1`, et écrit les fonctions publiques dans le manifest
-(seulement quand elles ont changé : `Update-ModuleManifest` réécrit tout le fichier). La
+Dans les pages de cette documentation, `Resources/` et `Samples/` sont ceux de `HMAD/OADUC/`.
+
+`CI/03_Build.ps1` concatène les classes des trois sources, leurs fonctions privées, leurs fonctions
+publiques, puis `CI/03_postContent.ps1` dans `HMAD.psm1`, et écrit les fonctions publiques dans le
+manifest. Il s'arrête quand deux sources définissent la même fonction ou la même classe. La
 construction est reproductible : pas de date, les fichiers dans l'ordre de leurs noms (ordinal),
 des fins de ligne LF, de l'UTF-8 sans BOM, pour que les mêmes sources donnent les mêmes octets sur
 tout ordinateur ([installation hors ligne](../getting-started/offline.md)). Le module s'appelle
-toujours `OADUC`, quel que soit le nom du dossier du dépôt.
+toujours `HMAD`, quel que soit le nom du dossier du dépôt.
 
 ## Les couches
 
 ```mermaid
 flowchart TB
     subgraph UI[Fenêtres - Avalonia]
-        launcher[Start-OADUC<br/>le lanceur]
-        window[Show-OADUCAuditLog<br/>XAML lu à l'exécution]
+        host[Start-HMAD<br/>une fenêtre, une page par console]
+        window[Show-OADUCUsersAndComputers<br/>et les autres consoles<br/>XAML lu à l'exécution]
     end
     subgraph Commands[Commandes publiques]
         cmds[Get-OADUCDirectory, Get-OADUCConfiguration,<br/>Get-OADUCAuditLog, Save-OADUCAddOnConfiguration<br/>et les autres commandes OADUC]
@@ -51,7 +64,7 @@ flowchart TB
         sysvol[SYSVOL<br/>UNC / smbclient]
     end
     audit[Journal d'audit<br/>un dossier, ou un partage :<br/>UNC / smbclient / bindings Python]
-    launcher -->|un processus pwsh par console| window
+    host --> window
     window --> dir
     cmds --> dir
     ldapdir -. hérite .-> dir
@@ -63,11 +76,11 @@ flowchart TB
 
 ### Le chargement du module
 
-`Import-Module OADUC` définit les classes et les fonctions, puis exécute la fin du module
-(`CI/03_postContent.ps1`) : `Write-OADUCImportBanner` affiche la version d'OADUC chargée, les
-add-ons installés, et la commande qui installe une version plus récente quand la PowerShell Gallery
-en a une (pas dans une CI, ni dans une session non interactive, ni avec
-`OADUC_SKIP_UPDATE_CHECK=1`). Il ne fait jamais échouer l'import.
+`Import-Module HMAD` définit les classes et les fonctions des deux parties, puis exécute la fin du
+module (`CI/03_postContent.ps1`) : `Write-PSGPOImportBanner` affiche la version de HMAD chargée, les
+add-ons installés, et la commande qui ouvre une version plus récente quand les releases sur GitHub
+en ont une (pas dans une CI, ni dans une session non interactive, ni avec
+`PSGPOTOOLS_SKIP_UPDATE_CHECK=1`). Il ne fait jamais échouer l'import.
 
 Le reste attend sa première utilisation :
 
@@ -140,29 +153,30 @@ Les fenêtres sont en [Avalonia 11](https://avaloniaui.net/), hébergé par Powe
   fenêtre l'installe depuis nuget.org (ou `OADUC_NUGET_SOURCE`), chaque paquet vérifié contre le
   SHA-512 épinglé dans `Resources/AvaloniaPackages.json`. Chaque fichier du runtime est vérifié
   contre son SHA-256 épinglé à chaque chargement, sans autre bibliothèque dans son dossier.
-  `OADUC_AVALONIA_NO_DOWNLOAD=1` interdit le téléchargement.
-- **Le XAML** de chaque fenêtre est une chaîne (`Get-OADUCLauncherWindowXaml`,
-  `Get-OADUCAuditLogWindowXaml`), traduite, puis lue à l'exécution
+  `OADUC_AVALONIA_NO_DOWNLOAD=1` interdit le téléchargement. `Start-HMAD` charge le même runtime avec
+  la fonction des stratégies de groupe, qui lit les variables `PSGPOTOOLS_*`
+  ([installation](../getting-started/installation.md#le-runtime-avalonia)).
+- **Le XAML** de chaque fenêtre est une chaîne (`Get-OADUCUsersWindowXaml`,
+  `Get-OADUCAuditLogWindowXaml`...), traduite, puis lue à l'exécution
   (`AvaloniaRuntimeXamlLoader.Parse`) : aucun assembly compilé dans le module.
 - **La boucle** : chaque fenêtre fait tourner sa propre boucle de dispatcher
   (`Invoke-OADUCWindowLoop`, `Dispatcher.UIThread.MainLoop`) jusqu'à sa fermeture : l'appel bloque.
+  Une console dans la fenêtre de `Start-HMAD` tourne dans la boucle de cette fenêtre.
 
-### Les processus du lanceur
+### La fenêtre de Start-HMAD
 
-`Start-OADUC` ouvre le lanceur : une tuile par console. Un clic sur une tuile démarre la console
-dans un processus PowerShell à elle (`Start-OADUCToolProcess`) : le pwsh de la session, sans son
-profil, importe le même OADUC et lance la commande de la tuile dans la langue du lanceur. La ligne
-de commande se lit dans la liste des processus (pas de commande encodée).
+`Start-HMAD` montre les consoles de l'annuaire et celles des stratégies de groupe dans une seule
+fenêtre et un seul processus, chacune avec le code qu'elle a dans une fenêtre à elle :
 
-- Plusieurs consoles peuvent être ouvertes à la fois, une qui échoue ne ferme pas les autres, et
-  elles restent ouvertes une fois le lanceur fermé.
-- La tuile d'une console ouverte est désactivée jusqu'à la fin de son processus.
-- Une console qui ne s'ouvre pas écrit pourquoi dans un fichier temporaire et s'arrête avec le
-  code 1 : le lanceur l'affiche (`<commande> did not open: ...`), et le journal technique l'a.
+- Un outil s'ouvre la première fois qu'il est choisi, avec la commande qui l'ouvre seul
+  (`Show-OADUC*`). Il reste ensuite tel qu'on l'a laissé quand un autre est affiché.
+- Chaque console tourne dans un module dynamique à elle : les gestionnaires de l'une ne trouvent
+  jamais les variables d'une autre.
+- Une console qui ne s'ouvre pas dit pourquoi dans sa page, avec **Réessayer**, et le journal
+  technique l'a ; les autres continuent.
 
-Lancée dans le processus du lanceur, une console tournerait dans sa boucle : les gestionnaires
-d'une fenêtre trouveraient les variables d'une autre, et fermer le lanceur arrêterait les consoles
-ouvertes depuis lui, leurs fenêtres restées ouvertes sans leur code (HGPM l'a rencontré).
+[L'interface](user-interface.md#les-consoles-dans-la-fenetre-de-start-hmad) dit comment une console
+est écrite pour tourner dans les deux.
 
 ## Principes
 

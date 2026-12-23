@@ -1,16 +1,19 @@
-# Documentation d'OADUC, en français : https://jm2k69.github.io/OADUC/fr/
-# La version anglaise est zensical.toml ; les deux sont construites par .github/workflows/docs.yml.
+# Documentation de la partie annuaire de HMAD, en français :
+# https://hardensamba.github.io/Harden-Box-For-Samba-AD-Management-Tools/directory/fr/
+# La version anglaise est zensical.toml, qui dit comment les construire. Le site principal (le
+# module, la fenêtre de Start-HMAD, les stratégies de groupe) est construit à partir du
+# zensical.fr.toml de la racine du dépôt.
 
 [project]
-site_name = "OADUC"
-site_description = "Open Active Directory Users and Computers : une console pour Samba AD et Active Directory, sous Windows et Linux, en PowerShell 7 et Avalonia."
-site_author = "JM2K69"
-site_url = "https://jm2k69.github.io/OADUC/fr/"
-copyright = "&copy; JM2K69"
-repo_url = "https://github.com/JM2K69/OADUC"
-repo_name = "JM2K69/OADUC"
-# La branche des liens « Modifier » : main, où se fait le travail.
-edit_uri = "edit/main/docs/fr/"
+site_name = "HMAD - Annuaire"
+site_description = "La partie annuaire de HMAD : utilisateurs et ordinateurs, mots de passe, délégation, DNS, DHCP et sites de Samba AD et Active Directory, sous Windows et Linux, en PowerShell 7 et Avalonia."
+site_author = "HardenSamba"
+site_url = "https://hardensamba.github.io/Harden-Box-For-Samba-AD-Management-Tools/directory/fr/"
+copyright = "&copy; HardenSamba. HMAD est issu de HGPM et d'OADUC, &copy; JM2K69"
+repo_url = "https://github.com/HardenSamba/Harden-Box-For-Samba-AD-Management-Tools"
+repo_name = "HardenSamba/Harden-Box-For-Samba-AD-Management-Tools"
+# La branche des liens « Modifier » : master, où se fait le travail.
+edit_uri = "edit/master/OADUC/docs/fr/"
 docs_dir = "docs/fr"
 site_dir = "site/fr"
 
@@ -22,8 +25,8 @@ nav = [
     "getting-started/first-steps.md",
   ] },
   { "Fonctionnalités" = [
-    "features/launcher.md",
-    # Les consoles du domaine, puis les outils du lanceur.
+    "features/start-hmad.md",
+    # Les consoles du domaine, dans l'ordre de la fenêtre, puis le journal d'audit.
     "features/users-and-computers.md",
     "features/password-settings.md",
     "features/delegation.md",
@@ -186,8 +189,10 @@ nav = [
     "reference/configuration.md",
     "reference/well-known-accounts.md",
   ] },
-  # Fait à partir de CHANGELOG.md par .github/workflows/docs.yml, avec la version du module.
-  { "Historique des versions" = "changelog.md" },
+  # Un seul historique des versions pour le module, sur le site principal.
+  { "Historique des versions" = "https://hardensamba.github.io/Harden-Box-For-Samba-AD-Management-Tools/fr/changelog/" },
+  # Le site principal : l'installation, la fenêtre de Start-HMAD, les stratégies de groupe.
+  { "HMAD" = "https://hardensamba.github.io/Harden-Box-For-Samba-AD-Management-Tools/fr/" },
 ]
 
 # Un clic sur un diagramme Mermaid l'ouvre en plein écran, avec zoom et déplacement (docs/assets).
@@ -198,12 +203,10 @@ extra_css = ["assets/stylesheets/mermaid-zoom.css"]
 [project.plugins.glightbox]
 
 # Les auteurs de chaque page, lus dans l'historique de git (git blame, inclus dans Zensical 0.1.5) :
-# .github/workflows/docs.yml récupère tout l'historique. Le nom seul : sinon le thème le lie à
-# l'adresse e-mail des commits (mailto:, quoi que dise href). La page Historique des versions est
-# faite par le workflow : pas d'historique.
+# la construction a besoin de tout l'historique. Le nom seul : sinon le thème le lie à l'adresse
+# e-mail des commits (mailto:, quoi que dise href).
 [project.plugins.git-authors]
 show_email_address = false
-exclude = ["changelog.md"]
 
 # La date de la dernière modification de chaque page et de sa création, lues dans l'historique de git.
 [project.plugins.git-revision-date-localized]
@@ -211,12 +214,11 @@ type = "date"
 locale = "fr"
 timezone = "Europe/Paris"
 enable_creation_date = true
-exclude = ["changelog.md"]
 
 [project.extra]
 alternate = [
-  { name = "English", link = "https://jm2k69.github.io/OADUC/en/", lang = "en" },
-  { name = "Français", link = "https://jm2k69.github.io/OADUC/fr/", lang = "fr" },
+  { name = "English", link = "https://hardensamba.github.io/Harden-Box-For-Samba-AD-Management-Tools/directory/en/", lang = "en" },
+  { name = "Français", link = "https://hardensamba.github.io/Harden-Box-For-Samba-AD-Management-Tools/directory/fr/", lang = "fr" },
 ]
 
 [project.theme]
@@ -271,7 +273,7 @@ custom_fences = [
 custom_checkbox = true
 [project.markdown_extensions.pymdownx.tabbed]
 alternate_style = true
-# The scripts of docs/assets/scripts shown in the pages (--8<--), from the root of the repository.
+# The files shown in the pages (--8<--), from this folder.
 [project.markdown_extensions.pymdownx.snippets]
 base_path = ["."]
 check_paths = true

@@ -1,8 +1,8 @@
 # La console
 
-![La tuile Gestion de stratégie de groupe](../assets/screenshots/57-tile-group-policy.fr.png){ align=right width="170" }
-
-`Show-GPOManagerAvalonia` ouvre une fenêtre à trois vues, qu'on choisit depuis sa barre d'outils.
+La console des stratégies de groupe est le premier outil de [Start-HMAD](start-hmad.md) : **Stratégies de
+groupe**, page **Gestion de stratégie de groupe**. `Show-GPOManagerAvalonia` l'ouvre dans sa propre
+fenêtre, avec plus de paramètres. Elle a trois vues, qu'on choisit depuis sa barre d'outils.
 
 ## Group Policy Management
 
@@ -75,6 +75,10 @@ appliquent SYSVOL ([durcissement](../technical/hardening.md#domain-controller)).
 
 ![Changer de contrôleur de domaine...](../assets/screenshots/83-change-dc.fr.png){ width="640" }
 
+**Magasin central (ADMX)...**, dans le même menu, crée le magasin central du domaine, ou y ajoute les
+fichiers ADMX d'autres produits et d'autres langues. La console le propose d'elle-même quand le domaine
+n'en a pas ([installation](../getting-started/installation.md#central-store-proposed)).
+
 L'onglet **État** du domaine montre, comme celui de GPMC (*État de l'infrastructure de stratégie
 de groupe*), si les contrôleurs de domaine concordent : **Détecter maintenant** lit les GPO de
 chaque contrôleur de domaine, dans son annuaire et dans son SYSVOL, et les compare à la référence,
@@ -105,37 +109,36 @@ nom, son chemin de registre ou la commande `Get-ItemProperty` qui la lit.
 
 En bas : cet ordinateur (nom, système, adresses), son domaine, le contrôleur de domaine depuis
 lequel l'annuaire a été lu, son service d'annuaire (`Samba AD` ou `Active Directory`) et s'il est
-l'émulateur PDC, le compte connecté, et la version de HGPM avec une pastille :
+l'émulateur PDC, le compte connecté, et la version de HMAD avec une pastille :
 
-- **verte** : la dernière version de la PowerShell Gallery ;
-- **orange** : une version plus récente est sur la Gallery (`HGPM 0.3.2 : 0.3.3
-  disponible`) ; son info-bulle donne la commande qui l'installe (`Update-PSResource -Name HGPM`, ou `Install-PSResource` pour un module qui n'a pas été installé depuis la Gallery,
-  une copie du dépôt par exemple), puis ouvrez une nouvelle session PowerShell ;
-- **grise** : la Gallery n'a pas été lue (pas de réseau, ou vérification désactivée), les mises à
+- **verte** : la dernière version ;
+- **orange** : une version plus récente est publiée (`HMAD 1.0.0 : 1.0.1 disponible`) ; son info-bulle
+  donne la commande qui ouvre la page de la release, pour
+  [l'installer](../getting-started/installation.md#mettre-a-jour-hmad) ;
+- **grise** : les releases n'ont pas été lues (pas de réseau, ou vérification désactivée), les mises à
   jour sont inconnues.
 
-![Une version plus récente sur la PowerShell Gallery](../assets/screenshots/43-update-available.fr.png)
-
-La Gallery est lue comme à l'import du module (voir [Mises à jour](../getting-started/installation.md#mises-a-jour)) :
+Les releases de GitHub sont lues comme à l'import du module (voir [Mises à jour](../getting-started/installation.md#mises-a-jour)) :
 au plus une fois par jour, 8 secondes au plus : une version publiée depuis la dernière lecture
 apparaît le lendemain, ou tout de suite après avoir supprimé `UpdateCheck.json` du dossier de
-données local de l'utilisateur (`~/.local/share/PSGPOTools` sous Linux, `%LOCALAPPDATA%\PSGPOTools`
-sous Windows). La console des paramètres de mot de passe a la même barre d'état.
+données local de l'utilisateur (`~/.local/share/HMAD` sous Linux, `%LOCALAPPDATA%\HMAD` sous Windows).
+Dans la fenêtre de `Start-HMAD`, la barre d'état, en bas, montre ces éléments pour l'outil affiché.
 
-La version montre les [add-ons](../technical/add-ons.md#versions) chargés à côté de celle de HGPM
-(`HGPM 0.3.2 + Contoso 1.0.0`), et la commande de l'info-bulle met à jour avec HGPM ceux installés
-depuis la Gallery. Avec un add-on dont le paquet apporte HGPM, la Gallery n'est pas lue : HGPM se
-met à jour avec ce paquet.
+La version montre les [add-ons](../technical/add-ons.md#versions) chargés à côté de celle de HMAD
+(`HMAD 1.0.0 + Contoso 1.0.0`). Avec un add-on dont le paquet apporte HMAD, les releases ne sont pas
+lues : HMAD se met à jour avec ce paquet.
 
 ## Thèmes et réglages
 
-La barre d'outils bascule entre les thèmes clair et sombre, et ouvre la fenêtre **Settings** : la
-[configuration du domaine](configuration.md).
+**Paramètres**, dans la barre d'outils, ouvre la [configuration du domaine](configuration.md). Les thèmes
+clair et sombre se choisissent dans l'en-tête de la fenêtre de `Start-HMAD`, pour tous les outils, ou
+dans la barre d'outils quand la console est dans sa propre fenêtre.
 
 ## Langue
 
 La console est dans la langue de la session PowerShell : en français sur un système français, en
-anglais sinon, et `-Language` la choisit. Les textes viennent de `Resources/Strings/<langue>.psd1`
+anglais sinon, et `-Language` la choisit. Dans la fenêtre de `Start-HMAD`, la liste de l'en-tête la
+change pour tous les outils, et le choix est gardé. Les textes viennent de `Resources/Strings/<langue>.psd1`
 du module (`fr-FR.psd1`, avec les termes de la GPMC française) ; un texte qu'il ne traduit pas reste
 en anglais. Les noms des paramètres de sécurité, des préférences et les descriptions de la
 configuration viennent de `Resources/Strings/Catalogs/<langue>.psd1`, avec les noms de l'éditeur de
@@ -154,6 +157,6 @@ Sans domaine, la fenêtre montre `Samples/Directory.sample.json` sous un bandeau
 avec des OU, des liens et des GPO, pour découvrir la console. Ses modifications restent en mémoire.
 
 ```powershell
-$Sample = Join-Path (Split-Path (Get-Module HGPM).Path) 'Samples' 'Directory.sample.json'
+$Sample = Join-Path (Split-Path (Get-Module HMAD).Path) 'Samples' 'Directory.sample.json'
 Show-GPOManagerAvalonia -Directory (Import-PSGPODirectory -Path $Sample)
 ```

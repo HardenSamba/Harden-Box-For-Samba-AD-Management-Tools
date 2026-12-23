@@ -1,17 +1,18 @@
-# Documentation of HGPM, in English: https://jm2k69.github.io/PSGPOTools/en/
-# The French one is zensical.fr.toml. Both are built by .github/workflows/docs.yml, which also
-# copies docs/assets (the screenshots, shared) into each of them:
+# Documentation of HMAD, in English: https://hardensamba.github.io/Harden-Box-For-Samba-AD-Management-Tools/en/
+# The French one is zensical.fr.toml; the one of the directory is OADUC/zensical.toml, published
+# beside (../directory/en/). All are built by .github/workflows/docs.yml, which also
+# copies docs/assets (the screenshots, shared) into each language:
 #   zensical build --clean                          (docs/en -> site/en)
 #   zensical build --clean -f zensical.fr.toml      (docs/fr -> site/fr)
 
 [project]
-site_name = "HGPM"
-site_description = "Group Policy management console for Samba AD and Active Directory, on Windows and Linux, in PowerShell 7 and Avalonia."
-site_author = "JM2K69"
-site_url = "https://jm2k69.github.io/PSGPOTools/en/"
-copyright = "&copy; JM2K69 and the HGPM contributors"
-repo_url = "https://github.com/JM2K69/PSGPOTools"
-repo_name = "JM2K69/PSGPOTools"
+site_name = "HMAD"
+site_description = "Harden Box for Samba AD - Management Tools: one console and one PowerShell module for the Group Policy and the directory of Samba AD and Active Directory, on Windows and Linux."
+site_author = "HardenSamba"
+site_url = "https://hardensamba.github.io/Harden-Box-For-Samba-AD-Management-Tools/en/"
+copyright = "&copy; HardenSamba. HMAD is made from HGPM and OADUC, &copy; JM2K69"
+repo_url = "https://github.com/HardenSamba/Harden-Box-For-Samba-AD-Management-Tools"
+repo_name = "HardenSamba/Harden-Box-For-Samba-AD-Management-Tools"
 # The branch of the "Edit" links: master, where the work happens.
 edit_uri = "edit/master/docs/en/"
 docs_dir = "docs/en"
@@ -27,9 +28,9 @@ nav = [
     "getting-started/production.md",
   ] },
   { "Features" = [
-    "features/launcher.md",
-    # A section for each console of the launcher (Start-HGPM), then its tools, in the order of its tiles.
-    { "Group Policy Management" = [
+    "features/start-hmad.md",
+    # The tool Group Policy of the window of Start-HMAD, and its pages.
+    { "Group Policy" = [
       "features/console.md",
       "features/gpo-management.md",
       "features/modeling-results.md",
@@ -40,16 +41,16 @@ nav = [
       "features/delegation.md",
       "features/configuration.md",
     ] },
-    { "Password Settings" = [
-      "features/password-policies.md",
-    ] },
-    # The tools of the launcher that are not consoles of the domain.
     { "Tools" = [
       "features/wmi-filter-creator.md",
       "features/policy-analyzer.md",
       "features/audit-log.md",
+      "features/password-policies.md",
     ] },
   ] },
+  # The other tools of the window (users and computers, passwords, delegation, DNS, DHCP, sites, AD
+  # editor, configuration): their documentation, from OADUC/docs, is a site published beside this one.
+  { "Directory" = "https://hardensamba.github.io/Harden-Box-For-Samba-AD-Management-Tools/directory/en/" },
   { "Workflows" = [
     "workflows/index.md",
     "workflows/create-and-link.md",
@@ -164,6 +165,9 @@ nav = [
       "reference/commands/test-psgpoupdate.md",
       "reference/commands/test-psgpowmifilter.md",
     ] },
+    # The commands named as those of the modules of Microsoft.
+    "compatibility-grouppolicy.md",
+    "compatibility-activedirectory.md",
     "reference/configuration.md",
     "reference/well-known-accounts.md",
   ] },
@@ -196,12 +200,12 @@ exclude = ["changelog.md"]
 
 [project.extra]
 alternate = [
-  { name = "English", link = "https://jm2k69.github.io/PSGPOTools/en/", lang = "en" },
-  { name = "Français", link = "https://jm2k69.github.io/PSGPOTools/fr/", lang = "fr" },
+  { name = "English", link = "https://hardensamba.github.io/Harden-Box-For-Samba-AD-Management-Tools/en/", lang = "en" },
+  { name = "Français", link = "https://hardensamba.github.io/Harden-Box-For-Samba-AD-Management-Tools/fr/", lang = "fr" },
 ]
 
 [project.theme]
-# The logo of HGPM in the header of the site, and as the icon of its tabs (docs/assets/logo).
+# The logo of the console in the header of the site, and as the icon of its tabs (docs/assets/logo).
 logo = "assets/logo/hgpm.png"
 favicon = "assets/logo/favicon.png"
 language = "en"

@@ -92,7 +92,7 @@ included, from its `tokenGroups` (`Get-OADUCAccountGroupSid`).
 - **Whether it administers the domain** (`IsDomainAdministrator`): Domain Admins (RID 512) or
   Enterprise Admins (RID 519), by the SID of the group whatever its name in the language of the
   domain controller, or Administrators (`S-1-5-32-544`), in its groups. Only an administrator of
-  the domain changes the configuration of OADUC; when its groups cannot be read, the account is
+  the domain changes the configuration of HMAD; when its groups cannot be read, the account is
   not one.
 - **Its tier in the audit log** (`AuditTier`), read when `Audit.Path` is set: `Tier0` for an
   administrator of the domain, `Tier1` or `Tier2` when one of its groups is in `Audit.Tiers`, else

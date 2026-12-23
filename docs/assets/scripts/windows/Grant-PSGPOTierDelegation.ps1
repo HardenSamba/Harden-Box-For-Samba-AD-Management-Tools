@@ -1,7 +1,7 @@
 #Requires -Version 7.4
 <#
 .SYNOPSIS
-    Delegates from Windows, finely, to the technicians of Tier 1 and Tier 2 of the HGPM lab the
+    Delegates from Windows, finely, to the technicians of Tier 1 and Tier 2 of the HMAD lab the
     creation of GPOs, and the links of GPOs to the OUs of their tier.
 .DESCRIPTION
     After New-PSGPOTierLab.ps1, for each tier, to its group (GPO-Tier1-Admins with tiers1,
@@ -9,7 +9,7 @@
 
     - Link GPOs, as the Delegation tab of GPMC gives it on an OU: read and write of gPLink and
       gPOptions on the OU of the tier and the OUs below it.
-    - The creation of GPOs, through the approval workflow of HGPM: a fine delegation,
+    - The creation of GPOs, through the approval workflow of HMAD: a fine delegation,
       never Group Policy Creator Owners (which creates GPOs outside the workflow). The
       configuration of the domain must have the workflow enabled with both groups as its
       creators (the console: Settings, Workflow); Initialize-PSGPOWorkflow -Apply then gives
@@ -21,7 +21,7 @@
 
     LDAP with the Kerberos identity of the session (System.DirectoryServices, part of Windows):
     no RSAT needed, Active Directory or Samba AD. Run it in a session of a domain administrator;
-    the HGPM module for the workflow.
+    the HMAD module for the workflow.
 .PARAMETER Server
     A domain controller of the domain; the domain of the computer by default.
 .EXAMPLE
@@ -29,7 +29,7 @@
 .EXAMPLE
     .\Grant-PSGPOTierDelegation.ps1 -Server ADDS.powershell.labo -WhatIf
 .LINK
-    https://jm2k69.github.io/PSGPOTools/en/getting-started/lab/
+    https://github.com/HardenSamba/Harden-Box-For-Samba-AD-Management-Tools/blob/master/docs/en/getting-started/lab.md
 #>
 [CmdletBinding(SupportsShouldProcess)]
 param(

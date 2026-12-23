@@ -30,7 +30,7 @@ groupes, délégation, workflow d'approbation et partages centraux.
 
     ![Le journal d'audit de powershell.labo](../assets/screenshots/66-audit-log-active-directory.fr.png)
 
-    ![Les événements de HGPM dans l'Observateur d'événements](../assets/screenshots/67-event-viewer.png)
+    ![Les événements de HMAD dans l'Observateur d'événements](../assets/screenshots/67-event-viewer.png)
 
 ## Monter le vôtre
 
@@ -117,7 +117,7 @@ pourrait le créer et en être propriétaire ([durcissement](../technical/harden
     [Télécharger windows/Grant-PSGPOTierDelegation.ps1](../assets/scripts/windows/Grant-PSGPOTierDelegation.ps1){ download }
 
     ```powershell
-    Import-Module HGPM
+    Import-Module HMAD
     .\Grant-PSGPOTierDelegation.ps1 -WhatIf
     .\Grant-PSGPOTierDelegation.ps1
     ```
@@ -133,7 +133,7 @@ pourrait le créer et en être propriétaire ([durcissement](../technical/harden
     [Télécharger linux/Grant-PSGPOTierDelegation.ps1](../assets/scripts/linux/Grant-PSGPOTierDelegation.ps1){ download }
 
     ```powershell
-    Import-Module HGPM
+    Import-Module HMAD
     ./Grant-PSGPOTierDelegation.ps1 -Server dc.hardenbox.labo -WhatIf
     ./Grant-PSGPOTierDelegation.ps1 -Server dc.hardenbox.labo
     ```

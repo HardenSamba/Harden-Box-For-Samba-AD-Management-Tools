@@ -1,6 +1,6 @@
 # SYSVOL
 
-OADUC garde un seul fichier dans SYSVOL : la configuration du domaine,
+La partie annuaire de HMAD garde un seul fichier dans SYSVOL : la configuration du domaine,
 `SYSVOL\<domaine>\OADUC\Configuration.psd1` (`\\<dc>\SYSVOL\<domaine>\OADUC\Configuration.psd1`),
 lu et écrit **sur le contrôleur de domaine depuis lequel l'annuaire a été lu** : Samba ne
 réplique pas SYSVOL entre contrôleurs de domaine. C'est pourquoi `Get-OADUCDirectory` lit le
@@ -54,7 +54,7 @@ valeur par défaut de `Resources/Configuration.psd1` du module
 - **Une modification de l'annuaire** : refusée pour un annuaire en lecture seule, demandée aux
   add-ons (`BeforeChange`) avant que rien ne soit écrit, puis écrite dans le journal d'audit
   (`SaveConfiguration`).
-- **Droits** : OADUC n'en pose aucun. SYSVOL laisse Utilisateurs authentifiés lire le fichier et
+- **Droits** : HMAD n'en pose aucun. SYSVOL laisse Utilisateurs authentifiés lire le fichier et
   seuls les administrateurs l'écrire : un technicien ne peut pas se donner une autre
   configuration, et un compte qui n'est pas administrateur du domaine se le voit dire.
 

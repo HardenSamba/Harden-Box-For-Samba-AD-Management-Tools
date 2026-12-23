@@ -1,14 +1,23 @@
-# HGPM
+# HMAD
 
-**HGPM** est une console de gestion des stratégies de groupe, dans l'esprit de GPMC, écrite
-en PowerShell 7 avec une interface [Avalonia](https://avaloniaui.net/). Elle fonctionne sous
-**Windows et Linux**, et gère aussi bien les GPO des domaines **Samba AD** que ceux d'**Active
-Directory**.
+**HMAD** (Harden Box for Samba AD - Management Tools) gère un domaine, **Samba AD** ou **Active
+Directory**, depuis **Windows et Linux** : ses stratégies de groupe, comme GPMC, et son annuaire
+(utilisateurs, groupes, ordinateurs, stratégies de mot de passe, délégation, DNS, DHCP, sites). C'est
+un seul module PowerShell 7, avec une seule console, `Start-HMAD`, faite avec
+[Avalonia](https://avaloniaui.net/), et une commande pour tout ce que fait la console.
 
-!!! info "Un produit de la communauté Hardenad"
-    HGPM est un produit de la communauté [Hardenad](https://hardenad.net/). **À propos**, dans le
-    [lanceur](features/launcher.md#a-propos) (`Start-HGPM`), donne la version du module installée
-    et mène à [hardenad.net](https://hardenad.net/).
+Cette documentation est celle du module et des stratégies de groupe. Les outils de l'annuaire ont la
+leur, à côté : [l'annuaire](https://hardensamba.github.io/Harden-Box-For-Samba-AD-Management-Tools/directory/fr/).
+
+!!! info "D'où vient HMAD"
+    HMAD est un fork de [HGPM](https://github.com/JM2K69/PSGPOTools) (PSGPOTools), un produit de la
+    communauté [Hardenad](https://hardenad.net/), dans lequel [OADUC](https://github.com/JM2K69/OADUC)
+    a été importé ; tous deux sont de JM2K69. Il remplace les deux modules : voir
+    [venir de HGPM ou d'OADUC](getting-started/installation.md#venir-de-hgpm-ou-doaduc).
+
+![La fenêtre HMAD](assets/screenshots/hmad-window.fr.png)
+
+La page Gestion de stratégie de groupe, sur les deux domaines du [labo](getting-started/lab.md) :
 
 === "Samba AD (Linux)"
 
@@ -18,15 +27,27 @@ Directory**.
 
     ![La vue Group Policy Management sur un domaine Active Directory](assets/screenshots/65-console-active-directory.fr.png)
 
-## Ce qu'elle fait
+## Ce qu'il fait
 
 <div class="grid cards" markdown>
 
-- **Le lanceur**
+- **Une seule fenêtre**
 
-    `Start-HGPM` : une tuile pour chaque outil de HGPM, dans la langue et le thème choisis pour
-    tous.
-    [Le lanceur](features/launcher.md)
+    `Start-HMAD` : tous les outils du module dans une fenêtre, dans la même langue, le même thème et sur
+    le même domaine.
+    [La fenêtre HMAD](features/start-hmad.md)
+
+- **L'annuaire**
+
+    Les utilisateurs, groupes, ordinateurs et unités d'organisation, LAPS, la délégation par rôles, le
+    DNS, le DHCP, les sites, et tous les attributs de l'annuaire.
+    [L'annuaire](https://hardensamba.github.io/Harden-Box-For-Samba-AD-Management-Tools/directory/fr/)
+
+- **Des commandes aux noms de celles de Microsoft**
+
+    Les noms des modules GroupPolicy (`Get-GPO`, `Set-GPRegistryValue`...) et ActiveDirectory
+    (`Get-ADUser`, `New-ADUser`...), pour Samba AD et Active Directory, depuis Windows et Linux.
+    [GroupPolicy](compatibility-grouppolicy.md), [ActiveDirectory](compatibility-activedirectory.md)
 
 - **Vue Group Policy Management**
 
@@ -55,9 +76,8 @@ Directory**.
 
 - **Stratégies de mot de passe (PSO)**
 
-    Une deuxième console, `Show-PSOManagerAvalonia`, pour les stratégies de mot de passe affinées,
-    comme le Centre d'administration Active Directory : les créer, les appliquer, et voir celle qui
-    s'applique à un utilisateur ou à un groupe, et pourquoi.
+    Les stratégies de mot de passe affinées, comme le Centre d'administration Active Directory : les
+    créer, les appliquer, et voir celle qui s'applique à un utilisateur ou à un groupe, et pourquoi.
     [Stratégies de mot de passe](features/password-policies.md)
 
 - **Créateur de filtres WMI**
@@ -95,7 +115,7 @@ Directory**.
 ## Par où commencer
 
 1. [Installer le module](getting-started/installation.md) et ce qu'il demande sur votre plateforme.
-2. [Ouvrir le lanceur](getting-started/first-steps.md) et ouvrir un outil sur votre domaine.
+2. [Ouvrir HMAD](getting-started/first-steps.md) sur votre domaine.
 3. Suivre un [workflow](workflows/index.md) : créer et lier une GPO, la sauvegarder et la
    restaurer, faire approuver les GPO des techniciens Tier 1.
 

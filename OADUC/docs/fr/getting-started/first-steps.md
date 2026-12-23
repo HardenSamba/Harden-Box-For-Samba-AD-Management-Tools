@@ -1,39 +1,42 @@
 # Premiers pas
 
-## Commencer par le lanceur
+## Commencer par la fenêtre
 
 ```powershell
-Import-Module OADUC
-Start-OADUC
+Import-Module HMAD
+Start-HMAD -View Users                             # le domaine de l'ordinateur
+Start-HMAD -View Users -Server dc.hardenbox.labo   # Linux : d'abord un ticket Kerberos (kinit)
 ```
 
-[Le lanceur](../features/launcher.md) a une tuile pour chaque console d'OADUC : **Utilisateurs et
-ordinateurs**, **Paramètres de mot de passe** et le **Journal d'audit**. Un clic ouvre la console sur le domaine de l'ordinateur, dans la langue choisie dans sa liste. Chaque
-console est aussi une commande, qui prend les paramètres que la tuile ne donne pas, comme
-ci-dessous.
+[La fenêtre de Start-HMAD](../features/start-hmad.md) a tous les outils de HMAD dans sa barre de
+navigation : pour l'annuaire, **Utilisateurs et ordinateurs**, **Mots de passe**, **Délégation**,
+**DNS**, **DHCP**, **Sites et services**, **Éditeur AD**, **Journal d'audit** et **Configuration**. Un
+outil s'ouvre la première fois qu'il est choisi, et reste comme on l'a laissé quand un autre est
+affiché. Chaque console est aussi une commande, qui l'ouvre dans une fenêtre à elle et prend des
+paramètres que la fenêtre ne donne pas, comme ci-dessous.
 
-À la première ouverture d'une fenêtre, OADUC télécharge et installe le runtime Avalonia de
+À la première ouverture d'une fenêtre, HMAD télécharge et installe le runtime Avalonia de
 l'ordinateur, une fois ([installation](installation.md#le-runtime-avalonia)).
 
-![Le lanceur](../assets/screenshots/01-launcher.fr.png)
+![La fenêtre de HMAD, sur les utilisateurs et ordinateurs](https://hardensamba.github.io/Harden-Box-For-Samba-AD-Management-Tools/fr/assets/screenshots/hmad-users.fr.png)
 
 ## Langue et thème
 
-La liste en haut du lanceur (**English**, **Français**) change aussitôt la langue du lanceur, et
-celle des consoles ouvertes ensuite ; **Mode sombre** / **Mode clair** change le thème de toutes
-les fenêtres d'OADUC. Les deux sont gardés pour la fois suivante.
+L'en-tête de la fenêtre a la liste des langues (**English**, **Français**) et **Mode sombre** /
+**Mode clair**, pour tous les outils. Les deux sont gardés pour la fois suivante.
 
 ```powershell
-Start-OADUC -Language fr-FR              # le lanceur et ses consoles en français
+Start-HMAD -Language fr-FR               # la fenêtre et ses outils en français
 Show-OADUCAuditLog -Language fr-FR       # une console seule, en français
 ```
 
-Sans `-Language`, le lanceur démarre sur la langue choisie la dernière fois, sinon sur la langue de
-la session, en anglais quand OADUC n'en a pas de traduction.
+Sans `-Language`, la fenêtre démarre sur la langue choisie la dernière fois, sinon sur la langue de la
+session ; une console seule, sur la langue de la session. Les deux sont en anglais quand HMAD n'en a
+pas de traduction.
 
 ## Les utilisateurs et les ordinateurs
 
-La tuile **Utilisateurs et ordinateurs**, ou sa commande, ouvre la console du domaine, comme
+L'outil **Utilisateurs et ordinateurs**, ou sa commande, ouvre la console du domaine, comme
 Utilisateurs et ordinateurs Active Directory : l'arborescence du domaine, les objets d'un conteneur,
 la recherche, les propriétés d'un objet, et les actions dans le menu d'un clic droit : Nouveau,
 Réinitialiser le mot de passe, Déplacer, Supprimer, Renommer, Ajouter à un groupe...
@@ -45,16 +48,16 @@ Show-OADUCUsersAndComputers -Server dc.hardenbox.labo    # Linux : d'abord un ti
 
 ![La console des utilisateurs et des ordinateurs](../assets/screenshots/05-users-computers.fr.png)
 
-Sur un ordinateur hors domaine, elle affiche le domaine d'exemple d'OADUC, en démonstration : ses
+Sur un ordinateur hors domaine, elle affiche le domaine d'exemple de HMAD, en démonstration : ses
 modifications restent en mémoire. Voir [Utilisateurs et ordinateurs](../features/users-and-computers.md).
 
-La tuile **Paramètres de mot de passe** (`Show-OADUCPasswordSettings`) ouvre les stratégies de mot de
+L'outil **Mots de passe** (`Show-OADUCPasswordSettings`) ouvre les stratégies de mot de
 passe affinées (PSO) du domaine, comme le Centre d'administration Active Directory : voir
 [Paramètres de mot de passe](../features/password-settings.md).
 
 ## Le journal d'audit
 
-La tuile **Journal d'audit**, ou sa commande, montre ce que les consoles et les commandes ont
+L'outil **Journal d'audit** (sa page **Annuaire**), ou sa commande, montre ce que les consoles et les commandes ont
 modifié dans le domaine : qui, quand, depuis quel ordinateur, sur quel objet.
 
 ```powershell
@@ -87,7 +90,7 @@ $domain.GetContainers() | Select-Object Name, Kind, DistinguishedName
 $domain.FindContainer('CN=Users,DC=hardenbox,DC=labo').CanCreate('user')   # le compte peut-il y créer un utilisateur ?
 ```
 
-Sans `-Server`, OADUC lit le domaine sur son émulateur PDC, trouvé par l'ordinateur lui-même quand
+Sans `-Server`, HMAD lit le domaine sur son émulateur PDC, trouvé par l'ordinateur lui-même quand
 c'est un contrôleur de domaine, sinon par le domaine de l'ordinateur (Windows, ou `smb.conf` /
 `krb5.conf` sous Linux). Donnez le contrôleur de domaine par son nom DNS quand il ne peut pas :
 Kerberos demande le nom, pas l'adresse IP.
@@ -175,12 +178,12 @@ Sans domaine, `Import-OADUCDirectory` en lit un dans un fichier JSON, ses modifi
 mémoire : un exemple est livré avec le module.
 
 ```powershell
-Import-OADUCDirectory -Path (Join-Path (Split-Path (Get-Module OADUC).Path) 'Samples' 'Directory.sample.json')
+Import-OADUCDirectory -Path (Join-Path (Split-Path (Get-Module HMAD).Path) 'OADUC' 'Samples' 'Directory.sample.json')
 ```
 
 ## La configuration du domaine
 
-Lire le domaine lit aussi sa configuration d'OADUC : `Configuration.psd1` dans
+Lire le domaine lit aussi sa configuration pour l'annuaire : `Configuration.psd1` dans
 `SYSVOL\<domaine>\OADUC`, la même pour toutes les consoles du domaine, écrite par ses
 administrateurs seulement. Elle ne contient que les paramètres qu'elle change ; les autres gardent
 les valeurs par défaut du module. `Get-OADUCConfiguration` dit où elle est, si elle existe, et les

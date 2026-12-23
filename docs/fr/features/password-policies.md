@@ -1,11 +1,13 @@
 # Stratégies de mot de passe (PSO)
 
-![La tuile Paramètres de mot de passe](../assets/screenshots/58-tile-password-settings.fr.png){ align=right width="170" }
+L'outil **Mots de passe** de [Start-HMAD](start-hmad.md) gère les **stratégies de mot de passe
+affinées** du domaine (objets de paramètres de mot de passe, PSO), comme le *Centre d'administration
+Active Directory*, pour les **domaines Windows et Samba AD**, depuis **Windows ou Linux**. Il a sa page
+dans la [documentation de l'annuaire](https://hardensamba.github.io/Harden-Box-For-Samba-AD-Management-Tools/directory/fr/features/password-settings/).
 
-`Show-PSOManagerAvalonia` ouvre la deuxième console de HGPM : les **stratégies de mot de passe
-affinées** du domaine (objets de paramètres de mot de passe, PSO), comme le *Centre
-d'administration Active Directory* les gère, pour les **domaines Windows et Samba AD**, depuis
-**Windows ou Linux**.
+`Show-PSOManagerAvalonia`, sur cette page, ouvre la console des PSO des commandes `*-PSGPO*` dans sa
+propre fenêtre : les mêmes vues et les mêmes règles, ses modifications dans le journal d'audit des
+stratégies de groupe.
 
 ```powershell
 # Le domaine de l'ordinateur (session Windows, ou ticket Kerberos sous Linux)
@@ -127,8 +129,8 @@ ne les concerne.
 ## Droits
 
 Par défaut, seuls les administrateurs du domaine lisent et modifient les PSO : un autre compte voit
-un conteneur vide, et **Nouveau...** est grisé. Les modifications vont dans le journal d'audit de
-HGPM (`Get-PSGPOAuditLog`) : `NewPasswordPolicy`, `SetPasswordPolicy` (ce qui a changé, les sujets
+un conteneur vide, et **Nouveau...** est grisé. Les modifications vont dans le journal d'audit des
+stratégies de groupe (`Get-PSGPOAuditLog`) : `NewPasswordPolicy`, `SetPasswordPolicy` (ce qui a changé, les sujets
 ajoutés et retirés), `RemovePasswordPolicy`.
 
 ## Les commandes

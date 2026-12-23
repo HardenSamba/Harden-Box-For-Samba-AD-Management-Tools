@@ -1,7 +1,7 @@
 # Configuration of the domain
 
-The configuration of HGPM is **the one of the domain**, the same for every console of the
-domain:
+The configuration of the Group Policy in HMAD is **the one of the domain**, the same for every console
+of the domain:
 
 ```text
 \\<domain controller>\SYSVOL\<domain>\PSGPOTools\Configuration.psd1
@@ -19,6 +19,10 @@ domain:
   controller, or Administrators.
 - It is read as data (`Import-PowerShellDataFile`), never run. A file that cannot be read or holds
   a wrong value is reported, and the defaults apply.
+
+The tools of the directory have a configuration of their own (`SYSVOL\<domain>\OADUC`), read and changed
+in the tool **Configuration** of [Start-HMAD](start-hmad.md): see
+[its settings](https://hardensamba.github.io/Harden-Box-For-Samba-AD-Management-Tools/directory/en/reference/configuration/).
 
 ```powershell
 @{

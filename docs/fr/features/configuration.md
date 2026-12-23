@@ -1,7 +1,7 @@
 # Configuration du domaine
 
-La configuration de HGPM est **celle du domaine**, la même pour toutes les consoles du
-domaine :
+La configuration des stratégies de groupe dans HMAD est **celle du domaine**, la même pour toutes les
+consoles du domaine :
 
 ```text
 \\<contrôleur de domaine>\SYSVOL\<domaine>\PSGPOTools\Configuration.psd1
@@ -21,6 +21,10 @@ domaine :
   langue du contrôleur de domaine, ou Administrateurs.
 - Elle est lue comme des données (`Import-PowerShellDataFile`), jamais exécutée. Un fichier
   illisible ou qui contient une valeur fausse est signalé, et les valeurs par défaut s'appliquent.
+
+Les outils de l'annuaire ont leur propre configuration (`SYSVOL\<domaine>\OADUC`), lue et modifiée dans
+l'outil **Configuration** de [Start-HMAD](start-hmad.md) : voir
+[ses réglages](https://hardensamba.github.io/Harden-Box-For-Samba-AD-Management-Tools/directory/fr/reference/configuration/).
 
 ```powershell
 @{

@@ -5,15 +5,15 @@
 The windows are [Avalonia 11](https://avaloniaui.net/), hosted by PowerShell 7.4:
 
 - the **XAML** of each window is a string a function of the module builds
-  (`Get-OADUCLauncherWindowXaml`, `Get-OADUCAuditLogWindowXaml`), parsed at runtime
+  (`Get-OADUCUsersWindowXaml`, `Get-OADUCAuditLogWindowXaml`...), parsed at runtime
   (`AvaloniaRuntimeXamlLoader.Parse`): no compiled assembly in the module. Each one takes
   `Get-OADUCWindowResourceXaml`: the styles, the icons and the brushes of both themes, the same in
-  every window. What depends on the data (the tiles of the launcher) is built in code;
+  every window. What depends on the data (the items of a menu, the fields of a form) is built in code;
 - the application is set up once per process (`SetupWithoutStarting`, the Fluent theme and the one
   of the `DataGrid`); a module imported again reuses it. On Linux, `DISPLAY` is `:0` when the
   process has none;
-- the data of the lists are small PowerShell classes (`AvaloniaAuditRow`, `AvaloniaStatusItem`,
-  `AvaloniaTreeNode`), not `PSCustomObject`: Avalonia binds to their properties.
+- the data of the lists are small PowerShell classes (`OADUCAvaloniaAuditRow`,
+  `OADUCAvaloniaStatusItem`, `OADUCAvaloniaTreeNode`), not `PSCustomObject`: Avalonia binds to their properties.
 
 ## The runtime
 
@@ -27,8 +27,12 @@ them into place at once: `Avalonia/bin/<rid>` of the module when it can be writt
 runtime is checked again: its files pinned, and no other library next to them.
 
 `OADUC_NUGET_SOURCE` gives another source (a NuGet feed, or a folder of `.nupkg` files);
-`OADUC_AVALONIA_NO_DOWNLOAD=1` forbids the download. `OADUC/Avalonia/Get-AvaloniaBinaries.ps1`
+`OADUC_AVALONIA_NO_DOWNLOAD=1` forbids the download. `HMAD/Avalonia/Get-AvaloniaBinaries.ps1`
 installs the runtime beforehand, or for another platform.
+
+`Start-HMAD` loads the runtime with the function of the Group Policy (`Initialize-PSGPOAvaloniaRuntime`):
+the same packages and the same checks, with the variables `PSGPOTOOLS_NUGET_SOURCE` and
+`PSGPOTOOLS_AVALONIA_NO_DOWNLOAD`, and `PSGPOTools/Avalonia/<version>/<rid>` as the folder of the user.
 
 ## The texts of the windows
 
@@ -38,18 +42,19 @@ translates the XAML of a window before it is parsed: the values of its `Header`,
 (`{...}`). The texts the code sets go through `Get-OADUCText`. Both read
 `Resources/Strings/<culture>.psd1` ([file formats](file-formats.md#the-texts-of-the-interface)).
 
-A window is in the language it is given (`-Language`), by default the one of the session. The
-launcher changes its language in its list: its texts and its tiles at once, the consoles opened
-after it, and the next start. The commands, their messages and their errors stay in English.
+A window is in the language it is given (`-Language`), by default the one of the session. The list
+of the header of `Start-HMAD` changes the language of every tool: the window opens again on the same
+tool, its consoles are built again, and the choice is kept for the next start. The commands, their
+messages and their errors stay in English.
 
 ## The theme
 
 The windows start on the theme of the system. The **Dark mode** / **Light mode** button of any
-window (the launcher, the audit log) changes every window open, the text and the icon of their
-button too; a window opened later starts on it. The choice is kept in the settings of the user
-(`Theme`): the consoles the launcher starts, each in its process, start on it, and while a process
-has a window, it looks at the settings once a second, so that its windows follow a theme chosen in
-another process.
+window (the one of `Start-HMAD`, a console opened alone) changes every window open, the text and the
+icon of their button too; a window opened later starts on it. The theme is the one of HMAD, for the
+Group Policy as for the directory: the choice is kept in the settings of the user (`Theme`, in
+`PSGPOTools/settings.json`), and while a process has a window, it looks at them once a second, so that
+its windows follow a theme chosen in another process.
 
 The brushes of both themes (`PrimaryBrush`, `BackgroundBrush`, `TextBrush`...) are in
 `Get-OADUCWindowResourceXaml`; the windows use them as `{DynamicResource ...}`.
@@ -67,7 +72,7 @@ draw them.
 `Resources/oaduc.png` (256 x 256, transparent) is the icon of every window (title bar, task bar)
 and the image of their header, shown in 44 x 44. An add-on can give others: its hook `WindowLogo`
 is asked once per kind, `Icon` or `Header`, and gives the path of an image
-([add-ons](add-ons.md)). A path that is not a file, or a hook that fails, keeps the logo of OADUC,
+([add-ons](add-ons.md)). A path that is not a file, or a hook that fails, keeps the logo of HMAD,
 said in the technical log. A logo that cannot be read leaves the window without it: it is never a
 reason not to open it.
 
@@ -76,20 +81,20 @@ reason not to open it.
 The items of the status bar of the consoles are built by `Get-OADUCStatusBarItem` without any
 Avalonia type: this computer (its name, its system, its role when it is a domain controller), its
 addresses, its domain, the domain controller the directory was read from and the account, and the
-version of OADUC with a dot (green: the latest of the PowerShell Gallery; orange: a newer one, its
-command in the tooltip; grey: the Gallery was not read). They are tested without a UI.
+version of HMAD with a dot (green: the latest of the releases on GitHub; orange: a newer one, its
+command in the tooltip; grey: the releases were not read). They are tested without a UI.
 
 ## The code of a window
 
-The named controls of a window (`Name='...'` in its XAML) are in one table, `$ui`, by their name:
-the launcher reads them from its XAML in one loop (`Get-OADUCAvaloniaNamedControl`), the audit log
-window from the list of its names (`Get-OADUCAvaloniaControl`). The functions of a window are
+The named controls of a window (`Name='...'` in its XAML) are in one table (`$ui`, `$dnsUi`...), by
+their name: a console reads them from its XAML in one loop (`Get-OADUCAvaloniaNamedControl`), the
+audit log window from the list of its names (`Get-OADUCAvaloniaControl`). The functions of a window are
 defined inside it, and its state, its functions and its handlers live in the scope of the window
 while it is open.
 
 !!! note "Closures"
     A handler made with `GetNewClosure()` runs in a new dynamic module: it no longer sees the
-    private functions of the module. OADUC keeps closures for data (the token of a loop, the entry
+    private functions of the module. HMAD keeps closures for data (the token of a loop, the entry
     of a window of the theme); a handler that calls the module is not a closure.
 
 ## The console of the users and computers { #the-console-of-the-users-and-computers }
@@ -135,7 +140,7 @@ Avalonia set up with `SetupWithoutStarting()` runs no message loop by itself: ea
 own (`Invoke-OADUCWindowLoop`, `Dispatcher.UIThread.MainLoop`) until it is closed, and the call
 blocks until then. The handler that stops the loop holds the token of its own window
 (`GetNewClosure`): closing a window stops its loop only. In HGPM, a handler that looked for the
-token when it ran found the one of the window whose code was running then: closing the launcher
+token when it ran found the one of the window whose code was running then: closing its launcher
 stopped the loop of a console opened from it, whose window stayed open without its code.
 
 On Windows, a window is made topmost for a moment, then activated (`Show-OADUCWindow`): a process
@@ -151,29 +156,37 @@ the window as its source, with the exception and the script and the line where i
 same error again within 5 seconds is said once. The GUI tests open the windows without it: an
 error there stops the loop, closes the window, and goes to the caller: the test fails.
 
-## The consoles of the launcher
+## The consoles in the window of Start-HMAD { #the-consoles-in-the-window-of-start-hmad }
 
-`Start-OADUC` shows a tile for each console. A click starts the console in a PowerShell process of
-its own: the same `pwsh` and the same OADUC, `-NoProfile`, in the language of the launcher, with a
-command that can be read in the list of the processes. On Windows the process has a hidden console
-of its own: closing the terminal of the launcher does not close the consoles.
+`Start-HMAD` shows the consoles of the directory and of the Group Policy in one window, in one
+process (`Code/HMAD/Private/HMADConsoleHost.ps1`,
+[more on the main site](https://hardensamba.github.io/Harden-Box-For-Samba-AD-Management-Tools/en/technical/user-interface/#one-window)).
+A console has one code, for a window of its own and for a page of that window:
 
-- Several consoles can be open at once, each with its own windows and loop; one that fails does
-  not close the others, and they stay open once the launcher is closed.
-- The tile of an open console is disabled until its process ends.
-- A console that does not open says why: its process writes the reason to the technical log and
-  to a file the launcher reads, and stops with the code 1; the launcher shows it.
+- Its command opens it with `Open-HMADConsole`, which runs its function (`Start-OADUC*Window`,
+  `Start-OADUC*Console`): as it is for a window of its own; in a dynamic module (`HMAD.Page.<name>`)
+  for a page. The functions `Start-*` and `Initialize-*` of the console are made again in that
+  module, so its variables stay there: the handlers of a page never find those of another one. The
+  other functions are those of HMAD, with its language, its theme, its caches and its add-ons.
+- Its XAML goes through `New-HMADConsoleWindow`: a window, or the content of the page with its
+  resources and styles. In a page, the logo (`logoImage`), the button of the theme
+  (`themeToggleButton`) and the status bar (`statusBar`) of the console are hidden: the window has
+  its own. Its status bar shows the items of the console shown (`statusBarList`).
+- Its names are looked up in `Get-HMADNameScope`, its keys (F5, Ctrl+F) are handled on
+  `Get-HMADKeyTarget`: the window, or the page.
+- `Invoke-OADUCWindowLoop` returns at once in a page: the loop of the window of `Start-HMAD` runs it.
 
-Run in the process of the launcher, a console would run in its loop, the handlers of one window
-would find the variables of another, and closing the launcher would stop the consoles opened from
-it, as HGPM found.
+A console that does not open says why in its page, with **Retry**, and in the technical log of the
+Group Policy part; the other tools go on. A new console uses these functions and has its line in
+`Get-HMADTool` (`HMADTool.ps1`). The variables of the module that its `Start-*` and `Initialize-*`
+functions read (`$script:`) are in the list of `Open-HMADConsole`.
 
 ## Long operations in the background { #long-operations-in-the-background }
 
 A console runs what takes seconds or minutes in a worker (`OADUCWindowOperation.ps1`): a runspace
-of its own, opened by `New-OADUCWindowWorker`, with OADUC imported in it once (some seconds on
+of its own, opened by `New-OADUCWindowWorker`, with HMAD imported in it once (some seconds on
 Windows, where the module is scanned; the first operation waits for it). The window stays drawn
-and answers meanwhile. No window of this version runs an operation there yet: its tests run it in
+and answers meanwhile. No console of the directory runs an operation there yet: its tests run it in
 a window of their own.
 
 - `Start-OADUCWindowOperation` runs a block in the worker, one at a time: a second one is refused
@@ -181,16 +194,16 @@ a window of their own.
   error (`-Failed`).
 - `Stop-OADUCWindowOperation` cancels it: the pipeline of the worker is stopped between two
   commands (a call to a domain controller ends first), then `-Cancelled` is called.
-- The block runs in the scope of the module in the worker: it finds the functions of OADUC, not the
-  variables of the window; what it needs is given with `-ArgumentList`. The objects of OADUC go to
+- The block runs in the scope of the module in the worker: it finds the functions of HMAD, not the
+  variables of the window; what it needs is given with `-ArgumentList`. The objects of HMAD go to
   the worker and back as they are, as its classes are the same types in both runspaces. The worker
   gets the language and the configuration of the domain of the window when the operation starts.
 - Without a worker (`-Worker $null`), the block runs on the thread of the window, posted: the GUI
   tests do it where their mocks are.
 
 !!! note "Classes and runspaces"
-    A method of a class of OADUC that calls the module runs in the runspace that calls it, in its
-    own import of OADUC: called in the worker, it finds the state of the module of the worker, the
+    A method of a class of HMAD that calls the module runs in the runspace that calls it, in its
+    own import of HMAD: called in the worker, it finds the state of the module of the worker, the
     add-ons that runspace loaded, not those of the window. The GUI test checks it: an add-on of the
     window and another of the worker, and a change made in the worker refused by the add-on of the
     worker. The timer of an operation runs `Start-Sleep -Milliseconds 0` every 5 ms, so that the
@@ -201,11 +214,11 @@ a window of their own.
 
 ## Tests of the window
 
-`Start-OADUCLauncherWindow -OnShown { param($Ui) ... }` (and `Start-OADUCUsersWindow`,
-`Start-OADUCPasswordPolicyWindow`, `Start-OADUCAuditLogWindow`, the private functions behind
-`Start-OADUC`, `Show-OADUCUsersAndComputers`, `Show-OADUCPasswordSettings` and
-`Show-OADUCAuditLog`) opens the real window and runs the
-block once it is shown, with its controls by name: the GUI tests click, type and check what the
-window shows, then the window closes, and an error of the block is the error of the call. They run
-on Windows and in the X session of a Linux computer (Xvfb in the CI), and are skipped when the
+`Start-OADUCUsersWindow -OnShown { param($Ui) ... }` (and `Start-OADUCPasswordPolicyWindow`,
+`Start-OADUCAuditLogWindow` and the others, the private functions behind
+`Show-OADUCUsersAndComputers`, `Show-OADUCPasswordSettings`, `Show-OADUCAuditLog`...) opens the real
+window and runs the block once it is shown, with its controls by name: the GUI tests click, type and
+check what the window shows, then the window closes, and an error of the block is the error of the
+call. `Start-HMADWindow -OnShown { param($Ui) ... }` does the same for the window of `Start-HMAD`,
+with `$Ui.ShowPage` to show a tool and `$Ui.State` for what is shown. They run on Windows and in the X session of a Linux computer (Xvfb in the CI), and are skipped when the
 Avalonia runtime is not installed ([tests](tests.md)).

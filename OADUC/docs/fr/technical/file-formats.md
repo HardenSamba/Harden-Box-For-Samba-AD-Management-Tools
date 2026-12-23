@@ -1,8 +1,9 @@
 # Formats de fichiers
 
-Les fichiers qu'OADUC lit et écrit en dehors de l'annuaire : la configuration du domaine, les
-paramètres de l'utilisateur, le journal d'audit, le journal technique, les textes de l'interface et
-le runtime Avalonia épinglé.
+Les fichiers que la partie annuaire de HMAD lit et écrit en dehors de l'annuaire : la configuration du
+domaine, les paramètres de l'utilisateur, le journal d'audit, le journal technique, les textes de
+l'interface et le runtime Avalonia épinglé. `Resources/` est le dossier `HMAD/OADUC/Resources/` du
+module.
 
 ## La configuration du domaine
 
@@ -16,24 +17,24 @@ Audit     Enabled, Path, Tiers (Tier1, Tier2), Readers, TierReaders (Tier1, Tier
 Log       Level, RetentionDays, SystemLog
 Console   MinimumVersion
 View      ShowUnmanaged
-AddOns    une table par add-on, à son nom sans OADUC. (Contoso pour OADUC.Contoso)
+AddOns    une table par add-on, à son nom sans HMAD. (Contoso pour HMAD.Contoso)
 ```
 
 Les deux fichiers sont lus comme des données (`Import-PowerShellDataFile`), jamais exécutés. Les
 clés du domaine passent sur les valeurs par défaut, table par table. Une configuration du domaine
 qui ne peut pas être lue, qui contient une valeur fausse ou qui exige une console plus récente
 (`Console.MinimumVersion`) est laissée de côté avec un avertissement : les valeurs par défaut
-s'appliquent. Une clé que cette console ne connaît pas (une version plus récente d'OADUC l'a
+s'appliquent. Une clé que cette console ne connaît pas (une version plus récente de HMAD l'a
 écrite) est laissée de côté avec un avertissement, les autres sont utilisées, et elle est gardée
 quand la configuration est enregistrée à nouveau.
 
-Quand OADUC l'écrit (`Save-OADUCAddOnConfiguration`), le fichier est en UTF-8 sans BOM, ses clés
+Quand HMAD l'écrit (`Save-OADUCAddOnConfiguration`), le fichier est en UTF-8 sans BOM, ses clés
 triées, ses valeurs des tables, `$true` / `$false`, des nombres, des listes (`@('a', 'b')`) ou des
 textes entre apostrophes. Il est vérifié et relu avant de remplacer le fichier, et la modification
 est une ligne du journal d'audit (`SaveConfiguration`) :
 
 ```powershell
-# Configuration of OADUC for the domain hardenbox.labo, for every console of the domain:
+# Configuration of HMAD for the domain hardenbox.labo, for every console of the domain:
 # the settings changed from the defaults of the module (Get-OADUCConfiguration shows them all).
 # Written by HARDENBOX\Administrator with the console; read as data.
 @{
@@ -54,24 +55,18 @@ donne les valeurs utilisées.
 
 ## Les paramètres de l'utilisateur
 
-`settings.json`, dans le dossier de configuration de l'utilisateur : `%APPDATA%\OADUC\settings.json`
-(Windows), `~/.config/OADUC/settings.json` (Linux). Un objet JSON, en UTF-8 :
+Deux fichiers `settings.json`, dans le dossier de configuration de l'utilisateur (`%APPDATA%` sous
+Windows, `~/.config` sous Linux), un par partie de HMAD. Chacun est un objet JSON, en UTF-8 :
 
-```json
-{
-  "Theme": "Dark",
-  "Language": "fr-FR"
-}
-```
-
-| Clé | Quoi |
-|---|---|
-| `Theme` | `Dark` ou `Light` : le thème choisi avec le bouton **Mode sombre** / **Mode clair** d'une fenêtre ; sans elle, le thème du système |
-| `Language` | la langue choisie dans la liste du lanceur : `Start-OADUC` démarre dans cette langue la fois suivante |
+| Fichier | Clé | Quoi |
+|---|---|---|
+| `PSGPOTools/settings.json` | `Theme` | `Dark` ou `Light` : le thème choisi avec le bouton **Mode sombre** / **Mode clair** de n'importe quelle fenêtre de HMAD ; sans elle, le thème du système |
+| `PSGPOTools/settings.json` | `Language` | la langue choisie dans l'en-tête de `Start-HMAD`, qui démarre dans cette langue la fois suivante |
+| `OADUC/settings.json` | `ManagedOnly` | `true` ou `false` : le bouton **Ce que je gère** de la console des utilisateurs et des ordinateurs |
 
 Un fichier qui ne peut pas être lu vaut comme aucun fichier. Les paramètres sont ceux de
-l'utilisateur : ceux du domaine sont dans sa configuration. `OADUC_SETTINGS_PATH` donne un autre
-fichier (les tests le posent).
+l'utilisateur : ceux du domaine sont dans sa configuration. `PSGPOTOOLS_SETTINGS_PATH` et
+`OADUC_SETTINGS_PATH` donnent d'autres fichiers (les tests les posent).
 
 ## Le journal d'audit
 
@@ -90,9 +85,9 @@ est `Tier0`, `Tier1`, `Tier2` ou `Unassigned`. Un fichier du même nom que le co
 ouvrir (quelqu'un d'autre l'a créé) est laissé tel quel : la ligne va dans un fichier d'un nouveau
 nom à côté, `...-oaduc-<8 chiffres hexadécimaux>.jsonl`, et un avertissement le dit.
 
-HGPM écrit son journal d'audit sur le même partage, dans les mêmes dossiers : ses fichiers se
-terminent par `.jsonl` sans `-oaduc`, ses lignes sont au format `PSGPOTools.Audit/1`. Chacun
-laisse de côté les lignes de l'autre.
+La partie stratégies de groupe de HMAD écrit son journal d'audit sur le même partage, dans les mêmes
+dossiers : ses fichiers se terminent par `.jsonl` sans `-oaduc`, ses lignes sont au format
+`PSGPOTools.Audit/1`. Chaque partie laisse de côté les lignes de l'autre.
 
 Une ligne, montrée ici sur plusieurs lignes (dans le fichier, c'est une seule ligne) :
 
@@ -136,7 +131,7 @@ Une ligne, montrée ici sur plusieurs lignes (dans le fichier, c'est une seule l
 
 `Seq` et `PrevHash` sont en tête de la ligne. La première ligne d'un fichier a le `Seq` 1, et
 chaque ligne suivante le `Seq` de la précédente plus 1 ; une ligne qui suit une ligne sans `Seq`
-repart de 1. OADUC lit les 64 derniers Ko d'un fichier pour trouver sa dernière ligne, puis ajoute
+repart de 1. HMAD lit les 64 derniers Ko d'un fichier pour trouver sa dernière ligne, puis ajoute
 la nouvelle ligne en une seule écriture. Le lecteur vérifie chaque ligne avec la précédente, le
 dossier et le propriétaire de son fichier : *Vérifiée*, *Altérée*, *Non chaînée*, *Tier
 différent*, *Propriétaire différent* ([journal d'audit](../features/audit-log.md)).
@@ -163,7 +158,7 @@ La rétention (`Invoke-OADUCAuditRetention`) met les fichiers d'un mois ancien d
 | Combien de temps | `Log.RetentionDays` jours (30) : la première fois que la console y écrit, elle supprime les fichiers plus anciens ; 0 les garde |
 
 Une entrée est une ligne : l'heure en UTC à la milliseconde, le niveau en majuscules sur 11
-caractères, ce qui l'a écrite (`LDAP`, `Launcher`, `Add-ons`, `Audit log`, le nom d'une commande du
+caractères, ce qui l'a écrite (`LDAP`, `DNS`, `Add-ons`, `Audit log`, le nom d'une commande du
 système...) sur 12 caractères, puis le message. En dessous, en retrait de quatre espaces, ses
 détails (`Nom: valeur`, une ligne chacun), et pour une erreur son exception et l'endroit où elle
 s'est produite (`at` et les lignes de sa pile de script) :
@@ -171,7 +166,7 @@ s'est produite (`at` et les lignes de sa pile de script) :
 ```text
 2026-11-24T09:14:03.512Z ERROR       LDAP         LDAP connection to dc.hardenbox.labo:389 failed: The LDAP server is unavailable. The server cannot be reached: check the name (dc.hardenbox.labo), the DNS and that port 389 is open.
     Exception: System.Management.Automation.MethodInvocationException: The LDAP server is unavailable.
-    at New-OADUCLdapConnection, .../OADUC.psm1: line ...
+    at New-OADUCLdapConnection, .../HMAD.psm1: line ...
 2026-11-24T09:15:40.077Z INFORMATION smbclient    Exit code 1.
     Command: smbclient //files.hardenbox.labo/ad-audit --use-kerberos=required -c ls
     Error: NT_STATUS_ACCESS_DENIED listing \*
@@ -190,16 +185,18 @@ que reçoit un texte, à la même place dans les deux.
 
 ```powershell
 @{
-    'Choose a console' = 'Choisissez une console'
-    '{0} did not open: {1}' = '{0} ne s''est pas ouvert : {1}'
+    'Read the domain again (F5)' = 'Relire le domaine (F5)'
+    'The objects of {0} cannot be read: {1}' = 'Les objets de {0} ne peuvent pas être lus : {1}'
 }
 ```
 
 Les langues de l'interface sont `en-US` et une par fichier. Une culture prend son fichier, sinon le
 fichier de sa langue (`fr-CA` prend `fr-FR.psd1`), sinon l'anglais. Un texte sans traduction
-s'affiche en anglais, jamais vide. Un nouveau fichier est une nouvelle langue : dans la liste du
-lanceur, et dans
+s'affiche en anglais, jamais vide. Un nouveau fichier est une nouvelle langue des consoles de
+l'annuaire, que liste
 [`Get-OADUCInterfaceLanguage -ListAvailable`](../reference/commands/get-oaducinterfacelanguage.md).
+La partie stratégies de groupe et la fenêtre de `Start-HMAD` ont un fichier à elles, du même nom, dans
+`HMAD/Resources/Strings/` : la liste de l'en-tête montre les langues de ce dossier.
 Un test vérifie que chaque fichier traduit chaque texte du code et du XAML, avec les mêmes valeurs.
 
 ## AvaloniaPackages.json { #avaloniapackagesjson }
@@ -235,6 +232,8 @@ il est fait, et chaque fichier du runtime de chaque plateforme.
 
 Un paquet dont le SHA-512 diffère n'est pas extrait. Un runtime n'est chargé que si chacun de ses
 fichiers a son SHA-256, sans autre bibliothèque (`.dll`, `.so`, `.dylib`) à côté.
-`CI/Update-AvaloniaFiles.ps1` réécrit `Files` après un changement des paquets. Le dossier d'un
+`CI/Update-AvaloniaFiles.ps1` réécrit `Files` après un changement des paquets, dans
+`HMAD/Resources/AvaloniaPackages.json`, celui de la partie stratégies de groupe ; le fichier de
+l'annuaire en est une copie, à remplacer ensuite. Le dossier d'un
 runtime installé a un `packages.json` : l'`Id`, la `Version` et le `Sha512` des paquets dont il est
 fait.

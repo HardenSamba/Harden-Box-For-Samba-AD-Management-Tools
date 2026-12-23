@@ -9,20 +9,20 @@ depuis le commit du tag.
 
 | Fichier | Contenu |
 |---|---|
-| `HGPM-<version>.zip` | le module, comme sur la PowerShell Gallery (sans le runtime Avalonia) |
-| `HGPM-<version>-win-x64.zip`, `-win-arm64`, `-linux-x64`, `-linux-arm64` | le module avec le runtime Avalonia de la plateforme, dans `Avalonia/bin/<rid>` |
+| `HMAD-<version>.zip` | le module, sans le runtime Avalonia |
+| `HMAD-<version>-win-x64.zip`, `-win-arm64`, `-linux-x64`, `-linux-arm64` | le module avec le runtime Avalonia de la plateforme, dans `Avalonia/bin/<rid>` |
 | `SHA256SUMS` | le SHA-256 de chaque archive et de chaque fichier du module |
 
-Le module des archives, et de la PowerShell Gallery, est celui que les tests de la CI ont exécuté :
-il est construit une fois, et la construction est reproductible (les mêmes octets depuis les mêmes
-sources, sous Windows et sous Linux : la CI le vérifie à chaque commit).
+Le module des archives est celui que les tests de la CI ont exécuté : il est construit une fois, et la
+construction est reproductible (les mêmes octets depuis les mêmes sources, sous Windows et sous Linux :
+la CI le vérifie à chaque commit).
 
 ## Vérifier ce que vous avez téléchargé
 
 Le SHA-256 d'une archive, comparé à `SHA256SUMS` :
 
 ```powershell
-$archive = 'HGPM-0.3.2-win-x64.zip'
+$archive = 'HMAD-1.0.0-preview1-win-x64.zip'
 $expected = (Get-Content SHA256SUMS | Where-Object { $_.EndsWith("  $archive") }).Split(' ')[0]
 (Get-FileHash $archive -Algorithm SHA256).Hash.ToLower() -eq $expected
 ```
@@ -30,19 +30,19 @@ $expected = (Get-Content SHA256SUMS | Where-Object { $_.EndsWith("  $archive") }
 Son attestation, avec la CLI GitHub (depuis un ordinateur qui a internet) :
 
 ```bash
-gh attestation verify HGPM-0.3.2-win-x64.zip --repo JM2K69/PSGPOTools
+gh attestation verify HMAD-1.0.0-preview1-win-x64.zip --repo HardenSamba/Harden-Box-For-Samba-AD-Management-Tools
 ```
 
 Elle dit que le fichier a été construit par le workflow Release du dépôt, depuis le commit du tag,
-et échoue pour tout autre fichier. Un fichier d'un module installé depuis la PowerShell Gallery se
-vérifie de la même façon (`HGPM.psm1`, `HGPM.psd1`...) : `SHA256SUMS` les a tous.
+et échoue pour tout autre fichier. Un fichier du module, une fois extrait, se vérifie de la même façon
+(`HMAD.psm1`, `HMAD.psd1`...) : `SHA256SUMS` les a tous.
 
 Par défaut, `gh` accepte n'importe quel workflow du dépôt, depuis n'importe quelle référence. Sur un
 poste d'administration, exigez le workflow de release et le tag attendu : un autre tag, ou un
 fichier attesté par un autre workflow, échoue alors.
 
 ```bash
-gh attestation verify HGPM-0.3.2-win-x64.zip --repo JM2K69/PSGPOTools --signer-workflow JM2K69/PSGPOTools/.github/workflows/release.yml --source-ref refs/tags/v0.3.2
+gh attestation verify HMAD-1.0.0-preview1-win-x64.zip --repo HardenSamba/Harden-Box-For-Samba-AD-Management-Tools --signer-workflow HardenSamba/Harden-Box-For-Samba-AD-Management-Tools/.github/workflows/release.yml --source-ref refs/tags/v1.0.0-preview1
 ```
 
 ## L'installer
@@ -51,31 +51,33 @@ Windows : débloquez l'archive avant de l'extraire. Téléchargés depuis intern
 seraient marqués, et la stratégie d'exécution `RemoteSigned` refuserait les scripts non signés.
 
 ```powershell
-Unblock-File .\HGPM-0.3.2-win-x64.zip
-Expand-Archive .\HGPM-0.3.2-win-x64.zip -DestinationPath $env:TEMP\HGPM-0.3.2
-$modules = "$env:ProgramFiles\PowerShell\Modules\HGPM"      # tous les utilisateurs ; $HOME\Documents\PowerShell\Modules\HGPM pour un seul
-New-Item -ItemType Directory -Path $modules -Force | Out-Null
-Copy-Item $env:TEMP\HGPM-0.3.2\HGPM "$modules\0.3.2" -Recurse
+Unblock-File .\HMAD-1.0.0-preview1-win-x64.zip
+$modules = "$env:ProgramFiles\PowerShell\Modules"      # tous les utilisateurs ; $HOME\Documents\PowerShell\Modules pour un seul
+Expand-Archive .\HMAD-1.0.0-preview1-win-x64.zip -DestinationPath $modules      # le dossier HMAD
 ```
 
 Linux :
 
 ```bash
-unzip HGPM-0.3.2-linux-x64.zip -d /tmp/hgpm
-mkdir -p ~/.local/share/powershell/Modules/HGPM      # un utilisateur ; /usr/local/share/powershell/Modules pour tous
-cp -r /tmp/hgpm/HGPM ~/.local/share/powershell/Modules/HGPM/0.3.2
+mkdir -p ~/.local/share/powershell/Modules      # un utilisateur ; /usr/local/share/powershell/Modules pour tous
+unzip HMAD-1.0.0-preview1-linux-x64.zip -d ~/.local/share/powershell/Modules      # le dossier HMAD
 ```
+
+Une version plus récente remplace le dossier : supprimez-le d'abord
+([mises à jour](installation.md#mettre-a-jour-hmad)).
 
 Ensuite, pour que rien ne soit jamais cherché sur internet :
 
 | Variable | Effet |
 |---|---|
 | `PSGPOTOOLS_AVALONIA_NO_DOWNLOAD=1` | le runtime Avalonia n'est jamais téléchargé : celui de l'archive est utilisé |
-| `PSGPOTOOLS_SKIP_UPDATE_CHECK=1` | la PowerShell Gallery n'est pas lue pour une version plus récente |
+| `PSGPOTOOLS_SKIP_UPDATE_CHECK=1` | les releases de GitHub ne sont pas lues pour une version plus récente |
 
 Les fichiers ADMX viennent du magasin central du domaine, ou de `%windir%\PolicyDefinitions` ;
 sous Linux, du paquet de Microsoft copié avec le module : `Install-PSGPOAdmx -MsiPath` l'installe,
-vérifié comme un téléchargement ([Installation](installation.md#les-fichiers-admx)).
+vérifié comme un téléchargement ([Installation](installation.md#les-fichiers-admx)). La fenêtre qui
+[propose le magasin central](installation.md#central-store-proposed) télécharge ses fichiers : sans
+internet, créez plutôt le magasin avec `Install-PSGPOAdmx -CentralStore -MsiPath`.
 
 ## Le runtime est vérifié à chaque fois
 
@@ -102,15 +104,15 @@ système.
 ## La signature
 
 Quand la release est signée avec Authenticode (le certificat est un secret du workflow de
-release), chaque script du module est signé, et le catalogue `HGPM.cat` liste chaque fichier du
+release), chaque script du module est signé, et le catalogue `HMAD.cat` liste chaque fichier du
 module :
 
 ```powershell
-$module = "$env:ProgramFiles\PowerShell\Modules\HGPM\0.3.2"
-Get-AuthenticodeSignature "$module\HGPM.psm1"
+$module = "$env:ProgramFiles\PowerShell\Modules\HMAD"
+Get-AuthenticodeSignature "$module\HMAD.psm1"
 # Le runtime d'une archive hors ligne n'est pas dans le catalogue (le module le vérifie, ci-dessus), ni le fichier qu'ajoute Install-PSResource.
 $skip = @(Get-ChildItem "$module\Avalonia\bin" -Recurse -File -ErrorAction SilentlyContinue).Name + 'PSGetModuleInfo.xml'
-Test-FileCatalog -Path $module -CatalogFilePath "$module\HGPM.cat" -FilesToSkip $skip
+Test-FileCatalog -Path $module -CatalogFilePath "$module\HMAD.cat" -FilesToSkip $skip
 ```
 
 Les releases ne sont pas encore signées : avec la stratégie d'exécution `AllSigned`, signez le
@@ -122,10 +124,10 @@ ci-dessus.
 Chacun peut reconstruire le module depuis le tag, et le comparer à la release :
 
 ```powershell
-git clone --branch v0.3.2 https://github.com/JM2K69/PSGPOTools
-cd PSGPOTools
+git clone --branch v1.0.0-preview1 https://github.com/HardenSamba/Harden-Box-For-Samba-AD-Management-Tools.git
+cd Harden-Box-For-Samba-AD-Management-Tools
 ./CI/03_Build.ps1
-(Get-FileHash HGPM/HGPM.psm1 -Algorithm SHA256).Hash.ToLower()   # la ligne HGPM/HGPM.psm1 de SHA256SUMS
+(Get-FileHash HMAD/HMAD.psm1 -Algorithm SHA256).Hash.ToLower()   # la ligne HMAD/HMAD.psm1 de SHA256SUMS
 ```
 
 Pour une release signée, la signature ajoutée aux scripts change leurs octets : vérifiez plutôt la

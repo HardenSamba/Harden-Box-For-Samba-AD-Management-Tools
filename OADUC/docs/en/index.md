@@ -1,26 +1,31 @@
-# OADUC
+# HMAD - Directory
 
-**OADUC** (Open Active Directory Users and Computers) is a console for the users and computers of
-a domain, in the spirit of Active Directory Users and Computers, written in PowerShell 7 with an
-[Avalonia](https://avaloniaui.net/) interface. It runs on **Windows and Linux**, and works with
-**Samba AD** and **Windows Active Directory** domains alike.
+This site documents the directory part of **HMAD** (Harden Box for Samba AD - Management Tools): the
+users, groups and computers of a domain, its passwords, its delegation, its DNS, DHCP and sites, in
+the spirit of the consoles of Windows, in PowerShell 7 with an [Avalonia](https://avaloniaui.net/)
+interface. It runs on **Windows and Linux**, and works with **Samba AD** and **Windows Active
+Directory** domains alike.
 
-!!! info "The first release: the foundation and the consoles"
-    OADUC 0.1.0 has its foundation (lot 0): the access to the domain, its configuration,
-    the logs, the audit log, the add-ons, the updates and the launcher; the consoles of the users
-    and computers and of the password settings (lot 1); LAPS (lot 2); the permissions, the
-    delegation of control and its roles (lot 3); the DNS of the domain, over LDAP (lot 4); the DHCP
-    servers of Windows, Kea and ISC dhcpd (lot 5); Sites and Services and the Directory Editor (lot 6):
-    see [the roadmap](#roadmap).
+!!! info "One module"
+    HMAD is one PowerShell module: the directory (the commands `*-OADUC*`, this site) and the Group
+    Policy (the commands `*-PSGPO*`). Its [main site](https://hardensamba.github.io/Harden-Box-For-Samba-AD-Management-Tools/en/) has the installation, the window of
+    `Start-HMAD` and the Group Policy.
 
-![The launcher](assets/screenshots/01-launcher.png)
+![The window of HMAD, on the users and computers](https://hardensamba.github.io/Harden-Box-For-Samba-AD-Management-Tools/en/assets/screenshots/hmad-users.png)
 
-## Derived from HGPM
+## Where it comes from
 
-OADUC is derived from [HGPM](https://jm2k69.github.io/PSGPOTools/en/) (PSGPOTools), a module of
-the same author for Samba AD and Active Directory. Its foundation was copied from HGPM, renamed,
-and changed for the objects of the directory: the file `NOTICE` of the module says what. Both are under the Apache License 2.0. Both can write their audit log on
-the same share ([beside HGPM](features/audit-log.md#beside-hgpm)).
+The directory part of HMAD is [OADUC](https://github.com/JM2K69/OADUC) 0.1.0 (Open Active Directory
+Users and Computers), by JM2K69, imported with its history. OADUC is itself derived from
+[HGPM](https://github.com/JM2K69/PSGPOTools) (PSGPOTools), by the same author, which is the Group
+Policy part of HMAD: its foundation was copied from HGPM, renamed, and changed for the objects of the
+directory. The file `NOTICE` of the module says what. All are under the Apache License 2.0.
+
+The commands keep the prefix `OADUC`, and so do the names a domain already has: the folder `OADUC` of
+SYSVOL, the source `OADUC` of the event log, the files of the audit log. A domain managed with OADUC
+is managed with HMAD without a migration. The directory and the Group Policy each write an audit log,
+which can be on the same share ([beside the audit log of the Group
+Policy](features/audit-log.md#beside-hgpm)).
 
 ## What it brings
 
@@ -40,11 +45,29 @@ the same share ([beside HGPM](features/audit-log.md#beside-hgpm)).
     and why, on Windows and Samba AD alike.
     [Password Settings](features/password-settings.md)
 
-- **The launcher**
+- **Delegation**
 
-    `Start-OADUC`: a tile for each console of OADUC, in the language and the theme chosen for all
-    of them: the users and computers, the password settings, the audit log.
-    [The launcher](features/launcher.md)
+    The permissions of an object, the delegation of control, the roles of the domain, and who holds
+    what on its containers and DNS zones.
+    [Delegation](features/delegation.md)
+
+- **DNS and DHCP**
+
+    The DNS zones of the domain and their records, over LDAP; the DHCP servers of Windows, Kea and
+    ISC dhcpd.
+    [DNS](features/dns.md), [DHCP](features/dhcp.md)
+
+- **Sites and services, AD Editor**
+
+    The topology of the replication of the forest, and every entry of the directory with its
+    attributes.
+    [Sites and services](features/sites-and-services.md), [AD Editor](features/directory-editor.md)
+
+- **One window**
+
+    `Start-HMAD`: every console is a tool of the same window, in the language and the theme chosen
+    for all of them.
+    [The window of Start-HMAD](features/start-hmad.md)
 
 - **Audit log**
 
@@ -76,9 +99,9 @@ the same share ([beside HGPM](features/audit-log.md#beside-hgpm)).
 
 - **Add-ons and updates**
 
-    Modules beside OADUC that add to it (tag `OADUCAddOn`, contract 1: the logo of the windows, a
+    Modules beside HMAD that add to it (tag `HMADAddOn`, contract 1: the logo of the windows, a
     check before each change, what they know of a change in the audit log), and the newer
-    versions of the PowerShell Gallery said at import.
+    releases of HMAD on GitHub said at import.
     [Add-ons](technical/add-ons.md)
 
 </div>
@@ -94,22 +117,24 @@ the same share ([beside HGPM](features/audit-log.md#beside-hgpm)).
 | **Audit log on a share** | The UNC path on Windows; `smbclient` and the Samba Python bindings on Linux |
 | **Interface** | Avalonia 11, installed on the first opening of a window; in English and French |
 
-## The roadmap { #roadmap }
+## The lots of OADUC { #lots }
 
-| Lot | What | |
-|---|---|---|
-| 0 | The foundation: the platform, LDAP, SYSVOL, the configuration of the domain, the logs, the languages, the audit log, the add-ons, the updates, the launcher | this version |
-| 1 | The console of the users and computers, as Active Directory Users and Computers (dsa.msc): the tree of the organizational units and containers, the objects, the search, their properties and actions | this version |
-| 2 | LAPS: the passwords of Windows LAPS (encrypted ones too) and of legacy LAPS, in the properties of a computer | this version |
-| 3 | The delegation by roles (RBAC): the Security page and its editor, the delegation of control, what an account manages, the roles of the domain and the console Delegation and Roles | this version |
-| 4 | DNS, over LDAP: the DNS Manager, its zones and records read and written, their permissions, the delegation of the DNS | this version |
-| 5 | DHCP: the DHCP console, the scopes, leases, reservations and options of Windows Server (MS-DHCPM), Kea (REST) and ISC dhcpd (OMAPI), the authorization of the servers | this version |
-| 6 | Sites and Services, as dssite.msc: the sites, subnets, site links and their schedules, bridges, servers and connections; the Directory Editor, the equivalent of ADSI Edit: every naming context, its entries and their attributes | this version |
+OADUC was built in lots, all in its version 0.1.0, the one HMAD imported:
 
-Each console comes as a tile of the launcher, and as a command.
+| Lot | What |
+|---|---|
+| 0 | The foundation: the platform, LDAP, SYSVOL, the configuration of the domain, the logs, the languages, the audit log, the add-ons, the updates, the launcher |
+| 1 | The console of the users and computers, as Active Directory Users and Computers (dsa.msc): the tree of the organizational units and containers, the objects, the search, their properties and actions |
+| 2 | LAPS: the passwords of Windows LAPS (encrypted ones too) and of legacy LAPS, in the properties of a computer |
+| 3 | The delegation by roles (RBAC): the Security page and its editor, the delegation of control, what an account manages, the roles of the domain and the console Delegation and Roles |
+| 4 | DNS, over LDAP: the DNS Manager, its zones and records read and written, their permissions, the delegation of the DNS |
+| 5 | DHCP: the DHCP console, the scopes, leases, reservations and options of Windows Server (MS-DHCPM), Kea (REST) and ISC dhcpd (OMAPI), the authorization of the servers |
+| 6 | Sites and Services, as dssite.msc: the sites, subnets, site links and their schedules, bridges, servers and connections; the Directory Editor, the equivalent of ADSI Edit: every naming context, its entries and their attributes |
+
+Each console is a tool of the window of `Start-HMAD`, and a command.
 
 ## Where to start
 
 1. [Install the module](getting-started/installation.md) and what it needs on your platform.
-2. [Start the launcher](getting-started/first-steps.md) and read your domain.
+2. [Open the window](getting-started/first-steps.md) and read your domain.
 3. Put the [audit log](features/audit-log.md) on a share, for every console of the domain.

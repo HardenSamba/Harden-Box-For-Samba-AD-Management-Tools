@@ -1,12 +1,14 @@
 # Journal d'audit
 
-![La tuile Journal d'audit](../assets/screenshots/62-tile-audit-log.fr.png){ align=right width="170" }
-
-`Show-AuditLogAvalonia` (ou la tuile **Journal d'audit** de `Start-HGPM`) montre le journal d'audit
-de HGPM : chaque modification acceptée par le domaine, depuis une console ou une commande, la plus
+L'outil **Journal d'audit** de [Start-HMAD](start-hmad.md), page **Stratégies de groupe** (ou
+`Show-AuditLogAvalonia`, dans sa propre fenêtre), montre le journal d'audit des stratégies de groupe :
+chaque modification acceptée par le domaine, depuis une console ou une commande `*-PSGPO*`, la plus
 récente d'abord. Qui, quand, depuis quel ordinateur, sur quel contrôleur de domaine, quoi et sur
 quelle GPO, UO ou réglage. Il ne demande aucun droit sur le domaine : seulement la lecture du
 dossier du journal.
+
+Les modifications de l'annuaire (utilisateurs, groupes, DNS, DHCP...) sont dans un journal à elles, lu
+sur la page **Annuaire** du même outil : voir [son journal d'audit](https://hardensamba.github.io/Harden-Box-For-Samba-AD-Management-Tools/directory/fr/features/audit-log/).
 
 ```powershell
 Show-AuditLogAvalonia
@@ -38,7 +40,7 @@ Show-AuditLogAvalonia -Server dc.hardenbox.labo -Language fr-FR
 - **Le domaine** et **l'action** : ceux que contient le journal.
 - **La recherche** lit tous les textes d'une modification, détails compris : chaque mot doit être
   trouvé (`registry.pol tiers1`).
-- **Les colonnes des add-ons**, quand un add-on est installé avec HGPM : après *GPO ou objet* (un
+- **Les colonnes des add-ons**, quand un add-on est installé avec HMAD : après *GPO ou objet* (un
   ticket de changement, par exemple), chacune avec une liste de ses valeurs, les plus récentes
   d'abord, qui filtre les modifications ([add-ons](../technical/add-ons.md#une-colonne-du-journal-daudit)).
 - **Les détails** de la modification choisie : tout ce que le journal en garde, comme le contrôleur
@@ -151,9 +153,9 @@ Audit = @{
 `Initialize-PSGPOAuditShare` crée les dossiers des tiers et ajoute leurs droits, à partir des
 rôles, à ceux déjà en place (une même entrée n'est pas doublée). À relancer chaque fois que les
 groupes des tiers changent : les fichiers sont gardés, les nouveaux groupes ajoutés ; les droits
-d'un groupe retiré de la configuration restent, à retirer à la main. Le partage peut aussi être le
-journal d'audit d'[OADUC](https://jm2k69.github.io/OADUC/fr/features/audit-log/) : ses droits
-restent, comme `Initialize-OADUCAuditShare` laisse ceux de HGPM.
+d'un groupe retiré de la configuration restent, à retirer à la main. Le partage peut aussi contenir le
+[journal d'audit de l'annuaire](https://hardensamba.github.io/Harden-Box-For-Samba-AD-Management-Tools/directory/fr/features/audit-log/) : ses droits restent, comme
+`Initialize-OADUCAuditShare` laisse ceux des stratégies de groupe.
 
 ```powershell
 Initialize-PSGPOAuditShare -WhatIf
@@ -212,12 +214,13 @@ une copie de chaque modification hors de portée des techniciens. Le
 ## Rétention et archives
 
 Le journal central garde `Audit.RetentionMonths` mois (13 par défaut ; `0` garde tout) : ce mois-ci
-et ceux d'avant. `Invoke-PSGPOAuditRetention` met les fichiers de HGPM d'un mois plus ancien,
+et ceux d'avant. `Invoke-PSGPOAuditRetention` met les fichiers d'un mois plus ancien,
 de tous les tiers, dans `Archive\audit-<aaaa-MM>.zip` (avec leur dossier), vérifie que l'archive les
-contient, puis les supprime (sur un journal partagé avec OADUC, ses fichiers, `-oaduc`, et ses
-archives, `audit-oaduc-<aaaa-MM>.zip`, sont laissés à sa propre rétention) ; un mois déjà archivé reçoit les fichiers écrits depuis. Le dossier `Archive` a
-les droits du partage : le Tier 0 et les lecteurs le lisent. La rétention est écrite dans le
-journal lui-même (`PurgeAuditLog`).
+contient, puis les supprime ; un mois déjà archivé reçoit les fichiers écrits depuis. Sur un partage qui
+contient aussi le journal de l'annuaire, les fichiers de ce journal, `-oaduc`, et ses archives,
+`audit-oaduc-<aaaa-MM>.zip`, sont laissés à sa propre rétention (`Invoke-OADUCAuditRetention`). Le
+dossier `Archive` a les droits du partage : le Tier 0 et les lecteurs le lisent. La rétention est écrite
+dans le journal lui-même (`PurgeAuditLog`).
 
 Seuls les administrateurs du domaine et les purgeurs suppriment des fichiers du partage.
 Planifiez-la avec un purgeur, pas avec un administrateur : mettez un compte dédié dans un groupe de
@@ -231,15 +234,15 @@ domaine.
 
     ```powershell
     # Une fois, en administrateur du domaine (la clé racine KDS existe déjà quand des gMSA sont utilisés)
-    New-ADServiceAccount -Name hgpm-purge -DNSHostName hgpm-purge.contoso.com -PrincipalsAllowedToRetrieveManagedPassword 'ADMIN-SERVER$'
-    Add-ADGroupMember -Identity 'GPO-Audit-Purgers' -Members 'hgpm-purge$'   # Audit.Purgers = 'GPO-Audit-Purgers'
-    Install-ADServiceAccount hgpm-purge                                       # sur ADMIN-SERVER
+    New-ADServiceAccount -Name hmad-purge -DNSHostName hmad-purge.contoso.com -PrincipalsAllowedToRetrieveManagedPassword 'ADMIN-SERVER$'
+    Add-ADGroupMember -Identity 'GPO-Audit-Purgers' -Members 'hmad-purge$'   # Audit.Purgers = 'GPO-Audit-Purgers'
+    Install-ADServiceAccount hmad-purge                                       # sur ADMIN-SERVER
 
     Invoke-PSGPOAuditRetention -WhatIf
     # Chaque mois, en tant que gMSA : -LogonType Password sans mot de passe, Windows le récupère
-    $action = New-ScheduledTaskAction -Execute 'pwsh.exe' -Argument '-NoProfile -Command "Import-Module HGPM; Invoke-PSGPOAuditRetention"'
-    $principal = New-ScheduledTaskPrincipal -UserId 'CONTOSO\hgpm-purge$' -LogonType Password
-    Register-ScheduledTask -TaskName 'HGPM audit retention' -Action $action -Principal $principal -Trigger (New-ScheduledTaskTrigger -Weekly -WeeksInterval 4 -DaysOfWeek Sunday -At 3am)
+    $action = New-ScheduledTaskAction -Execute 'pwsh.exe' -Argument '-NoProfile -Command "Import-Module HMAD; Invoke-PSGPOAuditRetention"'
+    $principal = New-ScheduledTaskPrincipal -UserId 'CONTOSO\hmad-purge$' -LogonType Password
+    Register-ScheduledTask -TaskName 'HMAD audit retention' -Action $action -Principal $principal -Trigger (New-ScheduledTaskTrigger -Weekly -WeeksInterval 4 -DaysOfWeek Sunday -At 3am)
     ```
 
 === "Linux (un keytab)"
@@ -249,14 +252,14 @@ domaine.
 
     ```bash
     # Une fois, sur un contrôleur de domaine Samba, en root
-    samba-tool user add hgpm-purge --random-password
-    samba-tool group addmembers GPO-Audit-Purgers hgpm-purge
-    samba-tool domain exportkeytab /root/hgpm-purge.keytab --principal=hgpm-purge
-    # Copié sur l'ordinateur de la rétention, pour le seul compte hgpm
-    sudo install -o hgpm -g hgpm -m 600 hgpm-purge.keytab /etc/hgpm/hgpm-purge.keytab
+    samba-tool user add hmad-purge --random-password
+    samba-tool group addmembers GPO-Audit-Purgers hmad-purge
+    samba-tool domain exportkeytab /root/hmad-purge.keytab --principal=hmad-purge
+    # Copié sur l'ordinateur de la rétention, pour le seul compte hmad
+    sudo install -o hmad -g hmad -m 600 hmad-purge.keytab /etc/hmad/hmad-purge.keytab
 
     # Chaque mois
-    echo '0 3 1 * * hgpm kinit -k -t /etc/hgpm/hgpm-purge.keytab hgpm-purge && pwsh -NoProfile -Command "Import-Module HGPM; Invoke-PSGPOAuditRetention -Server dc.contoso.com"' | sudo tee /etc/cron.d/hgpm-audit-retention
+    echo '0 3 1 * * hmad kinit -k -t /etc/hmad/hmad-purge.keytab hmad-purge && pwsh -NoProfile -Command "Import-Module HMAD; Invoke-PSGPOAuditRetention -Server dc.contoso.com"' | sudo tee /etc/cron.d/hmad-audit-retention
     ```
 
 ## Le journal du système, pour un SIEM
@@ -275,7 +278,10 @@ du journal technique partent aussi dans le journal du système, où un SIEM les 
 | La [posture](../technical/hardening.md#posture) (`Test-PSGPOSecurityPosture -SystemLog`) | 4000 un résumé (Information ; Warning avec un constat *High*), Warning 4001 chaque constat *High* | `[4000]`, `[4001]` |
 | Une fois par ordinateur | `Register-PSGPOEventSource`, en administrateur | rien |
 
-![Les événements de HGPM dans l'Observateur d'événements](../assets/screenshots/67-event-viewer.png)
+La source et l'étiquette gardent le nom de HGPM, d'où viennent ces commandes : les filtres et les alertes
+faits avant HMAD continuent. Les modifications de l'annuaire ont la source `OADUC`.
+
+![Les événements de HMAD dans l'Observateur d'événements](../assets/screenshots/67-event-viewer.png)
 
 Le message dit quoi, par qui, d'où et sur quoi, puis l'entrée du journal d'audit en JSON :
 

@@ -1,38 +1,41 @@
 # First steps
 
-## Start with the launcher
+## Start with the window
 
 ```powershell
-Import-Module OADUC
-Start-OADUC
+Import-Module HMAD
+Start-HMAD -View Users                             # the domain of the computer
+Start-HMAD -View Users -Server dc.hardenbox.labo   # Linux: a Kerberos ticket first (kinit)
 ```
 
-[The launcher](../features/launcher.md) has a tile for each console of OADUC: **Users and
-Computers**, **Password Settings** and the **Audit Log**. A click opens the console on the domain of the computer, in the language chosen in its list. Each console is also a
-command, which takes the parameters the tile does not give, as below.
+[The window of Start-HMAD](../features/start-hmad.md) has every tool of HMAD in its navigation bar:
+for the directory, **Users and computers**, **Passwords**, **Delegation**, **DNS**, **DHCP**, **Sites
+and services**, **AD Editor**, **Audit Log** and **Configuration**. A tool opens the first time it is
+chosen, and stays as it was left when another one is shown. Each console is also a command, which
+opens it in a window of its own and takes parameters the window does not give, as below.
 
-The first time a window opens, OADUC downloads and installs the Avalonia runtime of the computer,
+The first time a window opens, HMAD downloads and installs the Avalonia runtime of the computer,
 once ([installation](installation.md#the-avalonia-runtime)).
 
-![The launcher](../assets/screenshots/01-launcher.png)
+![The window of HMAD, on the users and computers](https://hardensamba.github.io/Harden-Box-For-Samba-AD-Management-Tools/en/assets/screenshots/hmad-users.png)
 
 ## Language and theme
 
-The list at the top of the launcher (**English**, **Français**) changes the language of the
-launcher at once, and of the consoles opened after; **Dark mode** / **Light mode** changes the
-theme of every window of OADUC. Both are kept for the next time.
+The header of the window has the list of the languages (**English**, **Français**) and **Dark mode** /
+**Light mode**, for every tool. Both are kept for the next time.
 
 ```powershell
-Start-OADUC -Language fr-FR              # the launcher and its consoles in French
+Start-HMAD -Language fr-FR               # the window and its tools in French
 Show-OADUCAuditLog -Language fr-FR       # a console alone, in French
 ```
 
-Without `-Language`, the launcher starts on the language last chosen, else on the language of the
-session, in English when OADUC has no translation for it.
+Without `-Language`, the window starts on the language last chosen, else on the language of the
+session; a console alone, on the language of the session. Both are in English when HMAD has no
+translation for it.
 
 ## The users and computers
 
-The tile **Users and Computers**, or its command, opens the console of the domain, as Active
+The tool **Users and computers**, or its command, opens the console of the domain, as Active
 Directory Users and Computers: the tree of the domain, the objects of a container, the search, the
 properties of an object, and the actions in the menu of a right-click: New, Reset Password, Move,
 Delete, Rename, Add to a group...
@@ -44,16 +47,16 @@ Show-OADUCUsersAndComputers -Server dc.hardenbox.labo    # Linux: a Kerberos tic
 
 ![The console of the users and computers](../assets/screenshots/05-users-computers.png)
 
-On a computer in no domain, it shows the sample domain of OADUC, as a demonstration: its changes
+On a computer in no domain, it shows the sample domain of HMAD, as a demonstration: its changes
 stay in memory. See [Users and Computers](../features/users-and-computers.md).
 
-The tile **Password Settings** (`Show-OADUCPasswordSettings`) opens the fine-grained password
+The tool **Passwords** (`Show-OADUCPasswordSettings`) opens the fine-grained password
 policies (PSO) of the domain, as the Active Directory Administrative Center: see
 [Password Settings](../features/password-settings.md).
 
 ## The audit log
 
-The tile **Audit Log**, or its command, shows what the consoles and the commands changed in the
+The tool **Audit Log** (its page **Directory**), or its command, shows what the consoles and the commands changed in the
 domain: who, when, from which computer, on which object.
 
 ```powershell
@@ -86,7 +89,7 @@ $domain.GetContainers() | Select-Object Name, Kind, DistinguishedName
 $domain.FindContainer('CN=Users,DC=hardenbox,DC=labo').CanCreate('user')   # may the account create a user there?
 ```
 
-Without `-Server`, OADUC reads the domain from its PDC emulator, found by the computer itself when
+Without `-Server`, HMAD reads the domain from its PDC emulator, found by the computer itself when
 it is a domain controller, else through the domain of the computer (Windows, or `smb.conf` /
 `krb5.conf` on Linux). Give the domain controller by its DNS name when it cannot: Kerberos needs
 the name, not the IP address.
@@ -170,12 +173,12 @@ Without a domain, `Import-OADUCDirectory` reads one from a JSON file, its change
 sample is shipped with the module.
 
 ```powershell
-Import-OADUCDirectory -Path (Join-Path (Split-Path (Get-Module OADUC).Path) 'Samples' 'Directory.sample.json')
+Import-OADUCDirectory -Path (Join-Path (Split-Path (Get-Module HMAD).Path) 'OADUC' 'Samples' 'Directory.sample.json')
 ```
 
 ## The configuration of the domain
 
-Reading the domain reads its configuration of OADUC too: `Configuration.psd1` in
+Reading the domain reads its configuration for the directory too: `Configuration.psd1` in
 `SYSVOL\<domain>\OADUC`, the same for every console of the domain, written by its administrators
 only. It holds only the settings it changes; the others keep the defaults of the module.
 `Get-OADUCConfiguration` says where it is, whether it exists, and the values in use.

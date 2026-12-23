@@ -1,6 +1,6 @@
 # Directory Editor
 
-`Show-OADUCDirectoryEditor` (or the **Directory Editor** tile of `Start-OADUC`) opens the
+`Show-OADUCDirectoryEditor` (or the tool **AD Editor** of `Start-HMAD`) opens the
 equivalent of **ADSI Edit** (adsiedit.msc): every entry of the forest and its attributes, in every
 naming context, read and written over LDAP, for Windows and Samba AD forests alike, from Windows or
 Linux.
@@ -71,6 +71,6 @@ Get-OADUCDirectoryEntry -SearchBase Schema -Scope OneLevel -Filter '(lDAPDisplay
 ```
 
 In a directory in memory (the sample), the entries of its configuration, of its schema (the classes
-and attributes OADUC knows) and of its application partitions, and its containers and objects as
+and attributes HMAD knows) and of its application partitions, and its containers and objects as
 the entries of its domain; the objects of the domain are created from the console of the users and
 computers.

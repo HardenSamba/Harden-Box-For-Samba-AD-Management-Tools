@@ -1,6 +1,6 @@
 # Comptes bien connus
 
-Les comptes de tout ordinateur, et ceux de tout domaine par leur RID, tels qu'OADUC les connaît : la
+Les comptes de tout ordinateur, et ceux de tout domaine par leur RID, tels que HMAD les connaît : la
 même table donne leur nom aux SID de tout ordinateur dans un descripteur de sécurité (en anglais :
 Everyone, SYSTEM, Administrators ; [descripteurs de sécurité](../technical/security-descriptors.md)),
 et trouve les groupes que nomme la configuration du domaine (`Audit.Tiers`, `Audit.Readers`,
@@ -8,7 +8,7 @@ et trouve les groupes que nomme la configuration du domaine (`Audit.Tiers`, `Aud
 
 - Un nom est trouvé en anglais ou en français, court (`Administrateurs`) ou avec ce que Windows
   écrit avant (`BUILTIN\Administrateurs`, `AUTORITE NT\Système`, `NT AUTHORITY\SYSTEM`).
-- Un compte du domaine (`DOMAIN`) a le SID du domaine avant son RID : OADUC le lit dans le domaine.
+- Un compte du domaine (`DOMAIN`) a le SID du domaine avant son RID : HMAD le lit dans le domaine.
   Quand le domaine le nomme dans une autre langue (`Domain Admins` sur un contrôleur de domaine
   anglais), le nom de l'autre langue est trouvé par son RID tout de même.
 - Administrateurs de l'entreprise, Administrateurs du schéma, Administrateurs clés Enterprise et
