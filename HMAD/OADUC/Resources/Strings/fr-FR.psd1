@@ -164,6 +164,7 @@
     'Account disabled' = 'Compte désactivé'
     'Account unlocked' = 'Compte déverrouillé'
     'Password reset' = 'Mot de passe réinitialisé'
+    'Password changed' = 'Mot de passe changé'
     'User created' = 'Utilisateur créé'
     'Group created' = 'Groupe créé'
     'Computer created' = 'Ordinateur créé'

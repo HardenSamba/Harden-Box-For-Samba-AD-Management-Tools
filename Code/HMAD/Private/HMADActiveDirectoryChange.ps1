@@ -678,7 +678,7 @@ function New-HMADActiveDirectoryPlainObject {
     foreach ($name in $attributes.Keys) { $details[$name] = @($attributes[$name] | ForEach-Object { if ($_ -is [byte[]]) { '(bytes)' } else { "$_" } }) -join '; ' }
     $isMemoryDomain = $directory -isnot [OADUCLdapDirectory] -and $directory.FindContainer($Target.Path)
     if (-not $isMemoryDomain) {
-        $directory.ChangeEntries('NewObject', $dn, $Target.Class, $Target.Name, [hashtable[]]@(New-OADUCEntryChange -Kind Add -DistinguishedName $dn -Attributes $attributes), $details)
+        $directory.ChangeEntries('NewDirectoryObject', $dn, $Target.Class, $Target.Name, [hashtable[]]@(New-OADUCEntryChange -Kind Add -DistinguishedName $dn -Attributes $attributes), $details)
         $Target.Change.Replace = @{}
         return
     }
@@ -687,7 +687,7 @@ function New-HMADActiveDirectoryPlainObject {
     if ($directory.FindContainer($dn) -or @($directory.LoadObjectsByIdentity($dn)).Count) { throw "An object named '$($Target.Name)' already exists in $($Target.Path)." }
     if ($Target.Class -eq 'container') { $null = $directory.AddContainer($directory.FindContainer($Target.Path), $Target.Name.Trim(), $dn, [OADUCContainerKind]::Container) }
     else { $null = $directory.AddObject([OADUCObject]@{ Name = $Target.Name.Trim(); DistinguishedName = $dn; ObjectClass = $Target.Class; ObjectGuid = [guid]::NewGuid().ToString() }) }
-    Write-OADUCAuditEntry -Directory $directory -Action 'NewObject' -Target $dn -ObjectClass $Target.Class -ObjectName $Target.Name -Details $details
+    Write-OADUCAuditEntry -Directory $directory -Action 'NewDirectoryObject' -Target $dn -ObjectClass $Target.Class -ObjectName $Target.Name -Details $details
 }
 
 # Sets the password of an account: reset, or changed when the old one is given, as the user itself

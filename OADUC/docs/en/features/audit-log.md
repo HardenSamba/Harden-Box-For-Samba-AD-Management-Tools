@@ -344,6 +344,7 @@ OADUC audit: InitializeAuditShare by HARDENBOX\Administrator from ADMIN01 on har
 | 1102 | DisableAccount |
 | 1103 | UnlockAccount |
 | 1104 | ResetPassword |
+| 1105 | ChangePassword |
 | 1111 | NewUser |
 | 1112 | NewGroup |
 | 1113 | NewComputer |

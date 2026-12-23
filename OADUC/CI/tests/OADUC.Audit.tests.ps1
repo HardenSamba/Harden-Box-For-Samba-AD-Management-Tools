@@ -185,7 +185,10 @@ InModuleScope -ModuleName HMAD {
             $Lines | Should -Contain 'Enabled: False'
             $Lines | Should -Contain 'Groups: ["Sales","Lyon"]'
             # Every action the module writes has its name.
-            $Written = @(Select-String -Path (Join-Path $PSScriptRoot '..' '..' 'Code' '*' '*.ps1'), (Join-Path $PSScriptRoot '..' '..' 'Code' '*' '*' '*.ps1') -Pattern "-Action '(\w+)'" -AllMatches | ForEach-Object { $_.Matches } | ForEach-Object { $_.Groups[1].Value } | Sort-Object -Unique)
+            $Written = @(Select-String -Path (Join-Path $PSScriptRoot '..' '..' 'Code' '*' '*.ps1'), (Join-Path $PSScriptRoot '..' '..' 'Code' '*' '*' '*.ps1') -Pattern "-Action '(\w+)'" -AllMatches | ForEach-Object { $_.Matches } | ForEach-Object { $_.Groups[1].Value })
+            # Those of the commands named after ActiveDirectory too.
+            $Written += @(Select-String -Path (Join-Path $PSScriptRoot '..' '..' '..' 'Code' 'HMAD' '*' '*.ps1') -Pattern "OADUCAuditEntry .*-Action '(\w+)'", "\.ChangeEntries\('(\w+)'" -AllMatches | ForEach-Object { $_.Matches } | ForEach-Object { $_.Groups[1].Value })
+            $Written | Should -Contain 'ChangePassword'
             @($Written | Where-Object { -not $script:OADUCAuditActionText.Contains($_) }) | Should -BeNullOrEmpty
 
             $Csv = Join-Path $TestDrive 'export\audit.csv'

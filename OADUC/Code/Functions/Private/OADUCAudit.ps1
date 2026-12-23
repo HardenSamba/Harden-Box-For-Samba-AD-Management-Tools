@@ -26,7 +26,7 @@ $script:OADUCAuditFormat = 'OADUC.Audit/1'
 # What each action is, as the audit log window shows it (translated by Get-OADUCText).
 $script:OADUCAuditActionText = [ordered]@{
     SaveConfiguration = 'Configuration saved'; InitializeAuditShare = 'Share of the audit log prepared'; PurgeAuditLog = 'Old months of the audit log archived'
-    EnableAccount = 'Account enabled'; DisableAccount = 'Account disabled'; UnlockAccount = 'Account unlocked'; ResetPassword = 'Password reset'
+    EnableAccount = 'Account enabled'; DisableAccount = 'Account disabled'; UnlockAccount = 'Account unlocked'; ResetPassword = 'Password reset'; ChangePassword = 'Password changed'
     NewUser = 'User created'; NewGroup = 'Group created'; NewComputer = 'Computer created'; NewContact = 'Contact created'; NewOrganizationalUnit = 'Organizational unit created'
     RenameObject = 'Object renamed'; MoveObject = 'Object moved'; RemoveObject = 'Object deleted'; SetDeletionProtection = 'Protection from accidental deletion changed'; SetAttributes = 'Attributes changed'
     AddGroupMember = 'Members added to a group'; RemoveGroupMember = 'Members removed from a group'
