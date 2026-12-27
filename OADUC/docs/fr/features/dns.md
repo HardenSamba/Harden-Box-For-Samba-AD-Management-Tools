@@ -19,8 +19,9 @@ propriétés celles de `dNSProperty` ([MS-DNSP]). Le serveur DNS des contrôleur
 depuis là : celui de Samba AD lit l'annuaire à chaque requête ; celui de Windows le relit
 régulièrement, toutes les 3 minutes par défaut.
 
-HMAD écrit seulement l'annuaire, jamais par le RPC du serveur DNS : une modification est servie
-aussitôt par Samba AD, et par Windows une fois qu'il a relu l'annuaire. La console, ses fenêtres et
+HMAD écrit les enregistrements et les propriétés des zones dans l'annuaire seulement, jamais par le
+RPC du serveur DNS (deux opérations sur un domaine Windows font exception :
+[où une zone est stockée](#stockage)) : une modification est servie aussitôt par Samba AD, et par Windows une fois qu'il a relu l'annuaire. La console, ses fenêtres et
 les commandes le disent sur un domaine Windows. Sur le labo Windows, une nouvelle zone a été servie
 après 81 secondes, une modification de son SOA après 3 minutes, une zone supprimée n'était plus
 servie après 6 minutes ; le serveur DNS de Windows incrémente lui-même le numéro de série d'une zone
@@ -119,6 +120,56 @@ enregistrements NS. Les autres propriétés de la zone (`dNSProperty`) sont gard
 et `_msdcs` de la forêt sont nécessaires au fonctionnement du domaine : la console les garde, seul
 `Remove-OADUCDnsZone -Force` les supprime.
 
+## Où une zone est stockée { #stockage }
+
+**Modifier l'étendue de réplication...** dans le menu d'une zone (ou **Modifier...** à côté de sa
+réplication, dans ses propriétés) la déplace entre les trois partitions : vers tous les serveurs DNS
+de la forêt (`ForestDnsZones`), du domaine (`DomainDnsZones`), ou vers tous les contrôleurs de
+domaine du domaine (`CN=MicrosoftDNS,CN=System`, comme Windows 2000). Les enregistrements, les
+propriétés et les autorisations de la zone la suivent. La console reste utilisable pendant ce temps.
+
+**Modifier le type de la zone...** (ou **Modifier...** à côté du type) sort une zone principale
+d'Active Directory, vers un fichier d'un seul serveur DNS, ou la remet dans la partition choisie. Les
+zones qu'un serveur DNS de Windows garde dans des fichiers sont affichées dans l'arborescence à côté
+des autres ; leurs enregistrements ne le sont pas, et leur seule action est **Modifier le type de la
+zone...**.
+
+Ce qui fait le travail dépend du contrôleur de domaine auquel la console est connectée :
+
+| | Contrôleur de domaine Windows | Contrôleur de domaine Samba |
+|---|---|---|
+| Déplacer vers une autre partition | son serveur DNS, sollicité par `Set-DnsServerPrimaryZone -ReplicationScope` depuis Windows, par la même opération de son RPC depuis Linux | HMAD, en LDAP |
+| Convertir vers un fichier, ou l'inverse | son serveur DNS, sollicité par `ConvertTo-DnsServerPrimaryZone` depuis Windows, par la même opération de son RPC depuis Linux | impossible : le serveur DNS de Samba garde toutes les zones principales dans Active Directory. HMAD le dit et ne modifie rien |
+| Demande | le module `DnsServer` sous Windows, `python3-samba` sous Linux ; les ports TCP 135 et 49152-65535 ouverts | `python3-samba` sous Linux ; les mêmes ports de chaque contrôleur de domaine |
+
+Sous Samba, HMAD copie la zone dans sa nouvelle partition, compare la copie à la zone, la fait
+répliquer par les autres contrôleurs de domaine, et alors seulement la met à la place de l'ancienne,
+qu'il supprime ; les contrôleurs de domaine répliquent cela aussi. Si l'un d'eux ne reçoit pas la
+copie (il est arrêté, sa réplication échoue), la zone n'est pas déplacée et la copie est supprimée :
+`-Force` la déplace quand même, et ce contrôleur de domaine ne répond pas aux noms de la zone jusqu'à
+sa réplication. Sur deux contrôleurs de domaine Samba 4.25, une zone de 1500 noms a été déplacée en
+18 secondes, ses noms sans réponse pendant moins d'un dixième de seconde.
+
+Une zone sortie d'Active Directory n'est que sur un serveur DNS : les autres contrôleurs de domaine
+n'y répondent plus, et ses mises à jour dynamiques sécurisées et les autorisations de ses
+enregistrements sont perdues. La zone du domaine et `_msdcs` de la forêt sont nécessaires au
+fonctionnement du domaine : les fenêtres demandent d'abord de cocher une case, les commandes exigent
+`-Force`.
+
+!!! warning "Attention"
+    Les opérations d'un serveur DNS de Windows n'ont pas encore été testées sur un contrôleur de
+    domaine Windows. Essayez-les d'abord sur une zone créée pour le test.
+
+```powershell
+Move-OADUCDnsZone -Zone apps.corp.contoso.com -Partition Forest
+Get-OADUCDnsZone | Where-Object Partition -EQ Legacy | Move-OADUCDnsZone -Partition Domain -WhatIf
+
+# Un contrôleur de domaine Windows seulement : vers un fichier, les zones dans des fichiers, retour dans Active Directory
+Convert-OADUCDnsZone -Zone apps.corp.contoso.com -ZoneFile apps.corp.contoso.com.dns -Server dc01.corp.contoso.com
+Get-OADUCDnsZone -FileBacked -Server dc01.corp.contoso.com
+Convert-OADUCDnsZone -Zone apps.corp.contoso.com -Partition Domain -Server dc01.corp.contoso.com
+```
+
 ## Sécurité
 
 Les propriétés d'une zone, et celles d'un enregistrement, ont une page **Sécurité**, comme dans le
@@ -168,13 +219,13 @@ Get-OADUCDelegationTask -Target DnsZone
 
 Chaque modification est d'abord soumise aux modules complémentaires, puis écrite dans le journal
 d'audit : `AddDnsRecord`, `SetDnsRecord`, `RemoveDnsRecord`, `NewDnsZone`, `SetDnsZone`,
-`RemoveDnsZone` (ID d'événement 1161-1166).
+`RemoveDnsZone`, `MoveDnsZone`, `ConvertDnsZone` (ID d'événement 1161-1168).
 
 ## Commandes
 
 | Quoi | Commandes |
 |---|---|
-| Les zones | [`Get-OADUCDnsZone`](../reference/commands/get-oaducdnszone.md), [`New-OADUCDnsZone`](../reference/commands/new-oaducdnszone.md), [`Set-OADUCDnsZone`](../reference/commands/set-oaducdnszone.md), [`Remove-OADUCDnsZone`](../reference/commands/remove-oaducdnszone.md) |
+| Les zones | [`Get-OADUCDnsZone`](../reference/commands/get-oaducdnszone.md), [`New-OADUCDnsZone`](../reference/commands/new-oaducdnszone.md), [`Set-OADUCDnsZone`](../reference/commands/set-oaducdnszone.md), [`Remove-OADUCDnsZone`](../reference/commands/remove-oaducdnszone.md), [`Move-OADUCDnsZone`](../reference/commands/move-oaducdnszone.md), [`Convert-OADUCDnsZone`](../reference/commands/convert-oaducdnszone.md) |
 | Les enregistrements d'une zone | [`Get-OADUCDnsRecord`](../reference/commands/get-oaducdnsrecord.md), [`Add-OADUCDnsRecord`](../reference/commands/add-oaducdnsrecord.md), [`Set-OADUCDnsRecord`](../reference/commands/set-oaducdnsrecord.md), [`Remove-OADUCDnsRecord`](../reference/commands/remove-oaducdnsrecord.md) |
 
 ```powershell

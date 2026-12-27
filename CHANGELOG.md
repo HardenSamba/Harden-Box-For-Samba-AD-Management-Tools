@@ -1,5 +1,16 @@
 # HMAD Release History
 
+## Unreleased
+
+### Added
+
+* The console of the DNS moves a zone stored in Active Directory between its three partitions (`ForestDnsZones`, `DomainDnsZones`, `CN=MicrosoftDNS,CN=System`), with its records and their permissions: **Change Replication Scope...** in the menu and the properties of a zone, and `Move-OADUCDnsZone`. On a domain controller of Windows its DNS server does it (`Set-DnsServerPrimaryZone` from Windows, its RPC from Linux). On one of Samba, whose DNS server cannot, HMAD does it over LDAP: copied, checked, replicated to the other domain controllers, then the old one deleted; undone when a domain controller does not get it.
+* The console of the DNS takes a primary zone out of Active Directory to a file of the DNS server, and puts it back: **Change Zone Type...**, and `Convert-OADUCDnsZone`. The zones in files are shown in the tree (`Get-OADUCDnsZone -FileBacked`). A DNS server of Windows only: the one of Samba keeps every primary zone in Active Directory, and HMAD says so.
+* The console of the sites forces the replication: **Replicate Now** on a connection, a domain controller, a site or the whole forest, in a window that shows what comes of each one, and `Sync-OADUCReplication`. For Windows and Samba AD, from Windows (`ntdsapi.dll`) and Linux (`python3-samba`).
+* `Sync-ADObject`, of the name and with the parameters of the command of Microsoft: the 78th command of the module ActiveDirectory in HMAD.
+
+The operations of a domain controller of Windows were not tested on one yet.
+
 ## 1.0.0 - preview1
 
 The first version of Harden Box for Samba AD - Management Tools (HMAD): a fork of HGPM 0.3.2

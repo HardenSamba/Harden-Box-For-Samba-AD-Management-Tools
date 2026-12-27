@@ -124,6 +124,16 @@ class OADUCAvaloniaDnsRow {
     [object]$Item
 }
 
+# A line of the window of a forced replication (New-OADUCReplicationWindow): a naming context taken
+# by a domain controller from another one, and what came of it.
+class OADUCAvaloniaReplicationRow {
+    [string]$Destination
+    [string]$Source
+    [string]$Partition
+    [string]$Status
+    [string]$StatusBrush = '#808080'
+}
+
 # A row of the list of the console of the DHCP (Show-OADUCDhcpManager): a server, a scope, a folder
 # of a scope, its range and exclusions, a lease, a reservation, an option; its three columns after
 # the name those of the node listed (Get-OADUCDhcpColumn)

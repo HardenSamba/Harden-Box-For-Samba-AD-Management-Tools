@@ -231,6 +231,8 @@ function Read-OADUCLdapDnsZone {
         $zones = foreach ($partition in $partitions.Keys) {
             foreach ($entry in @(Invoke-OADUCLdapSearch -Connection $connection -SearchBase $partitions[$partition] -Scope Subtree -Filter '(objectClass=dnsZone)' -Attribute 'name', 'dNSProperty', 'whenCreated' -BinaryAttribute 'dNSProperty' -AllowMissing)) {
                 $name = Get-OADUCLdapValue -Entry $entry -Name 'name'
+                # A zone being moved, or a deleted one, under the name a move gives it.
+                if ($name -like '..InProgress-*' -or $name -like '..Deleted-*') { continue }
                 $zone = [OADUCDnsZone]@{ Name = $name; DistinguishedName = $entry.DistinguishedName; Partition = $partition; Kind = Get-OADUCDnsZoneKind -Name $name }
                 $created = Get-OADUCLdapValue -Entry $entry -Name 'whenCreated'
                 if ($created) { $zone.WhenCreated = ConvertFrom-OADUCGeneralizedTime -Value $created }

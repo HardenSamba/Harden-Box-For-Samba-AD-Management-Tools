@@ -53,7 +53,8 @@ function Remove-OADUCWindowWorker {
 
 # Runs $ScriptBlock in the worker; -Done gets what it returned, -Failed its error (an ErrorRecord),
 # -Cancelled is called once Stop-OADUCWindowOperation stopped it. All three on the thread of the
-# window. Throws when an operation runs already.
+# window, with -Context last (the state of a window: a handler that is no closure finds it there,
+# and still finds the functions of the module). Throws when an operation runs already.
 function Start-OADUCWindowOperation {
     [CmdletBinding()]
     param(
@@ -64,24 +65,25 @@ function Start-OADUCWindowOperation {
         [Parameter(Mandatory)] [scriptblock]$Done,
         [Parameter(Mandatory)] [scriptblock]$Failed,
         [scriptblock]$Cancelled = {},
+        [object]$Context,
         # The language of the interface, given to the worker.
         [string]$Language
     )
 
     if (-not $Worker) {
         # Posted: what the window shows first (the banner) is drawn before the block runs.
-        $inline = @{ ScriptBlock = $ScriptBlock; ArgumentList = $ArgumentList; Done = $Done; Failed = $Failed }
+        $inline = @{ ScriptBlock = $ScriptBlock; ArgumentList = $ArgumentList; Done = $Done; Failed = $Failed; Context = $Context }
         [Avalonia.Threading.Dispatcher]::UIThread.Post([System.Action] {
                 $result = $null
                 $arguments = @($inline.ArgumentList)
-                try { $result = @(& $inline.ScriptBlock @arguments) } catch { & $inline.Failed $_; return }
-                & $inline.Done $result
+                try { $result = @(& $inline.ScriptBlock @arguments) } catch { & $inline.Failed $_ $inline.Context; return }
+                & $inline.Done $result $inline.Context
             }.GetNewClosure(), [Avalonia.Threading.DispatcherPriority]::Background)
         return
     }
     if ($Worker.Operation) { throw 'An operation of the console runs already: wait for it, or cancel it.' }
 
-    $operation = @{ Done = $Done; Failed = $Failed; Cancelled = $Cancelled; Stopped = $false; Handle = $null; Timer = $null; Started = $false }
+    $operation = @{ Done = $Done; Failed = $Failed; Cancelled = $Cancelled; Context = $Context; Stopped = $false; Handle = $null; Timer = $null; Started = $false }
     $Worker.Operation = $operation
     $state = @{
         Configuration = (Get-OADUCConfigurationState).Clone()
@@ -113,7 +115,7 @@ function Start-OADUCWindowOperation {
             }
             if ($operation.Stopped -and -not $operation.Started) {
                 $operation.Timer.Stop(); $Worker.Operation = $null
-                & $operation.Cancelled
+                & $operation.Cancelled $operation.Context
                 return
             }
             if (-not $operation.Started) { & $start; return }
@@ -129,7 +131,7 @@ function Start-OADUCWindowOperation {
                 $failure = $_
             }
             $Worker.PowerShell.Streams.ClearStreams()
-            if ($operation.Stopped) { & $operation.Cancelled; return }
+            if ($operation.Stopped) { & $operation.Cancelled $operation.Context; return }
             if ($failure) {
                 # The error of the block, not the one of EndInvoke that carries it.
                 $record = $failure
@@ -138,10 +140,10 @@ function Start-OADUCWindowOperation {
                     if ($inner -is [System.Management.Automation.IContainsErrorRecord] -and $inner.ErrorRecord -and $inner -isnot [System.Management.Automation.MethodInvocationException]) { $record = $inner.ErrorRecord; break }
                     $inner = $inner.InnerException
                 }
-                & $operation.Failed $record
+                & $operation.Failed $record $operation.Context
                 return
             }
-            & $operation.Done $result
+            & $operation.Done $result $operation.Context
         }.GetNewClosure())
     $operation.Timer.Start()
 }

@@ -392,6 +392,23 @@ class OADUCDirectory {
         $this.ChangeEntries($Action, $Target, $ObjectClass, $ObjectName, $Change, $Details)
     }
 
+    # Asks domain controllers to replicate now ($Request: Get-OADUCReplicationRequest); what came of
+    # each request. The audit log says SyncReplication of each destination; the topology is read
+    # again on its next use, the configuration may have been replicated.
+    [OADUCReplicationResult[]] SyncReplication([OADUCReplicationRequest[]]$Request) {
+        if (-not @($Request).Count) { throw 'There is nothing to replicate.' }
+        $this.AssertWritable()
+        $Result = [OADUCReplicationResult[]]@($this.RunReplicationSync($Request))
+        Write-OADUCReplicationAudit -Directory $this -Result $Result
+        $this.ReplicationTopology = $null
+        return $Result
+    }
+
+    # In memory, there is nothing to replicate: every request succeeds.
+    hidden [OADUCReplicationResult[]] RunReplicationSync([OADUCReplicationRequest[]]$Request) {
+        return [OADUCReplicationResult[]]@(foreach ($Each in $Request) { [OADUCReplicationResult]@{ Destination = $Each.Destination; Source = $Each.Source; Partition = $Each.Partition; Status = 'Success' } })
+    }
+
     # Changes entries of any naming context, as ADSI Edit does: $Change (New-OADUCEntryChange)
     # written in order, those done undone when one is refused; never in the schema. The audit log
     # says $Action of $Target; the topology of the replication is read again on its next use.
@@ -463,6 +480,45 @@ class OADUCDirectory {
         $this.AssertWritable()
         return $this.SaveDnsZone($Zone, 'Set', $Setting, $null)
     }
+
+    # Moves a zone stored in Active Directory to another partition (Domain, Forest, Legacy) with its
+    # records and their permissions. $Critical: also one the domain needs to work; $Force: also one
+    # a domain controller did not get in its new partition. What the user must know after: DnsNotes.
+    [OADUCDnsZone] MoveDnsZone([OADUCDnsZone]$Zone, [string]$Partition, [bool]$Critical, [bool]$Force) {
+        if ($null -eq $Zone) { throw 'The zone is required.' }
+        $Why = Test-OADUCDnsZoneStorage -Directory $this -Zone $Zone -Partition $Partition
+        if ($Why) { throw $Why }
+        if (-not $Critical -and (Test-OADUCDnsCriticalZone -Directory $this -Zone $Zone)) { throw (Get-OADUCText 'The zone {0} is what the domain needs to work: it is moved only with -Force.' $Zone.Name) }
+        $this.AssertWritable()
+        $this.DnsNotes = @()
+        $From = $Zone.DistinguishedName
+        $Details = [ordered]@{ Zone = $Zone.Name; From = $Zone.Partition; To = $Partition }
+        $Moved = $this.SaveDnsZonePlace($Zone, $Partition, '', $Force)
+        Write-OADUCAuditEntry -Directory $this -Action 'MoveDnsZone' -Target $From -ObjectClass 'dnsZone' -ObjectName $Zone.Name -Details $Details
+        return $Moved
+    }
+
+    # Converts a primary zone: taken out of Active Directory to a file of the DNS server ($ZoneFile),
+    # or put in a partition ($Partition). Only the DNS server of Windows does it. $Critical: also one
+    # the domain needs to work.
+    [OADUCDnsZone] ConvertDnsZone([OADUCDnsZone]$Zone, [string]$Partition, [string]$ZoneFile, [bool]$Critical) {
+        if ($null -eq $Zone) { throw 'The zone is required.' }
+        if ([bool]$Partition -eq [bool]$ZoneFile) { throw 'Give the partition of the zone, or its file.' }
+        $Why = Test-OADUCDnsZoneStorage -Directory $this -Zone $Zone -Partition $Partition -ZoneFile $ZoneFile -Convert
+        if ($Why) { throw $Why }
+        if (-not $Critical -and $ZoneFile -and (Test-OADUCDnsCriticalZone -Directory $this -Zone $Zone)) { throw (Get-OADUCText 'The zone {0} is what the domain needs to work: it is taken out of Active Directory only with -Force.' $Zone.Name) }
+        $this.AssertWritable()
+        $this.DnsNotes = @()
+        $Target = if ($Zone.DistinguishedName) { $Zone.DistinguishedName } else { $Zone.Name }
+        $Details = [ordered]@{ Zone = $Zone.Name; From = $(if ($Zone.IsDsIntegrated) { $Zone.Partition } else { $Zone.ZoneFile }); To = $(if ($ZoneFile) { $ZoneFile } else { $Partition }) }
+        $Converted = $this.SaveDnsZonePlace($Zone, $Partition, $ZoneFile, $false)
+        Write-OADUCAuditEntry -Directory $this -Action 'ConvertDnsZone' -Target $Target -ObjectClass 'dnsZone' -ObjectName $Zone.Name -Details $Details
+        return $Converted
+    }
+
+    # The zones the DNS server of the domain controller keeps out of Active Directory, read each
+    # time: none with Samba, which has none.
+    [OADUCDnsZone[]] ReadDnsFileZones() { return [OADUCDnsZone[]]@($this.LoadDnsFileZones()) }
 
     # Deletes a zone with its records.
     [void] RemoveDnsZone([OADUCDnsZone]$Zone) {
@@ -1033,6 +1089,12 @@ class OADUCDirectory {
     hidden [OADUCDnsZone] SaveDnsZone([OADUCDnsZone]$Zone, [string]$Change, [hashtable]$Setting, [string]$PrimaryServer) {
         return Set-OADUCMemoryDnsZone -Directory $this -Zone $Zone -Change $Change -Setting $Setting -PrimaryServer $PrimaryServer
     }
+    hidden [OADUCDnsZone[]]$DnsFileZones = @()
+    hidden [string[]]$DnsNotes = @()
+    hidden [OADUCDnsZone[]] LoadDnsFileZones() { return $this.DnsFileZones }
+    hidden [OADUCDnsZone] SaveDnsZonePlace([OADUCDnsZone]$Zone, [string]$Partition, [string]$ZoneFile, [bool]$Force) {
+        return Move-OADUCMemoryDnsZone -Directory $this -Zone $Zone -Partition $Partition -ZoneFile $ZoneFile
+    }
     hidden [hashtable] LoadSchemaGuids() { return Get-OADUCMemorySchemaGuid -Directory $this }
     hidden [void] LoadManagedState([object[]]$Items) { Read-OADUCMemoryManagedState -Directory $this -Item $Items }
     hidden [OADUCSecurityDescriptor] LoadSecurityDescriptor([string]$DistinguishedName) {
@@ -1210,10 +1272,20 @@ class OADUCLdapDirectory : OADUCDirectory {
         return [OADUCDirectoryEntry[]]@(Search-OADUCLdapEntry -Directory $this -SearchBase $SearchBase -Scope $Scope -Filter $Filter -Attribute $Attribute -BinaryAttribute $BinaryAttribute)
     }
     hidden [void] SaveEntries([hashtable[]]$Change, [string]$Action) { Set-OADUCLdapEntry -Directory $this -Change $Change -Action $Action }
+    hidden [OADUCReplicationResult[]] RunReplicationSync([OADUCReplicationRequest[]]$Request) {
+        return [OADUCReplicationResult[]]@(Invoke-OADUCLdapReplicationSync -Directory $this -Request $Request)
+    }
     hidden [OADUCDnsZone[]] LoadDnsZones() { return [OADUCDnsZone[]]@(Read-OADUCLdapDnsZone -Directory $this) }
     hidden [OADUCDnsRecord[]] LoadDnsRecords([OADUCDnsZone]$Zone) { return [OADUCDnsRecord[]]@(Read-OADUCLdapDnsRecord -Directory $this -Zone $Zone) }
     hidden [OADUCDnsRecord] SaveDnsRecord([OADUCDnsZone]$Zone, [OADUCDnsRecord]$Old, [OADUCDnsRecord]$New) {
         return Set-OADUCLdapDnsRecord -Directory $this -Zone $Zone -Old $Old -New $New
+    }
+    hidden [OADUCDnsZone[]] LoadDnsFileZones() {
+        if (-not (Test-OADUCWindowsDnsServer -Directory $this)) { return [OADUCDnsZone[]]@() }
+        return [OADUCDnsZone[]]@(Read-OADUCDnsServerFileZone -Directory $this)
+    }
+    hidden [OADUCDnsZone] SaveDnsZonePlace([OADUCDnsZone]$Zone, [string]$Partition, [string]$ZoneFile, [bool]$Force) {
+        return Save-OADUCLdapDnsZonePlace -Directory $this -Zone $Zone -Partition $Partition -ZoneFile $ZoneFile -Force:$Force
     }
     hidden [OADUCDnsZone] SaveDnsZone([OADUCDnsZone]$Zone, [string]$Change, [hashtable]$Setting, [string]$PrimaryServer) {
         return Set-OADUCLdapDnsZone -Directory $this -Zone $Zone -Change $Change -Setting $Setting -PrimaryServer $PrimaryServer

@@ -99,7 +99,7 @@ GitHub (`GITHUB_STEP_SUMMARY`).
 
 ## CI
 
-`.github/workflows/ci.yml` lance cinq jobs à chaque push sur `master` et `main`, et à chaque pull
+`.github/workflows/ci.yml` lance sept jobs à chaque push sur `master` et `main`, et à chaque pull
 request (avec le seul droit de lire le dépôt ; les actions épinglées à un commit, Pester,
 PSScriptAnalyzer et le générateur du site à une version) :
 
@@ -109,6 +109,8 @@ PSScriptAnalyzer et le générateur du site à une version) :
 | `test` | reconstruit le module sous Windows et vérifie qu'il a les mêmes octets (la construction est reproductible), PSScriptAnalyzer sur `Code/` et `OADUC/Code/` (`PSScriptAnalyzerSettings.psd1` : aucune erreur, aucun avertissement), puis tous les tests sur `windows-latest`, un lancement par suite ; les fenêtres doivent tourner (`-RequireRun`) |
 | `test-linux` | tous les tests sur `ubuntu-latest` (Avalonia sur Xvfb), un lancement par suite ; les fenêtres doivent tourner |
 | `test-samba` | les tests qui écrivent dans un domaine, contre un contrôleur Samba AD provisionné sur la machine de la CI (`CI.TEST`, Ubuntu 24.04 et 26.04), avec un ticket Kerberos de son administrateur ; la lecture du domaine, les scripts du lab, l'approbation, les modifications, les stratégies de mot de passe, les tests de l'annuaire et les commandes aux noms de celles de GroupPolicy et d'ActiveDirectory doivent tourner |
+| `test-replication` | `OADUC.Replication.tests.ps1` entre deux contrôleurs de domaine Samba AD sur la machine de la CI (Ubuntu 26.04), chacun dans ses propres espaces de noms (réseau et montages) |
+| `test-windows-dns` | `OADUC.DnsServer.tests.ps1` sur le serveur DNS de Windows installé sur la machine de la CI, qui n'est pas un contrôleur de domaine : une zone déplacée entre les partitions, ou placée dans Active Directory, n'y est pas testée |
 | `test-dhcp` | les tests des serveurs DHCP de l'annuaire, contre Kea et ISC dhcpd installés sur la machine de la CI (Ubuntu 24.04) ; les deux doivent tourner |
 
 La page de chaque commande publique (`docs/<langue>/reference/commands/`, et son entrée dans le menu) est

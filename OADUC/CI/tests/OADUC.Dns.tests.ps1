@@ -359,6 +359,134 @@ InModuleScope -ModuleName HMAD {
         }
     }
 
+    Describe 'Where a zone is stored, in memory' {
+        BeforeEach {
+            $Directory = Import-OADUCDirectory -Path $SamplePath
+            $script:Audit = [System.Collections.Generic.List[object]]::new()
+            Mock Write-OADUCAuditEntry { $script:Audit.Add(@{ Action = $Action; Target = $Target; Name = $ObjectName; Details = $Details }) }
+            New-OADUCDnsZone -Directory $Directory -Name 'apps.corp.contoso.com'
+            Add-OADUCDnsRecord -Directory $Directory -Zone 'apps.corp.contoso.com' -Name 'www' -Type A -Data 10.0.1.80
+            $script:Audit.Clear()
+        }
+
+        It 'Moves a zone to the partition <Partition> with its records, and says it in the audit log' -ForEach @(
+            @{ Partition = 'Forest'; Container = 'CN=MicrosoftDNS,DC=ForestDnsZones,DC=corp,DC=contoso,DC=com' }
+            @{ Partition = 'Legacy'; Container = 'CN=MicrosoftDNS,CN=System,DC=corp,DC=contoso,DC=com' }
+        ) {
+            $Moved = Get-OADUCDnsZone -Directory $Directory -Name 'apps.corp.contoso.com' | Move-OADUCDnsZone -Directory $Directory -Partition $Partition -PassThru -Confirm:$false
+            @($Moved.Partition, $Moved.DistinguishedName) | Should -Be @($Partition, "DC=apps.corp.contoso.com,$Container")
+            @(Get-OADUCDnsZone -Directory $Directory -Name 'apps.*').Count | Should -Be 1
+            $Www = Get-OADUCDnsRecord -Directory $Directory -Zone 'apps.corp.contoso.com' -Name 'www'
+            @($Www.Data, $Www.NodeDistinguishedName) | Should -Be @('10.0.1.80', "DC=www,DC=apps.corp.contoso.com,$Container")
+            $script:Audit.Count | Should -Be 1
+            @($script:Audit[0].Action, $script:Audit[0].Name, $script:Audit[0].Details.From, $script:Audit[0].Details.To) | Should -Be @('MoveDnsZone', 'apps.corp.contoso.com', 'Domain', $Partition)
+        }
+
+        It 'Refuses the partition the zone is in, and a zone the domain needs without -Force; writes nothing with -WhatIf' {
+            Move-OADUCDnsZone -Directory $Directory -Zone 'apps.corp.contoso.com' -Partition Domain -Confirm:$false -ErrorVariable Same -ErrorAction SilentlyContinue
+            $Same[0].Exception.Message | Should -BeLike '*in this partition already*'
+            foreach ($Critical in 'corp.contoso.com', '_msdcs.corp.contoso.com') {
+                Move-OADUCDnsZone -Directory $Directory -Zone $Critical -Partition Legacy -Confirm:$false -ErrorVariable Refused -ErrorAction SilentlyContinue
+                $Refused[0].Exception.Message | Should -BeLike "*$Critical is what the domain needs to work*-Force*"
+            }
+            Move-OADUCDnsZone -Directory $Directory -Zone 'apps.corp.contoso.com' -Partition Forest -WhatIf
+            (Get-OADUCDnsZone -Directory $Directory -Name 'apps.corp.contoso.com').Partition | Should -Be 'Domain'
+            $script:Audit.Count | Should -Be 0
+            (Move-OADUCDnsZone -Directory $Directory -Zone '_msdcs.corp.contoso.com' -Partition Domain -Force -PassThru -Confirm:$false).Partition | Should -Be 'Domain'
+        }
+
+        It 'Converts a zone to a file of the DNS server, then back to Active Directory' {
+            $File = Convert-OADUCDnsZone -Directory $Directory -Zone 'apps.corp.contoso.com' -ZoneFile 'apps.dns' -PassThru -Confirm:$false
+            @($File.IsDsIntegrated, $File.Partition, $File.ZoneFile, $File.DistinguishedName, $File.DynamicUpdate, $File.DnsServer) | Should -Be @($false, 'File', 'apps.dns', '', 'None', 'dc01.corp.contoso.com')
+            @(Get-OADUCDnsZone -Directory $Directory).Name | Should -Not -Contain 'apps.corp.contoso.com'
+            @(Get-OADUCDnsZone -Directory $Directory -FileBacked).Name | Should -Be @('apps.corp.contoso.com')
+            @($script:Audit[0].Action, $script:Audit[0].Details.From, $script:Audit[0].Details.To) | Should -Be @('ConvertDnsZone', 'Domain', 'apps.dns')
+            Move-OADUCDnsZone -Directory $Directory -Zone $File -Partition Forest -Confirm:$false -ErrorVariable NotStored -ErrorAction SilentlyContinue
+            $NotStored[0].Exception.Message | Should -BeLike '*is not stored in Active Directory: convert it*'
+            $Back = Convert-OADUCDnsZone -Directory $Directory -Zone 'apps.corp.contoso.com' -Partition Forest -PassThru -Confirm:$false
+            @($Back.IsDsIntegrated, $Back.Partition, $Back.ZoneFile) | Should -Be @($true, 'Forest', '')
+            @(Get-OADUCDnsZone -Directory $Directory -FileBacked) | Should -BeNullOrEmpty
+            (Get-OADUCDnsRecord -Directory $Directory -Zone 'apps.corp.contoso.com' -Name 'www').Data | Should -Be '10.0.1.80'
+        }
+
+        It 'Refuses <Case>' -ForEach @(
+            @{ Case = 'neither a file nor a partition'; Parameters = @{}; Message = 'Give -ZoneFile*' }
+            @{ Case = 'both'; Parameters = @{ ZoneFile = 'a.dns'; Partition = 'Domain' }; Message = 'Give -ZoneFile*' }
+            @{ Case = 'a file with a folder'; Parameters = @{ ZoneFile = '..\a.dns' }; Message = '*is not a name of a file*' }
+            @{ Case = 'a zone already in Active Directory'; Parameters = @{ Partition = 'Forest' }; Message = '*stored in Active Directory already: move it*' }
+        ) {
+            { Convert-OADUCDnsZone -Directory $Directory -Zone 'apps.corp.contoso.com' @Parameters -Confirm:$false -ErrorAction Stop } | Should -Throw $Message
+            { Convert-OADUCDnsZone -Directory $Directory -Zone 'corp.contoso.com' -ZoneFile 'corp.dns' -Confirm:$false -ErrorAction Stop } | Should -Throw '*taken out of Active Directory only with -Force*'
+        }
+    }
+
+    Describe 'Where a zone is stored, on a domain controller' {
+        BeforeEach {
+            Mock Write-OADUCAuditEntry { }
+            Mock Write-OADUCLogEntry { }
+            $script:Asked = [System.Collections.Generic.List[object]]::new()
+            $Zone = [OADUCDnsZone]@{ Name = 'apps.hardenbox.labo'; DistinguishedName = 'DC=apps.hardenbox.labo,CN=MicrosoftDNS,DC=DomainDnsZones,DC=hardenbox,DC=labo'; Kind = 'Forward'; Partition = 'Domain'; DynamicUpdate = 'Secure' }
+        }
+
+        It 'Says why the DNS server of Samba does not convert a zone, and asks it for nothing' {
+            $Ldap = [OADUCLdapDirectory]::new('hardenbox.labo', 'DC=hardenbox,DC=labo', 'dc.hardenbox.labo', 'Samba AD')
+            Mock Invoke-OADUCServerRpc { throw 'Not to be asked.' }
+            Mock Invoke-OADUCDnsServerCmdlet { throw 'Not to be asked.' }
+            { Convert-OADUCDnsZone -Directory $Ldap -Zone $Zone -ZoneFile 'apps.dns' -Confirm:$false -ErrorAction Stop } | Should -Throw '*domain controller of Samba*keeps every primary zone in Active Directory*Nothing was changed.'
+            @(Get-OADUCDnsZone -Directory $Ldap -FileBacked) | Should -BeNullOrEmpty
+            Should -Invoke Write-OADUCAuditEntry -Times 0 -Exactly
+        }
+
+        It 'Asks the DNS server of Windows to move a zone, then reads the directory again' {
+            $Ldap = [OADUCLdapDirectory]::new('hardenbox.labo', 'DC=hardenbox,DC=labo', 'dc.hardenbox.labo', 'Active Directory')
+            $script:Place = 'Domain'
+            Mock Test-OADUCWindowsDnsServer { $true }
+            Mock Invoke-OADUCDnsServerCmdlet { $script:Asked.Add("$Name $($Parameter.Name) $($Parameter.ReplicationScope)"); $script:Place = $Parameter.ReplicationScope }
+            Mock Invoke-OADUCServerRpc { $script:Asked.Add("$($Request[0].operation) $($Request[0].zone) $($Request[0].partition)"); $script:Place = 'Forest'; @{ Ok = $true; Code = 0; Message = ''; Result = $null } }
+            Mock Read-OADUCLdapDnsZone { [OADUCDnsZone]@{ Name = 'apps.hardenbox.labo'; DistinguishedName = "DC=apps.hardenbox.labo,CN=MicrosoftDNS,DC=$($script:Place)DnsZones,DC=hardenbox,DC=labo"; Kind = 'Forward'; Partition = $script:Place } }
+            Mock Read-OADUCLdapNamingContext { @{ Default = 'DC=hardenbox,DC=labo'; RootDomain = 'DC=hardenbox,DC=labo'; Configuration = 'CN=Configuration,DC=hardenbox,DC=labo'; Schema = ''; All = @() } }
+            (Move-OADUCDnsZone -Directory $Ldap -Zone $Zone -Partition Forest -PassThru -Confirm:$false -WarningAction SilentlyContinue).Partition | Should -Be 'Forest'
+            @($script:Asked) | Should -Be @($(if ($IsWindows) { 'Set-DnsServerPrimaryZone apps.hardenbox.labo Forest' } else { 'move apps.hardenbox.labo ForestDnsZones.hardenbox.labo' }))
+        }
+
+        It 'Says the error of the DNS server of Windows in words, and tries the other name of the partition of Windows 2000' -Skip:$IsWindows {
+            $Ldap = [OADUCLdapDirectory]::new('hardenbox.labo', 'DC=hardenbox,DC=labo', 'dc.hardenbox.labo', 'Active Directory')
+            Mock Test-OADUCWindowsDnsServer { $true }
+            Mock Read-OADUCLdapDnsZone { $Zone }
+            Mock Read-OADUCLdapNamingContext { @{ Default = 'DC=hardenbox,DC=labo'; RootDomain = 'DC=hardenbox,DC=labo'; Configuration = ''; Schema = ''; All = @() } }
+            Mock Invoke-OADUCServerRpc { $script:Asked.Add($Request[0].partition); @{ Ok = $false; Code = 9901; Message = 'WERR_DNS_ERROR_DP_DOES_NOT_EXIST'; Result = $null } }
+            { Move-OADUCDnsZone -Directory $Ldap -Zone $Zone -Partition Legacy -Confirm:$false -ErrorAction Stop } | Should -Throw '*(9901)*'
+            @($script:Asked) | Should -Be @('hardenbox.labo', 'DC=hardenbox,DC=labo')
+            $script:Asked.Clear()
+            { Move-OADUCDnsZone -Directory $Ldap -Zone $Zone -Partition Forest -Confirm:$false -ErrorAction Stop } | Should -Throw '*(9901)*'
+            $script:Asked.Count | Should -Be 1
+        }
+
+        It 'Lists the zones a DNS server of Windows keeps in files, and converts one to Active Directory' {
+            $Ldap = [OADUCLdapDirectory]::new('hardenbox.labo', 'DC=hardenbox,DC=labo', 'dc.hardenbox.labo', 'Active Directory')
+            Mock Test-OADUCWindowsDnsServer { $true }
+            $script:Stored = $false
+            Mock Invoke-OADUCDnsServerCmdlet {
+                if ($Name -ne 'Get-DnsServerZone') { $script:Asked.Add("$Name $($Parameter.Name) $($Parameter.ReplicationScope)$($Parameter.ZoneFile)"); $script:Stored = $true; return }
+                [pscustomobject]@{ ZoneName = 'files.hardenbox.labo'; ZoneFile = 'files.hardenbox.labo.dns'; ZoneType = 'Primary'; DynamicUpdate = 'None'; IsDsIntegrated = $false; IsAutoCreated = $false }
+                [pscustomobject]@{ ZoneName = 'hardenbox.labo'; ZoneFile = ''; ZoneType = 'Primary'; DynamicUpdate = 'Secure'; IsDsIntegrated = $true; IsAutoCreated = $false }
+                [pscustomobject]@{ ZoneName = '127.in-addr.arpa'; ZoneFile = ''; ZoneType = 'Primary'; DynamicUpdate = 'None'; IsDsIntegrated = $false; IsAutoCreated = $true }
+            }
+            Mock Invoke-OADUCServerRpc {
+                if ($Request[0].operation -eq 'list') { return @{ Ok = $true; Code = 0; Message = ''; Result = @(@{ name = 'files.hardenbox.labo'; type = 1; file = 'files.hardenbox.labo.dns'; update = 0; aging = $false; norefresh = 168; refresh = 168 }) } }
+                $script:Asked.Add("$($Request[0].operation) $($Request[0].zone) $($Request[0].partition)$($Request[0].file)"); $script:Stored = $true
+                @{ Ok = $true; Code = 0; Message = ''; Result = $null }
+            }
+            Mock Read-OADUCLdapDnsZone { if ($script:Stored) { [OADUCDnsZone]@{ Name = 'files.hardenbox.labo'; DistinguishedName = 'DC=files'; Kind = 'Forward'; Partition = 'Domain'; DynamicUpdate = 'None' } } }
+            $Found = @(Get-OADUCDnsZone -Directory $Ldap -FileBacked)
+            @($Found.Name, $Found.ZoneType, $Found.ZoneFile, $Found.IsDsIntegrated, $Found.Partition, $Found.DnsServer) | Should -Be @('files.hardenbox.labo', 'Primary', 'files.hardenbox.labo.dns', $false, 'File', 'dc.hardenbox.labo')
+            $Stored = Convert-OADUCDnsZone -Directory $Ldap -Zone 'files.hardenbox.labo' -Partition Domain -PassThru -Confirm:$false -WarningVariable Notes -WarningAction SilentlyContinue
+            @($Stored.IsDsIntegrated, $Stored.Partition) | Should -Be @($true, 'Domain')
+            "$($Notes[0])" | Should -BeLike '*The dynamic updates of the zone are not secure*'
+            @($script:Asked) | Should -Be @($(if ($IsWindows) { 'ConvertTo-DnsServerPrimaryZone files.hardenbox.labo Domain' } else { 'convert files.hardenbox.labo Domain' }))
+        }
+    }
+
     Describe 'Permissions of the DNS in memory' {
         It 'Reads the permissions of a zone and of a node: their own, those of the partition of the DNS inherited, not those of the domain' {
             $Directory = Import-OADUCDirectory -Path $SamplePath
