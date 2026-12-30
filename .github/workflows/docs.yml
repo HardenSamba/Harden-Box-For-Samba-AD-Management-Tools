@@ -5,9 +5,11 @@ name: Documentation
 # directory (OADUC/docs) beside it, at <site>/directory/en/ and <site>/directory/fr/. The repository
 # must publish GitHub Pages with GitHub Actions (Settings > Pages > Build and deployment > GitHub
 # Actions).
+# Beside it, <site>/apt is the APT repository of HMAD: the Debian packages of the releases, in the
+# same publication because GitHub Pages serves one site. It is made again each time from the releases.
 # A pull request builds the site (a broken page or configuration fails it), only the branch
 # (main or master) publishes it.
-# By hand only, as long as the repository has no GitHub Pages.
+# By hand, and by the Release workflow once a version is released.
 on:
   workflow_dispatch:
 
@@ -21,7 +23,80 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
+  apt:
+    # A job of its own: the signing key is never given to the one that runs the site generator.
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      attestations: read
+    # APT_SIGNING_KEY is a secret of this environment, which serves the branch only
+    # (CI/New-AptSigningKey.ps1 makes both).
+    environment:
+      name: apt
+    outputs:
+      made: ${{ steps.packages.outputs.made }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Download the packages of the releases, and check where they come from
+        id: packages
+        env:
+          GH_TOKEN: ${{ github.token }}
+        # The last five versions and the last five previews. A package is taken only when the Release
+        # workflow of this repository built it from the tag of its release (its attestation).
+        run: |
+          if [ ! -f CI/debian/hardensamba-hmad.asc ]; then
+            echo '::notice::No public key CI/debian/hardensamba-hmad.asc: no APT repository (CI/New-AptSigningKey.ps1).'
+            exit 0
+          fi
+          gh api "repos/$GITHUB_REPOSITORY/releases?per_page=100" --jq '
+            [.[] | select(.draft | not) | select(any(.assets[]; .name | endswith(".deb"))) | .tag_name]
+            | (map(select(contains("-") | not))[:5] + map(select(contains("-")))[:5])[]' > tags
+          if [ ! -s tags ]; then
+            echo '::notice::No release has a Debian package yet: no APT repository.'
+            exit 0
+          fi
+          while read -r tag; do
+            gh release download "$tag" --repo "$GITHUB_REPOSITORY" --pattern '*.deb' --dir "packages/$tag"
+            for package in "packages/$tag"/*.deb; do
+              gh attestation verify "$package" --repo "$GITHUB_REPOSITORY" \
+                --signer-workflow "$GITHUB_REPOSITORY/.github/workflows/release.yml" --source-ref "refs/tags/$tag"
+            done
+          done < tags
+          echo 'made=true' >> "$GITHUB_OUTPUT"
+
+      - name: Make the repository, signed
+        if: steps.packages.outputs.made == 'true'
+        shell: pwsh
+        env:
+          APT_SIGNING_KEY: ${{ secrets.APT_SIGNING_KEY }}
+        # Without the key, the site is not published: it would lose the repository the computers use.
+        run: |
+          if (-not $env:APT_SIGNING_KEY) { throw 'No secret APT_SIGNING_KEY in the environment apt: the APT repository cannot be signed.' }
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq apt-utils | Out-Null
+          $env:GNUPGHOME = (New-Item -ItemType Directory -Path "$env:RUNNER_TEMP/gnupg").FullName
+          chmod 700 $env:GNUPGHOME
+          try {
+              $env:APT_SIGNING_KEY | gpg --batch --quiet --import
+              if ($LASTEXITCODE) { throw 'The secret APT_SIGNING_KEY is not a private key.' }
+              ./CI/07_AptRepository.ps1 -PackagePath packages -OutputPath apt
+          } finally {
+              gpgconf --kill all
+              Remove-Item -LiteralPath $env:GNUPGHOME -Recurse -Force
+          }
+
+      - name: Upload the repository
+        if: steps.packages.outputs.made == 'true'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: apt
+          path: apt
+          if-no-files-found: error
+
   build:
+    needs: apt
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -107,6 +182,13 @@ jobs:
           </html>
           EOF
           sed 's|<title>HMAD</title>|<title>HMAD - Directory</title>|; s|>HMAD documentation<|>Documentation of the directory<|; s|>documentation en français<|>documentation de l’annuaire<|' site/index.html > site/directory/index.html
+
+      - name: Put the APT repository beside the documentation
+        if: needs.apt.outputs.made == 'true'
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: apt
+          path: site/apt
 
       - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
         if: github.event_name != 'pull_request'

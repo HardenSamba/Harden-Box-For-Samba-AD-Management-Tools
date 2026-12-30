@@ -11,7 +11,8 @@ depuis le commit du tag.
 |---|---|
 | `HMAD-<version>.zip` | le module, sans le runtime Avalonia |
 | `HMAD-<version>-win-x64.zip`, `-win-arm64`, `-linux-x64`, `-linux-arm64` | le module avec le runtime Avalonia de la plateforme, dans `Avalonia/bin/<rid>` |
-| `SHA256SUMS` | le SHA-256 de chaque archive et de chaque fichier du module |
+| `hmad_<version>_amd64.deb`, `hmad_<version>_arm64.deb` | le paquet Debian, avec le module et le runtime Avalonia |
+| `SHA256SUMS` | le SHA-256 de chaque archive, de chaque paquet et de chaque fichier du module |
 
 Le module des archives est celui que les tests de la CI ont exécuté : il est construit une fois, et la
 construction est reproductible (les mêmes octets depuis les mêmes sources, sous Windows et sous Linux :
@@ -65,6 +66,15 @@ unzip HMAD-1.0.0-preview1-linux-x64.zip -d ~/.local/share/powershell/Modules    
 
 Une version plus récente remplace le dossier : supprimez-le d'abord
 ([mises à jour](installation.md#mettre-a-jour-hmad)).
+
+Debian et Ubuntu, avec le paquet à la place (`apt` prend ce dont il dépend dans les dépôts de
+l'ordinateur : ceux de Debian ou d'Ubuntu, et [celui de PowerShell](installation.md#le-module)) :
+
+```bash
+sudo apt install ./hmad_1.0.0-preview1_amd64.deb
+```
+
+Un paquet plus récent s'installe par-dessus l'ancien avec la même commande : il n'y a rien à supprimer.
 
 Ensuite, pour que rien ne soit jamais cherché sur internet :
 

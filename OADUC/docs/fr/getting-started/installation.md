@@ -6,18 +6,20 @@ dépend de la plateforme, et est sur cette page.
 
 ## Le module
 
-HMAD n'est pas sur la PowerShell Gallery. Il s'installe depuis les
-[releases de son dépôt](https://github.com/HardenSamba/Harden-Box-For-Samba-AD-Management-Tools/releases), ou se construit depuis le dépôt :
+HMAD s'installe depuis la PowerShell Gallery, ou avec `apt` sous Debian et Ubuntu, une fois son dépôt
+ajouté ; ou depuis les [releases de son dépôt](https://github.com/HardenSamba/Harden-Box-For-Samba-AD-Management-Tools/releases) :
 
 ```powershell
-git clone https://github.com/HardenSamba/Harden-Box-For-Samba-AD-Management-Tools.git
-cd Harden-Box-For-Samba-AD-Management-Tools
-pwsh -File CI/03_Build.ps1          # construit HMAD/HMAD.psm1
-Import-Module ./HMAD/HMAD.psd1
+Install-PSResource -Name HMAD -Prerelease                    # Windows et Linux
+Install-Module -Name HMAD -AllowPrerelease -AllowClobber     # le même, avec PowerShellGet
 ```
 
-La page [Installation](https://hardensamba.github.io/Harden-Box-For-Samba-AD-Management-Tools/fr/getting-started/installation/) du site principal a les détails, et ce
-que demandent les stratégies de groupe (les fichiers ADMX, `samba-tool`...). Pour un ordinateur sans
+```bash
+sudo apt install hmad                                        # Debian et Ubuntu
+```
+
+La page [Installation](https://hardensamba.github.io/Harden-Box-For-Samba-AD-Management-Tools/fr/getting-started/installation/) du site principal a les détails (le dépôt
+APT, les archives), et ce que demandent les stratégies de groupe (les fichiers ADMX, `samba-tool`...). Pour un ordinateur sans
 internet, voir l'[installation hors ligne](offline.md).
 
 !!! warning "Désinstallez HGPM et OADUC"
@@ -147,7 +149,7 @@ SASL GSSAPI ou sans ticket, l'erreur de la connexion le dit aussi.
 ## Mises à jour { #mises-a-jour }
 
 Les mises à jour sont lues dans les [releases de HMAD sur GitHub](https://github.com/HardenSamba/Harden-Box-For-Samba-AD-Management-Tools/releases). L'import du module
-donne sa version et, quand une plus récente est publiée, la commande qui ouvre sa release ;
+donne sa version et, quand une plus récente est publiée, la commande qui met HMAD à jour ;
 `PSGPOTOOLS_SKIP_UPDATE_CHECK=1` évite cette vérification. La barre d'état des consoles de l'annuaire
 le dit aussi, dans la fenêtre de `Start-HMAD` ou seules ; `OADUC_SKIP_UPDATE_CHECK=1` évite celle-là.
 

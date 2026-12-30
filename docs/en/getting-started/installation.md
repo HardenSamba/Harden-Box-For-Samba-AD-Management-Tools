@@ -5,9 +5,72 @@ else it needs depends on what you do with it and where.
 
 ## The module
 
-HMAD is installed from the [releases of its repository](https://github.com/HardenSamba/Harden-Box-For-Samba-AD-Management-Tools/releases)
-on GitHub, or built from the repository (the branch `master`). It is **not** on the PowerShell Gallery,
-where the name HMAD belongs to nobody: a module found there under that name is not this one.
+HMAD is installed from the PowerShell Gallery, with `apt` on Debian and Ubuntu, or from the
+[releases of its repository](https://github.com/HardenSamba/Harden-Box-For-Samba-AD-Management-Tools/releases)
+on GitHub. The module is the same: the one the tests of the release ran.
+
+=== "PowerShell Gallery"
+
+    On Windows and Linux, one of these commands:
+
+    ```powershell
+    Install-PSResource -Name HMAD -Prerelease
+    Install-Module -Name HMAD -AllowPrerelease -AllowClobber
+    ```
+
+    ```powershell
+    Import-Module HMAD
+    Start-HMAD
+    ```
+
+    - `-Prerelease` and `-AllowPrerelease`: HMAD has only previews for now.
+    - `-AllowClobber`: HMAD has commands named as those of RSAT ([below](#beside-rsat)), and `Install-Module`
+      can refuse a module for that.
+    - For all the users, add `-Scope AllUsers`, as an administrator or as root.
+
+    Its page: [powershellgallery.com/packages/HMAD](https://www.powershellgallery.com/packages/HMAD).
+
+=== "Debian and Ubuntu"
+
+    HMAD has its APT repository, for Debian 12 and 13 (amd64, arm64) and Ubuntu 24.04 and 26.04 (amd64).
+    PowerShell comes from the repository of Microsoft: skip the first commands when PowerShell is installed
+    already.
+
+    ```bash
+    # PowerShell: the repository of Microsoft
+    sudo apt update && sudo apt install ca-certificates curl
+    . /etc/os-release
+    folder=$(mktemp -d)
+    curl -fsSLo "$folder/microsoft.deb" "https://packages.microsoft.com/config/$ID/$VERSION_ID/packages-microsoft-prod.deb" \
+      && sudo dpkg -i "$folder/microsoft.deb"
+    ```
+
+    ```bash
+    # HMAD: its key, its repository, its package
+    sudo curl -fsSLo /usr/share/keyrings/hardensamba-hmad.gpg https://hardensamba.github.io/Harden-Box-For-Samba-AD-Management-Tools/apt/hardensamba-hmad.gpg
+    sudo chmod 0644 /usr/share/keyrings/hardensamba-hmad.gpg
+    echo "deb [signed-by=/usr/share/keyrings/hardensamba-hmad.gpg] https://hardensamba.github.io/Harden-Box-For-Samba-AD-Management-Tools/apt preview main" \
+      | sudo tee /etc/apt/sources.list.d/hmad.list
+    sudo apt update
+    sudo apt install hmad
+    ```
+
+    ```bash
+    kinit administrator@HARDENBOX.LABO
+    hmad                                # or HMAD, in the menu of the applications
+    ```
+
+    - The package installs what HMAD needs on Linux ([below](#linux)) and has the Avalonia runtime: nothing
+      is downloaded at the first window.
+    - `hmad` takes the parameters of `Start-HMAD` (`hmad -Server dc.example.com -View Users`). Every user has
+      the module in PowerShell too: `Import-Module HMAD`.
+    - The suite `preview` has every version; the suite `stable` leaves the previews out, and is empty until the
+      first version that is not one.
+    - Delete a copy extracted by hand before (`~/.local/share/powershell/Modules/HMAD`,
+      `/usr/local/share/powershell/Modules/HMAD`): PowerShell would load that one.
+
+    To remove it: `sudo apt purge hmad`. Without the APT repository, a release has the package:
+    [offline installation](offline.md).
 
 === "Release"
 
@@ -366,6 +429,8 @@ identity of the session.
 
 ## Linux
 
+The [Debian package](#the-module) installs all of this, except `cifs-utils` and `keyutils`.
+
 | Need | Why | Debian / Ubuntu | RHEL / Fedora |
 |---|---|---|---|
 | OpenLDAP client library | LDAP from .NET | `apt install libldap2` | `dnf install openldap` |
@@ -415,16 +480,24 @@ GitHub:
 ```text
 PS> Import-Module HMAD
 HMAD 1.0.0-preview1
-HMAD 1.0.0-preview2 is available: Start-Process 'https://github.com/HardenSamba/Harden-Box-For-Samba-AD-Management-Tools/releases/tag/v1.0.0-preview2', then open a new PowerShell session. (Test-PSGPOUpdate for the details; PSGPOTOOLS_SKIP_UPDATE_CHECK=1 skips this check.)
+HMAD 1.0.0-preview2 is available: Update-PSResource -Name HMAD -Prerelease, then open a new PowerShell session. (Test-PSGPOUpdate for the details; PSGPOTOOLS_SKIP_UPDATE_CHECK=1 skips this check.)
 ```
+
+The command is the one of what installed HMAD:
+
+| HMAD comes from | The command |
+|---|---|
+| `Install-PSResource` | `Update-PSResource -Name HMAD -Prerelease`, with `-Scope AllUsers` when it is there for all the users |
+| `Install-Module` | `Update-Module -Name HMAD -AllowPrerelease` |
+| the APT repository | `sudo apt update && sudo apt install hmad` |
+| the file of a release (an archive, a Debian package), or the repository | the page of the release, opened in the browser |
 
 The import reads the releases of HMAD (`api.github.com`) at most once a day (`UpdateCheck.json` in the
 local data folder of the user, `HMAD`), and waits 8 seconds at most: without network, it gives the
 version only, and does not try again for an hour. It does not read them in a CI, in a session started
 with `-NonInteractive`, nor with `PSGPOTOOLS_SKIP_UPDATE_CHECK=1`. Nothing is installed by itself.
 
-`Test-PSGPOUpdate` tells whether a newer version of HMAD is released, and gives the command that opens
-its page. It compares the version loaded with the latest release as semantic versions:
+`Test-PSGPOUpdate` tells whether a newer version of HMAD is released, and gives this command. It compares the version loaded with the latest release as semantic versions:
 `1.0.0-alpha` comes before `1.0.0-beta`, itself before `1.0.0`. The prereleases count when the version
 loaded is one (or with `-Prerelease`). `Test-OADUCUpdate` gives the same answer.
 
@@ -435,7 +508,7 @@ Test-PSGPOUpdate
 # LatestVersion    : 1.0.0-preview2
 # UpdateAvailable  : True
 # Repository       : GitHub
-# UpdateCommand    : Start-Process 'https://github.com/HardenSamba/Harden-Box-For-Samba-AD-Management-Tools/releases/tag/v1.0.0-preview2'
+# UpdateCommand    : Update-PSResource -Name HMAD -Prerelease
 
 if (Test-PSGPOUpdate -Repository Internal -Quiet) { Update-PSResource -Name HMAD -Repository Internal }
 ```
@@ -453,6 +526,29 @@ add-on in `Package`.
    module it imported.
 2. **Install** the new version, as the module was installed:
 
+    === "PowerShell Gallery"
+
+        ```powershell
+        Update-PSResource -Name HMAD -Prerelease               # installed by Install-PSResource
+        Update-Module -Name HMAD -AllowPrerelease              # installed by Install-Module
+        ```
+
+        Installed for all the users: `Update-PSResource -Name HMAD -Prerelease -Scope AllUsers`, or
+        `Update-Module`, as an administrator or as root.
+
+        The Gallery keeps `1.0.0` beside `1.0.1`:
+        `Uninstall-PSResource -Name HMAD -Version <the old one>` removes it. A preview replaces the former
+        one of its version.
+
+    === "Debian and Ubuntu"
+
+        ```bash
+        sudo apt update && sudo apt install hmad
+        ```
+
+        Without the APT repository, install the package of the new release over the old one:
+        [offline installation](offline.md#install-it).
+
     === "Release"
 
         Delete the folder of the module, then extract the archive of the new version as the first time:
@@ -460,10 +556,6 @@ add-on in `Package`.
         ```powershell
         Remove-Item -Recurse -Force "$HOME\Documents\PowerShell\Modules\HMAD"      # Linux: ~/.local/share/powershell/Modules/HMAD
         ```
-
-        What was installed in it goes with it: the Avalonia runtime, downloaded again at the first
-        window, and the ADMX files of `Install-PSGPOAdmx` without `-Path` (`sources/PolicyDefinitions`),
-        to install again.
 
     === "From the repository"
 
@@ -479,12 +571,16 @@ add-on in `Package`.
         Update-PSResource -Name HMAD -Repository Internal
         ```
 
+    From the Gallery as from an archive, a new version does not have what was installed in the folder of the
+    former one: the Avalonia runtime, downloaded again at the first window, and the ADMX files of
+    `Install-PSGPOAdmx` without `-Path` (`sources/PolicyDefinitions`), to install again.
+
 3. **Check** in a new PowerShell session: the import gives the new version, without the line
    `is available`, and the dot of the status bar of the window is green.
 
     ```powershell
     Import-Module HMAD
-    Get-Module HMAD -ListAvailable      # one version, one folder
+    Get-Module HMAD -ListAvailable      # the new version first
     ```
 
 The changes of each version are in the [changelog](../changelog.md).

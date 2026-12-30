@@ -108,6 +108,7 @@ and the site generator to a version):
 | `test-replication` | `OADUC.Replication.tests.ps1` between two Samba AD domain controllers on the runner (Ubuntu 26.04), each in network and mount namespaces of its own |
 | `test-windows-dns` | `OADUC.DnsServer.tests.ps1` on the DNS server of Windows installed on the runner, which is not a domain controller: a zone moved between the partitions, or put in Active Directory, is not tested there |
 | `test-dhcp` | the tests of the DHCP servers of the directory, against Kea and ISC dhcpd installed on the runner (Ubuntu 24.04); both must run |
+| `test-debian` | the Debian packages (`CI/06_Debian.ps1`) and their APT repository, signed with a key of the job (`CI/07_AptRepository.ps1`); then, in a new container of Debian 12 and 13 and of Ubuntu 24.04 and 26.04, `CI/Test-DebianPackage.sh`: `apt` refuses an index that was changed, installs HMAD, the command `hmad` opens the window, a purge leaves nothing |
 
 The page of each public command (`docs/<language>/reference/commands/`, and its entry in the menu) is
 written from its help by `CI/Update-CommandReference.ps1`, after `CI/03_Build.ps1`; the first `.LINK` of
@@ -125,8 +126,8 @@ case of the names aside). For a new package of Microsoft, `CI/Update-AdmxCatalog
 writes the catalog again; a test checks it.
 
 `.github/workflows/release.yml` makes the release of GitHub for a tag of a version
-(`v1.0.0-preview1`) only, never for a commit. It runs the jobs of the CI on the tagged commit, then, on
-Windows, with the rights it needs and those only:
+(`v1.0.0-preview1`) only, never for a commit. It runs the jobs of the CI on the tagged commit, then these
+steps, each job with the rights it needs and those only:
 
 1. `CI/04_Publish.ps1` checks the version (the tag is the version of the manifest, `CHANGELOG.md` has its
    section: the notes of the release);
@@ -135,15 +136,29 @@ Windows, with the rights it needs and those only:
    `CODE_SIGNING_PFX` (the PFX in Base64) and `CODE_SIGNING_PASSWORD` are given; its archive, the
    [offline archives](../getting-started/offline.md) with the Avalonia runtime of each platform, and
    `SHA256SUMS`;
-3. `actions/attest` attests every file of `SHA256SUMS` (`gh attestation verify`);
-4. `CI/04_Publish.ps1` checks the package, and the release of GitHub is created with the notes of the
-   version, the archives and `SHA256SUMS`: a prerelease when the version is one.
+3. on Linux, `CI/06_Debian.ps1` makes the Debian packages from the archives of `linux-x64` and
+   `linux-arm64`, and adds them to `SHA256SUMS`;
+4. `actions/attest` attests every file of `SHA256SUMS` (`gh attestation verify`);
+5. `CI/04_Publish.ps1` checks the package, and the release of GitHub is created with the notes of the
+   version, the archives, the packages and `SHA256SUMS`: a prerelease when the version is one;
+6. `CI/04_Publish.ps1 -ApiKey` publishes the same package on the PowerShell Gallery, with the secret
+   `PSGALLERY_API_KEY`; without it, nothing is published there;
+7. the Documentation workflow is started: the site, and the APT repository with the new packages.
 
-The secrets are those of the environment `release`, whose protection rules apply before they are
-given. Nothing is published on the PowerShell Gallery.
+The secrets are those of the environment `release`, which `CI/Set-GalleryApiKey.ps1` reserves for the tags
+`v*`: without this rule, the workflow of any branch could read them.
+
+The **APT repository** (`<site>/apt`) is made again at each publication of the site, by the job `apt` of
+`.github/workflows/docs.yml`, from the releases of GitHub: the last five versions and the last five
+previews. A package is taken only with the attestation of the Release workflow for the tag of its release.
+`CI/07_AptRepository.ps1` makes the suites `stable` (without the previews) and `preview`, and signs them.
+The private key is the secret `APT_SIGNING_KEY` of the environment `apt`, which serves the branch `master`
+only; the public one is `CI/debian/hardensamba-hmad.asc`, and no other key can sign.
+`CI/New-AptSigningKey.ps1` makes both, once. Without the public key in the repository, there is no APT
+repository; with it, a site that cannot be signed is not published.
 
 The documentation is built and published on GitHub Pages by `.github/workflows/docs.yml`, started by hand
-for now: this one at the root of the site (`en/`, `fr/`), the one of the directory (`OADUC/docs`) beside it
+or by a release: this one at the root of the site (`en/`, `fr/`), the one of the directory (`OADUC/docs`) beside it
 (`directory/en/`, `directory/fr/`). A page or a configuration broken fails it. It makes the Changelog
 page from `CHANGELOG.md`, and puts the version of the module (`ModuleVersion` of
 its manifest) and the commit the site is built from in the footer of every page. It fetches the whole

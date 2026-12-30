@@ -58,7 +58,7 @@ InModuleScope -ModuleName HMAD {
             $Result.Published | Should -Be ([datetime]'2026-11-02')
             $Result.Repository | Should -Be 'GitHub'
             Test-PSGPOUpdate -Quiet | Should -BeTrue
-            Should -Invoke Find-PSResource -Times 0 -Exactly -Because 'HMAD is not on the PowerShell Gallery: its name there could be anybody''s'
+            Should -Invoke Find-PSResource -Times 0 -Exactly -Because 'the releases of GitHub say the versions, whatever HMAD was installed from'
         }
 
         It 'Says when the version loaded is the latest, or newer than the releases' {
@@ -101,6 +101,91 @@ InModuleScope -ModuleName HMAD {
             { Test-PSGPOUpdate } | Should -Throw -ExpectedMessage 'HMAD is not published in https://github.com/*'
             Mock Find-PSResource { }
             { Test-PSGPOUpdate -Repository Internal } | Should -Throw -ExpectedMessage 'HMAD is not published in the repository Internal.'
+        }
+    }
+
+    Describe 'The command that updates HMAD' {
+        BeforeEach {
+            $Modules = Join-Path $TestDrive "module-$([guid]::NewGuid().ToString('N'))"
+            $Folder = Join-Path $Modules 'HMAD' '1.0.0'
+            $null = New-Item -ItemType Directory -Path $Folder -Force
+            # What PSResourceGet finds: in the folders of the user, or in those of all the users.
+            $script:Found = @{ CurrentUser = @(); AllUsers = @() }
+            Mock Get-InstalledPSResource { $script:Found[$Scope ? "$Scope" : 'CurrentUser'] }
+            $FromGallery = { param([string]$Name) [pscustomobject]@{ Name = $Name; InstalledLocation = $Modules; Repository = 'PSGallery' } }
+            # The file PowerShellGet and PSResourceGet write in the folder of the module.
+            $Write = { param([string]$Repository, [string]$Location) [pscustomobject]@{ Name = 'HMAD'; Repository = $Repository; InstalledLocation = $Location } | Export-Clixml -LiteralPath (Join-Path $Folder 'PSGetModuleInfo.xml') }
+            $Contoso = [pscustomobject]@{ Name = 'HMAD.Contoso'; ModuleBase = Join-Path $Modules 'HMAD.Contoso' '1.0.0' }
+            $Update = { param([string]$Latest = '1.0.0-preview2', [object[]]$AddOn = @(), [string]$Repository, [string]$Path = $Folder) Get-HMADUpdateCommand -InstalledPath $Path -Installed '1.0.0-preview1' -Latest $Latest -AddOn $AddOn -Repository $Repository }
+        }
+
+        It 'Is the one of PSResourceGet, installed by it from the PowerShell Gallery' {
+            & $Write 'PSGallery' $Modules
+            $script:Found.CurrentUser = @((& $FromGallery 'HMAD'), (& $FromGallery 'HMAD.Contoso'))
+            & $Update | Should -Be 'Update-PSResource -Name HMAD -Prerelease'
+            & $Update '1.0.0' | Should -Be 'Update-PSResource -Name HMAD'
+            & $Update '1.0.0' @($Contoso) | Should -Be 'Update-PSResource -Name HMAD, HMAD.Contoso'
+        }
+
+        It 'Names the scope of a module installed for all the users, which PSResourceGet does not update without it' {
+            & $Write 'PSGallery' $Modules
+            $script:Found.AllUsers = @(& $FromGallery 'HMAD')
+            & $Update | Should -Be 'Update-PSResource -Name HMAD -Prerelease -Scope AllUsers'
+            & $Update '1.0.0' -Repository 'Internal' | Should -Be 'Update-PSResource -Name HMAD -Repository Internal -Scope AllUsers'
+            # An add-on of the user beside it: a command of its own.
+            $script:Found.CurrentUser = @(& $FromGallery 'HMAD.Contoso')
+            & $Update '1.0.0' @($Contoso) | Should -Be 'Update-PSResource -Name HMAD -Scope AllUsers; Update-PSResource -Name HMAD.Contoso'
+        }
+
+        It 'Is Update-Module, installed by Install-Module, which PSResourceGet does not find' {
+            & $Write 'PSGallery' $Folder
+            & $Update | Should -Be 'Update-Module -Name HMAD -AllowPrerelease'
+            & $Update '1.0.0' | Should -Be 'Update-Module -Name HMAD'
+            # Written by PSResourceGet, or for a module copied from there: Update-Module does not know it.
+            & $Write 'PSGallery' $Modules
+            & $Update '1.0.0' | Should -BeLike 'Start-Process *'
+        }
+
+        It 'Opens the release, from another repository, a file that cannot be read, or an archive' {
+            & $Update '1.0.0' | Should -Be "Start-Process 'https://github.com/HardenSamba/Harden-Box-For-Samba-AD-Management-Tools/releases/tag/v1.0.0'"
+            & $Write 'Internal' $Folder
+            & $Update '1.0.0' | Should -BeLike 'Start-Process *'
+            Set-Content -LiteralPath (Join-Path $Folder 'PSGetModuleInfo.xml') -Value 'not XML'
+            & $Update '1.0.0' | Should -BeLike 'Start-Process *'
+        }
+
+        It 'Is apt for the Debian package, given by its folder or by the link to it, when apt has it' -Skip:(-not $IsLinux) {
+            Test-HMADDebianPackage -Path '/usr/lib/hmad/Modules/HMAD' | Should -BeTrue
+            $Link = Join-Path $Modules 'link'
+            $null = New-Item -ItemType SymbolicLink -Path $Link -Target '/usr/lib/hmad/Modules/HMAD'
+            Test-HMADDebianPackage -Path $Link | Should -BeTrue
+            Test-HMADDebianPackage -Path $Folder | Should -BeFalse
+            Mock Test-HMADAptSource { $script:Preview = [bool]$Prerelease; $true }
+            & $Update '1.0.0' -Path $Link | Should -Be 'sudo apt update && sudo apt install hmad'
+            $script:Preview | Should -BeFalse
+            & $Update -Path $Link | Should -Be 'sudo apt update && sudo apt install hmad'
+            $script:Preview | Should -BeTrue -Because 'a preview is only in the suite preview'
+            Get-HMADUpdateCommand -InstalledPath $Link -Installed '1.0.0' -Latest '1.0.0' | Should -BeNullOrEmpty
+            # Installed from the file of a release: apt would answer that HMAD is up to date.
+            Mock Test-HMADAptSource { $false }
+            & $Update '1.0.0' -Path $Link | Should -BeLike 'Start-Process *'
+        }
+
+        It 'Knows whether apt has HMAD, and its previews: <Name>' -ForEach @(
+            @{ Name = 'no source'; File = 'debian.list'; Text = 'deb http://deb.debian.org/debian trixie main'; Version = $false; Preview = $false }
+            @{ Name = 'the suite preview'; File = 'hmad.list'; Text = "# HMAD`ndeb [signed-by=/usr/share/keyrings/hardensamba-hmad.gpg] https://example.com/apt preview main"; Version = $true; Preview = $true }
+            @{ Name = 'the suite stable'; File = 'hmad.list'; Text = 'deb [arch=amd64 signed-by=/usr/share/keyrings/hardensamba-hmad.gpg] https://example.com/apt stable main'; Version = $true; Preview = $false }
+            @{ Name = 'a source in a comment'; File = 'hmad.list'; Text = '# deb [signed-by=/usr/share/keyrings/hardensamba-hmad.gpg] https://example.com/apt preview main'; Version = $false; Preview = $false }
+            @{ Name = 'a file apt does not read'; File = 'hmad.list.save'; Text = 'deb [signed-by=/usr/share/keyrings/hardensamba-hmad.gpg] https://example.com/apt preview main'; Version = $false; Preview = $false }
+            @{ Name = 'a paragraph'; File = 'hmad.sources'; Text = "Types: deb`nURIs: https://deb.debian.org/debian`nSuites: trixie`n`nTypes: deb`nURIs: https://hardensamba.github.io/Harden-Box-For-Samba-AD-Management-Tools/apt`nSuites: preview`nComponents: main"; Version = $true; Preview = $true }
+            @{ Name = 'a paragraph turned off'; File = 'hmad.sources'; Text = "Enabled: no`nTypes: deb`nURIs: https://example.com/apt`nSuites: preview`nComponents: main`nSigned-By: /usr/share/keyrings/hardensamba-hmad.gpg"; Version = $false; Preview = $false }
+        ) {
+            $Apt = Join-Path $TestDrive "apt-$([guid]::NewGuid().ToString('N'))"
+            Test-HMADAptSource -Path $Apt | Should -BeFalse -Because 'the folder is not there'
+            $null = New-Item -ItemType Directory -Path (Join-Path $Apt 'sources.list.d')
+            Set-Content -LiteralPath (Join-Path $Apt 'sources.list.d' $File) -Value $Text
+            Test-HMADAptSource -Path $Apt | Should -Be $Version
+            Test-HMADAptSource -Path $Apt -Prerelease | Should -Be $Preview
         }
     }
 

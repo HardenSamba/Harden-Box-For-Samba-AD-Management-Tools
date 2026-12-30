@@ -78,8 +78,8 @@ flowchart TB
 
 `Import-Module HMAD` définit les classes et les fonctions des deux parties, puis exécute la fin du
 module (`CI/03_postContent.ps1`) : `Write-PSGPOImportBanner` affiche la version de HMAD chargée, les
-add-ons installés, et la commande qui ouvre une version plus récente quand les releases sur GitHub
-en ont une (pas dans une CI, ni dans une session non interactive, ni avec
+add-ons installés, et la commande qui met HMAD à jour quand les releases sur GitHub ont une version
+plus récente (pas dans une CI, ni dans une session non interactive, ni avec
 `PSGPOTOOLS_SKIP_UPDATE_CHECK=1`). Il ne fait jamais échouer l'import.
 
 Le reste attend sa première utilisation :

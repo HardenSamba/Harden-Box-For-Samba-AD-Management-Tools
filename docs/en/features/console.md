@@ -113,7 +113,7 @@ the PDC emulator, the account connected, and the version of HMAD with a dot:
 
 - **green**: the latest version;
 - **orange**: a newer version is released (`HMAD 1.0.0: 1.0.1 available`); its tooltip gives the command
-  that opens the page of the release, to [install it](../getting-started/installation.md#update-hmad);
+  that [updates HMAD](../getting-started/installation.md#update-hmad);
 - **grey**: the releases were not read (no network, or the check is off), the updates are unknown.
 
 The releases of GitHub are read as at the import of the module (see [Updates](../getting-started/installation.md#updates)):

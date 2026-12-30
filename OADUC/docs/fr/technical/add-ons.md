@@ -154,7 +154,7 @@ façon dont son manifeste exige HMAD dit comment les deux se mettent à jour :
 
 | Son manifeste exige | L'add-on | Les mises à jour |
 |---|---|---|
-| une version minimale : `@{ ModuleName = 'HMAD'; ModuleVersion = '1.0.0' }` | est publié à part, dans un dépôt PSResourceGet (la PowerShell Gallery, ou celui de votre entreprise) | HMAD propose ses propres releases ; sa commande ouvre la release, puis met à jour les add-ons installés depuis un dépôt : `Update-PSResource -Name HMAD.Contoso` |
+| une version minimale : `@{ ModuleName = 'HMAD'; ModuleVersion = '1.0.0' }` | est publié à part, dans un dépôt PSResourceGet (la PowerShell Gallery, ou celui de votre entreprise) | HMAD propose ses propres releases, et sa commande met aussi à jour les add-ons installés avec PSResourceGet : `...; Update-PSResource -Name HMAD.Contoso` |
 | une seule version : `@{ ModuleName = 'HMAD'; RequiredVersion = '1.0.0' }` | vient dans un paquet qui apporte ce HMAD, testé avec lui | HMAD se met à jour avec le paquet de l'add-on : les consoles ne proposent jamais de release |
 
 Un add-on publié à part exige une version **minimale** : la première version de HMAD qui a les points

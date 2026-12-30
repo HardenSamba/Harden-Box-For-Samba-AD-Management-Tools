@@ -11,7 +11,8 @@ the commit of the tag.
 |---|---|
 | `HMAD-<version>.zip` | the module, without the Avalonia runtime |
 | `HMAD-<version>-win-x64.zip`, `-win-arm64`, `-linux-x64`, `-linux-arm64` | the module with the Avalonia runtime of the platform, in `Avalonia/bin/<rid>` |
-| `SHA256SUMS` | the SHA-256 of each archive and of each file of the module |
+| `hmad_<version>_amd64.deb`, `hmad_<version>_arm64.deb` | the Debian package, with the module and the Avalonia runtime |
+| `SHA256SUMS` | the SHA-256 of each archive, of each package and of each file of the module |
 
 The module of the archives is the one the tests of the CI ran: it is built once, and the build is
 reproducible (the same bytes from the same sources, on Windows and on Linux: the CI checks it at each
@@ -64,6 +65,15 @@ unzip HMAD-1.0.0-preview1-linux-x64.zip -d ~/.local/share/powershell/Modules    
 ```
 
 A newer version replaces the folder: delete it first ([updates](installation.md#update-hmad)).
+
+Debian and Ubuntu, with the package instead (`apt` takes what it depends on from the repositories the
+computer has: Debian's or Ubuntu's, and [the one of PowerShell](installation.md#the-module)):
+
+```bash
+sudo apt install ./hmad_1.0.0-preview1_amd64.deb
+```
+
+A newer package is installed over the old one with the same command: there is nothing to delete.
 
 Then, so that nothing is ever looked for on the internet:
 
