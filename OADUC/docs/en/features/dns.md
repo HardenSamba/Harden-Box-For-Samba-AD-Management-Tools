@@ -167,6 +167,28 @@ Get-OADUCDnsZone -FileBacked -Server dc01.corp.contoso.com
 Convert-OADUCDnsZone -Zone apps.corp.contoso.com -Partition Domain -Server dc01.corp.contoso.com
 ```
 
+### A domain made by Samba, with a domain controller of Windows { #reference-domain }
+
+Samba does not write one setting of the partitions `DomainDnsZones` and `ForestDnsZones` when it
+makes a domain: the domain their permissions refer to (`msDS-SDReferenceDomain`). It does without; a
+domain controller of Windows added later does not. Its DNS server then refuses to put a zone in
+these partitions, whatever tool asks for it, and `dcdiag /test:CheckSDRefDom` reports it.
+
+HMAD creates the zones and the records there all the same, over LDAP, with the default permissions of
+their class. It cannot move or convert a zone to these partitions, which only the DNS server does: it
+checks the setting first, changes nothing when it is missing, and says the command that sets it, once
+for each partition, by an enterprise administrator:
+
+```powershell
+$partitions = "CN=Partitions,$((Get-ADRootDSE).configurationNamingContext)"
+Get-ADObject -SearchBase $partitions -Filter { objectClass -eq 'crossRef' } -Properties nCName, msDS-SDReferenceDomain |
+    Where-Object nCName -Like 'DC=*DnsZones,*' | Format-List DistinguishedName, nCName, msDS-SDReferenceDomain
+Set-ADObject -Identity 'CN=...,CN=Partitions,CN=Configuration,DC=corp,DC=contoso,DC=com' -Replace @{ 'msDS-SDReferenceDomain' = 'DC=corp,DC=contoso,DC=com' }
+```
+
+The DNS server of Windows reads the directory every 3 minutes by default: a zone made a moment ago
+cannot be moved or converted before, and HMAD says so.
+
 ## Security
 
 The properties of a zone, and those of a record, have a **Security** page, as in the DNS Manager:

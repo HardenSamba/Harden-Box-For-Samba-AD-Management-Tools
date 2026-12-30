@@ -707,6 +707,47 @@ function New-OADUCDnsPlacedZone {
     $placed
 }
 
+# Throws when a DNS server of Windows cannot put a zone in a partition that has no domain of
+# reference (OADUCDnsDescriptor.ps1): it refuses it (9005) without a reason, and the zone of a file
+# it could not convert is no longer in its file for it, nor in the directory. What cannot be read is
+# left to the server.
+function Assert-OADUCDnsReferenceDomain {
+    [CmdletBinding()]
+    param([Parameter(Mandatory)] [OADUCLdapDirectory]$Directory, [Parameter(Mandatory)] [ValidateSet('Domain', 'Forest', 'Legacy')] [string]$Partition)
+
+    # The one of Windows 2000 is in the domain itself.
+    if ($Partition -eq 'Legacy') { return }
+    $contexts = $Directory.GetNamingContexts()
+    if (-not $contexts.Configuration) { return }
+    $domain = if ($Partition -eq 'Forest') { $contexts.RootDomain } else { $Directory.Domain.DistinguishedName }
+    $name = (Get-OADUCDnsPartitionName -DomainDistinguishedName $Directory.Domain.DistinguishedName -ForestDistinguishedName $contexts.RootDomain)[$Partition]
+    $connection = $null
+    try {
+        $connection = New-OADUCDirectoryConnection -Directory $Directory
+        $entry = @(Invoke-OADUCLdapSearch -Connection $connection -SearchBase "CN=Partitions,$($contexts.Configuration)" -Scope OneLevel -Filter "(&(objectClass=crossRef)(nCName=$(ConvertTo-OADUCLdapFilterValue $name)))" -Attribute 'nCName', 'msDS-SDReferenceDomain')[0]
+    } catch {
+        Write-Verbose "The settings of $name are not read: $($_.Exception.GetBaseException().Message)"
+        return
+    } finally {
+        if ($connection) { $connection.Dispose() }
+    }
+    if (-not $entry -or (Get-OADUCLdapValue -Entry $entry -Name 'msDS-SDReferenceDomain')) { return }
+    $command = "Set-ADObject -Identity '$($entry.DistinguishedName -replace "'", "''")' -Replace @{ 'msDS-SDReferenceDomain' = '$($domain -replace "'", "''")' }"
+    throw (Get-OADUCText 'Nothing is changed: the partition {0} has no domain of reference for its permissions, and a DNS server of Windows cannot put a zone there. Samba leaves it out when it makes a domain (dcdiag /test:CheckSDRefDom says it too). An enterprise administrator sets it once: {1}' $name $command)
+}
+
+# Why the DNS server of Windows refused a zone of the directory. One it does not know (9601) was made
+# a moment ago, by HMAD or by another domain controller: it has not read the directory since.
+function Get-OADUCDnsServerZoneError {
+    [CmdletBinding()]
+    param([Parameter(Mandatory)] [System.Management.Automation.ErrorRecord]$ErrorRecord, [Parameter(Mandatory)] [OADUCLdapDirectory]$Directory, [Parameter(Mandatory)] [OADUCDnsZone]$Zone)
+
+    # The RPC gives the code, the cmdlets of Microsoft write it in the identifier of the error (WIN32 9601).
+    $isUnknown = $ErrorRecord.Exception.GetBaseException().Data['Code'] -eq 9601 -or "$($ErrorRecord.FullyQualifiedErrorId)" -match '\b9601\b'
+    if (-not $isUnknown -or -not $Zone.IsDsIntegrated) { return $ErrorRecord }
+    Get-OADUCText 'The DNS server of {0} does not have the zone {1} yet: it reads the directory again every 3 minutes by default. Nothing is changed: try again in a moment.' $Directory.Server $Zone.Name
+}
+
 # A zone of a domain of Windows moved to another partition by its DNS server. Once the server has
 # accepted it, the zone is moved: what cannot be checked then is said, it is not an error.
 function Move-OADUCDnsServerZone {
@@ -714,23 +755,26 @@ function Move-OADUCDnsServerZone {
     param([Parameter(Mandatory)] [OADUCLdapDirectory]$Directory, [Parameter(Mandatory)] [OADUCDnsZone]$Zone, [Parameter(Mandatory)] [ValidateSet('Domain', 'Forest', 'Legacy')] [string]$Partition)
 
     $places = Get-OADUCDnsPartitionName -DomainDistinguishedName $Directory.Domain.DistinguishedName -ForestDistinguishedName $Directory.GetNamingContexts().RootDomain
-    if ($IsWindows) {
-        $cmdlet = switch ($Zone.ZoneType) { 'Stub' { 'Set-DnsServerStubZone' } 'Forwarder' { 'Set-DnsServerConditionalForwarderZone' } default { 'Set-DnsServerPrimaryZone' } }
-        $null = Invoke-OADUCDnsServerCmdlet -Directory $Directory -Name $cmdlet -Parameter @{ Name = $Zone.Name; ReplicationScope = $Partition; Confirm = $false }
-    } else {
-        $domain = $Directory.DomainName
-        $forest = ConvertTo-OADUCDomainName -DistinguishedName $Directory.GetNamingContexts().RootDomain
-        # The names of a partition: its DNS name, or its DN. The one of Windows 2000 is the container
-        # CN=MicrosoftDNS,CN=System ([MS-DNSP] 2.2.7.1.1). A name the server does not know is refused
-        # (9901), and changes nothing: the next one is tried.
-        $names = @($(switch ($Partition) { 'Domain' { "DomainDnsZones.$domain" } 'Forest' { "ForestDnsZones.$forest" } }); $places[$Partition]; $(if ($Partition -eq 'Legacy') { $domain }) | Where-Object { $_ })
-        for ($i = 0; $i -lt $names.Count; $i++) {
-            try { $null = Invoke-OADUCDnsServerRpc -Directory $Directory -Request @{ operation = 'move'; zone = $Zone.Name; partition = $names[$i] }; break }
-            catch {
-                if ($_.Exception.GetBaseException().Data['Code'] -ne 9901 -or $i -eq $names.Count - 1) { throw }
+    Assert-OADUCDnsReferenceDomain -Directory $Directory -Partition $Partition
+    try {
+        if ($IsWindows) {
+            $cmdlet = switch ($Zone.ZoneType) { 'Stub' { 'Set-DnsServerStubZone' } 'Forwarder' { 'Set-DnsServerConditionalForwarderZone' } default { 'Set-DnsServerPrimaryZone' } }
+            $null = Invoke-OADUCDnsServerCmdlet -Directory $Directory -Name $cmdlet -Parameter @{ Name = $Zone.Name; ReplicationScope = $Partition; Confirm = $false }
+        } else {
+            $domain = $Directory.DomainName
+            $forest = ConvertTo-OADUCDomainName -DistinguishedName $Directory.GetNamingContexts().RootDomain
+            # The names of a partition: its DNS name, or its DN; the one of Windows 2000
+            # (CN=MicrosoftDNS,CN=System) has none, and is asked without a name. A name the server does
+            # not know is refused (9901), and changes nothing: the next one is tried.
+            $names = @(if ($Partition -eq 'Legacy') { , $null } else { $(if ($Partition -eq 'Domain') { "DomainDnsZones.$domain" } else { "ForestDnsZones.$forest" }); $places[$Partition] })
+            for ($i = 0; $i -lt $names.Count; $i++) {
+                try { $null = Invoke-OADUCDnsServerRpc -Directory $Directory -Request @{ operation = 'move'; zone = $Zone.Name; partition = $names[$i] }; break }
+                catch {
+                    if ($_.Exception.GetBaseException().Data['Code'] -ne 9901 -or $i -eq $names.Count - 1) { throw }
+                }
             }
         }
-    }
+    } catch { throw (Get-OADUCDnsServerZoneError -ErrorRecord $_ -Directory $Directory -Zone $Zone) }
     $Directory.DnsZoneAudit = @{}
     $moved = $null
     $isRead = $false
@@ -797,16 +841,21 @@ function Convert-OADUCDnsServerZone {
     [CmdletBinding()]
     param([Parameter(Mandatory)] [OADUCLdapDirectory]$Directory, [Parameter(Mandatory)] [OADUCDnsZone]$Zone, [string]$Partition, [string]$ZoneFile)
 
-    if ($Partition) { $places = Get-OADUCDnsPartitionName -DomainDistinguishedName $Directory.Domain.DistinguishedName -ForestDistinguishedName $Directory.GetNamingContexts().RootDomain }
-    if ($IsWindows) {
-        $given = @{ Name = $Zone.Name; Force = $true; Confirm = $false }
-        if ($ZoneFile) { $given.ZoneFile = $ZoneFile } else { $given.ReplicationScope = $Partition }
-        $null = Invoke-OADUCDnsServerCmdlet -Directory $Directory -Name 'ConvertTo-DnsServerPrimaryZone' -Parameter $given
-    } else {
-        $request = @{ operation = 'convert'; zone = $Zone.Name }
-        if ($ZoneFile) { $request.file = $ZoneFile } else { $request.partition = $Partition }
-        $null = Invoke-OADUCDnsServerRpc -Directory $Directory -Request $request
+    if ($Partition) {
+        $places = Get-OADUCDnsPartitionName -DomainDistinguishedName $Directory.Domain.DistinguishedName -ForestDistinguishedName $Directory.GetNamingContexts().RootDomain
+        Assert-OADUCDnsReferenceDomain -Directory $Directory -Partition $Partition
     }
+    try {
+        if ($IsWindows) {
+            $given = @{ Name = $Zone.Name; Force = $true; Confirm = $false }
+            if ($ZoneFile) { $given.ZoneFile = $ZoneFile } else { $given.ReplicationScope = $Partition }
+            $null = Invoke-OADUCDnsServerCmdlet -Directory $Directory -Name 'ConvertTo-DnsServerPrimaryZone' -Parameter $given
+        } else {
+            $request = @{ operation = 'convert'; zone = $Zone.Name }
+            if ($ZoneFile) { $request.file = $ZoneFile } else { $request.partition = $Partition }
+            $null = Invoke-OADUCDnsServerRpc -Directory $Directory -Request $request
+        }
+    } catch { throw (Get-OADUCDnsServerZoneError -ErrorRecord $_ -Directory $Directory -Zone $Zone) }
     $Directory.DnsZoneAudit = @{}
     $notes = [System.Collections.Generic.List[string]]::new()
     # Accepted: what cannot be checked is said, it is not an error.

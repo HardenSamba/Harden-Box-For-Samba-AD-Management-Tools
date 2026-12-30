@@ -180,6 +180,28 @@ Get-OADUCDnsZone -FileBacked -Server dc01.corp.contoso.com
 Convert-OADUCDnsZone -Zone apps.corp.contoso.com -Partition Domain -Server dc01.corp.contoso.com
 ```
 
+### Un domaine créé par Samba, avec un contrôleur de domaine Windows { #reference-domain }
+
+Samba n'écrit pas un réglage des partitions `DomainDnsZones` et `ForestDnsZones` quand il crée un
+domaine : le domaine auquel se réfèrent leurs autorisations (`msDS-SDReferenceDomain`). Il s'en passe ;
+un contrôleur de domaine Windows ajouté ensuite, non. Son serveur DNS refuse alors de mettre une zone
+dans ces partitions, quel que soit l'outil qui le demande, et `dcdiag /test:CheckSDRefDom` le signale.
+
+HMAD y crée quand même les zones et les enregistrements, en LDAP, avec les autorisations par défaut de
+leur classe. Il ne peut pas y déplacer ni y convertir une zone, ce que seul le serveur DNS fait : il
+vérifie d'abord le réglage, ne modifie rien s'il manque, et donne la commande qui le pose, une fois par
+partition, par un administrateur de l'entreprise :
+
+```powershell
+$partitions = "CN=Partitions,$((Get-ADRootDSE).configurationNamingContext)"
+Get-ADObject -SearchBase $partitions -Filter { objectClass -eq 'crossRef' } -Properties nCName, msDS-SDReferenceDomain |
+    Where-Object nCName -Like 'DC=*DnsZones,*' | Format-List DistinguishedName, nCName, msDS-SDReferenceDomain
+Set-ADObject -Identity 'CN=...,CN=Partitions,CN=Configuration,DC=corp,DC=contoso,DC=com' -Replace @{ 'msDS-SDReferenceDomain' = 'DC=corp,DC=contoso,DC=com' }
+```
+
+Le serveur DNS de Windows relit l'annuaire toutes les 3 minutes par défaut : une zone créée à l'instant
+ne peut pas être déplacée ni convertie avant, et HMAD le dit.
+
 ## Sécurité
 
 Les propriétés d'une zone, et celles d'un enregistrement, ont une page **Sécurité**, comme dans le

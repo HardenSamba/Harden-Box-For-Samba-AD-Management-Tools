@@ -202,11 +202,11 @@ function Set-OADUCLdapDnsZone {
                 # A DirectoryAttribute is a collection: added one by one, never through an array of the pipeline.
                 $request = [System.DirectoryServices.Protocols.AddRequest]::new($Zone.DistinguishedName, 'dnsZone')
                 [void]$request.Attributes.Add([System.DirectoryServices.Protocols.DirectoryAttribute]::new('dNSProperty', [object[]]$values))
-                [void]$connection.SendRequest($request)
+                Send-OADUCDnsAddRequest -Directory $Directory -Connection $connection -Request $request -ObjectClass 'dnsZone'
                 $apex = @(foreach ($record in @(New-OADUCDnsZoneApex -Zone $Zone -PrimaryServer $PrimaryServer)) { , [byte[]](ConvertTo-OADUCDnsRecordValue -Record $record) })
                 $request = [System.DirectoryServices.Protocols.AddRequest]::new("DC=@,$($Zone.DistinguishedName)", 'dnsNode')
                 [void]$request.Attributes.Add([System.DirectoryServices.Protocols.DirectoryAttribute]::new('dnsRecord', [object[]]$apex))
-                [void]$connection.SendRequest($request)
+                Send-OADUCDnsAddRequest -Directory $Directory -Connection $connection -Request $request -ObjectClass 'dnsNode'
                 $Zone.WhenCreated = [datetime]::UtcNow
             }
             'Set' {

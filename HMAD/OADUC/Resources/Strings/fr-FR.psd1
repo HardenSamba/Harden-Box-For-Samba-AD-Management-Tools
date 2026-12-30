@@ -757,6 +757,8 @@
     '{0} item(s)' = '{0} élément(s)'
     'No DNS zone integrated in Active Directory here, or the account may not read them.' = 'Aucune zone DNS intégrée à Active Directory ici, ou le compte ne peut pas les lire.'
     'The DNS could not be read: {0}' = 'Le DNS n''a pas pu être lu : {0}'
+    'Nothing is changed: the partition {0} has no domain of reference for its permissions, and a DNS server of Windows cannot put a zone there. Samba leaves it out when it makes a domain (dcdiag /test:CheckSDRefDom says it too). An enterprise administrator sets it once: {1}' = 'Rien n''est modifié : la partition {0} n''a pas de domaine de référence pour ses permissions, et un serveur DNS de Windows ne peut pas y mettre de zone. Samba ne l''écrit pas quand il crée un domaine (dcdiag /test:CheckSDRefDom le signale aussi). Un administrateur de l''entreprise le règle une fois pour toutes : {1}'
+    'The DNS server of {0} does not have the zone {1} yet: it reads the directory again every 3 minutes by default. Nothing is changed: try again in a moment.' = 'Le serveur DNS de {0} n''a pas encore la zone {1} : il relit l''annuaire toutes les 3 minutes par défaut. Rien n''est modifié : réessayez dans un instant.'
     'The DNS servers of Windows answer the change once they read the directory again, within 3 minutes by default.' = 'Les serveurs DNS de Windows répondent à la modification une fois qu''ils ont relu l''annuaire, en 3 minutes au plus par défaut.'
     'DNS record added' = 'Enregistrement DNS ajouté'
     'DNS record changed' = 'Enregistrement DNS modifié'

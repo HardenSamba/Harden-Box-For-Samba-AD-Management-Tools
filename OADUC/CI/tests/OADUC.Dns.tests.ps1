@@ -456,10 +456,44 @@ InModuleScope -ModuleName HMAD {
             Mock Read-OADUCLdapNamingContext { @{ Default = 'DC=hardenbox,DC=labo'; RootDomain = 'DC=hardenbox,DC=labo'; Configuration = ''; Schema = ''; All = @() } }
             Mock Invoke-OADUCServerRpc { $script:Asked.Add($Request[0].partition); @{ Ok = $false; Code = 9901; Message = 'WERR_DNS_ERROR_DP_DOES_NOT_EXIST'; Result = $null } }
             { Move-OADUCDnsZone -Directory $Ldap -Zone $Zone -Partition Legacy -Confirm:$false -ErrorAction Stop } | Should -Throw '*(9901)*'
-            @($script:Asked) | Should -Be @('CN=MicrosoftDNS,CN=System,DC=hardenbox,DC=labo', 'hardenbox.labo')
+            $script:Asked.Count | Should -Be 1
+            $script:Asked[0] | Should -BeNullOrEmpty -Because 'the partition of Windows 2000 has no name: the DNS server takes none for it'
             $script:Asked.Clear()
             { Move-OADUCDnsZone -Directory $Ldap -Zone $Zone -Partition Forest -Confirm:$false -ErrorAction Stop } | Should -Throw '*(9901)*'
             @($script:Asked) | Should -Be @('ForestDnsZones.hardenbox.labo', 'DC=ForestDnsZones,DC=hardenbox,DC=labo')
+        }
+
+        It 'Refuses to put a zone in a partition without a domain of reference, says how to set it, and asks the DNS server of Windows for nothing' {
+            $Ldap = [OADUCLdapDirectory]::new('hardenbox.labo', 'DC=hardenbox,DC=labo', 'dc.hardenbox.labo', 'Active Directory')
+            $script:Reference = @()
+            Mock Test-OADUCWindowsDnsServer { $true }
+            Mock Read-OADUCLdapDnsZone { $Zone }
+            Mock Read-OADUCLdapNamingContext { @{ Default = 'DC=hardenbox,DC=labo'; RootDomain = 'DC=hardenbox,DC=labo'; Configuration = 'CN=Configuration,DC=hardenbox,DC=labo'; Schema = ''; All = @() } }
+            Mock New-OADUCDirectoryConnection { [pscustomobject]@{} | Add-Member -MemberType ScriptMethod -Name Dispose -Value { } -PassThru }
+            Mock Invoke-OADUCLdapSearch { [pscustomobject]@{ DistinguishedName = 'CN=1234,CN=Partitions,CN=Configuration,DC=hardenbox,DC=labo'; Attributes = @{ 'msDS-SDReferenceDomain' = $script:Reference } } }
+            Mock Invoke-OADUCServerRpc { $script:Asked.Add("$($Request[0].operation)"); @{ Ok = $true; Code = 0; Message = ''; Result = $null } }
+            Mock Invoke-OADUCDnsServerCmdlet { $script:Asked.Add($Name) }
+            Mock Wait-OADUCLdapDnsZone { $Zone }
+            $Expected = "*no domain of reference*Set-ADObject -Identity 'CN=1234,CN=Partitions,CN=Configuration,DC=hardenbox,DC=labo' -Replace @{ 'msDS-SDReferenceDomain' = 'DC=hardenbox,DC=labo' }*"
+            { Move-OADUCDnsServerZone -Directory $Ldap -Zone $Zone -Partition Forest } | Should -Throw $Expected
+            { Convert-OADUCDnsServerZone -Directory $Ldap -Zone $Zone -Partition Domain } | Should -Throw $Expected
+            $script:Asked.Count | Should -Be 0
+            $null = Move-OADUCDnsServerZone -Directory $Ldap -Zone $Zone -Partition Legacy
+            $script:Asked.Count | Should -Be 1 -Because 'the partition of Windows 2000 is in the domain itself'
+            $script:Reference = @('DC=hardenbox,DC=labo')
+            $null = Move-OADUCDnsServerZone -Directory $Ldap -Zone $Zone -Partition Forest
+            $script:Asked.Count | Should -Be 2
+        }
+
+        It 'Says that the DNS server of Windows has not read a zone made a moment ago yet' {
+            $Ldap = [OADUCLdapDirectory]::new('hardenbox.labo', 'DC=hardenbox,DC=labo', 'dc.hardenbox.labo', 'Active Directory')
+            Mock Test-OADUCWindowsDnsServer { $true }
+            Mock Read-OADUCLdapDnsZone { $Zone }
+            Mock Read-OADUCLdapNamingContext { @{ Default = 'DC=hardenbox,DC=labo'; RootDomain = 'DC=hardenbox,DC=labo'; Configuration = ''; Schema = ''; All = @() } }
+            Mock Invoke-OADUCServerRpc { @{ Ok = $false; Code = 9601; Message = 'WERR_DNS_ERROR_ZONE_DOES_NOT_EXIST'; Result = $null } }
+            Mock Invoke-OADUCDnsServerCmdlet { Write-Error -Message "The zone $($Parameter.Name) was not found on server." -ErrorId 'WIN32 9601' -ErrorAction Stop }
+            { Move-OADUCDnsZone -Directory $Ldap -Zone $Zone -Partition Forest -Confirm:$false -ErrorAction Stop } | Should -Throw '*dc.hardenbox.labo does not have the zone*yet*every 3 minutes*'
+            { Convert-OADUCDnsZone -Directory $Ldap -Zone $Zone -ZoneFile 'apps.dns' -Confirm:$false -ErrorAction Stop } | Should -Throw '*does not have the zone*yet*'
         }
 
         It 'Says what cannot be checked once the DNS server of Windows accepted the change: a warning and its audit entry, not an error' {
@@ -734,6 +768,85 @@ InModuleScope -ModuleName HMAD {
             Should -Invoke Write-OADUCAuditEntry -Times 1 -Exactly -ParameterFilter { $Action -eq 'NewDnsZone' -and $Details.Partition -eq 'Forest' }
             Mock Invoke-OADUCLdapSearch -ParameterFilter { $SearchBase -like 'DC=oaduc-tests.hardenbox.labo,CN=MicrosoftDNS,DC=DomainDnsZones,*' } { [pscustomobject]@{ DistinguishedName = $SearchBase; Attributes = @{ name = @('oaduc-tests.hardenbox.labo') } } }
             { $Ldap.NewDnsZone($Zone, 'dc.hardenbox.labo') } | Should -Throw '*is there already (in DC=DomainDnsZones,DC=hardenbox,DC=labo)*'
+        }
+
+        It 'Reads the default permissions of a class of the schema for a domain; refuses what it does not know' {
+            $Dacl = @(ConvertFrom-OADUCSddlDacl -DomainSid 'S-1-5-21-1-2-3' -Sddl 'O:DAG:DAD:AI(A;;RPWPCRCCDCLCLORCWOWDSDDTSW;;;DA)(A;;CC;;;AU)(D;CIIO;0x10;;;S-1-5-21-9-9-9-1104)(OA;CI;RP;4c164200-20c0-11d0-a768-00aa006e0529;bf967aba-0de6-11d0-a285-00aa003049e2;RU)S:(AU;SA;WP;;;WD)')
+            @($Dacl | ForEach-Object { $_.ToSddl() }) | Should -Be @(
+                '(A;;0x000f01ff;;;S-1-5-21-1-2-3-512)'
+                '(A;;0x00000001;;;S-1-5-11)'
+                '(D;CIIO;0x00000010;;;S-1-5-21-9-9-9-1104)'
+                '(OA;CI;0x00000010;4c164200-20c0-11d0-a768-00aa006e0529;bf967aba-0de6-11d0-a285-00aa003049e2;S-1-5-32-554)')
+            { ConvertFrom-OADUCSddlDacl -DomainSid 'S-1-5-21-1-2-3' -Sddl 'D:(A;;RP;;;ZZ)' } | Should -Throw '*ZZ is not known*'
+            { ConvertFrom-OADUCSddlDacl -DomainSid 'S-1-5-21-1-2-3' -Sddl 'D:(A;;QQ;;;DA)' } | Should -Throw '*QQ is not known*'
+            { ConvertFrom-OADUCSddlDacl -DomainSid 'S-1-5-21-1-2-3' -Sddl 'D:(XA;;RP;;;DA;(x))' } | Should -Throw
+            { ConvertFrom-OADUCSddlDacl -DomainSid 'S-1-5-21-1-2-3' -Sddl 'O:DA' } | Should -Throw '*no list of entries that is known*'
+        }
+
+        Context 'A domain controller of Windows in a domain made by Samba: its DNS partitions name no domain of reference' {
+            BeforeAll {
+                $script:DomainSid = 'S-1-5-21-1-2-3'
+                $WindowsLdap = [OADUCLdapDirectory]::new('hardenbox.labo', $Domain, 'dc.hardenbox.labo', 'Active Directory')
+                # Refuses an object created without permissions, as Windows does; $script:RefusedAs, what it answers.
+                function New-TestWindowsConnection {
+                    [pscustomobject]@{} | Add-Member -MemberType ScriptMethod -Name Dispose -Value { } -PassThru |
+                        Add-Member -MemberType ScriptMethod -Name SendRequest -Value {
+                            param($Request)
+                            $Names = @(foreach ($Each in $Request.Attributes) { $Each.Name })
+                            if ($Request -is [System.DirectoryServices.Protocols.AddRequest] -and 'nTSecurityDescriptor' -notin $Names) {
+                                $script:Refusals++
+                                $Problem = [System.InvalidOperationException]::new('The server is unwilling to process the request.')
+                                $Problem | Add-Member -NotePropertyName Response -NotePropertyValue ([pscustomobject]@{ ResultCode = 'UnwillingToPerform'; ErrorMessage = $script:RefusedAs })
+                                throw $Problem
+                            }
+                            $script:Requests.Add($Request)
+                        } -PassThru
+                }
+            }
+            BeforeEach {
+                $script:Refusals = 0
+                $script:RefusedAs = '0000217F: SvcErr: DSID-03330178, problem 5003 (WILL_NOT_PERFORM), data 0'
+                $script:SchemaSddl = 'D:(A;;RPWPCRCCDCLCLORCWOWDSDDTSW;;;DA)(A;;CC;;;AU)(A;;RPLCLORC;;;WD)'
+                $WindowsLdap.AccountSid = "$($script:DomainSid)-1104"
+                $WindowsLdap.ManagerSids = @("$($script:DomainSid)-1104", "$($script:DomainSid)-512")
+                Mock New-OADUCDirectoryConnection { New-TestWindowsConnection }
+                Mock Read-OADUCLdapNamingContext { @{ Default = 'DC=hardenbox,DC=labo'; RootDomain = 'DC=hardenbox,DC=labo'; Configuration = ''; Schema = 'CN=Schema,CN=Configuration,DC=hardenbox,DC=labo'; All = @() } }
+                Mock Invoke-OADUCLdapSearch { }
+                Mock Invoke-OADUCLdapSearch -ParameterFilter { $SearchBase -eq '' } { [pscustomobject]@{ DistinguishedName = ''; Attributes = @{ rootDomainNamingContext = @('DC=hardenbox,DC=labo') } } }
+                Mock Invoke-OADUCLdapSearch -ParameterFilter { $SearchBase -eq 'DC=hardenbox,DC=labo' } { [pscustomobject]@{ DistinguishedName = $SearchBase; Attributes = @{ objectSid = @(, [OADUCSecurityDescriptor]::ConvertSidToBytes($script:DomainSid)) } } }
+                Mock Invoke-OADUCLdapSearch -ParameterFilter { $SearchBase -like 'CN=Schema,*' } { [pscustomobject]@{ DistinguishedName = "CN=x,$SearchBase"; Attributes = @{ defaultSecurityDescriptor = @($script:SchemaSddl) } } }
+                Mock Invoke-OADUCLdapSearch -ParameterFilter { $SearchBase -eq "DC=@,$script:TestZoneDn" } { Get-TestDnsEntry -Node '@' -Record $script:TestValue.SambaSoa, $script:TestValue.SambaNs }
+            }
+
+            It 'Creates a zone in the partition <Partition> with the permissions of its class' -ForEach @(@{ Partition = 'Domain' }, @{ Partition = 'Forest' }) {
+                $Zone = [OADUCDnsZone]@{ Name = 'apps.labo'; Partition = $Partition; Kind = 'Forward'; DynamicUpdate = 'Secure'; NoRefreshInterval = 168; RefreshInterval = 168 }
+                $null = Set-OADUCLdapDnsZone -Directory $WindowsLdap -Zone $Zone -Change New -PrimaryServer 'dc.hardenbox.labo'
+                $script:Refusals | Should -Be 2 -Because 'asked first without them: the domain controller knows best'
+                $script:Requests.Count | Should -Be 2
+                foreach ($Request in $script:Requests) {
+                    $Descriptor = [OADUCSecurityDescriptor]::Parse((@(Get-TestRequestValue $Request 'nTSecurityDescriptor')[0]))
+                    $Descriptor.ToSddl() | Should -Be 'O:S-1-5-21-1-2-3-512G:S-1-5-21-1-2-3-512D:(A;;0x000f01ff;;;S-1-5-21-1-2-3-512)(A;;0x00000001;;;S-1-5-11)(A;;0x00020094;;;S-1-1-0)'
+                    @($Request.Controls)[0] | Should -BeOfType ([System.DirectoryServices.Protocols.SecurityDescriptorFlagControl])
+                }
+                @(Get-TestRequestValue $script:Requests[0] 'dNSProperty').Count | Should -Be 7 -Because 'the zone keeps its properties'
+            }
+
+            It 'Adds a record; an account that is not an administrator of the domain owns it' {
+                $WindowsLdap.ManagerSids = @("$($script:DomainSid)-1104", "$($script:DomainSid)-1101")
+                $null = $WindowsLdap.AddDnsRecord($LabZone, (New-OADUCDnsRecordObject -Zone $LabZone -Name 'www' -Type A -Data '10.0.0.80'))
+                $Descriptor = [OADUCSecurityDescriptor]::Parse((@(Get-TestRequestValue $script:Requests[-1] 'nTSecurityDescriptor')[0]))
+                @($Descriptor.Owner, $Descriptor.Group) | Should -Be @('S-1-5-21-1-2-3-1104', 'S-1-5-21-1-2-3-513')
+            }
+
+            It 'Says the refusal of the domain controller when it is another one, or when the permissions are not known' {
+                $Zone = [OADUCDnsZone]@{ Name = 'apps.labo'; Partition = 'Domain'; Kind = 'Forward'; DynamicUpdate = 'Secure'; NoRefreshInterval = 168; RefreshInterval = 168 }
+                $script:SchemaSddl = 'D:(A;;RP;;;ZZ)'
+                { Set-OADUCLdapDnsZone -Directory $WindowsLdap -Zone $Zone -Change New -PrimaryServer 'dc.hardenbox.labo' } | Should -Throw '*0000217F*'
+                $script:RefusedAs = '00000005: SvcErr: DSID-0, problem 5003 (WILL_NOT_PERFORM), data 0'
+                { Set-OADUCLdapDnsZone -Directory $WindowsLdap -Zone $Zone -Change New -PrimaryServer 'dc.hardenbox.labo' } | Should -Throw '*00000005*'
+                $script:Refusals | Should -Be 2
+                $script:Requests.Count | Should -Be 0
+            }
         }
 
         It 'Changes the properties of a zone, keeping those it does not know, and its SOA; deletes a zone with its nodes' {

@@ -14,6 +14,9 @@ The operations of a domain controller of Windows were not tested on one yet.
 
 ### Fixed
 
+* A zone and a record of the DNS are created on a domain controller of Windows in a domain made by Samba, whose DNS partitions name no domain of reference for their permissions (`msDS-SDReferenceDomain`): Windows refused them (`0000217F`). They get the default permissions of their class.
+* A zone moves to the partition of Windows 2000 (`CN=MicrosoftDNS,CN=System`) from Linux on a DNS server of Windows, which refused the name HMAD gave it.
+* `Move-OADUCDnsZone` and `Convert-OADUCDnsZone` say what stops a DNS server of Windows before they ask it: a partition without a domain of reference, with the command that sets it; a zone it has not read in the directory yet.
 * A GPO is deleted with all its links. The links are read again from the domain (`Remove-PSGPO`, `Remove-GPO`, the console): one added since the domain was read stayed, to a GPO not found, or was not reported. Those of the sites of the forest are deleted too, or named when the account cannot. A GPO this computer cannot delete (another account, no `samba-tool` or RSAT) keeps its links: they were deleted first.
 * The Settings tab, the HTML report, the history and the editors show the accounts of the domain by name, `CONTOSO\Admins-T1`: the groups of a GPO imported with a migration table were shown by their SID, as if they had not been imported. An account the domain does not have keeps its SID, and Domain Admins of another domain are no longer shown as those of this one. The search finds a GPO by the name of an account of its settings.
 * The Settings tab shows a long value, such as the groups of a user right, whole and below the name of its setting: it pushed the name out and was cut.
