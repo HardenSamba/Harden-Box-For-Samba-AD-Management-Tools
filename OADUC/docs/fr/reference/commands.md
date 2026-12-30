@@ -279,6 +279,7 @@ avertissement le dit.
 | [`Remove-OADUCDnsZone`](commands/remove-oaducdnszone.md) `-Zone [-Force]` `[-Directory] [-Server] [-Credential] [-UseSsl]` | supprime une zone avec ses enregistrements ; la zone du domaine et `_msdcs` seulement avec `-Force` |
 | [`Move-OADUCDnsZone`](commands/move-oaducdnszone.md) `-Zone -Partition [-Force] [-IgnoreReplicationError] [-PassThru]` `[-Directory] [-Server] [-Credential] [-UseSsl]` | déplace une zone stockée dans Active Directory vers une autre partition (DomainDnsZones, ForestDnsZones, System) avec ses enregistrements et ses autorisations ; sous Windows et Samba AD |
 | [`Convert-OADUCDnsZone`](commands/convert-oaducdnszone.md) `-Zone [-ZoneFile] [-Partition] [-Force] [-PassThru]` `[-Directory] [-Server] [-Credential] [-UseSsl]` | sort une zone principale d'Active Directory vers un fichier du serveur DNS, ou l'y remet ; un serveur DNS de Windows seulement |
+| [`Repair-OADUCDnsPartition`](commands/repair-oaducdnspartition.md) `[-Directory] [-Server] [-Credential] [-UseSsl]` | définit le domaine de référence des partitions DomainDnsZones et ForestDnsZones, que Samba n'écrit pas quand il crée un domaine, et sans lequel un contrôleur de domaine Windows y refuse les nouveaux noms |
 | [`Show-OADUCDnsManager`](commands/show-oaducdnsmanager.md) `[-Server] [-Credential] [-UseSsl] [-Directory] [-Zone] [-Language]` | ouvre la console du DNS, comme le Gestionnaire DNS : l'arborescence des zones et de leurs dossiers, les enregistrements du nœud sélectionné |
 
 ```powershell

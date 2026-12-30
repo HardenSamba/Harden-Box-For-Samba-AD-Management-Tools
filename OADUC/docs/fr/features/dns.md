@@ -167,8 +167,9 @@ fonctionnement du domaine : les fenêtres demandent d'abord de cocher une case, 
 `-Force`.
 
 !!! warning "Attention"
-    Les opérations d'un serveur DNS de Windows n'ont pas encore été testées sur un contrôleur de
-    domaine Windows. Essayez-les d'abord sur une zone créée pour le test.
+    Les opérations d'un serveur DNS de Windows ont été testées depuis Linux, sur Windows Server 2022.
+    Depuis Windows, avec le module `DnsServer`, elles n'ont pas encore été testées : essayez-les d'abord
+    sur une zone créée pour le test.
 
 ```powershell
 Move-OADUCDnsZone -Zone apps.corp.contoso.com -Partition Forest
@@ -184,23 +185,36 @@ Convert-OADUCDnsZone -Zone apps.corp.contoso.com -Partition Domain -Server dc01.
 
 Samba n'écrit pas un réglage des partitions `DomainDnsZones` et `ForestDnsZones` quand il crée un
 domaine : le domaine auquel se réfèrent leurs autorisations (`msDS-SDReferenceDomain`). Il s'en passe ;
-un contrôleur de domaine Windows ajouté ensuite, non. Son serveur DNS refuse alors de mettre une zone
-dans ces partitions, quel que soit l'outil qui le demande, et `dcdiag /test:CheckSDRefDom` le signale.
+un contrôleur de domaine Windows ajouté ensuite, non. Son serveur DNS refuse alors les nouveaux noms
+dans les zones de ces partitions, et d'y déplacer ou d'y convertir une zone, quel que soit l'outil qui
+le demande. `dcdiag /test:CheckSDRefDom` le signale.
 
-HMAD y crée quand même les zones et les enregistrements, en LDAP, avec les autorisations par défaut de
-leur classe. Il ne peut pas y déplacer ni y convertir une zone, ce que seul le serveur DNS fait : il
-vérifie d'abord le réglage, ne modifie rien s'il manque, et donne la commande qui le pose, une fois par
-partition, par un administrateur de l'entreprise :
+[`Repair-OADUCDnsPartition`](../reference/commands/repair-oaducdnspartition.md) écrit le réglage là où
+il manque. Il le faut une fois pour le domaine, avec un administrateur de l'entreprise ; la commande ne
+modifie ni les zones ni leurs enregistrements, et laisse tel quel un réglage présent :
 
 ```powershell
-$partitions = "CN=Partitions,$((Get-ADRootDSE).configurationNamingContext)"
-Get-ADObject -SearchBase $partitions -Filter { objectClass -eq 'crossRef' } -Properties nCName, msDS-SDReferenceDomain |
-    Where-Object nCName -Like 'DC=*DnsZones,*' | Format-List DistinguishedName, nCName, msDS-SDReferenceDomain
-Set-ADObject -Identity 'CN=...,CN=Partitions,CN=Configuration,DC=corp,DC=contoso,DC=com' -Replace @{ 'msDS-SDReferenceDomain' = 'DC=corp,DC=contoso,DC=com' }
+Repair-OADUCDnsPartition -WhatIf    # dit ce qui manque, et n'écrit rien
+Repair-OADUCDnsPartition
+Sync-OADUCReplication               # les autres contrôleurs de domaine l'ont aussitôt
 ```
 
-Le serveur DNS de Windows relit l'annuaire toutes les 3 minutes par défaut : une zone créée à l'instant
-ne peut pas être déplacée ni convertie avant, et HMAD le dit.
+`Start-HMAD` la recommande dans un bandeau quand le réglage manque et que le compte peut l'écrire. Elle
+est facultative : un domaine qui n'a que des contrôleurs de domaine Samba s'en passe, et le bandeau peut
+être fermé pour cette fois, ou pour de bon.
+
+Sans ce réglage, HMAD crée quand même les zones et les enregistrements, en LDAP, avec les autorisations
+par défaut de leur classe. Il ne déplace ni ne convertit de zone vers ces partitions, ce que seul le
+serveur DNS de Windows fait : il vérifie d'abord le réglage, ne modifie rien s'il manque, et nomme la
+commande.
+
+### Ce que le serveur DNS de Windows peut refuser
+
+- **Une zone créée à l'instant** : il relit l'annuaire toutes les 3 minutes par défaut, et ne peut ni
+  déplacer ni convertir une zone avant. HMAD le dit : réessayez un peu plus tard.
+- **Un fichier qui existe déjà** : une zone remise dans Active Directory laisse son fichier sur le
+  serveur DNS (`%windir%\System32\dns`), et la conversion suivante vers un fichier de ce nom est
+  refusée. Donnez un autre nom, ou supprimez le fichier si rien ne l'utilise.
 
 ## Sécurité
 
@@ -251,13 +265,15 @@ Get-OADUCDelegationTask -Target DnsZone
 
 Chaque modification est d'abord soumise aux modules complémentaires, puis écrite dans le journal
 d'audit : `AddDnsRecord`, `SetDnsRecord`, `RemoveDnsRecord`, `NewDnsZone`, `SetDnsZone`,
-`RemoveDnsZone`, `MoveDnsZone`, `ConvertDnsZone` (ID d'événement 1161-1168).
+`RemoveDnsZone`, `MoveDnsZone`, `ConvertDnsZone`, `RepairDnsPartition` (ID d'événement
+1161-1169).
 
 ## Commandes
 
 | Quoi | Commandes |
 |---|---|
 | Les zones | [`Get-OADUCDnsZone`](../reference/commands/get-oaducdnszone.md), [`New-OADUCDnsZone`](../reference/commands/new-oaducdnszone.md), [`Set-OADUCDnsZone`](../reference/commands/set-oaducdnszone.md), [`Remove-OADUCDnsZone`](../reference/commands/remove-oaducdnszone.md), [`Move-OADUCDnsZone`](../reference/commands/move-oaducdnszone.md), [`Convert-OADUCDnsZone`](../reference/commands/convert-oaducdnszone.md) |
+| Les partitions du DNS | [`Repair-OADUCDnsPartition`](../reference/commands/repair-oaducdnspartition.md) |
 | Les enregistrements d'une zone | [`Get-OADUCDnsRecord`](../reference/commands/get-oaducdnsrecord.md), [`Add-OADUCDnsRecord`](../reference/commands/add-oaducdnsrecord.md), [`Set-OADUCDnsRecord`](../reference/commands/set-oaducdnsrecord.md), [`Remove-OADUCDnsRecord`](../reference/commands/remove-oaducdnsrecord.md) |
 
 ```powershell

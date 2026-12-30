@@ -111,8 +111,9 @@ Sync-ADObject -Object 'CN=John Doe,OU=Users,DC=corp,DC=contoso,DC=com' -Source d
 ```
 
 !!! warning "Attention"
-    La réplication a été testée entre des contrôleurs de domaine Samba. Elle n'a pas encore été testée
-    sur un contrôleur de domaine Windows.
+    Depuis Linux, la réplication a été testée entre des contrôleurs de domaine Samba et Windows Server
+    2022, dans les deux sens. Depuis Windows, elle n'a pas encore été testée sur un contrôleur de
+    domaine Windows.
 
 ## Commandes
 

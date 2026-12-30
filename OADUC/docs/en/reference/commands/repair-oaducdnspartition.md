@@ -1,0 +1,104 @@
+# Repair-OADUCDnsPartition
+
+Sets the domain of reference of the DNS partitions of the domain, which Samba leaves out when it makes a domain.
+
+_The help of the command, as `Get-Help Repair-OADUCDnsPartition -Full` gives it._
+
+## Syntax
+
+```powershell
+Repair-OADUCDnsPartition [-Server <string>] [-Credential <pscredential>] [-UseSsl] [-WhatIf] [-Confirm] [<CommonParameters>]
+Repair-OADUCDnsPartition -Directory <OADUCDirectory> [-WhatIf] [-Confirm] [<CommonParameters>]
+```
+
+## Description
+
+The partitions DomainDnsZones and ForestDnsZones have a setting that says to what domain the permissions of their objects refer: msDS-SDReferenceDomain, on their crossRef object, in the configuration of the forest. Samba does not write it when it makes a domain, and does without it. A domain controller of Windows added later does not: its DNS server refuses new names in the zones of these partitions, and to move or convert a zone there. dcdiag /test:CheckSDRefDom reports it.
+
+This command writes the setting where it is missing: the domain for DomainDnsZones, the root domain of the forest for ForestDnsZones. A setting that is there is never changed, whatever its value, and neither the zones nor their records are touched. The records refused before are not created: add them again, or let the computers register them.
+
+It is needed once for the domain, with an enterprise administrator. A domain that has only domain controllers of Samba works without it. Start-HMAD recommends the command when the setting is missing and the account may write it.
+
+The other domain controllers have the setting once they replicated the configuration of the forest (Sync-OADUCReplication does it at once). Each change is asked first to the add-ons, then written to the audit log (RepairDnsPartition). -WhatIf says what is missing and writes nothing; -Confirm is asked by default.
+
+## Parameters
+
+### -Directory
+
+The domain (Get-OADUCDirectory, Import-OADUCDirectory), already read.
+
+| Type | Required | Position | Default value | Accepts pipeline input |
+|---|---|---|---|---|
+| `OADUCDirectory` | Yes | Named | None | No |
+
+### -Server
+
+Domain controller to read the domain from and write to: its DNS name. By default, the domain of the computer.
+
+| Type | Required | Position | Default value | Accepts pipeline input |
+|---|---|---|---|---|
+| `String` | No | Named | None | No |
+
+### -Credential
+
+Account to read the domain with, instead of the current identity (Kerberos).
+
+| Type | Required | Position | Default value | Accepts pipeline input |
+|---|---|---|---|---|
+| `PSCredential` | No | Named | None | No |
+
+### -UseSsl
+
+LDAPS (port 636): the certificate of the server must be trusted by the system.
+
+| Type | Required | Position | Default value | Accepts pipeline input |
+|---|---|---|---|---|
+| `SwitchParameter` | No | Named | None | No |
+
+### -WhatIf
+
+| Type | Required | Position | Default value | Accepts pipeline input |
+|---|---|---|---|---|
+| `SwitchParameter` | No | Named | None | No |
+
+### -Confirm
+
+| Type | Required | Position | Default value | Accepts pipeline input |
+|---|---|---|---|---|
+| `SwitchParameter` | No | Named | None | No |
+
+## Examples
+
+### Example 1
+
+```powershell
+Repair-OADUCDnsPartition -WhatIf
+```
+
+Says whether the setting is there, for each partition, and changes nothing.
+
+### Example 2
+
+```powershell
+Repair-OADUCDnsPartition
+```
+
+### Example 3
+
+```powershell
+Repair-OADUCDnsPartition -Confirm:$false; Sync-OADUCReplication
+```
+
+Sets it without a question, then has the domain controllers replicate it.
+
+## Outputs
+
+- `An object for each partition: Partition (Domain, Forest), Name, ReferenceDomain, and Status:
+Correct (it was there), Repaired (written now), Missing (not written).`
+
+## Related
+
+- [Move-OADUCDnsZone](move-oaducdnszone.md)
+- [Convert-OADUCDnsZone](convert-oaducdnszone.md)
+- [Sync-OADUCReplication](sync-oaducreplication.md)
+- [All the commands](../commands.md)

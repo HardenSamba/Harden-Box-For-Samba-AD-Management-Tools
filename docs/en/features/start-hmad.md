@@ -52,6 +52,13 @@ stay in memory.
 When the domain has no central store and your account administers it, the Group Policy tool offers to
 create it: see [the central store](../getting-started/installation.md#central-store-proposed).
 
+When a setting of the DNS partitions is missing (`msDS-SDReferenceDomain`, which Samba leaves out when
+it makes a domain) and your account may write it, a banner recommends the command
+`Repair-OADUCDnsPartition`: without the setting, a domain controller of Windows refuses new DNS names.
+It is optional, and HMAD writes nothing by itself. **Copy the command** takes it to run in another
+PowerShell window, **Later** closes the banner until the next start, and **Do not recommend again** closes
+it for good for this domain.
+
 ## Language and theme
 
 - **The list of languages** (English, Français) changes the language of every tool. The window is

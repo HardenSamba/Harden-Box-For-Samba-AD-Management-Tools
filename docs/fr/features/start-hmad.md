@@ -55,6 +55,13 @@ Quand le domaine n'a pas de magasin central et que votre compte l'administre, l'
 groupe propose de le créer : voir
 [le magasin central](../getting-started/installation.md#central-store-proposed).
 
+Quand il manque un réglage des partitions DNS (`msDS-SDReferenceDomain`, que Samba n'écrit pas quand il
+crée un domaine) et que votre compte peut l'écrire, un bandeau recommande la commande
+`Repair-OADUCDnsPartition` : sans ce réglage, un contrôleur de domaine Windows refuse les nouveaux noms
+DNS. Elle est facultative, et HMAD n'écrit rien de lui-même. **Copier la commande** la prend pour la
+lancer dans une autre fenêtre PowerShell, **Plus tard** ferme le bandeau jusqu'au prochain démarrage, et
+**Ne plus recommander** le ferme pour de bon pour ce domaine.
+
 ## Langue et thème
 
 - **La liste des langues** (English, Français) change la langue de tous les outils. La fenêtre est

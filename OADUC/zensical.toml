@@ -153,6 +153,7 @@ nav = [
       "reference/commands/remove-oaducreplicationsitelinkbridge.md",
       "reference/commands/remove-oaducreplicationsubnet.md",
       "reference/commands/rename-oaducobject.md",
+      "reference/commands/repair-oaducdnspartition.md",
       "reference/commands/revoke-oaducdelegation.md",
       "reference/commands/save-oaducaddonconfiguration.md",
       "reference/commands/set-oaducaccountpassword.md",

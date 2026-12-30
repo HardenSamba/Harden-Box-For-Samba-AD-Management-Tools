@@ -707,43 +707,20 @@ function New-OADUCDnsPlacedZone {
     $placed
 }
 
-# Throws when a DNS server of Windows cannot put a zone in a partition that has no domain of
-# reference (OADUCDnsDescriptor.ps1): it refuses it (9005) without a reason, and the zone of a file
-# it could not convert is no longer in its file for it, nor in the directory. What cannot be read is
-# left to the server.
-function Assert-OADUCDnsReferenceDomain {
-    [CmdletBinding()]
-    param([Parameter(Mandatory)] [OADUCLdapDirectory]$Directory, [Parameter(Mandatory)] [ValidateSet('Domain', 'Forest', 'Legacy')] [string]$Partition)
-
-    # The one of Windows 2000 is in the domain itself.
-    if ($Partition -eq 'Legacy') { return }
-    $contexts = $Directory.GetNamingContexts()
-    if (-not $contexts.Configuration) { return }
-    $domain = if ($Partition -eq 'Forest') { $contexts.RootDomain } else { $Directory.Domain.DistinguishedName }
-    $name = (Get-OADUCDnsPartitionName -DomainDistinguishedName $Directory.Domain.DistinguishedName -ForestDistinguishedName $contexts.RootDomain)[$Partition]
-    $connection = $null
-    try {
-        $connection = New-OADUCDirectoryConnection -Directory $Directory
-        $entry = @(Invoke-OADUCLdapSearch -Connection $connection -SearchBase "CN=Partitions,$($contexts.Configuration)" -Scope OneLevel -Filter "(&(objectClass=crossRef)(nCName=$(ConvertTo-OADUCLdapFilterValue $name)))" -Attribute 'nCName', 'msDS-SDReferenceDomain')[0]
-    } catch {
-        Write-Verbose "The settings of $name are not read: $($_.Exception.GetBaseException().Message)"
-        return
-    } finally {
-        if ($connection) { $connection.Dispose() }
-    }
-    if (-not $entry -or (Get-OADUCLdapValue -Entry $entry -Name 'msDS-SDReferenceDomain')) { return }
-    $command = "Set-ADObject -Identity '$($entry.DistinguishedName -replace "'", "''")' -Replace @{ 'msDS-SDReferenceDomain' = '$($domain -replace "'", "''")' }"
-    throw (Get-OADUCText 'Nothing is changed: the partition {0} has no domain of reference for its permissions, and a DNS server of Windows cannot put a zone there. Samba leaves it out when it makes a domain (dcdiag /test:CheckSDRefDom says it too). An enterprise administrator sets it once: {1}' $name $command)
-}
-
 # Why the DNS server of Windows refused a zone of the directory. One it does not know (9601) was made
 # a moment ago, by HMAD or by another domain controller: it has not read the directory since.
 function Get-OADUCDnsServerZoneError {
     [CmdletBinding()]
-    param([Parameter(Mandatory)] [System.Management.Automation.ErrorRecord]$ErrorRecord, [Parameter(Mandatory)] [OADUCLdapDirectory]$Directory, [Parameter(Mandatory)] [OADUCDnsZone]$Zone)
+    param([Parameter(Mandatory)] [System.Management.Automation.ErrorRecord]$ErrorRecord, [Parameter(Mandatory)] [OADUCLdapDirectory]$Directory, [Parameter(Mandatory)] [OADUCDnsZone]$Zone, [string]$ZoneFile)
 
     # The RPC gives the code, the cmdlets of Microsoft write it in the identifier of the error (WIN32 9601).
-    $isUnknown = $ErrorRecord.Exception.GetBaseException().Data['Code'] -eq 9601 -or "$($ErrorRecord.FullyQualifiedErrorId)" -match '\b9601\b'
+    $code = $ErrorRecord.Exception.GetBaseException().Data['Code']
+    if (-not $code -and "$($ErrorRecord.FullyQualifiedErrorId)" -match '\bWIN32 (\d+)\b') { $code = [int]$Matches[1] }
+    # ERROR_FILE_EXISTS: a zone put back in Active Directory leaves its file there.
+    if ($ZoneFile -and $code -eq 80) {
+        return (Get-OADUCText 'The DNS server of {0} has a file {1} already: a zone put back in Active Directory leaves its own there. Nothing is changed: give another name, or delete this file on the server if nothing uses it.' $Directory.Server $ZoneFile)
+    }
+    $isUnknown = $code -eq 9601
     if (-not $isUnknown -or -not $Zone.IsDsIntegrated) { return $ErrorRecord }
     Get-OADUCText 'The DNS server of {0} does not have the zone {1} yet: it reads the directory again every 3 minutes by default. Nothing is changed: try again in a moment.' $Directory.Server $Zone.Name
 }
@@ -855,7 +832,7 @@ function Convert-OADUCDnsServerZone {
             if ($ZoneFile) { $request.file = $ZoneFile } else { $request.partition = $Partition }
             $null = Invoke-OADUCDnsServerRpc -Directory $Directory -Request $request
         }
-    } catch { throw (Get-OADUCDnsServerZoneError -ErrorRecord $_ -Directory $Directory -Zone $Zone) }
+    } catch { throw (Get-OADUCDnsServerZoneError -ErrorRecord $_ -Directory $Directory -Zone $Zone -ZoneFile $ZoneFile) }
     $Directory.DnsZoneAudit = @{}
     $notes = [System.Collections.Generic.List[string]]::new()
     # Accepted: what cannot be checked is said, it is not an error.

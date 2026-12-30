@@ -108,8 +108,8 @@ Sync-ADObject -Object 'CN=John Doe,OU=Users,DC=corp,DC=contoso,DC=com' -Source d
 ```
 
 !!! warning
-    The replication was tested between domain controllers of Samba. It was not yet tested on a domain
-    controller of Windows.
+    From Linux, the replication was tested between domain controllers of Samba and of Windows Server
+    2022, both ways. From Windows, it was not yet tested on a domain controller of Windows.
 
 ## Commands
 

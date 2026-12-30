@@ -18,6 +18,8 @@ The language and the theme are chosen in the header, for every tool, and kept fo
 
 When the domain has no central store, the Group Policy tool offers to create it and to download the ADMX files of Microsoft and of the products chosen.
 
+When the DNS partitions of the domain have no domain of reference for their permissions, which Samba leaves out when it makes a domain, a banner recommends Repair-OADUCDnsPartition to an account that may write it. It is optional: HMAD writes nothing by itself, and the banner can be closed for now (Later) or for good (Do not recommend again).
+
 Start-HGPM and Start-OADUC are aliases of this command: Start-HGPM opens the window on the Group Policy tool, Start-OADUC on the users and computers. Each tool still has its own command, which opens it in a window of its own (Show-GPOManagerAvalonia, Show-OADUCUsersAndComputers, Show-OADUCDnsManager...).
 
 Hosted on Avalonia UI under PowerShell 7.4+, on Windows and Linux; the call blocks until the window is closed.

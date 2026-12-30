@@ -58,14 +58,33 @@ $(Get-PSGPOWindowResourceXaml)
                 <ListBox Name='hmadToolList' Width='236' Background='Transparent' Margin='0,8' SelectionMode='Single'/>
             </Border>
 
-            <Grid Grid.Column='1' RowDefinitions='Auto,*'>
+            <Grid Grid.Column='1' RowDefinitions='Auto,Auto,*'>
+                <!-- The DNS partitions without a domain of reference: the command that sets it, optional -->
+                <Border Grid.Row='0' Name='hmadDnsBanner' IsVisible='False' Margin='16,12,16,12' Padding='12,8'
+                        CornerRadius='6' Background='{DynamicResource SecondaryBackgroundBrush}' BorderThickness='1' BorderBrush='#CA5010'>
+                    <Grid ColumnDefinitions='Auto,*,Auto'>
+                        <PathIcon Data='{StaticResource Icon.info}' Foreground='#CA5010' Margin='0,2,10,0' VerticalAlignment='Top'/>
+                        <StackPanel Grid.Column='1' Spacing='6'>
+                            <TextBlock Text='Recommended: repair the DNS partitions of the domain (optional)' FontWeight='SemiBold'
+                                       TextWrapping='Wrap' Foreground='{DynamicResource TextBrush}'/>
+                            <TextBlock Name='hmadDnsTextBlock' TextWrapping='Wrap' Foreground='{DynamicResource TextBrush}'/>
+                            <SelectableTextBlock Name='hmadDnsCommandTextBlock' TextWrapping='Wrap' FontFamily='Cascadia Mono,Consolas,DejaVu Sans Mono,monospace'
+                                                 Foreground='{DynamicResource TextBrush}'/>
+                        </StackPanel>
+                        <StackPanel Grid.Column='2' Spacing='6' Margin='16,0,0,0' VerticalAlignment='Center'>
+                            <Button Name='hmadDnsCopyButton' Content='Copy the command' HorizontalAlignment='Stretch' HorizontalContentAlignment='Center'/>
+                            <Button Name='hmadDnsLaterButton' Content='Later' HorizontalAlignment='Stretch' HorizontalContentAlignment='Center'/>
+                            <Button Name='hmadDnsNeverButton' Content='Do not recommend again' HorizontalAlignment='Stretch' HorizontalContentAlignment='Center'/>
+                        </StackPanel>
+                    </Grid>
+                </Border>
                 <!-- The pages of the tool shown, when it has several -->
-                <Border Grid.Row='0' Name='hmadPageBar' IsVisible='False' Padding='16,8' BorderThickness='0,0,0,1'
+                <Border Grid.Row='1' Name='hmadPageBar' IsVisible='False' Padding='16,8' BorderThickness='0,0,0,1'
                         BorderBrush='{DynamicResource BorderBrush}'>
                     <StackPanel Name='hmadPagePanel' Orientation='Horizontal' Spacing='8'/>
                 </Border>
                 <!-- The pages opened, the one shown alone visible -->
-                <Panel Grid.Row='1' Name='hmadPageHost'/>
+                <Panel Grid.Row='2' Name='hmadPageHost'/>
             </Grid>
         </Grid>
 

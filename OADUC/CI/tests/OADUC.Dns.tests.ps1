@@ -474,7 +474,7 @@ InModuleScope -ModuleName HMAD {
             Mock Invoke-OADUCServerRpc { $script:Asked.Add("$($Request[0].operation)"); @{ Ok = $true; Code = 0; Message = ''; Result = $null } }
             Mock Invoke-OADUCDnsServerCmdlet { $script:Asked.Add($Name) }
             Mock Wait-OADUCLdapDnsZone { $Zone }
-            $Expected = "*no domain of reference*Set-ADObject -Identity 'CN=1234,CN=Partitions,CN=Configuration,DC=hardenbox,DC=labo' -Replace @{ 'msDS-SDReferenceDomain' = 'DC=hardenbox,DC=labo' }*"
+            $Expected = '*no domain of reference*Repair-OADUCDnsPartition -Server dc.hardenbox.labo*'
             { Move-OADUCDnsServerZone -Directory $Ldap -Zone $Zone -Partition Forest } | Should -Throw $Expected
             { Convert-OADUCDnsServerZone -Directory $Ldap -Zone $Zone -Partition Domain } | Should -Throw $Expected
             $script:Asked.Count | Should -Be 0
@@ -483,6 +483,66 @@ InModuleScope -ModuleName HMAD {
             $script:Reference = @('DC=hardenbox,DC=labo')
             $null = Move-OADUCDnsServerZone -Directory $Ldap -Zone $Zone -Partition Forest
             $script:Asked.Count | Should -Be 2
+        }
+
+        It 'Sets the domain of reference of the DNS partitions that have none, and leaves the others as they are' {
+            $Ldap = [OADUCLdapDirectory]::new('corp.hardenbox.labo', 'DC=corp,DC=hardenbox,DC=labo', 'dc.corp.hardenbox.labo', 'Samba AD')
+            $script:References = @{ 'DC=DomainDnsZones,DC=corp,DC=hardenbox,DC=labo' = ''; 'DC=ForestDnsZones,DC=hardenbox,DC=labo' = '' }
+            $script:Written = [System.Collections.Generic.List[string]]::new()
+            $script:Audited = [System.Collections.Generic.List[string]]::new()
+            Mock Read-OADUCLdapNamingContext { @{ Default = 'DC=corp,DC=hardenbox,DC=labo'; RootDomain = 'DC=hardenbox,DC=labo'; Configuration = 'CN=Configuration,DC=hardenbox,DC=labo'; Schema = ''; All = @() } }
+            Mock New-OADUCDirectoryConnection { [pscustomobject]@{} | Add-Member -MemberType ScriptMethod -Name Dispose -Value { } -PassThru }
+            Mock Invoke-OADUCLdapSearch {
+                $Name = @($script:References.Keys | Where-Object { $Filter -like "*$_*" })[0]
+                [pscustomobject]@{ DistinguishedName = "CN=$(($Name -split '[=,]')[1]),$SearchBase"; Attributes = @{ 'msDS-SDReferenceDomain' = @($script:References[$Name] | Where-Object { $_ }); allowedAttributesEffective = @('description', 'msDS-SDReferenceDomain') } }
+            }
+            Mock Invoke-OADUCLdapModify { $script:Written.Add("$DistinguishedName = $($Replace['msDS-SDReferenceDomain'])") }
+            Mock Write-OADUCAuditEntry { $script:Audited.Add("$Action $ObjectName") }
+
+            @(Repair-OADUCDnsPartition -Directory $Ldap -WhatIf).Status | Should -Be @('Missing', 'Missing')
+            $script:Written.Count | Should -Be 0
+
+            $Result = @(Repair-OADUCDnsPartition -Directory $Ldap -Confirm:$false)
+            $Result.Status | Should -Be @('Repaired', 'Repaired')
+            $Result.ReferenceDomain | Should -Be @('DC=corp,DC=hardenbox,DC=labo', 'DC=hardenbox,DC=labo')
+            $script:Written | Should -Be @('CN=DomainDnsZones,CN=Partitions,CN=Configuration,DC=hardenbox,DC=labo = DC=corp,DC=hardenbox,DC=labo', 'CN=ForestDnsZones,CN=Partitions,CN=Configuration,DC=hardenbox,DC=labo = DC=hardenbox,DC=labo')
+            $script:Audited | Should -Be @('RepairDnsPartition DC=DomainDnsZones,DC=corp,DC=hardenbox,DC=labo', 'RepairDnsPartition DC=ForestDnsZones,DC=hardenbox,DC=labo')
+
+            # Another domain chosen by an administrator is theirs.
+            $script:Written.Clear()
+            $script:References['DC=DomainDnsZones,DC=corp,DC=hardenbox,DC=labo'] = 'DC=other,DC=labo'
+            $script:References['DC=ForestDnsZones,DC=hardenbox,DC=labo'] = 'DC=hardenbox,DC=labo'
+            @(Repair-OADUCDnsPartition -Directory $Ldap -Confirm:$false).Status | Should -Be @('Correct', 'Correct')
+            $script:Written.Count | Should -Be 0
+        }
+
+        It 'Says why the domain of reference of a DNS partition was not set, and goes on with the other one' {
+            $Ldap = [OADUCLdapDirectory]::new('hardenbox.labo', 'DC=hardenbox,DC=labo', 'dc.hardenbox.labo', 'Samba AD')
+            $script:Audited = [System.Collections.Generic.List[string]]::new()
+            Mock Read-OADUCLdapDnsPartition {
+                foreach ($Name in 'Domain', 'Forest') { [pscustomobject]@{ Partition = $Name; Name = "DC=${Name}DnsZones,DC=hardenbox,DC=labo"; DistinguishedName = "CN=$Name"; ReferenceDomain = ''; ExpectedDomain = 'DC=hardenbox,DC=labo'; CanWrite = $true } }
+            }
+            Mock New-OADUCDirectoryConnection { [pscustomobject]@{} | Add-Member -MemberType ScriptMethod -Name Dispose -Value { } -PassThru }
+            Mock Invoke-OADUCLdapModify { if ($DistinguishedName -eq 'CN=Domain') { throw 'refused by the test' } }
+            Mock Write-OADUCAuditEntry { $script:Audited.Add("$ObjectName") }
+            $Result = @(Repair-OADUCDnsPartition -Directory $Ldap -Confirm:$false -ErrorAction SilentlyContinue -ErrorVariable Problems)
+            $Result.Status | Should -Be @('Missing', 'Repaired')
+            $Result[0].ReferenceDomain | Should -BeNullOrEmpty
+            "$($Problems[0])" | Should -BeLike '*refused by the test*'
+            $script:Audited | Should -Be @('DC=ForestDnsZones,DC=hardenbox,DC=labo')
+            $Empty = [OADUCDirectory]::new('hardenbox.labo')
+            $null = Repair-OADUCDnsPartition -Directory $Empty -WarningAction SilentlyContinue -WarningVariable Said
+            "$Said" | Should -BeLike '*no DNS partition*'
+        }
+
+        It 'Says that the file of a zone is on the DNS server of Windows already' {
+            $Ldap = [OADUCLdapDirectory]::new('hardenbox.labo', 'DC=hardenbox,DC=labo', 'dc.hardenbox.labo', 'Active Directory')
+            Mock Test-OADUCWindowsDnsServer { $true }
+            Mock Read-OADUCLdapDnsZone { $Zone }
+            Mock Read-OADUCLdapNamingContext { @{ Default = 'DC=hardenbox,DC=labo'; RootDomain = 'DC=hardenbox,DC=labo'; Configuration = ''; Schema = ''; All = @() } }
+            Mock Invoke-OADUCServerRpc { @{ Ok = $false; Code = 80; Message = 'WERR_FILE_EXISTS'; Result = $null } }
+            Mock Invoke-OADUCDnsServerCmdlet { Write-Error -Message 'The file exists.' -ErrorId 'WIN32 80' -ErrorAction Stop }
+            { Convert-OADUCDnsZone -Directory $Ldap -Zone $Zone -ZoneFile 'apps.dns' -Confirm:$false -ErrorAction Stop } | Should -Throw '*dc.hardenbox.labo has a file apps.dns already*'
         }
 
         It 'Says that the DNS server of Windows has not read a zone made a moment ago yet' {
