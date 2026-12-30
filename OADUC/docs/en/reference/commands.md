@@ -261,7 +261,7 @@ once it reads the directory again (every 3 minutes by default): a warning says s
 
 | Command | Does |
 |---|---|
-| [`Get-OADUCDnsZone`](commands/get-oaducdnszone.md) `[-Name] [-All]` `[-Directory] [-Server] [-Credential] [-UseSsl]` | the zones: forward and reverse, where they are, their type, their dynamic updates, the aging of their records; the root hints and the trust anchors with `-All` |
+| [`Get-OADUCDnsZone`](commands/get-oaducdnszone.md) `[-Name] [-All] [-FileBacked]` `[-Directory] [-Server] [-Credential] [-UseSsl]` | the zones: forward and reverse, where they are, their type, their dynamic updates, the aging of their records; the root hints and the trust anchors with `-All`; those a DNS server of Windows keeps in files with `-FileBacked` |
 | [`Get-OADUCDnsRecord`](commands/get-oaducdnsrecord.md) `-Zone [-Name] [-Type]` `[-Directory] [-Server] [-Credential] [-UseSsl]` | the records of a zone: their name, type, data as the DNS console shows it, TTL, time stamp (none: static) |
 | [`Add-OADUCDnsRecord`](commands/add-oaducdnsrecord.md) `-Zone -Name -Type -Data [-Preference] [-Priority] [-Weight] [-Port] [-TimeToLive] [-AgeRecord] [-CreatePtr] [-PassThru]` `[-Directory] [-Server] [-Credential] [-UseSsl]` | adds a record: host (A, AAAA) and its pointer, alias (CNAME), mail exchanger (MX), service location (SRV), text (TXT), pointer (PTR), name server (NS); one there already, or an alias sharing its name, refused |
 | [`Set-OADUCDnsRecord`](commands/set-oaducdnsrecord.md) `-Record [-Data] [-Preference] [-Priority] [-Weight] [-Port] [-TimeToLive] [-AgeRecord] [-UpdatePtr] [-PassThru]` `[-Directory] [-Server] [-Credential] [-UseSsl]` | changes a record at once: only what is given changes; the pointer of a host moved with its address |
@@ -269,6 +269,8 @@ once it reads the directory again (every 3 minutes by default): a warning says s
 | [`New-OADUCDnsZone`](commands/new-oaducdnszone.md) `[-Name] [-NetworkId] [-Partition] [-DynamicUpdate] [-PrimaryServer] [-PassThru]` `[-Directory] [-Server] [-Credential] [-UseSsl]` | creates a primary zone integrated in Active Directory, forward or reverse (by its network), with its SOA and its NS |
 | [`Set-OADUCDnsZone`](commands/set-oaducdnszone.md) `-Zone [-DynamicUpdate] [-AgingEnabled] [-NoRefreshInterval] [-RefreshInterval] [-PrimaryServer] [-ResponsiblePerson] [-Refresh] [-Retry] [-Expire] [-MinimumTimeToLive] [-PassThru]` `[-Directory] [-Server] [-Credential] [-UseSsl]` | changes the properties of a zone: its dynamic updates, the aging of its records, its SOA |
 | [`Remove-OADUCDnsZone`](commands/remove-oaducdnszone.md) `-Zone [-Force]` `[-Directory] [-Server] [-Credential] [-UseSsl]` | deletes a zone with its records; the zone of the domain and `_msdcs` only with `-Force` |
+| [`Move-OADUCDnsZone`](commands/move-oaducdnszone.md) `-Zone -Partition [-Force] [-IgnoreReplicationError] [-PassThru]` `[-Directory] [-Server] [-Credential] [-UseSsl]` | moves a zone stored in Active Directory to another partition (DomainDnsZones, ForestDnsZones, System) with its records and permissions; on Windows and Samba AD |
+| [`Convert-OADUCDnsZone`](commands/convert-oaducdnszone.md) `-Zone [-ZoneFile] [-Partition] [-Force] [-PassThru]` `[-Directory] [-Server] [-Credential] [-UseSsl]` | takes a primary zone out of Active Directory to a file of the DNS server, or puts it back; a DNS server of Windows only |
 | [`Show-OADUCDnsManager`](commands/show-oaducdnsmanager.md) `[-Server] [-Credential] [-UseSsl] [-Directory] [-Zone] [-Language]` | opens the console of the DNS, as the DNS Manager: the tree of the zones and of their folders, the records of the node selected |
 
 ```powershell
@@ -316,6 +318,7 @@ The schedules are in UTC, as the directory keeps them.
 | [`New-OADUCReplicationConnection`](commands/new-oaducreplicationconnection.md) `-ReplicatingServer -FromServer [-Name] [-Enabled] [-Schedule] [-Description]` | creates a connection by hand: a domain controller replicates from another one |
 | [`Set-OADUCReplicationConnection`](commands/set-oaducreplicationconnection.md) `-Identity [-ReplicatingServer] [-NewName] [-FromServer] [-Enabled] [-Schedule] [-Description] [-PassThru]` | changes a connection; one of the KCC becomes one made by hand |
 | [`Remove-OADUCReplicationConnection`](commands/remove-oaducreplicationconnection.md) `-Identity [-ReplicatingServer]` | deletes a connection |
+| [`Sync-OADUCReplication`](commands/sync-oaducreplication.md) `[-DomainController] [-Source] [-Partition]` `[-Directory] [-Server] [-Credential] [-UseSsl]` | forces the replication now: every domain controller from all its partners, or those given; one result by replication |
 
 ```powershell
 Get-OADUCReplicationSite | Format-Table Name, Description, Subnets, Servers, SiteLinks
@@ -324,7 +327,7 @@ Get-OADUCReplicationSiteLink | Format-Table Name, Sites, Cost, ReplicationInterv
 Get-OADUCReplicationConnection | Format-Table Server, FromServer, FromSite, Transport, IsGenerated
 ```
 
-The changes are asked first to the add-ons, then written to the audit log (event IDs 1201-1218),
+The changes are asked first to the add-ons, then written to the audit log (event IDs 1201-1219),
 and reach the other domain controllers by the replication of the configuration partition:
 
 ```powershell

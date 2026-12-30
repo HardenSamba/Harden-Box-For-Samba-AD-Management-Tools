@@ -477,6 +477,159 @@ InModuleScope -ModuleName HMAD {
         }
     }
 
+    Describe 'Replication forced' {
+        BeforeAll {
+            $SamplePath = Join-Path $PSScriptRoot '..' '..' '..' 'HMAD' 'OADUC' 'Samples' 'Directory.sample.json'
+        }
+        BeforeEach {
+            $Directory = Import-OADUCDirectory -Path $SamplePath
+            $script:Audit = [System.Collections.Generic.List[object]]::new()
+            Mock Write-OADUCAuditEntry { $script:Audit.Add(@{ Action = $Action; Name = $ObjectName; Details = $Details }) }
+            Mock Write-OADUCLogEntry { }
+        }
+
+        It 'Replicates every domain controller from its partners, the schema and the configuration first; a line of the audit log by destination' {
+            $Result = @(Sync-OADUCReplication -Directory $Directory)
+            @($Result | ForEach-Object { "$($_.Source)>$($_.Destination)" } | Select-Object -Unique) | Should -Be @('DC02>DC01', 'DC01>DC02')
+            @($Result | Where-Object Destination -EQ 'DC02' | ForEach-Object Partition)[0, 1, 2] | Should -Be @('CN=Schema,CN=Configuration,DC=corp,DC=contoso,DC=com', 'CN=Configuration,DC=corp,DC=contoso,DC=com', 'DC=corp,DC=contoso,DC=com')
+            @($Result.Status | Select-Object -Unique) | Should -Be @('Success')
+            @($script:Audit | ForEach-Object { "$($_.Action) $($_.Name) $($_.Details.Source) $($_.Details.Failed)" }) | Should -Be @('SyncReplication DC01 DC02 0', 'SyncReplication DC02 DC01 0')
+        }
+
+        It 'Replicates what is asked for: a destination by its DNS name or piped, a source, a naming context' {
+            $One = @(Sync-OADUCReplication -Directory $Directory -DomainController 'dc02.corp.contoso.com' -Source DC01 -Partition 'DC=corp,DC=contoso,DC=com')
+            @($One | ForEach-Object { "$_" }) | Should -Be @('DC01 -> DC02 (DC=corp,DC=contoso,DC=com): Success')
+            $Piped = @(Get-OADUCReplicationServer -Directory $Directory -Name DC01 | Sync-OADUCReplication -Directory $Directory -Partition 'CN=Configuration,DC=corp,DC=contoso,DC=com')
+            @($Piped | ForEach-Object { "$($_.Source)>$($_.Destination)" }) | Should -Be @('DC02>DC01')
+            $script:Audit.Clear()
+            Sync-OADUCReplication -Directory $Directory -WhatIf
+            $script:Audit.Count | Should -Be 0
+            { Sync-OADUCReplication -Directory $Directory -Partition 'DC=nowhere' } | Should -Throw '*DC=nowhere is not a naming context*'
+            { Sync-OADUCReplication -Directory $Directory -DomainController 'DC09' } | Should -Throw '*DC09*'
+        }
+
+        It 'Asks nothing of the whole forest when what it is given is empty' {
+            $Directory = Import-OADUCDirectory -Path $SamplePath
+            Get-OADUCReplicationServer -Directory $Directory | Where-Object Site -EQ 'No such site' | Sync-OADUCReplication -Directory $Directory | Should -BeNullOrEmpty
+            foreach ($Name in 'DomainController', 'Source', 'Partition') {
+                $Empty = @{ $Name = $null }
+                { Sync-OADUCReplication -Directory $Directory @Empty } | Should -Throw "The parameter -$Name is empty*"
+            }
+            $script:Audit.Count | Should -Be 0
+        }
+
+        It 'Counts apart what two domain controllers do not replicate from each other' {
+            $Result = [OADUCReplicationResult[]]@(foreach ($Status in 'Success', 'NotReplicated', 'NotReplicated') { [OADUCReplicationResult]@{ Status = $Status } })
+            Get-OADUCReplicationSummary -Result $Result | Should -BeLike '1 replication(s) done. 2 not replicated*'
+            Get-OADUCReplicationSummary -Result (@($Result) + [OADUCReplicationResult]@{ Status = 'Failed' }) | Should -BeLike '1 replication(s) done, 1 failed. 2 not replicated*'
+        }
+
+        Context 'A change taken from partner to partner' {
+            BeforeAll {
+                # A chain of four, A - B - C - D: each one replicates from its neighbours only.
+                $Ldap = [OADUCLdapDirectory]::new('hardenbox.labo', 'DC=hardenbox,DC=labo', 'a.hardenbox.labo', 'Samba AD')
+                $Topology = [OADUCReplicationTopology]::new()
+                $Topology.Servers = [OADUCReplicationServer[]]@(foreach ($Name in 'A', 'B', 'C', 'D') { [OADUCReplicationServer]@{ Name = $Name; DnsHostName = "$($Name.ToLowerInvariant()).hardenbox.labo"; DistinguishedName = "CN=$Name"; NtdsSettingsDistinguishedName = "CN=NTDS Settings,CN=$Name"; IsDomainController = $true } })
+                $Links = 'A<B', 'B<A', 'B<C', 'C<B', 'C<D', 'D<C'
+                $Topology.Connections = [OADUCReplicationConnection[]]@(foreach ($Link in $Links) { $To, $From = $Link -split '<'; [OADUCReplicationConnection]@{ Name = $Link; DistinguishedName = "CN=$To$From,CN=NTDS Settings,CN=$To"; FromServerDistinguishedName = "CN=NTDS Settings,CN=$From"; Enabled = $true } })
+                $Agents = [hashtable]::new([System.StringComparer]::OrdinalIgnoreCase)
+                foreach ($Server in $Topology.Servers) { $Agents[$Server.NtdsSettingsDistinguishedName] = @{ Server = $Server; Guid = [guid]::NewGuid(); Master = @('DC=zones'); Full = @(); Partial = @() } }
+                Mock Read-OADUCReplicationAgent { $Agents }
+                Mock Write-OADUCLogEntry { }
+                Mock Invoke-OADUCLdapReplicationSync {
+                    foreach ($Each in $Request) {
+                        $Link = "$($Each.Destination)<$($Each.Source)"
+                        $script:Asked.Add($Link)
+                        [OADUCReplicationResult]@{ Destination = $Each.Destination; Source = $Each.Source; DestinationHostName = $Each.DestinationHostName; SourceHostName = $Each.SourceHostName; Partition = $Each.Partition
+                            Status = $(if ($Link -notin $Links) { 'NotReplicated' } elseif ($Link -in $script:Broken) { 'Failed' } else { 'Success' }); Message = "$Link refused"
+                        }
+                    }
+                }
+            }
+            BeforeEach { $script:Asked = [System.Collections.Generic.List[string]]::new(); $script:Broken = @(); $Ldap.ReplicationTopology = $Topology }
+
+            It 'Reaches those that are not partners of the domain controller of the change' {
+                (Send-OADUCDnsPartition -Directory $Ldap -From 'CN=NTDS Settings,CN=A' -Partition 'DC=zones').Count | Should -Be 0
+                @($script:Asked | Where-Object { $_ -in $Links }) | Should -Be @('B<A', 'C<B', 'D<C')
+            }
+
+            It 'Leaves out a global catalog of another domain: its partial copy has no zones' {
+                $Other = [OADUCReplicationServer]@{ Name = 'GC'; DnsHostName = 'gc.child.hardenbox.labo'; DistinguishedName = 'CN=GC'; NtdsSettingsDistinguishedName = 'CN=NTDS Settings,CN=GC'; IsDomainController = $true }
+                $More = [OADUCReplicationTopology]::new()
+                $More.Servers = [OADUCReplicationServer[]]@(@($Topology.Servers) + $Other)
+                $More.Connections = $Topology.Connections
+                $Ldap.ReplicationTopology = $More
+                $Known = $Agents.Clone()
+                $Known[$Other.NtdsSettingsDistinguishedName] = @{ Server = $Other; Guid = [guid]::NewGuid(); Master = @('DC=child'); Full = @(); Partial = @('DC=zones') }
+                Mock Read-OADUCReplicationAgent { $Known }
+                (Send-OADUCDnsPartition -Directory $Ldap -From 'CN=NTDS Settings,CN=A' -Partition 'DC=zones').Count | Should -Be 0
+                @($script:Asked | Where-Object { $_ -like '*GC*' }) | Should -BeNullOrEmpty
+            }
+
+            It 'Says those that did not get it, and those behind them' {
+                $script:Broken = @('C<B')
+                $Problems = Send-OADUCDnsPartition -Directory $Ldap -From 'CN=NTDS Settings,CN=A' -Partition 'DC=zones'
+                @($Problems.Keys | Sort-Object) | Should -Be @('c.hardenbox.labo', 'd.hardenbox.labo')
+                $Problems['c.hardenbox.labo'] | Should -Be 'C<B refused'
+            }
+
+            It 'Brings the changes of all of them, the farthest first' {
+                (Receive-OADUCDnsPartition -Directory $Ldap -To 'CN=NTDS Settings,CN=A' -Partition 'DC=zones').Count | Should -Be 0
+                @($script:Asked) | Should -Be @('C<D', 'B<C', 'A<B')
+                $script:Broken = @('C<D')
+                (Receive-OADUCDnsPartition -Directory $Ldap -To 'CN=NTDS Settings,CN=A' -Partition 'DC=zones')['d.hardenbox.labo'] | Should -Be 'c.hardenbox.labo: C<D refused'
+            }
+        }
+
+        It 'Says what a domain controller refuses, one by one, and goes on with the others' {
+            $Ldap = [OADUCLdapDirectory]::new('hardenbox.labo', 'DC=hardenbox,DC=labo', 'dc.hardenbox.labo', 'Samba AD')
+            $Request = [OADUCReplicationRequest[]]@(foreach ($Name in 'A', 'B', 'C') { [OADUCReplicationRequest]@{ Destination = $Name; DestinationHostName = "$Name.hardenbox.labo"; Source = 'S'; SourceGuid = [guid]::NewGuid(); Partition = 'DC=hardenbox,DC=labo' } })
+            Mock Invoke-OADUCReplicaSync {
+                switch -Wildcard ($Server) {
+                    'A.*' { @{ Ok = $true; Code = 0; Message = ''; Seconds = 0.2 } }
+                    'B.*' { @{ Ok = $false; Code = 8452; Message = 'no replica'; Seconds = 0.1 } }
+                    default { throw 'The RPC server is unavailable.' }
+                }
+            }
+            @(Invoke-OADUCLdapReplicationSync -Directory $Ldap -Request $Request | ForEach-Object { "$($_.Destination) $($_.Status) $($_.ErrorCode) $($_.Message)" }) | Should -Be @('A Success 0 ', 'B NotReplicated 8452 no replica', 'C Failed 0 The RPC server is unavailable.')
+        }
+
+        It 'Asks a domain controller of Windows for one object over LDAP, and one of Samba for its naming context' {
+            $To = [OADUCReplicationServer]@{ Name = 'DC2'; NtdsSettingsDistinguishedName = 'CN=NTDS Settings,CN=DC2' }
+            $From = [OADUCReplicationServer]@{ Name = 'DC1'; NtdsSettingsDistinguishedName = 'CN=NTDS Settings,CN=DC1' }
+            $script:Sent = [System.Collections.Generic.List[string]]::new()
+            Mock New-OADUCDirectoryConnection {
+                [pscustomobject]@{} | Add-Member -MemberType ScriptMethod -Name Dispose -Value { } -PassThru |
+                    Add-Member -MemberType ScriptMethod -Name SendRequest -Value { param($Sent) if ($null -eq $Sent.DistinguishedName) { throw 'A null name stops the LDAP library of Linux.' }; $script:Sent.Add("[$($Sent.DistinguishedName)] $($Sent.Modifications[0].Name)=$($Sent.Modifications[0][0])") } -PassThru
+            }
+            $Windows = [OADUCLdapDirectory]::new('hardenbox.labo', 'DC=hardenbox,DC=labo', 'dc2.hardenbox.labo', 'Active Directory')
+            Mock Test-OADUCWindowsDnsServer { $Directory.Server -eq 'dc2.hardenbox.labo' }
+            Sync-OADUCLdapObject -Directory $Windows -Destination $To -Source $From -DistinguishedName 'CN=John,DC=hardenbox,DC=labo'
+            Sync-OADUCLdapObject -Directory $Windows -Destination $To -Source $From -DistinguishedName 'CN=John,DC=hardenbox,DC=labo' -SecretsOnly
+            @($script:Sent) | Should -Be @('[] replicateSingleObject=CN=NTDS Settings,CN=DC1:CN=John,DC=hardenbox,DC=labo', '[] replicateSingleObject=CN=NTDS Settings,CN=DC1:CN=John,DC=hardenbox,DC=labo:SECRETS_ONLY')
+            $script:Audit.Count | Should -Be 2
+            $script:Sent.Clear()
+            Mock Write-OADUCReplicationAudit { }
+            $Samba = [OADUCLdapDirectory]::new('hardenbox.labo', 'DC=hardenbox,DC=labo', 'dc3.hardenbox.labo', 'Samba AD')
+            Mock Get-OADUCNamingContextOf { 'DC=hardenbox,DC=labo' }
+            Mock Get-OADUCReplicationRequest { [OADUCReplicationRequest]@{ Destination = 'DC2'; DestinationHostName = 'dc2'; Source = 'DC1'; SourceGuid = [guid]::NewGuid(); Partition = $Partition } }
+            $script:Code = 0
+            Mock Invoke-OADUCReplicaSync { @{ Ok = -not $script:Code; Code = $script:Code; Message = 'no replica'; Seconds = 0.1 } }
+            Sync-OADUCLdapObject -Directory $Samba -Destination $To -Source $From -DistinguishedName 'CN=John,DC=hardenbox,DC=labo'
+            $script:Sent.Count | Should -Be 0
+            $script:Code = 8452
+            { Sync-OADUCLdapObject -Directory $Samba -Destination $To -Source $From -DistinguishedName 'CN=John,DC=hardenbox,DC=labo' } | Should -Throw '*not replicated from DC1 to DC2: no replica*'
+            { Sync-OADUCLdapObject -Directory $Samba -Destination $To -Source $From -DistinguishedName 'CN=John,DC=hardenbox,DC=labo' -SecretsOnly } | Should -Throw '*samba-tool rodc preload*'
+        }
+
+        It 'Asks a domain controller that does not answer without waiting for long, and says why' {
+            $Answer = @(Invoke-OADUCReplicaSync -Server '127.0.0.1' -Request @{ Partition = 'DC=hardenbox,DC=labo'; Source = [guid]::NewGuid(); Writable = $true })
+            $Answer.Count | Should -Be 1
+            $Answer[0].Ok | Should -BeFalse
+            $Answer[0].Message | Should -Not -BeNullOrEmpty
+        }
+    }
+
     Describe 'Changes of the topology over LDAP' {
         BeforeAll {
             $Ldap = [OADUCLdapDirectory]::new('hardenbox.labo', 'DC=hardenbox,DC=labo', 'dc.hardenbox.labo', 'Samba AD')

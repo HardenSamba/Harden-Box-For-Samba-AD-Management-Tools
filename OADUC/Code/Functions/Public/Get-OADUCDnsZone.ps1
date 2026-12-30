@@ -11,11 +11,17 @@ function Get-OADUCDnsZone {
         and the aging of its records (dNSProperty). The forward zones first, then the reverse ones,
         by name; the root hints (RootDNSServers) and the trust anchors with -All.
 
-        Get-OADUCDnsRecord reads the records of a zone.
+        -FileBacked gives the others: the zones the DNS server of a domain controller of Windows
+        keeps in its files. The DNS server itself is asked, with Get-DnsServerZone from Windows and
+        its RPC from Linux; the one of Samba has none.
+
+        Get-OADUCDnsRecord reads the records of a zone stored in Active Directory.
     .PARAMETER Name
         Only these zones, by their name (wildcards).
     .PARAMETER All
         The root hints and the trust anchors too, as zones of their own kind.
+    .PARAMETER FileBacked
+        The zones the domain controller keeps out of Active Directory, instead of those stored in it.
     .PARAMETER Directory
         The domain (Get-OADUCDirectory, Import-OADUCDirectory), already read.
     .PARAMETER Server
@@ -29,6 +35,8 @@ function Get-OADUCDnsZone {
         Get-OADUCDnsZone | Format-Table Name, Kind, Partition, DynamicUpdate, AgingEnabled
     .EXAMPLE
         Get-OADUCDnsZone -Name '*.in-addr.arpa' -Server dc.hardenbox.labo
+    .EXAMPLE
+        Get-OADUCDnsZone -FileBacked -Server dc1.corp.contoso.com | Format-Table Name, ZoneType, ZoneFile
     .OUTPUTS
         OADUCDnsZone
     .LINK
@@ -44,6 +52,8 @@ function Get-OADUCDnsZone {
 
         [switch]$All,
 
+        [switch]$FileBacked,
+
         [Parameter(Mandatory, ParameterSetName = 'Directory')]
         [OADUCDirectory]$Directory,
 
@@ -58,7 +68,8 @@ function Get-OADUCDnsZone {
     )
 
     $Directory = Resolve-OADUCCommandDirectory -Directory $Directory -BoundParameters $PSBoundParameters
-    foreach ($zone in $Directory.GetDnsZones()) {
+    $zones = if ($FileBacked) { $Directory.ReadDnsFileZones() } else { $Directory.GetDnsZones() }
+    foreach ($zone in $zones) {
         if (-not $All -and $zone.Kind -notin 'Forward', 'Reverse') { continue }
         if ($Name -and -not @($Name | Where-Object { $zone.Name -like $_.TrimEnd('.') }).Count) { continue }
         $zone

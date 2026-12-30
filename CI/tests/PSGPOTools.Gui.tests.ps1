@@ -945,6 +945,68 @@ InModuleScope -ModuleName HMAD {
             }
         }
 
+        It 'Names the accounts the domain does not have before it imports anything, and again when the choices change' {
+            $Fixture = Join-Path $PSScriptRoot 'Fixtures' 'GpmcBackup'
+            $script:Foreign = @('Admins-T1@model.example', 'Admins-T2@model.example')
+            Mock Get-PSGPOImportPlan { [pscustomobject]@{ Files = $null; Plan = @(); Foreign = [string[]]$script:Foreign } }
+            Mock Invoke-PSGPOImport { $script:Imported++; [pscustomobject]@{ Gpo = $Gpo; Migration = @() } }
+            $script:Imported = 0
+            Start-PSGPOManagerWindow -Directory $Directory -OnShown {
+                param($Ui)
+                $Ui.historyPathTextBox.Text = Join-Path $TestDrive "import-$([guid]::NewGuid())"
+                $Ui.domainTreeView.SelectedItem = Get-DomainNode $Ui 'Group Policy Objects', 'C - Servers - Security Baseline'
+                Invoke-Click $Ui.importGpoMenuItem
+                $Ui.importGpoPathTextBox.Text = $Fixture
+                Invoke-Click $Ui.importGpoReadButton
+                Invoke-Click $Ui.importGpoConfirmButton
+                $Ui.importGpoErrorTextBlock.Text | Should -BeLike '*Admins-T1@model.example, Admins-T2@model.example*test.migtable*Nothing is imported yet*'
+                $script:Imported | Should -Be 0
+
+                # The table corrected, for one of the two: asked again, for the other one.
+                $script:Foreign = @('Admins-T2@model.example')
+                Invoke-Click $Ui.importGpoConfirmButton
+                $Ui.importGpoErrorTextBlock.Text | Should -Not -BeLike '*Admins-T1*'
+                $script:Imported | Should -Be 0
+                # Another backup, then the folder read again: asked again.
+                $Ui.importGpoSourceComboBox.SelectedIndex = 1
+                Invoke-Click $Ui.importGpoConfirmButton
+                $script:Imported | Should -Be 0
+                Invoke-Click $Ui.importGpoReadButton
+                $Ui.importGpoErrorTextBlock.Text | Should -BeNullOrEmpty
+                $Ui.importGpoSourceComboBox.SelectedIndex = 1
+                Invoke-Click $Ui.importGpoConfirmButton
+                $script:Imported | Should -Be 0
+
+                # The same choices, accepted.
+                Invoke-Click $Ui.importGpoConfirmButton
+                $script:Imported | Should -Be 1
+                $Ui.importGpoPanel.IsVisible | Should -BeFalse
+            }
+        }
+
+        It 'Shows a long value below the name of its setting, whole, where it does not hide it' {
+            $Gpo = $Directory.FindGpo('C - Servers - Security Baseline')
+            $Accounts = @(1..12 | ForEach-Object { "CORP\Administrators-of-Tier-$_" })
+            $Text = @('[Unicode]', 'Unicode=yes', '[Privilege Rights]', "SeDenyInteractiveLogonRight = $($Accounts -join ',')", 'SeBackupPrivilege = *S-1-5-32-551', '[Version]', 'signature="$CHICAGO$"', 'Revision=1') -join "`r`n"
+            $Directory.WriteSecurityTemplate($Gpo, [byte[]](@(0xFF, 0xFE) + [System.Text.Encoding]::Unicode.GetBytes($Text)))
+            Start-PSGPOManagerWindow -Directory $Directory -OnShown {
+                param($Ui)
+                $Ui.domainTreeView.SelectedItem = Get-DomainNode $Ui 'Group Policy Objects', 'C - Servers - Security Baseline'
+                $Ui.directoryTabs.SelectedItem = $Ui.settingsTab
+                $Ui.Window.UpdateLayout()
+                $Drawn = @([Avalonia.VisualTree.VisualExtensions]::GetVisualDescendants($Ui.computerSettingsList) | Where-Object { $_ -is [Avalonia.Controls.TextBlock] -and $_.Text -and $_.IsVisible })
+                $Name = $Drawn | Where-Object Text -EQ 'Deny log on locally'
+                $Value = $Drawn | Where-Object Text -EQ ($Accounts -join ', ')
+                $Value.Count | Should -Be 1 -Because 'every account is in one text'
+                $Name.Bounds.Width | Should -BeGreaterThan 100 -Because 'the name of the right is not pushed out'
+                $Value.Bounds.Width | Should -BeLessOrEqual $Ui.computerSettingsList.Bounds.Width -Because 'it wraps'
+                $Value.Bounds.Height | Should -BeGreaterThan $Name.Bounds.Height
+                $Short = @($Ui.computerSettingsList.ItemsSource) | Where-Object Name -EQ 'Back up files and directories'
+                $Short.ShortState | Should -Be 'BUILTIN\Backup Operators'
+                $Short.LongState | Should -BeNullOrEmpty
+            }
+        }
+
         It 'Changes the security filtering and the delegation of a GPO in its Delegation tab' {
             Start-PSGPOManagerWindow -Directory $Directory -OnShown {
                 param($Ui)
@@ -2091,14 +2153,14 @@ InModuleScope -ModuleName HMAD {
                     $Ui.deleteGpoMenuItem.IsVisible | Should -BeTrue
                     Invoke-Click $Ui.deleteGpoMenuItem
                     $Ui.deleteGpoPanel.IsVisible | Should -BeTrue
-                    # Its link to the site of Lyon stays: the forest, not the domain.
-                    $Ui.deleteGpoTextBlock.Text | Should -BeLike "Delete the GPO 'U - Lyon - Printers'? Its 1 link (Users) is deleted too. Its links to the sites Lyon-Site stay: the administrators of the forest delete them with GPMC. It is backed up first in $Root*"
+                    # Its link to the site of Lyon goes with it.
+                    $Ui.deleteGpoTextBlock.Text | Should -BeLike "Delete the GPO 'U - Lyon - Printers'? Its 1 link (Users) is deleted too. Its links to the sites Lyon-Site are deleted too. It is backed up first in $Root*"
                     Invoke-Click $Ui.deleteGpoCancelButton
                     $Ui.Directory.FindGpo('U - Lyon - Printers') | Should -Not -BeNullOrEmpty
                     Invoke-Click $Ui.deleteGpoMenuItem
                     Invoke-Click $Ui.deleteGpoConfirmButton
                     $Ui.Directory.FindGpo('U - Lyon - Printers') | Should -BeNullOrEmpty
-                    $Ui.directoryResultTextBlock.Text | Should -Be "GPO 'U - Lyon - Printers' deleted, with its 1 link. Its backup is in Deleted GPOs, to restore it."
+                    $Ui.directoryResultTextBlock.Text | Should -Be "GPO 'U - Lyon - Printers' deleted, with its 2 links. Its backup is in Deleted GPOs, to restore it."
                     (Get-DomainNode $Ui 'Sites', 'Lyon', 'Users').Children.Header | Should -Not -Contain 'U - Lyon - Printers'
 
                     # In the recycle bin: its details, then restored with its link.

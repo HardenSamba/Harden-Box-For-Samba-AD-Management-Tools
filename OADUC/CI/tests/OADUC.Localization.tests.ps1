@@ -21,6 +21,7 @@ InModuleScope -ModuleName HMAD {
             foreach ($Key in $script:OADUCAuditActionText.Values) { [void]$Keys.Add($Key) }
             foreach ($Texts in $script:OADUCAuditCheckText.Values) { foreach ($Key in $Texts) { [void]$Keys.Add($Key) } }
             foreach ($Key in $script:OADUCObjectClassText.Values) { [void]$Keys.Add($Key) }
+            foreach ($Key in $script:OADUCServerRpcErrorText.Values) { [void]$Keys.Add($Key) }
             [void]$Keys.Add('Unassigned')
             # The DHCP: the columns of each kind of node, the states of a scope, the levels and
             # names of the options.

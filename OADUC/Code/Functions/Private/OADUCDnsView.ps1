@@ -53,6 +53,7 @@ function Get-OADUCDnsZoneTypeText {
     [OutputType([string])]
     param([Parameter(Mandatory)] [OADUCDnsZone]$Zone)
 
+    if (-not $Zone.IsDsIntegrated) { return (Get-OADUCText $(switch ($Zone.ZoneType) { 'Primary' { 'Primary' } 'Secondary' { 'Secondary' } 'Stub' { 'Stub' } 'Forwarder' { 'Conditional Forwarder' } default { 'Cache' } })) }
     Get-OADUCText $(switch ($Zone.ZoneType) {
             'Primary' { 'Active Directory-Integrated Primary' }
             'Stub' { 'Active Directory-Integrated Stub' }
@@ -75,6 +76,17 @@ function Get-OADUCDnsPartitionText {
         })
 }
 
+# Where a zone is: to which servers it is replicated, or the server and the file that have it.
+function Get-OADUCDnsPlaceText {
+    [CmdletBinding()]
+    [OutputType([string])]
+    param([Parameter(Mandatory)] [OADUCDnsZone]$Zone)
+
+    if ($Zone.IsDsIntegrated) { return (Get-OADUCDnsPartitionText -Partition $Zone.Partition) }
+    if ($Zone.ZoneFile) { return (Get-OADUCText 'File {0} of {1}, not replicated' $Zone.ZoneFile $Zone.DnsServer) }
+    Get-OADUCText 'On {0} only, not replicated' $Zone.DnsServer
+}
+
 # The dynamic updates of a zone, as its properties name them.
 function Get-OADUCDnsUpdateText {
     [CmdletBinding()]
@@ -92,10 +104,21 @@ function Get-OADUCDnsZoneSummary {
 
     @(
         Get-OADUCDnsZoneTypeText -Zone $Zone
-        Get-OADUCDnsPartitionText -Partition $Zone.Partition
+        Get-OADUCDnsPlaceText -Zone $Zone
         Get-OADUCText 'Dynamic updates: {0}' (Get-OADUCDnsUpdateText -DynamicUpdate $Zone.DynamicUpdate)
         $(if ($Zone.AgingEnabled) { Get-OADUCText 'Aging: no-refresh {0} h, refresh {1} h' $Zone.NoRefreshInterval $Zone.RefreshInterval } else { Get-OADUCText 'Aging: off' })
     ) -join ' - '
+}
+
+# The name of a zone; with its place when another one of $Among has the same name (two partitions, or
+# Active Directory and a file).
+function Get-OADUCDnsZoneLabel {
+    [CmdletBinding()]
+    [OutputType([string])]
+    param([Parameter(Mandatory)] [OADUCDnsZone]$Zone, [AllowEmptyCollection()] [OADUCDnsZone[]]$Among = @())
+
+    if (@($Among | Where-Object Name -EQ $Zone.Name).Count -lt 2) { return $Zone.Name }
+    "$($Zone.Name) ($(switch ($Zone.Partition) { 'Domain' { 'DomainDnsZones' } 'Forest' { 'ForestDnsZones' } 'Legacy' { 'System' } default { $Zone.ZoneFile } }))"
 }
 
 # The tree of the DNS of a domain: the domain, its forward and reverse lookup zones (each node its
@@ -112,7 +135,7 @@ function New-OADUCDnsTree {
         $node = [OADUCAvaloniaTreeNode]@{ Header = Get-OADUCText $group[1]; IsExpanded = $true; Parent = $root; Tag = @{ Kind = 'Group'; Group = $group[0]; Zones = $zones } }
         Set-OADUCTreeNodeIcon -Node $node -Name 'folder'
         foreach ($each in $zones) {
-            $child = [OADUCAvaloniaTreeNode]@{ Header = $each.Name; Parent = $node; ToolTip = Get-OADUCDnsZoneSummary -Zone $each; Tag = @{ Kind = 'Zone'; Zone = $each; Folder = '' } }
+            $child = [OADUCAvaloniaTreeNode]@{ Header = Get-OADUCDnsZoneLabel -Zone $each -Among $zones; Parent = $node; ToolTip = Get-OADUCDnsZoneSummary -Zone $each; Tag = @{ Kind = 'Zone'; Zone = $each; Folder = '' } }
             Set-OADUCTreeNodeIcon -Node $child -Name 'globe'
             $node.Children.Add($child)
         }
@@ -151,7 +174,7 @@ function Get-OADUCDnsRow {
     switch ($Tag.Kind) {
         { $_ -in 'Root', 'Group' } {
             foreach ($zone in @($Tag.Zones)) {
-                [OADUCAvaloniaDnsRow]@{ IconData = Get-OADUCIconData -Name 'globe'; IconBrush = $script:OADUCIconBrush['globe']; Name = $zone.Name; Type = Get-OADUCDnsZoneTypeText -Zone $zone; Data = Get-OADUCDnsPartitionText -Partition $zone.Partition; Kind = 'Zone'; Item = $zone }
+                [OADUCAvaloniaDnsRow]@{ IconData = Get-OADUCIconData -Name 'globe'; IconBrush = $script:OADUCIconBrush['globe']; Name = $zone.Name; Type = Get-OADUCDnsZoneTypeText -Zone $zone; Data = Get-OADUCDnsPlaceText -Zone $zone; Kind = 'Zone'; Item = $zone }
             }
         }
         default {

@@ -102,7 +102,7 @@ of the session.
 | SASL GSSAPI module | Kerberos over LDAP | `apt install libsasl2-modules-gssapi-mit` | `dnf install cyrus-sasl-gssapi` |
 | Kerberos client | the ticket HMAD uses (`kinit`), and its check (`klist`) | `apt install krb5-user` | `dnf install krb5-workstation` |
 | `smbclient` | read and write SYSVOL (the configuration of the domain), read the audit log on a share, archive its old months | `apt install smbclient` | `dnf install samba-client` |
-| `python3`, the Samba Python bindings | write the audit log on a share (append only), read the owners of its files, prepare the share (`Initialize-OADUCAuditShare`); reach the DHCP servers of Windows | `apt install python3-samba` | `dnf install python3-samba` |
+| `python3`, the Samba Python bindings | write the audit log on a share (append only), read the owners of its files, prepare the share (`Initialize-OADUCAuditShare`); reach the DHCP and DNS servers of Windows; force the replication (**Replicate Now**), move a DNS zone | `apt install python3-samba` | `dnf install python3-samba` |
 | A graphical session | the windows (X11, or Wayland with XWayland) | | |
 
 HMAD authenticates with **Kerberos**: get a ticket first, and give the domain controller by its
@@ -123,7 +123,9 @@ domain, the defaults apply.
 
 | Tool | What it needs |
 |---|---|
-| [DNS](../features/dns.md) | nothing more: the zones integrated in Active Directory are read and written over LDAP, never through the RPC of the DNS server |
+| [DNS](../features/dns.md) | nothing more for the zones integrated in Active Directory and their records: they are read and written over LDAP |
+| [Moving a zone](../features/dns.md#where-a-zone-is-stored), its conversion, the zones in files | the TCP ports 135 and 49152-65535 of the domain controller (of every one, with Samba) open; on Windows, the module `DnsServer` for a domain controller of Windows; on Linux, `python3-samba` |
+| [Replicate Now](../features/sites-and-services.md#replicate-now) | the TCP ports 135 and 49152-65535 of each domain controller open; on Linux, `python3-samba` |
 | [DHCP](../features/dhcp.md#the-servers), servers of Windows Server | their RPC reached from the computer (the endpoint mapper, TCP 135, then the port it gives), with an account of *DHCP Administrators* to change them, of *DHCP Users* to read them; on Linux, `python3-samba` and a Kerberos ticket |
 | DHCP, Kea | the REST API of its control agent, with the hook `lease_cmds` for the leases; the server declared in the [configuration of the domain](../reference/configuration.md#dhcp) |
 | DHCP, ISC dhcpd | its files `dhcpd.conf` and `dhcpd.leases` on a share the consoles read, and OMAPI (TCP 7911) with its key; the server declared in the configuration of the domain |
