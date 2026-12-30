@@ -16,6 +16,11 @@ controllers alike.
 `Get-PSGPOLdapErrorMessage` turns the LDAP errors into what to do: no ticket (`kinit`), the SASL
 GSSAPI module missing, an IP address given instead of a name, a server unreachable.
 
+A change is sent by `Send-HMADLdapChange`, never by `SendRequest`: a domain controller that does not
+write it itself (a read-only one) answers with a referral to another one, which .NET returns without
+an error. HMAD does not follow it: the change is an error that names the other domain controller, and
+nothing goes to the audit log.
+
 ## What is read
 
 `Get-PSGPODirectory` reads, in a few paged searches:

@@ -286,7 +286,8 @@ function Get-PSGPOPasswordPolicyErrorMessage {
     param([Parameter(Mandatory)] [Exception]$Exception, [Parameter(Mandatory)] [string]$Action)
 
     $base = $Exception.GetBaseException()
-    $code = if ($base.PSObject.Properties['Response'] -and $base.Response) { "$($base.Response.ResultCode)" }
+    # A text, not nothing: a switch of nothing takes no branch, not even its default.
+    $code = if ($base.PSObject.Properties['Response'] -and $base.Response) { "$($base.Response.ResultCode)" } else { '' }
     $detail = if ($base.PSObject.Properties['Response'] -and $base.Response.ErrorMessage) { "$($base.Message) ($($base.Response.ErrorMessage.Trim()))" } else { $base.Message }
     switch ($code) {
         'InsufficientAccessRights' { "The account cannot $Action`: $detail" }
@@ -316,7 +317,7 @@ function New-PSGPODomainPasswordPolicy {
     }
     $connection = New-PSGPODirectoryConnection -Directory $Directory
     try {
-        try { [void]$connection.SendRequest($request) }
+        try { Send-HMADLdapChange -Connection $connection -Request $request }
         catch { throw (Get-PSGPOPasswordPolicyErrorMessage -Exception $_.Exception -Action "create the password settings object '$($Policy.Name)' in $($Directory.DomainName)") }
         if ($Policy.ProtectedFromAccidentalDeletion) {
             Set-PSGPODomainDeletionProtection -Connection $connection -DistinguishedName $Policy.DistinguishedName -Protected $true -Name "the password settings object '$($Policy.Name)'"
@@ -367,7 +368,7 @@ function Set-PSGPODomainPasswordPolicy {
     $connection = New-PSGPODirectoryConnection -Directory $Directory
     try {
         if ($request.Modifications.Count) {
-            try { [void]$connection.SendRequest($request) }
+            try { Send-HMADLdapChange -Connection $connection -Request $request }
             catch { throw (Get-PSGPOPasswordPolicyErrorMessage -Exception $_.Exception -Action "change the password settings object '$($Policy.Name)'") }
         }
         $Policy.DirectoryValues = $new
@@ -377,7 +378,7 @@ function Set-PSGPODomainPasswordPolicy {
         if (-not [string]::Equals($Changed.Name, $Policy.Name, [System.StringComparison]::Ordinal)) {
             $container = [GPOToolsDirectory]::GetParentDistinguishedName($distinguishedName)
             $rdn = 'CN=' + (ConvertTo-PSGPODistinguishedNameValue -Value $Changed.Name)
-            try { [void]$connection.SendRequest([System.DirectoryServices.Protocols.ModifyDNRequest]::new($distinguishedName, $container, $rdn)) }
+            try { Send-HMADLdapChange -Connection $connection -Request ([System.DirectoryServices.Protocols.ModifyDNRequest]::new($distinguishedName, $container, $rdn)) }
             catch { throw (Get-PSGPOPasswordPolicyErrorMessage -Exception $_.Exception -Action "rename the password settings object '$($Policy.Name)' to '$($Changed.Name)'") }
             $distinguishedName = "$rdn,$container"
         }
@@ -397,7 +398,7 @@ function Remove-PSGPODomainPasswordPolicy {
 
     $connection = New-PSGPODirectoryConnection -Directory $Directory
     try {
-        try { [void]$connection.SendRequest([System.DirectoryServices.Protocols.DeleteRequest]::new($Policy.DistinguishedName)) }
+        try { Send-HMADLdapChange -Connection $connection -Request ([System.DirectoryServices.Protocols.DeleteRequest]::new($Policy.DistinguishedName)) }
         catch {
             $message = Get-PSGPOPasswordPolicyErrorMessage -Exception $_.Exception -Action "delete the password settings object '$($Policy.Name)'"
             if ("$($_.Exception.GetBaseException().Response.ResultCode)" -eq 'InsufficientAccessRights') { $message += ' Is it protected from accidental deletion?' }

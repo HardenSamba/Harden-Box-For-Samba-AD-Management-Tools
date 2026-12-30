@@ -1551,4 +1551,6 @@
     '{0}: cancelled' = '{0} : annulé'
     'The files chosen are not in the central store, or not all of them: Try again writes them again.' = 'Les fichiers choisis ne sont pas dans le magasin central, ou pas tous : Réessayer les écrit à nouveau.'
     'The central store is being written: change the domain controller once it is done.' = 'Le magasin central est en cours d''écriture : changez de contrôleur de domaine une fois l''écriture terminée.'
+    '{0} is not changed: this domain controller does not write it, and names another one ({1}).' = '{0} n''est pas modifié : ce contrôleur de domaine ne l''écrit pas, et en désigne un autre ({1}).'
+    '{0} is not changed: this domain controller does not write it, and refers to another one without naming it.' = '{0} n''est pas modifié : ce contrôleur de domaine ne l''écrit pas, et renvoie à un autre sans le nommer.'
 }

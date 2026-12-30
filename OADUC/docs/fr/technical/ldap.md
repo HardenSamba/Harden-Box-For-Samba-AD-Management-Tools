@@ -22,6 +22,11 @@ un serveur injoignable (81 : son nom, le DNS, le port), une authentification plu
 (8 : Kerberos ou `-UseSsl`) ; sous Linux, un ticket Kerberos (`kinit`, `klist`), le module SASL
 GSSAPI, un nom au lieu d'une adresse IP ; avec `-UseSsl`, le certificat.
 
+Une modification est envoyée par `Send-HMADLdapChange`, jamais par `SendRequest` : un contrôleur de
+domaine qui ne l'écrit pas lui-même (en lecture seule) répond par un référencement vers un autre, que
+.NET rend sans erreur. La modification est alors une erreur qui nomme l'autre contrôleur de domaine,
+et rien ne va dans le journal d'audit.
+
 Quand la console se reconnecte comme l'annuaire a été lu (`New-OADUCDirectoryConnection`), et
 avant SYSVOL, sous Linux et macOS, `Assert-OADUCKerberosTicket` vérifie le ticket de la session
 (`klist -s`, au plus une fois par minute) : un ticket expiré ferait échouer une modification à

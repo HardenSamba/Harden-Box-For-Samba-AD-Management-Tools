@@ -36,6 +36,7 @@ Invoke-Pester -Configuration $Config
 | `HMAD.Module.tests.ps1` | one module: its public functions, no function nor class defined twice, its license and its credits, the section of `CHANGELOG.md` for its version |
 | `HMAD.Gui.tests.ps1` | the real window of `Start-HMAD`: each tool in it with its own variables, left as it was, a tool that cannot open, the theme and the language of every tool, About |
 | `HMAD.CentralStore.tests.ps1` | the central store: when the console proposes it, its window, a product that fails, the menu of the domain |
+| `HMAD.LdapReferral.tests.ps1` | a domain controller that refers a change to another one: an error and nothing in the audit log, for each kind of change; no request that writes sent without `Send-HMADLdapChange` |
 | `HMAD.Ldap.tests.ps1` | the commands named after the modules GroupPolicy and ActiveDirectory, called as the scripts written for these modules call them, against a domain controller only |
 | `HMAD.Release.tests.ps1` | the build reproducible, the package of a release (SHA256SUMS, signature, catalog), the rules of the workflows |
 | `PSGPOTools.Public.tests.ps1` | the commands exported |

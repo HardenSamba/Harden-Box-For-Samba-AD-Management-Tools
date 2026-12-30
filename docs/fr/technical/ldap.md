@@ -16,6 +16,11 @@ comme Samba.
 `Get-PSGPOLdapErrorMessage` traduit les erreurs LDAP en ce qu'il faut faire : pas de ticket
 (`kinit`), module SASL GSSAPI absent, adresse IP donnée au lieu d'un nom, serveur injoignable.
 
+Une modification est envoyée par `Send-HMADLdapChange`, jamais par `SendRequest` : un contrôleur de
+domaine qui ne l'écrit pas lui-même (en lecture seule) répond par un référencement vers un autre, que
+.NET rend sans erreur. HMAD ne le suit pas : la modification est une erreur qui nomme l'autre
+contrôleur de domaine, et rien ne va dans le journal d'audit.
+
 ## Ce qui est lu
 
 `Get-PSGPODirectory` lit, en quelques recherches paginées :

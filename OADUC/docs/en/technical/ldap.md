@@ -22,6 +22,11 @@ reached (81: its name, the DNS, the port), a stronger authentication required (8
 `-UseSsl`); on Linux, a Kerberos ticket (`kinit`, `klist`), the SASL GSSAPI module, a name instead
 of an IP address; with `-UseSsl`, the certificate.
 
+A change is sent by `Send-HMADLdapChange`, never by `SendRequest`: a domain controller that does not
+write it itself (a read-only one) answers with a referral to another one, which .NET returns without
+an error. The change is then an error that names the other domain controller, and nothing goes to the
+audit log.
+
 When the console connects again as the directory was read (`New-OADUCDirectoryConnection`), and
 before SYSVOL, on Linux and macOS, `Assert-OADUCKerberosTicket` checks the ticket of the session
 (`klist -s`, at most once a minute): an expired ticket would fail a change halfway, with errors

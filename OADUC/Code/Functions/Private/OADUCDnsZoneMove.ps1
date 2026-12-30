@@ -73,7 +73,7 @@ function New-OADUCDnsObjectCopy {
             [void]$request.Attributes.Add([System.DirectoryServices.Protocols.DirectoryAttribute]::new('nTSecurityDescriptor', [byte[]]$descriptor.ToBytes()))
             [void]$request.Controls.Add([System.DirectoryServices.Protocols.SecurityDescriptorFlagControl]::new($masks))
         }
-        try { [void]$Connection.SendRequest($request); return }
+        try { Send-HMADLdapChange -Connection $Connection -Request $request; return }
         catch {
             $base = $_.Exception.GetBaseException()
             $code = if ($base.PSObject.Properties['Response'] -and $base.Response) { "$($base.Response.ResultCode)" } else { '' }
@@ -150,13 +150,13 @@ function Update-OADUCDnsZoneCopy {
                 foreach ($value in @($entry.Values[$name])) { if ($value) { [void]$modification.Add([byte[]]$value) } }
                 [void]$request.Modifications.Add($modification)
             }
-            [void]$Connection.SendRequest($request)
+            Send-HMADLdapChange -Connection $Connection -Request $request
         }
         $written++
     }
     # The nodes the zone no longer has.
     foreach ($rdn in @($there.Keys)) {
-        [void]$Connection.SendRequest([System.DirectoryServices.Protocols.DeleteRequest]::new("$rdn,$Target"))
+        Send-HMADLdapChange -Connection $Connection -Request ([System.DirectoryServices.Protocols.DeleteRequest]::new("$rdn,$Target"))
         $null = $State.Written.Remove($rdn)
         $written++
     }
@@ -171,7 +171,7 @@ function Remove-OADUCLdapTree {
 
     $request = [System.DirectoryServices.Protocols.DeleteRequest]::new($DistinguishedName)
     [void]$request.Controls.Add([System.DirectoryServices.Protocols.TreeDeleteControl]::new())
-    [void]$Connection.SendRequest($request, [TimeSpan]::FromMinutes(10))
+    Send-HMADLdapChange -Connection $Connection -Request $request -Timeout ([TimeSpan]::FromMinutes(10))
 }
 
 # An object is there.
@@ -193,7 +193,7 @@ function Rename-OADUCLdapZone {
     $parent = [OADUCDirectory]::GetParentDistinguishedName($NewDistinguishedName)
     $request = [System.DirectoryServices.Protocols.ModifyDNRequest]::new($DistinguishedName, $parent, $NewDistinguishedName.Substring(0, $NewDistinguishedName.Length - $parent.Length - 1))
     $request.DeleteOldRdn = $true
-    [void]$Connection.SendRequest($request, [TimeSpan]::FromMinutes(10))
+    Send-HMADLdapChange -Connection $Connection -Request $request -Timeout ([TimeSpan]::FromMinutes(10))
 }
 
 # Makes the DNS servers of Samba load their zones again: they do when a zone is added or changed,
@@ -214,13 +214,13 @@ function Update-OADUCDnsZoneStamp {
         $modification = [System.DirectoryServices.Protocols.DirectoryAttributeModification]@{ Name = 'dNSProperty'; Operation = 'Replace' }
         foreach ($value in $values) { [void]$modification.Add($value) }
         [void]$request.Modifications.Add($modification)
-        [void]$Connection.SendRequest($request)
+        Send-HMADLdapChange -Connection $Connection -Request $request
         return
     }
     # A zone without properties (_msdcs of a domain made by Samba): a description set, then removed.
     if ($entry.Values['adminDescription']) { return }
-    [void]$Connection.SendRequest([System.DirectoryServices.Protocols.ModifyRequest]::new($DistinguishedName, 'Add', 'adminDescription', 'HMAD'))
-    [void]$Connection.SendRequest([System.DirectoryServices.Protocols.ModifyRequest]::new($DistinguishedName, 'Delete', 'adminDescription'))
+    Send-HMADLdapChange -Connection $Connection -Request ([System.DirectoryServices.Protocols.ModifyRequest]::new($DistinguishedName, 'Add', 'adminDescription', 'HMAD'))
+    Send-HMADLdapChange -Connection $Connection -Request ([System.DirectoryServices.Protocols.ModifyRequest]::new($DistinguishedName, 'Delete', 'adminDescription'))
 }
 
 # Takes a naming context from the domain controller of the change ($From: the DN of its NTDS

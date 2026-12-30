@@ -249,7 +249,8 @@ function Get-OADUCPasswordPolicyErrorMessage {
 
     $base = $Exception.GetBaseException()
     $response = if ($base.PSObject.Properties['Response']) { $base.Response }
-    $code = if ($response) { "$($response.ResultCode)" }
+    # A text, not nothing: a switch of nothing takes no branch, not even its default.
+    $code = if ($response) { "$($response.ResultCode)" } else { '' }
     $detail = if ($response -and "$($response.ErrorMessage)".Trim()) { "$($base.Message) ($("$($response.ErrorMessage)".Trim()))" } else { $base.Message }
     switch ($code) {
         'InsufficientAccessRights' { "The account cannot $Action`: $detail" }
@@ -280,7 +281,7 @@ function New-OADUCDomainPasswordPolicy {
     }
     $connection = New-OADUCDirectoryConnection -Directory $Directory
     try {
-        try { [void]$connection.SendRequest($request) }
+        try { Send-HMADLdapChange -Connection $connection -Request $request }
         catch {
             Write-OADUCLogEntry -Level Error -Source 'LDAP' -Message "The password settings object '$($Policy.Name)' cannot be created on $($Directory.Server)." -ErrorRecord $_
             throw (Get-OADUCPasswordPolicyErrorMessage -Exception $_.Exception -Action "create the password settings object '$($Policy.Name)' in $($Directory.DomainName)")
@@ -335,7 +336,7 @@ function Set-OADUCDomainPasswordPolicy {
     $connection = New-OADUCDirectoryConnection -Directory $Directory
     try {
         if ($request.Modifications.Count) {
-            try { [void]$connection.SendRequest($request) }
+            try { Send-HMADLdapChange -Connection $connection -Request $request }
             catch {
                 Write-OADUCLogEntry -Level Error -Source 'LDAP' -Message "The password settings object '$($Policy.Name)' cannot be changed on $($Directory.Server)." -ErrorRecord $_
                 throw (Get-OADUCPasswordPolicyErrorMessage -Exception $_.Exception -Action "change the password settings object '$($Policy.Name)'")
@@ -348,7 +349,7 @@ function Set-OADUCDomainPasswordPolicy {
         if (-not [string]::Equals($Changed.Name, $Policy.Name, [System.StringComparison]::Ordinal)) {
             $container = [OADUCDirectory]::GetParentDistinguishedName($distinguishedName)
             $rdn = 'CN=' + [OADUCDirectory]::EscapeRdnValue($Changed.Name)
-            try { [void]$connection.SendRequest([System.DirectoryServices.Protocols.ModifyDNRequest]::new($distinguishedName, $container, $rdn)) }
+            try { Send-HMADLdapChange -Connection $connection -Request ([System.DirectoryServices.Protocols.ModifyDNRequest]::new($distinguishedName, $container, $rdn)) }
             catch {
                 Write-OADUCLogEntry -Level Error -Source 'LDAP' -Message "The password settings object '$($Policy.Name)' cannot be renamed on $($Directory.Server)." -ErrorRecord $_
                 throw (Get-OADUCPasswordPolicyErrorMessage -Exception $_.Exception -Action "rename the password settings object '$($Policy.Name)' to '$($Changed.Name)'")
@@ -373,7 +374,7 @@ function Remove-OADUCDomainPasswordPolicy {
 
     $connection = New-OADUCDirectoryConnection -Directory $Directory
     try {
-        try { [void]$connection.SendRequest([System.DirectoryServices.Protocols.DeleteRequest]::new($Policy.DistinguishedName)) }
+        try { Send-HMADLdapChange -Connection $connection -Request ([System.DirectoryServices.Protocols.DeleteRequest]::new($Policy.DistinguishedName)) }
         catch {
             Write-OADUCLogEntry -Level Error -Source 'LDAP' -Message "The password settings object '$($Policy.Name)' cannot be deleted on $($Directory.Server)." -ErrorRecord $_
             $message = Get-OADUCPasswordPolicyErrorMessage -Exception $_.Exception -Action "delete the password settings object '$($Policy.Name)'"

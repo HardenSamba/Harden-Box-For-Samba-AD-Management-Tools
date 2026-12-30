@@ -84,7 +84,7 @@ function Move-OADUCLdapObject {
     $request.DeleteOldRdn = $true
     $connection = New-OADUCDirectoryConnection -Directory $Directory
     try {
-        [void]$connection.SendRequest($request)
+        Send-HMADLdapChange -Connection $connection -Request $request
     } catch {
         Write-OADUCLogEntry -Level Error -Source 'LDAP' -Message "$Action of $old to $NewDistinguishedName on $($Directory.Server) failed." -ErrorRecord $_
         $base = $_.Exception.GetBaseException()
@@ -159,7 +159,7 @@ function Remove-OADUCLdapObject {
         $request = [System.DirectoryServices.Protocols.DeleteRequest]::new($dn)
         if ($children.Count) { [void]$request.Controls.Add([System.DirectoryServices.Protocols.TreeDeleteControl]::new()) }
         try {
-            [void]$connection.SendRequest($request)
+            Send-HMADLdapChange -Connection $connection -Request $request
         } catch {
             Write-OADUCLogEntry -Level Error -Source 'LDAP' -Message "RemoveObject of $dn on $($Directory.Server) failed." -ErrorRecord $_
             throw (Get-OADUCLdapChangeErrorMessage -ErrorRecord $_ -Change "Deleting $($Item.Name)" -Directory $Directory)
