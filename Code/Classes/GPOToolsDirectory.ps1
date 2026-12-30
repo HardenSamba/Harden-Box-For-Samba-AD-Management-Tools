@@ -15,7 +15,8 @@
 enum GPOToolsSomKind {
     Domain
     OrganizationalUnit
-    # A site of the forest (CN=Sites of the configuration): its links are read, not changed.
+    # A site of the forest (CN=Sites of the configuration): its links are read, not changed, but
+    # those of a GPO deleted, which go with it.
     Site
 }
 
@@ -464,25 +465,64 @@ class GPOToolsDirectory {
     # The Default Domain Policy and the Default Domain Controllers Policy: never deleted.
     static [guid[]] $DefaultGpoIds = @([guid]'31B2F340-016D-11D2-945F-00C04FB984F9', [guid]'6AC1786C-016F-11D2-945F-00C04FB984F9')
 
-    # Deletes a GPO, like GPMC "Delete": its links in the domain first (refused when the account
-    # cannot delete one of them), then the GPO, its container and its folder in SYSVOL.
-    [void] RemoveGpo([GPOToolsGpo]$Gpo) {
+    # Deletes a GPO, like GPMC "Delete": its links in the domain first, as the domain has them now
+    # (refused when the account cannot delete one of them), then the GPO, its container and its
+    # folder in SYSVOL, then its links to the sites of the forest. Returns the names of the sites
+    # whose link remains, to a GPO not found: the account has no right there.
+    [string[]] RemoveGpo([GPOToolsGpo]$Gpo) {
         $this.AssertWritable()
         if (-not $this.Gpos.Contains($Gpo)) { throw "The GPO '$($Gpo.DisplayName)' is not in $($this.DomainName)." }
         if ([GPOToolsDirectory]::DefaultGpoIds -contains $Gpo.Id) {
             throw "The GPO '$($Gpo.DisplayName)' is a default GPO of the domain: it is not deleted (change its settings instead)."
         }
         if (-not $Gpo.CanEdit) { throw "The account $($this.Account) cannot delete the GPO '$($Gpo.DisplayName)'." }
-        $Links = @($this.GetLinksOf($Gpo))
-        $Refused = @($Links | Where-Object { -not $_.Som.CanLink } | ForEach-Object { $_.Som.Name })
+        $Links = @($this.FindLinksOf($Gpo))
+        $OfDomain = @($Links | Where-Object { $_.Som.Kind -ne [GPOToolsSomKind]::Site })
+        $Refused = @($OfDomain | Where-Object { -not $_.CanDelete } | ForEach-Object { $_.Som.Name })
         if ($Refused.Count) {
             throw "The account $($this.Account) cannot delete the links of the GPO '$($Gpo.DisplayName)' to $($Refused -join ', '): the GPO is not deleted."
         }
-        foreach ($Pair in $Links) { $this.RemoveLink($Pair.Som, $Pair.Link) }
-        $this.SaveRemovedGpo($Gpo)
+        # What the deletion needs, before a link is touched: a GPO that stays keeps its links.
+        $this.AssertGpoRemoval()
+        $Dropped = [System.Collections.Generic.List[string]]::new()
+        try {
+            foreach ($Pair in $OfDomain) { $this.DropLink($Pair.Som, $Pair.Link); $Dropped.Add($Pair.Som.Name) }
+            $this.SaveRemovedGpo($Gpo)
+        } catch {
+            if (-not $Dropped.Count) { throw }
+            throw "$($_.Exception.GetBaseException().Message) Its links to $($Dropped -join ', ') are deleted already: link it there again, or delete it again."
+        }
         [void]$this.Gpos.Remove($Gpo)
-        # Its links in the sites of the forest are not the domain's: they stay, to a GPO not found.
-        foreach ($Pair in @($this.GetSiteLinksOf($Gpo))) { $Pair.Link.Gpo = $null }
+        # The sites are not the domain's: without a right there, the GPO is deleted all the same.
+        $Left = [System.Collections.Generic.List[string]]::new()
+        foreach ($Pair in @($Links | Where-Object { $_.Som.Kind -eq [GPOToolsSomKind]::Site })) {
+            if (-not $this.TryDropLink($Pair)) { $Left.Add($Pair.Som.Name) }
+        }
+        return $Left.ToArray()
+    }
+
+    # Where a GPO is linked now, the sites of the forest too, as (Som, Link, CanDelete): read again
+    # from the domain, whose links may have changed since the directory was read.
+    [object[]] FindLinksOf([GPOToolsGpo]$Gpo) {
+        return @(
+            foreach ($Pair in $this.GetLinksOf($Gpo)) { [pscustomobject]@{ Som = $Pair.Som; Link = $Pair.Link; CanDelete = $Pair.Som.CanLink } }
+            foreach ($Pair in $this.GetSiteLinksOf($Gpo)) { [pscustomobject]@{ Som = $Pair.Som; Link = $Pair.Link; CanDelete = $true } }
+        )
+    }
+
+    # Deletes the link of a GPO deleted, one of FindLinksOf; $false when the account cannot: it
+    # remains, to a GPO not found.
+    hidden [bool] TryDropLink([object]$Pair) {
+        if ($Pair.CanDelete) {
+            try {
+                $this.DropLink($Pair.Som, $Pair.Link)
+                return $true
+            } catch {
+                Write-Warning "The link of $($Pair.Som.Name) is not deleted: $($_.Exception.GetBaseException().Message)"
+            }
+        }
+        $Pair.Link.Gpo = $null
+        return $false
     }
 
     # Rights of the account, as the delegations of the domain give them (RBAC): a technician
@@ -852,6 +892,11 @@ class GPOToolsDirectory {
     [void] RemoveLink([GPOToolsSom]$Som, [GPOToolsGpoLink]$Link) {
         $this.AssertWritable()
         $this.AssertCanLink($Som)
+        $this.DropLink($Som, $Link)
+    }
+
+    # The same, once the rights of the account are known: a link of a site too, that of a GPO deleted.
+    hidden [void] DropLink([GPOToolsSom]$Som, [GPOToolsGpoLink]$Link) {
         if (-not $Som.Links.Contains($Link)) { throw "This link is not a link of $($Som.Name) anymore." }
         $this.SaveRemovedLink($Som, $Link)
         if ($Som.Links.Contains($Link)) {
@@ -1126,6 +1171,8 @@ class GPOToolsDirectory {
         foreach ($Group in $Created) { $this.Groups[$Group.DistinguishedName] = $Group }
         return $Created
     }
+    # Throws when this computer cannot delete a GPO of the directory.
+    hidden [void] AssertGpoRemoval() { }
     hidden [void] SaveRemovedGpo([GPOToolsGpo]$Gpo) {
         $Prefix = "$($Gpo.Id)\"
         foreach ($Key in @($this.GpoFiles.Keys | Where-Object { $_.StartsWith($Prefix) })) { $this.GpoFiles.Remove($Key) }
@@ -1288,6 +1335,10 @@ class GPOToolsLdapDirectory : GPOToolsDirectory {
         Write-PSGPOAuditEntry -Directory $this -Action 'RenameGpo' -Target $Gpo.DistinguishedName -Gpo $Gpo -Details ([ordered]@{ Name = $DisplayName; OldName = $Gpo.DisplayName })
     }
 
+    [object[]] FindLinksOf([GPOToolsGpo]$Gpo) {
+        return @(Find-PSGPODomainGpoLink -Directory $this -Gpo $Gpo)
+    }
+
     hidden [void] SaveRemovedLink([GPOToolsSom]$Som, [GPOToolsGpoLink]$Link) {
         Remove-PSGPODomainGpLink -Directory $this -Som $Som -Link $Link
         Write-PSGPOAuditEntry -Directory $this -Action 'RemoveLink' -Target $Som.DistinguishedName -Gpo $Link.Gpo -Details @{ Gpo = $Link.GpoDistinguishedName }
@@ -1361,6 +1412,8 @@ class GPOToolsLdapDirectory : GPOToolsDirectory {
         Remove-PSGPODomainWmiFilter -Directory $this -Filter $Filter
         Write-PSGPOAuditEntry -Directory $this -Action 'RemoveWmiFilter' -Target $Filter.DistinguishedName -Details @{ Name = $Filter.Name }
     }
+
+    hidden [void] AssertGpoRemoval() { Assert-PSGPODomainGpoRemoval -Directory $this }
 
     hidden [void] SaveRemovedGpo([GPOToolsGpo]$Gpo) {
         Remove-PSGPODomainGpo -Directory $this -Gpo $Gpo

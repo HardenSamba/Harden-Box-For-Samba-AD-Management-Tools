@@ -8,8 +8,16 @@
 * The console of the DNS takes a primary zone out of Active Directory to a file of the DNS server, and puts it back: **Change Zone Type...**, and `Convert-OADUCDnsZone`. The zones in files are shown in the tree (`Get-OADUCDnsZone -FileBacked`). A DNS server of Windows only: the one of Samba keeps every primary zone in Active Directory, and HMAD says so.
 * The console of the sites forces the replication: **Replicate Now** on a connection, a domain controller, a site or the whole forest, in a window that shows what comes of each one, and `Sync-OADUCReplication`. For Windows and Samba AD, from Windows (`ntdsapi.dll`) and Linux (`python3-samba`).
 * `Sync-ADObject`, of the name and with the parameters of the command of Microsoft: the 78th command of the module ActiveDirectory in HMAD.
+* The import of a GPO says which accounts of the backup the domain does not have, when there is no migration table or when it does not name them: the console lists them before it imports anything, with the tables beside the backup; `Import-PSGPO` and `Import-GPO` warn. A table that is still a model (`%domain%` in its destinations) is named as such.
 
 The operations of a domain controller of Windows were not tested on one yet.
+
+### Fixed
+
+* A GPO is deleted with all its links. The links are read again from the domain (`Remove-PSGPO`, `Remove-GPO`, the console): one added since the domain was read stayed, to a GPO not found, or was not reported. Those of the sites of the forest are deleted too, or named when the account cannot. A GPO this computer cannot delete (another account, no `samba-tool` or RSAT) keeps its links: they were deleted first.
+* The Settings tab, the HTML report, the history and the editors show the accounts of the domain by name, `CONTOSO\Admins-T1`: the groups of a GPO imported with a migration table were shown by their SID, as if they had not been imported. An account the domain does not have keeps its SID, and Domain Admins of another domain are no longer shown as those of this one. The search finds a GPO by the name of an account of its settings.
+* The Settings tab shows a long value, such as the groups of a user right, whole and below the name of its setting: it pushed the name out and was cut.
+* `Import-PSGPO -CreateIfNeeded` creates no GPO when its migration table stops the import.
 
 ## 1.0.0 - preview1
 
