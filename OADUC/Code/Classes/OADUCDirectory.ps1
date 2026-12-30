@@ -534,6 +534,21 @@ class OADUCDirectory {
     # time: none with Samba, which has none.
     [OADUCDnsZone[]] ReadDnsFileZones() { return [OADUCDnsZone[]]@($this.LoadDnsFileZones()) }
 
+    # The partitions of the DNS (DomainDnsZones, ForestDnsZones) and the domain of reference of
+    # their permissions, read each time (Read-OADUCLdapDnsPartition).
+    [object[]] ReadDnsPartitions() { return [object[]]@($this.LoadDnsPartitions()) }
+
+    # Writes the domain of reference of a partition of ReadDnsPartitions that has none; false when it
+    # was there already where it is written (OADUCDnsPartition.ps1).
+    [bool] RepairDnsPartition([object]$Partition) {
+        if ($null -eq $Partition) { throw 'The partition is required.' }
+        if ($Partition.ReferenceDomain) { throw "The partition $($Partition.Name) has a domain of reference: $($Partition.ReferenceDomain)." }
+        $this.AssertWritable()
+        if (-not $this.SaveDnsPartition($Partition)) { return $false }
+        Write-OADUCAuditEntry -Directory $this -Action 'RepairDnsPartition' -Target $Partition.DistinguishedName -ObjectClass 'crossRef' -ObjectName $Partition.Name -Details ([ordered]@{ Partition = $Partition.Partition; ReferenceDomain = $Partition.ReferenceDomain; WrittenOn = $Partition.Server })
+        return $true
+    }
+
     # Deletes a zone with its records.
     [void] RemoveDnsZone([OADUCDnsZone]$Zone) {
         if ($null -eq $Zone) { throw 'The zone is required.' }
@@ -1107,6 +1122,9 @@ class OADUCDirectory {
     hidden [string[]]$DnsNotes = @()
     hidden [hashtable]$DnsZoneAudit
     hidden [OADUCDnsZone[]] LoadDnsFileZones() { return $this.DnsFileZones }
+    hidden [object[]]$DnsPartitions = @()
+    hidden [object[]] LoadDnsPartitions() { return $this.DnsPartitions }
+    hidden [bool] SaveDnsPartition([object]$Partition) { $Partition.ReferenceDomain = $Partition.ExpectedDomain; return $true }
     hidden [OADUCDnsZone] SaveDnsZonePlace([OADUCDnsZone]$Zone, [string]$Partition, [string]$ZoneFile, [bool]$IgnoreReplicationError) {
         return Move-OADUCMemoryDnsZone -Directory $this -Zone $Zone -Partition $Partition -ZoneFile $ZoneFile
     }
@@ -1299,6 +1317,8 @@ class OADUCLdapDirectory : OADUCDirectory {
         if (-not (Test-OADUCWindowsDnsServer -Directory $this)) { return [OADUCDnsZone[]]@() }
         return [OADUCDnsZone[]]@(Read-OADUCDnsServerFileZone -Directory $this)
     }
+    hidden [object[]] LoadDnsPartitions() { return [object[]]@(Read-OADUCLdapDnsPartition -Directory $this) }
+    hidden [bool] SaveDnsPartition([object]$Partition) { return Set-OADUCLdapDnsPartition -Directory $this -Partition $Partition }
     hidden [OADUCDnsZone] SaveDnsZonePlace([OADUCDnsZone]$Zone, [string]$Partition, [string]$ZoneFile, [bool]$IgnoreReplicationError) {
         return Save-OADUCLdapDnsZonePlace -Directory $this -Zone $Zone -Partition $Partition -ZoneFile $ZoneFile -IgnoreReplicationError:$IgnoreReplicationError
     }

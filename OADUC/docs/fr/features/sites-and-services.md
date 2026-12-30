@@ -110,9 +110,10 @@ Sync-OADUCReplication -DomainController DC02 -Source DC01 -Partition 'DC=corp,DC
 Sync-ADObject -Object 'CN=John Doe,OU=Users,DC=corp,DC=contoso,DC=com' -Source dc01.corp.contoso.com -Destination dc02.corp.contoso.com
 ```
 
-!!! warning "Attention"
-    La réplication a été testée entre des contrôleurs de domaine Samba. Elle n'a pas encore été testée
-    sur un contrôleur de domaine Windows.
+!!! note "Remarque"
+    La réplication a été testée entre des contrôleurs de domaine Samba et Windows Server 2022, dans les
+    deux sens : depuis Linux, et depuis Windows sur le contrôleur de domaine lui-même. Elle ne l'a pas été
+    depuis un autre ordinateur Windows.
 
 ## Commandes
 

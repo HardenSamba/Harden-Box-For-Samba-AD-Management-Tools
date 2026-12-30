@@ -32,23 +32,24 @@ function Resolve-OADUCDomainServer {
     $Server
 }
 
-# The DNS name of the PDC emulator of the domain: the server whose NTDS Settings are the
-# fSMORoleOwner of the domain object; $null when it cannot be read.
-function Get-OADUCPdcEmulator {
+# The DNS name of the owner of a role: the server whose NTDS Settings are the fSMORoleOwner of
+# $Entry (the domain object: its PDC emulator; CN=Partitions: the domain naming master); $null when it
+# cannot be read.
+function Get-OADUCRoleOwner {
     [CmdletBinding()]
     [OutputType([string])]
     param(
         [Parameter(Mandatory)] $Connection,
-        [AllowNull()] $DomainEntry
+        [AllowNull()] $Entry
     )
 
-    $owner = Get-OADUCLdapValue $DomainEntry 'fSMORoleOwner'
+    $owner = Get-OADUCLdapValue $Entry 'fSMORoleOwner'
     if (-not $owner -or $owner -notmatch '^CN=NTDS Settings,(.+)$') { return $null }
     try {
         $serverEntry = Invoke-OADUCLdapSearch -Connection $Connection -SearchBase $Matches[1] -Scope Base -Attribute 'dNSHostName' -AllowMissing
         if ($serverEntry) { Get-OADUCLdapValue $serverEntry 'dNSHostName' }
     } catch {
-        Write-Verbose "The PDC emulator of the domain is not read: $($_.Exception.GetBaseException().Message)"
+        Write-Verbose "The owner of the role of $($Entry.DistinguishedName) is not read: $($_.Exception.GetBaseException().Message)"
         $null
     }
 }
@@ -563,12 +564,15 @@ function New-OADUCDirectoryConnection {
     [CmdletBinding()]
     param(
         [Parameter(Mandatory)]
-        [OADUCLdapDirectory]$Directory
+        [OADUCLdapDirectory]$Directory,
+
+        # Another domain controller than the one the directory was read from.
+        [string]$Server
     )
 
     # Linux: a ticket that expired fails the change halfway, with an error that does not say it.
     if (-not $Directory.Credential) { Assert-OADUCKerberosTicket }
-    New-OADUCLdapConnection -Server $Directory.Server -Credential $Directory.Credential -UseSsl:$Directory.UseSsl -Port $Directory.Port
+    New-OADUCLdapConnection -Server $(if ($Server) { $Server } else { $Directory.Server }) -Credential $Directory.Credential -UseSsl:$Directory.UseSsl -Port $Directory.Port
 }
 
 # Linux and macOS: the Kerberos ticket of the session is still valid (klist -s, MIT and Heimdal),

@@ -757,7 +757,14 @@
     '{0} item(s)' = '{0} élément(s)'
     'No DNS zone integrated in Active Directory here, or the account may not read them.' = 'Aucune zone DNS intégrée à Active Directory ici, ou le compte ne peut pas les lire.'
     'The DNS could not be read: {0}' = 'Le DNS n''a pas pu être lu : {0}'
+    'Nothing is changed: the partition {0} has no domain of reference for its permissions, and a DNS server of Windows cannot put a zone there. Samba leaves it out when it makes a domain (dcdiag /test:CheckSDRefDom says it too). An enterprise administrator sets it once: {1}' = 'Rien n''est modifié : la partition {0} n''a pas de domaine de référence pour ses permissions, et un serveur DNS de Windows ne peut pas y mettre de zone. Samba ne l''écrit pas quand il crée un domaine (dcdiag /test:CheckSDRefDom le signale aussi). Un administrateur de l''entreprise le règle une fois pour toutes : {1}'
+    'The DNS server of {0} has a file {1} already: a zone put back in Active Directory leaves its own there. Nothing is changed: give another name, or delete this file on the server if nothing uses it.' = 'Le serveur DNS de {0} a déjà un fichier {1} : une zone remise dans Active Directory y laisse le sien. Rien n''est modifié : donnez un autre nom, ou supprimez ce fichier sur le serveur si rien ne l''utilise.'
+    'The domain {0} has no DNS partition (DomainDnsZones, ForestDnsZones): there is nothing to repair.' = 'Le domaine {0} n''a pas de partition DNS (DomainDnsZones, ForestDnsZones) : il n''y a rien à réparer.'
+    'The DNS server of {0} does not have the zone {1} yet: it reads the directory again every 3 minutes by default. Nothing is changed: try again in a moment.' = 'Le serveur DNS de {0} n''a pas encore la zone {1} : il relit l''annuaire toutes les 3 minutes par défaut. Rien n''est modifié : réessayez dans un instant.'
+    'The setting is on {0}, the domain naming master of the forest. {1} has it once it has replicated the configuration of the forest: Sync-OADUCReplication does it at once.' = 'Le réglage est sur {0}, le maître d''attribution de noms de domaine de la forêt. {1} l''aura une fois qu''il aura répliqué la configuration de la forêt : Sync-OADUCReplication le fait aussitôt.'
+    '{0} is not changed: this domain controller does not write it, and names another one ({1}).' = '{0} n''est pas modifié : ce contrôleur de domaine ne l''écrit pas, et en désigne un autre ({1}).'
     'The DNS servers of Windows answer the change once they read the directory again, within 3 minutes by default.' = 'Les serveurs DNS de Windows répondent à la modification une fois qu''ils ont relu l''annuaire, en 3 minutes au plus par défaut.'
+    'The DNS servers of Windows go on answering the names of a deleted zone for a few minutes, until they have read the directory again.' = 'Les serveurs DNS de Windows répondent encore quelques minutes aux noms d''une zone supprimée, le temps de relire l''annuaire.'
     'DNS record added' = 'Enregistrement DNS ajouté'
     'DNS record changed' = 'Enregistrement DNS modifié'
     'DNS record deleted' = 'Enregistrement DNS supprimé'
@@ -766,6 +773,7 @@
     'DNS zone deleted' = 'Zone DNS supprimée'
     'DNS zone moved to another partition' = 'Zone DNS déplacée dans une autre partition'
     'DNS zone converted' = 'Zone DNS convertie'
+    'Domain of reference of a DNS partition set' = 'Domaine de référence d''une partition DNS défini'
     'Replication forced' = 'Réplication forcée'
 
     # --- DNS: the menus and the windows of records and zones ---------------------------------------

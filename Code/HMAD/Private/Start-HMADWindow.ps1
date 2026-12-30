@@ -33,6 +33,8 @@ function Start-HMADWindow {
     Initialize-PSGPOAvaloniaRuntime
     # The controls of the consoles of the directory: the same runtime, marked as started for them.
     Initialize-OADUCAvaloniaRuntime
+    $script:HMADDnsPartitionAdvice.Clear()
+    $script:HMADDnsPartitionLater.Clear()
 
     $next = @{ View = $View; Language = $Language }
     while ($next) {
@@ -60,7 +62,7 @@ function Show-HMADWindow {
     # Pages: the pages opened, by name; Page: the one shown; Next: what to show once closed.
     $hmad = @{
         Tools = @(Get-HMADTool); Pages = @{}; Page = $null; LastPage = @{}; Next = $null; Navigating = $false; KeySent = $false; Opening = $null
-        Language = $Language; StatusItems = @()
+        Language = $Language; StatusItems = @(); DnsCheck = $null; DnsWorker = $null; DnsCopy = $null
     }
     $script:HMADHost = @{ Window = $hmadWindow; Building = $null; State = $hmad }
 
@@ -234,8 +236,61 @@ function Show-HMADWindow {
                 }
                 Update-HMADStatus
                 $null = $opening.Container.Focus()
+                if ($opening.State -eq 'Open') { Start-HMADDnsPartitionCheck }
             }, [Avalonia.Threading.DispatcherPriority]::Background)
     }
+
+    # The DNS partitions without a domain of reference (HMADDnsPartition.ps1): read once, in the
+    # background, when the first tool is open, and nothing is said when they cannot be. The domain is
+    # the one of the window; none with the sample directory.
+    function Start-HMADDnsPartitionCheck {
+        if ($hmad.DnsCheck) { return }
+        $hmad.DnsCheck = if ($DomainParameters.Server) { "$($DomainParameters.Server)" } else { "$($hmadPlatform.DomainName)" }
+        if (-not $hmad.DnsCheck) { $hmad.DnsCheck = 'None'; return }
+        # The window made again in another language: what it said before.
+        if ($script:HMADDnsPartitionAdvice.ContainsKey($hmad.DnsCheck)) { Show-HMADDnsPartitionAdvice; return }
+        if (-not $OnShown) { $hmad.DnsWorker = New-PSGPOWindowWorker }
+        Start-PSGPOWindowOperation -Worker $hmad.DnsWorker -Language $hmad.Language -ArgumentList $DomainParameters -ScriptBlock {
+            param([hashtable]$DomainParameters)
+            Get-HMADDnsPartitionAdvice -DomainParameters $DomainParameters
+        } -Done {
+            param($Result)
+            $script:HMADDnsPartitionAdvice[$hmad.DnsCheck] = @($Result)[0]
+            Stop-HMADDnsPartitionCheck
+            Show-HMADDnsPartitionAdvice
+        } -Failed {
+            param($Problem)
+            Stop-HMADDnsPartitionCheck
+            Write-PSGPOLogEntry -Level Warning -Source 'DNS' -Message "The DNS partitions of $($hmad.DnsCheck) were not checked: $($Problem.Exception.GetBaseException().Message)"
+        }
+    }
+    function Stop-HMADDnsPartitionCheck {
+        if (-not $hmad.DnsWorker) { return }
+        # Not Remove-PSGPOWindowWorker: it waits for a domain controller that does not answer.
+        Remove-OADUCWindowWorker -Worker $hmad.DnsWorker
+        $hmad.DnsWorker = $null
+    }
+    function Show-HMADDnsPartitionAdvice {
+        $advice = $script:HMADDnsPartitionAdvice[$hmad.DnsCheck]
+        if (-not $advice -or $script:HMADDnsPartitionLater.Contains($hmad.DnsCheck)) { return }
+        $hmadUi.hmadDnsTextBlock.Text = Get-PSGPOText 'The DNS partitions of {0} ({1}) have no domain of reference for their permissions (msDS-SDReferenceDomain): Samba leaves it out when it makes a domain. A domain controller of Windows then refuses new DNS names there. An enterprise administrator runs this command once, in another PowerShell window:' $advice.DomainName ($advice.Partitions -join ', ')
+        $hmadUi.hmadDnsCommandTextBlock.Text = $advice.Command
+        $hmadUi.hmadDnsBanner.IsVisible = $true
+    }
+    function Hide-HMADDnsPartitionAdvice {
+        [void]$script:HMADDnsPartitionLater.Add($hmad.DnsCheck)
+        $hmadUi.hmadDnsBanner.IsVisible = $false
+    }
+    $hmadUi.hmadDnsCopyButton.Add_Click({
+            # A desktop without a clipboard: the command can still be selected in the banner.
+            try { $hmad.DnsCopy = $hmadWindow.Clipboard.SetTextAsync($hmadUi.hmadDnsCommandTextBlock.Text); $hmadUi.hmadDnsCopyButton.Content = Get-PSGPOText 'Copied' }
+            catch { Write-PSGPOLogEntry -Level Warning -Source 'HMAD' -Message "The command was not copied: $($_.Exception.GetBaseException().Message)" }
+        })
+    $hmadUi.hmadDnsLaterButton.Add_Click({ Hide-HMADDnsPartitionAdvice })
+    $hmadUi.hmadDnsNeverButton.Add_Click({
+            Set-HMADDnsPartitionDeclined -DomainName $script:HMADDnsPartitionAdvice[$hmad.DnsCheck].DomainName -Confirm:$false
+            Hide-HMADDnsPartitionAdvice
+        })
 
     $hmadUi.hmadToolList.add_SelectionChanged({
             if ($hmad.Navigating) { return }
@@ -367,6 +422,7 @@ function Show-HMADWindow {
         if ($onShownState.Error) { throw $onShownState.Error }
     } finally {
         $script:HMADHost = $null
+        Stop-HMADDnsPartitionCheck
         # The modules of the pages are not of this session: nothing of them is left.
         foreach ($entry in $hmad.Pages.Values) { if ($entry.Module) { Remove-Module -ModuleInfo $entry.Module -Force -ErrorAction Ignore } }
     }

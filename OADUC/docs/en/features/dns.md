@@ -154,8 +154,9 @@ zone of the domain and `_msdcs` of the forest are what the domain needs to work:
 check a box first, the commands need `-Force`.
 
 !!! warning
-    The operations of a DNS server of Windows were not tested on a domain controller of Windows yet.
-    Try them on a zone made for the test first.
+    The operations of a DNS server of Windows were tested on Windows Server 2022 only: from Linux, and
+    from Windows on the domain controller itself. From another computer of Windows, or with
+    `-Credential`, they were not tested: try them on a zone made for the test first.
 
 ```powershell
 Move-OADUCDnsZone -Zone apps.corp.contoso.com -Partition Forest
@@ -166,6 +167,45 @@ Convert-OADUCDnsZone -Zone apps.corp.contoso.com -ZoneFile apps.corp.contoso.com
 Get-OADUCDnsZone -FileBacked -Server dc01.corp.contoso.com
 Convert-OADUCDnsZone -Zone apps.corp.contoso.com -Partition Domain -Server dc01.corp.contoso.com
 ```
+
+### A domain made by Samba, with a domain controller of Windows { #reference-domain }
+
+Samba does not write one setting of the partitions `DomainDnsZones` and `ForestDnsZones` when it
+makes a domain: the domain their permissions refer to (`msDS-SDReferenceDomain`). It does without; a
+domain controller of Windows added later does not. Its DNS server then refuses new names in the zones
+of these partitions, and to move or convert a zone there, whatever tool asks for it.
+`dcdiag /test:CheckSDRefDom` reports it.
+
+[`Repair-OADUCDnsPartition`](../reference/commands/repair-oaducdnspartition.md) writes the setting
+where it is missing, on the domain naming master of the forest: the other domain controllers of Windows
+do not change it, and have it once they have replicated. It is needed once for the domain, with an
+enterprise administrator; it changes neither the zones nor their records, and leaves a setting that is
+there as it is:
+
+```powershell
+Repair-OADUCDnsPartition -WhatIf    # says what is missing, and writes nothing
+Repair-OADUCDnsPartition
+Sync-OADUCReplication               # the other domain controllers have it at once
+```
+
+`Start-HMAD` recommends it in a banner when the setting is missing and the account may write it. It is
+optional: a domain that has only domain controllers of Samba works without it, and the banner can be
+closed for now, or for good.
+
+Without the setting, HMAD creates the zones and the records all the same, over LDAP, with the default
+permissions of their class. Connected to a domain controller of Windows, whose DNS server moves and
+converts the zones, it checks the setting first: when it is missing, it changes nothing and names the
+command. Connected to a domain controller of Samba, it moves a zone without the setting.
+
+The command was run where a domain controller of Samba is the domain naming master, not one of Windows.
+
+### What the DNS server of Windows may refuse
+
+- **A zone made a moment ago**: it reads the directory every 3 minutes by default, and cannot move or
+  convert a zone before. HMAD says so: try again a moment later.
+- **A file that exists already**: a zone put back in Active Directory leaves its file on the DNS server
+  (`%windir%\System32\dns`), and the next conversion to a file of this name is refused. Give another
+  name, or delete the file if nothing uses it.
 
 ## Security
 
@@ -215,13 +255,14 @@ Get-OADUCDelegationTask -Target DnsZone
 
 Each change is asked first to the add-ons, then written to the audit log: `AddDnsRecord`,
 `SetDnsRecord`, `RemoveDnsRecord`, `NewDnsZone`, `SetDnsZone`, `RemoveDnsZone`, `MoveDnsZone`,
-`ConvertDnsZone` (event IDs 1161-1168).
+`ConvertDnsZone`, `RepairDnsPartition` (event IDs 1161-1169).
 
 ## Commands
 
 | What | Commands |
 |---|---|
 | The zones | [`Get-OADUCDnsZone`](../reference/commands/get-oaducdnszone.md), [`New-OADUCDnsZone`](../reference/commands/new-oaducdnszone.md), [`Set-OADUCDnsZone`](../reference/commands/set-oaducdnszone.md), [`Remove-OADUCDnsZone`](../reference/commands/remove-oaducdnszone.md), [`Move-OADUCDnsZone`](../reference/commands/move-oaducdnszone.md), [`Convert-OADUCDnsZone`](../reference/commands/convert-oaducdnszone.md) |
+| The partitions of the DNS | [`Repair-OADUCDnsPartition`](../reference/commands/repair-oaducdnspartition.md) |
 | The records of a zone | [`Get-OADUCDnsRecord`](../reference/commands/get-oaducdnsrecord.md), [`Add-OADUCDnsRecord`](../reference/commands/add-oaducdnsrecord.md), [`Set-OADUCDnsRecord`](../reference/commands/set-oaducdnsrecord.md), [`Remove-OADUCDnsRecord`](../reference/commands/remove-oaducdnsrecord.md) |
 
 ```powershell

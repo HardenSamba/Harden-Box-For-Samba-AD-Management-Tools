@@ -73,6 +73,9 @@ InModuleScope -ModuleName HMAD {
         $script:TestDirectoryPlatform.DomainName = ''
         Mock Get-PSGPOPlatform { $script:TestPlatform }
         Mock Get-OADUCPlatform { $script:TestDirectoryPlatform }
+        # The pages do not see a mock of Get-OADUCDirectory (they have their own copy of the functions of
+        # the module), but it finds this one.
+        Mock New-OADUCLdapConnection { throw 'No domain is read by these tests.' }
         Mock Get-PSGPOAdmxStartSource { @{ Path = (Join-Path $PSScriptRoot 'NoAdmx'); UICulture = 'en-US'; CentralStore = @(); StoreProblem = $null } }
     }
 
@@ -383,6 +386,62 @@ InModuleScope -ModuleName HMAD {
                 Send-Key $Ui.Window 'Escape'
                 $Ui.hmadAboutPanel.IsVisible | Should -BeFalse
             }
+        }
+
+        It 'Recommends the repair of the DNS partitions in a banner, that Later closes for every language' {
+            $script:Shown = [System.Collections.Generic.List[string]]::new()
+            Mock Get-HMADDnsPartitionAdvice { @{ DomainName = 'hardenbox.labo'; Partitions = @('DomainDnsZones', 'ForestDnsZones'); Command = "Repair-OADUCDnsPartition -Server $($DomainParameters.Server)" } }
+            Mock Set-PSGPOUserSetting { }
+            # The console of the audit log asks for this domain too: refused (BeforeAll), it opens all the same.
+            Start-HMADWindow -View 'Audit' -DomainParameters @{ Server = 'dc.hardenbox.labo' } -OnShown {
+                param($Ui)
+                Invoke-UiLoop -Until { $Ui.hmadDnsBanner.IsVisible } -TimeoutMilliseconds $(if ($script:Shown.Count -lt 2) { 30000 } else { 1500 })
+                $script:Shown.Add("$($Ui.State.Language) $($Ui.hmadDnsBanner.IsVisible)")
+                if ($script:Shown.Count -eq 1) {
+                    $Ui.hmadDnsTextBlock.Text | Should -BeLike '*hardenbox.labo (DomainDnsZones, ForestDnsZones)*msDS-SDReferenceDomain*'
+                    $Ui.hmadDnsCommandTextBlock.Text | Should -Be 'Repair-OADUCDnsPartition -Server dc.hardenbox.labo'
+                    # Still there in the window made again in another language, without another reading.
+                    Select-Language $Ui 'fr-FR'
+                    Invoke-Click $Ui.hmadLanguageNowButton
+                } elseif ($script:Shown.Count -eq 2) {
+                    $Ui.hmadDnsTextBlock.Text | Should -BeLike 'Les partitions DNS de hardenbox.labo*'
+                    Invoke-Click $Ui.hmadDnsLaterButton
+                    $Ui.hmadDnsBanner.IsVisible | Should -BeFalse
+                    Select-Language $Ui 'en-US'
+                    Invoke-Click $Ui.hmadLanguageNowButton
+                }
+            }
+            $script:Shown | Should -Be @('en-US True', 'fr-FR True', 'en-US False')
+            Should -Invoke Get-HMADDnsPartitionAdvice -Times 1 -Exactly
+            Should -Invoke Set-PSGPOUserSetting -Times 0 -Exactly -ParameterFilter { $Values.ContainsKey('DnsPartitionDeclined') }
+        }
+
+        It 'Never recommends the repair of the DNS partitions again when asked, nor when they cannot be read' {
+            Mock Get-HMADDnsPartitionAdvice { @{ DomainName = 'hardenbox.labo'; Partitions = @('DomainDnsZones'); Command = 'Repair-OADUCDnsPartition' } }
+            Mock Set-PSGPOUserSetting { }
+            Start-HMADWindow -View 'Audit' -DomainParameters @{ Server = 'dc.hardenbox.labo' } -OnShown {
+                param($Ui)
+                Invoke-UiLoop -Until { $Ui.hmadDnsBanner.IsVisible }
+                Invoke-Click $Ui.hmadDnsNeverButton
+                $Ui.hmadDnsBanner.IsVisible | Should -BeFalse
+            }
+            Should -Invoke Set-PSGPOUserSetting -Times 1 -Exactly -ParameterFilter { $Values.DnsPartitionDeclined -contains 'hardenbox.labo' }
+
+            $script:Asked = 0
+            Mock Get-HMADDnsPartitionAdvice { $script:Asked++; throw 'No domain controller answers.' }
+            Mock Write-PSGPOLogEntry { }
+            Start-HMADWindow -View 'Audit' -DomainParameters @{ Server = 'dc.hardenbox.labo' } -OnShown {
+                param($Ui)
+                Invoke-UiLoop -Until { $script:Asked }
+                Invoke-UiLoop -TimeoutMilliseconds 200
+                $Ui.hmadDnsBanner.IsVisible | Should -BeFalse
+                $Ui.State.Page.State | Should -Be 'Open'
+            }
+            Should -Invoke Write-PSGPOLogEntry -Times 1 -Exactly -ParameterFilter { $Source -eq 'DNS' -and $Message -like '*No domain controller answers.*' }
+
+            # The sample directory: there is no domain to read.
+            Start-HMADWindow -View 'Audit' -OnShown { param($Ui) Invoke-UiLoop -Until { $Ui.State.DnsCheck } }
+            $script:Asked | Should -Be 1
         }
 
         It 'Is opened by Start-HMAD, Start-HGPM and Start-OADUC, on the tool asked for' {

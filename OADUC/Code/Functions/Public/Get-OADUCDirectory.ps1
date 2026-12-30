@@ -75,7 +75,7 @@ function Get-OADUCDirectory {
         # allowedChildClassesEffective: what the account may create there, for its rights.
         $domain = Invoke-OADUCLdapSearch -Connection $connection -SearchBase $domainDN -Scope Base -Attribute 'description', 'wellKnownObjects', 'allowedChildClassesEffective', 'fSMORoleOwner'
         if (-not $domain) { throw "The domain object $domainDN cannot be read: the account has no access to the directory (anonymous bind?)." }
-        $pdc = Get-OADUCPdcEmulator -Connection $connection -DomainEntry $domain
+        $pdc = Get-OADUCRoleOwner -Connection $connection -Entry $domain
         # Found by another domain controller: read from it (below).
         if (-not $chosen -and $pdc -and -not [string]::Equals($pdc, $reached, [System.StringComparison]::OrdinalIgnoreCase)) { $retarget = $pdc }
         if (-not $retarget) {
