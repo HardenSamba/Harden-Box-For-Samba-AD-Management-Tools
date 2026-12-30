@@ -59,7 +59,7 @@ function Set-OADUCDomainDacl {
         [System.DirectoryServices.Protocols.DirectoryAttributeOperation]::Replace, 'nTSecurityDescriptor', [byte[]]$Descriptor.ToBytes())
     [void]$request.Controls.Add([System.DirectoryServices.Protocols.SecurityDescriptorFlagControl]::new([System.DirectoryServices.Protocols.SecurityMasks]::Dacl))
     try {
-        [void]$Connection.SendRequest($request)
+        Send-HMADLdapChange -Connection $Connection -Request $request
     } catch {
         $base = $_.Exception.GetBaseException()
         if ($base.PSObject.Properties['Response'] -and $base.Response.ResultCode -eq 'InsufficientAccessRights') {

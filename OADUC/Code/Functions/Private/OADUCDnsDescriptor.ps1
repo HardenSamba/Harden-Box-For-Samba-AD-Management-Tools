@@ -92,7 +92,7 @@ function Send-OADUCDnsAddRequest {
     [CmdletBinding()]
     param([Parameter(Mandatory)] [OADUCLdapDirectory]$Directory, [Parameter(Mandatory)] $Connection, [Parameter(Mandatory)] [System.DirectoryServices.Protocols.AddRequest]$Request, [Parameter(Mandatory)] [ValidateSet('dnsZone', 'dnsNode')] [string]$ObjectClass)
 
-    try { [void]$Connection.SendRequest($Request); return }
+    try { Send-HMADLdapChange -Connection $Connection -Request $Request; return }
     catch {
         $base = $_.Exception.GetBaseException()
         $response = if ($base.PSObject.Properties['Response']) { $base.Response }
@@ -109,5 +109,5 @@ function Send-OADUCDnsAddRequest {
     Write-Verbose "The partition of $($Request.DistinguishedName) names no domain of reference (msDS-SDReferenceDomain): created with the permissions of its class."
     [void]$Request.Attributes.Add([System.DirectoryServices.Protocols.DirectoryAttribute]::new('nTSecurityDescriptor', [byte[]]$descriptor.ToBytes()))
     [void]$Request.Controls.Add([System.DirectoryServices.Protocols.SecurityDescriptorFlagControl]::new([System.DirectoryServices.Protocols.SecurityMasks]'Owner,Group,Dacl'))
-    [void]$Connection.SendRequest($Request)
+    Send-HMADLdapChange -Connection $Connection -Request $Request
 }

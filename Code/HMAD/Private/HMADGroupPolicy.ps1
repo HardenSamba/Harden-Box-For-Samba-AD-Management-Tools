@@ -601,7 +601,7 @@ function Remove-HMADGpoContainer {
         $request = [System.DirectoryServices.Protocols.DeleteRequest]::new($Gpo.DistinguishedName)
         # With its children (CN=Machine, CN=User).
         [void]$request.Controls.Add([System.DirectoryServices.Protocols.TreeDeleteControl]::new())
-        [void]$connection.SendRequest($request)
+        Send-HMADLdapChange -Connection $connection -Request $request
     } catch {
         throw "The GPO '$($Gpo.DisplayName)' cannot be deleted: $($_.Exception.GetBaseException().Message)"
     } finally {

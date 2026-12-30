@@ -356,12 +356,12 @@ function Set-OADUCLdapDnsRecord {
             [void]$flag.Add($(if ($remaining) { 'FALSE' } else { 'TRUE' }))
             [void]$request.Modifications.Add($records)
             [void]$request.Modifications.Add($flag)
-            [void]$connection.SendRequest($request)
+            Send-HMADLdapChange -Connection $connection -Request $request
         } else {
             $request = [System.DirectoryServices.Protocols.ModifyRequest]::new($node)
             if ($oldValue) { $delete = [System.DirectoryServices.Protocols.DirectoryAttributeModification]@{ Name = 'dnsRecord'; Operation = 'Delete' }; [void]$delete.Add([byte[]]$oldValue); [void]$request.Modifications.Add($delete) }
             if ($newValue) { $add = [System.DirectoryServices.Protocols.DirectoryAttributeModification]@{ Name = 'dnsRecord'; Operation = 'Add' }; [void]$add.Add([byte[]]$newValue); [void]$request.Modifications.Add($add) }
-            [void]$connection.SendRequest($request)
+            Send-HMADLdapChange -Connection $connection -Request $request
         }
     } catch {
         Write-OADUCLogEntry -Level Error -Source 'LDAP' -Message "$what of $($Zone.Name) cannot be written on $($Directory.Server)." -ErrorRecord $_
@@ -409,7 +409,7 @@ function Step-OADUCLdapDnsSerial {
         [void]$request.Modifications.Add($delete)
         [void]$request.Modifications.Add($add)
         try {
-            [void]$Connection.SendRequest($request)
+            Send-HMADLdapChange -Connection $Connection -Request $request
             return $soa.SerialNumber
         } catch {
             $base = $_.Exception.GetBaseException()

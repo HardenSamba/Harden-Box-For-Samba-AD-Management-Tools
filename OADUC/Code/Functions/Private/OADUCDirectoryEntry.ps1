@@ -458,7 +458,7 @@ function Set-OADUCLdapEntry {
             $request = New-OADUCLdapEntryRequest -Change $each
             if (-not $request) { continue }
             try {
-                [void]$connection.SendRequest($request)
+                Send-HMADLdapChange -Connection $connection -Request $request
                 $done.Add($each)
             } catch {
                 Write-OADUCLogEntry -Level Error -Source 'LDAP' -Message "$($each.Kind) of $($each.DistinguishedName) failed on $($Directory.Server)." -ErrorRecord $_
@@ -468,7 +468,7 @@ function Set-OADUCLdapEntry {
                     if (-not $undo) { continue }
                     try {
                         $back = New-OADUCLdapEntryRequest -Change $undo
-                        if ($back) { [void]$connection.SendRequest($back) }
+                        if ($back) { Send-HMADLdapChange -Connection $connection -Request $back }
                     } catch {
                         Write-OADUCLogEntry -Level Error -Source 'LDAP' -Message "$($undo.Kind) of $($undo.DistinguishedName) could not undo a change on $($Directory.Server)." -ErrorRecord $_
                     }

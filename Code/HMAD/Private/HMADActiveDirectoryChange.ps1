@@ -758,7 +758,7 @@ function Set-HMADActiveDirectoryPassword {
     }
     $connection = New-OADUCDirectoryConnection -Directory $directory
     try {
-        $null = $connection.SendRequest($request)
+        Send-HMADLdapChange -Connection $connection -Request $request
     } catch {
         Write-OADUCLogEntry -Level Error -Source 'LDAP' -Message "ChangePassword of $dn on $($directory.Server) failed." -ErrorRecord $_
         throw (Get-OADUCLdapChangeErrorMessage -ErrorRecord $_ -Change "The password of $($Target.Name)" -Directory $directory)

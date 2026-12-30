@@ -188,7 +188,7 @@ function Set-OADUCLdapAttribute {
     if (-not $request.Modifications.Count) { return }
     $connection = New-OADUCDirectoryConnection -Directory $Directory
     try {
-        [void]$connection.SendRequest($request)
+        Send-HMADLdapChange -Connection $connection -Request $request
     } catch {
         Write-OADUCLogEntry -Level Error -Source 'LDAP' -Message "The attributes of $($Item.DistinguishedName) cannot be changed on $($Directory.Server)." -ErrorRecord $_
         $base = $_.Exception.GetBaseException()

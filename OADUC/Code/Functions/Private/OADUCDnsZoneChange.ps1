@@ -226,7 +226,7 @@ function Set-OADUCLdapDnsZone {
                     $modification = [System.DirectoryServices.Protocols.DirectoryAttributeModification]@{ Name = 'dNSProperty'; Operation = 'Replace' }
                     foreach ($id in ($written.Keys | Sort-Object)) { [void]$modification.Add([byte[]](ConvertTo-OADUCDnsPropertyValue -Id $id -Data $written[$id])) }
                     [void]$request.Modifications.Add($modification)
-                    [void]$connection.SendRequest($request)
+                    Send-HMADLdapChange -Connection $connection -Request $request
                     foreach ($key in $zoneSettings) { $Zone.$key = $Setting[$key] }
                 }
                 $soaSettings = @{}
@@ -236,7 +236,7 @@ function Set-OADUCLdapDnsZone {
             'Remove' {
                 $request = [System.DirectoryServices.Protocols.DeleteRequest]::new($Zone.DistinguishedName)
                 [void]$request.Controls.Add([System.DirectoryServices.Protocols.TreeDeleteControl]::new())
-                [void]$connection.SendRequest($request)
+                Send-HMADLdapChange -Connection $connection -Request $request
             }
         }
     } catch {
