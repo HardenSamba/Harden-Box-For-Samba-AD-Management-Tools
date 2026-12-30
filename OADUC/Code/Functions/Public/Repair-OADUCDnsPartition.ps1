@@ -20,15 +20,17 @@ function Repair-OADUCDnsPartition {
         domain controllers of Samba works without it. Start-HMAD recommends the command when the
         setting is missing and the account may write it.
 
-        The other domain controllers have the setting once they replicated the configuration of the
-        forest (Sync-OADUCReplication does it at once). Each change is asked first to the add-ons,
+        The setting is written on the domain naming master of the forest, whatever domain controller
+        the domain is read from: the others of Windows do not change it. They have it once they
+        replicated the configuration of the forest (Sync-OADUCReplication does it at once); a
+        warning says so when it is the case of the one the domain is read from. Each change is asked first to the add-ons,
         then written to the audit log (RepairDnsPartition). -WhatIf says what is missing and writes
         nothing; -Confirm is asked by default.
     .PARAMETER Directory
         The domain (Get-OADUCDirectory, Import-OADUCDirectory), already read.
     .PARAMETER Server
-        Domain controller to read the domain from and write to: its DNS name. By default, the
-        domain of the computer.
+        Domain controller to read the domain from: its DNS name. By default, the domain of the
+        computer.
     .PARAMETER Credential
         Account to read the domain with, instead of the current identity (Kerberos).
     .PARAMETER UseSsl
@@ -45,7 +47,7 @@ function Repair-OADUCDnsPartition {
         Sets it without a question, then has the domain controllers replicate it.
     .OUTPUTS
         An object for each partition: Partition (Domain, Forest), Name, ReferenceDomain, and Status:
-        Correct (it was there), Repaired (written now), Missing (not written).
+        Correct (it was there already), Repaired (written now), Missing (not written).
     .LINK
         https://github.com/HardenSamba/Harden-Box-For-Samba-AD-Management-Tools/blob/master/OADUC/docs/en/reference/commands/repair-oaducdnspartition.md
     .LINK
@@ -73,17 +75,19 @@ function Repair-OADUCDnsPartition {
 
     $Directory = Resolve-OADUCCommandDirectory -Directory $Directory -BoundParameters $PSBoundParameters
     $partitions = @($Directory.ReadDnsPartitions())
+    $elsewhere = $null
     if (-not $partitions.Count) { Write-Warning (Get-OADUCText 'The domain {0} has no DNS partition (DomainDnsZones, ForestDnsZones): there is nothing to repair.' $Directory.DomainName) }
     foreach ($each in $partitions) {
         $status = if ($each.ReferenceDomain) { 'Correct' } else { 'Missing' }
-        if ($status -eq 'Missing' -and $PSCmdlet.ShouldProcess($each.Name, "Set the domain of reference of the permissions (msDS-SDReferenceDomain) to $($each.ExpectedDomain)")) {
+        if ($status -eq 'Missing' -and $PSCmdlet.ShouldProcess($each.Name, "Set the domain of reference of the permissions (msDS-SDReferenceDomain) to $($each.ExpectedDomain), on $($each.Server)")) {
             try {
-                $each = $Directory.RepairDnsPartition($each)
-                $status = 'Repaired'
+                $status = if ($Directory.RepairDnsPartition($each)) { 'Repaired' } else { 'Correct' }
+                if (-not [string]::Equals($each.Server, $Directory.Server, [System.StringComparison]::OrdinalIgnoreCase)) { $elsewhere = $each.Server }
             } catch {
                 $PSCmdlet.WriteError([System.Management.Automation.ErrorRecord]::new([System.InvalidOperationException]::new($_.Exception.GetBaseException().Message, $_.Exception), 'OADUCRepairDnsPartition', 'WriteError', $each.Name))
             }
         }
         [pscustomobject]@{ Partition = $each.Partition; Name = $each.Name; ReferenceDomain = $each.ReferenceDomain; Status = $status }
     }
+    if ($elsewhere) { Write-Warning (Get-OADUCText 'The setting is on {0}, the domain naming master of the forest. {1} has it once it has replicated the configuration of the forest: Sync-OADUCReplication does it at once.' $elsewhere $Directory.Server) }
 }

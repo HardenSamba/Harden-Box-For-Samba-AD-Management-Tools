@@ -154,9 +154,9 @@ zone of the domain and `_msdcs` of the forest are what the domain needs to work:
 check a box first, the commands need `-Force`.
 
 !!! warning
-    The operations of a DNS server of Windows were tested from Linux, on Windows Server 2022. From
-    Windows, with the `DnsServer` module, they were not tested yet: try them on a zone made for the
-    test first.
+    The operations of a DNS server of Windows were tested on Windows Server 2022 only: from Linux, and
+    from Windows on the domain controller itself. From another computer of Windows, or with
+    `-Credential`, they were not tested: try them on a zone made for the test first.
 
 ```powershell
 Move-OADUCDnsZone -Zone apps.corp.contoso.com -Partition Forest
@@ -177,8 +177,10 @@ of these partitions, and to move or convert a zone there, whatever tool asks for
 `dcdiag /test:CheckSDRefDom` reports it.
 
 [`Repair-OADUCDnsPartition`](../reference/commands/repair-oaducdnspartition.md) writes the setting
-where it is missing. It is needed once for the domain, with an enterprise administrator; it changes
-neither the zones nor their records, and leaves a setting that is there as it is:
+where it is missing, on the domain naming master of the forest: the other domain controllers of Windows
+do not change it, and have it once they have replicated. It is needed once for the domain, with an
+enterprise administrator; it changes neither the zones nor their records, and leaves a setting that is
+there as it is:
 
 ```powershell
 Repair-OADUCDnsPartition -WhatIf    # says what is missing, and writes nothing
@@ -191,9 +193,11 @@ optional: a domain that has only domain controllers of Samba works without it, a
 closed for now, or for good.
 
 Without the setting, HMAD creates the zones and the records all the same, over LDAP, with the default
-permissions of their class. It does not move or convert a zone to these partitions, which only the
-DNS server of Windows does: it checks the setting first, changes nothing when it is missing, and names
-the command.
+permissions of their class. Connected to a domain controller of Windows, whose DNS server moves and
+converts the zones, it checks the setting first: when it is missing, it changes nothing and names the
+command. Connected to a domain controller of Samba, it moves a zone without the setting.
+
+The command was run where a domain controller of Samba is the domain naming master, not one of Windows.
 
 ### What the DNS server of Windows may refuse
 

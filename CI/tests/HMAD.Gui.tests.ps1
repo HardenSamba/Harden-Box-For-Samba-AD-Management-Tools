@@ -73,6 +73,9 @@ InModuleScope -ModuleName HMAD {
         $script:TestDirectoryPlatform.DomainName = ''
         Mock Get-PSGPOPlatform { $script:TestPlatform }
         Mock Get-OADUCPlatform { $script:TestDirectoryPlatform }
+        # The pages do not see a mock of Get-OADUCDirectory (they have their own copy of the functions of
+        # the module), but it finds this one.
+        Mock New-OADUCLdapConnection { throw 'No domain is read by these tests.' }
         Mock Get-PSGPOAdmxStartSource { @{ Path = (Join-Path $PSScriptRoot 'NoAdmx'); UICulture = 'en-US'; CentralStore = @(); StoreProblem = $null } }
     }
 
@@ -389,7 +392,7 @@ InModuleScope -ModuleName HMAD {
             $script:Shown = [System.Collections.Generic.List[string]]::new()
             Mock Get-HMADDnsPartitionAdvice { @{ DomainName = 'hardenbox.labo'; Partitions = @('DomainDnsZones', 'ForestDnsZones'); Command = "Repair-OADUCDnsPartition -Server $($DomainParameters.Server)" } }
             Mock Set-PSGPOUserSetting { }
-            # The console of the audit log opens on the sample: it does not read this domain.
+            # The console of the audit log asks for this domain too: refused (BeforeAll), it opens all the same.
             Start-HMADWindow -View 'Audit' -DomainParameters @{ Server = 'dc.hardenbox.labo' } -OnShown {
                 param($Ui)
                 Invoke-UiLoop -Until { $Ui.hmadDnsBanner.IsVisible } -TimeoutMilliseconds $(if ($script:Shown.Count -lt 2) { 30000 } else { 1500 })

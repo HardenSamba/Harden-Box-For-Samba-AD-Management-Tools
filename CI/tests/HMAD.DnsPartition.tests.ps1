@@ -36,9 +36,8 @@ InModuleScope -ModuleName HMAD {
         It 'Recommends nothing when the setting is there, or to an account that may not write it' {
             foreach ($Each in $script:Partitions) { $Each.CanWrite = $false }
             Get-HMADDnsPartitionAdvice | Should -BeNullOrEmpty
-            # A domain controller that does not say who may write it: recommended all the same.
-            foreach ($Each in $script:Partitions) { $Each.CanWrite = $null }
-            Get-HMADDnsPartitionAdvice | Should -Not -BeNullOrEmpty
+            $script:Partitions[0].CanWrite = $true
+            Get-HMADDnsPartitionAdvice | Should -BeNullOrEmpty -Because 'the command would be refused for the other partition'
             foreach ($Each in $script:Partitions) { $Each.ReferenceDomain = 'DC=hardenbox,DC=labo' }
             Get-HMADDnsPartitionAdvice | Should -BeNullOrEmpty
             $script:Partitions = @()
@@ -51,6 +50,19 @@ InModuleScope -ModuleName HMAD {
             Set-HMADDnsPartitionDeclined -DomainName 'hardenbox.labo' -Confirm:$false
             $script:Settings.DnsPartitionDeclined | Should -Be @('hardenbox.labo', 'other.labo')
             Get-HMADDnsPartitionAdvice | Should -BeNullOrEmpty
+        }
+
+        It 'Does not wait, when the window closes, for a check that a domain controller keeps waiting' {
+            $Worker = New-PSGPOWindowWorker
+            $null = $Worker.PowerShell.EndInvoke($Worker.Handle)
+            $Worker.PowerShell.Commands.Clear()
+            # As a call to a domain controller: nothing stops it before its end.
+            $null = $Worker.PowerShell.AddScript('[System.Threading.Thread]::Sleep(6000)')
+            $null = $Worker.PowerShell.BeginInvoke()
+            [System.Threading.Thread]::Sleep(300)
+            $Watch = [System.Diagnostics.Stopwatch]::StartNew()
+            Remove-OADUCWindowWorker -Worker $Worker
+            $Watch.ElapsedMilliseconds | Should -BeLessThan 3000
         }
     }
 }

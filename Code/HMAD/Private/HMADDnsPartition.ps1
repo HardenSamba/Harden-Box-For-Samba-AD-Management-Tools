@@ -25,7 +25,7 @@ function Get-HMADDnsPartitionAdvice {
     if (@((Get-PSGPOUserSetting).DnsPartitionDeclined) -contains $directory.DomainName) { return }
     $missing = @($directory.ReadDnsPartitions() | Where-Object { -not $_.ReferenceDomain })
     # An account that may not write it has nothing to do about it.
-    if (-not $missing.Count -or @($missing | Where-Object { $_.CanWrite -eq $false }).Count) { return }
+    if (-not $missing.Count -or @($missing | Where-Object { -not $_.CanWrite }).Count) { return }
     $command = 'Repair-OADUCDnsPartition'
     if ($DomainParameters.Server) { $command += " -Server $($DomainParameters.Server)" }
     if ($DomainParameters.UseSsl) { $command += ' -UseSsl' }

@@ -42,7 +42,9 @@ function Find-OADUCLdapAccount {
     $found
 }
 
-# Writes the values of attributes of an object (each one replaced): a text or bytes.
+# Writes the values of attributes of an object (each one replaced): a text or bytes. Throws when the
+# domain controller wrote nothing: .NET takes a referral to another one (a read-only domain
+# controller, a role it does not own) for a success.
 function Invoke-OADUCLdapModify {
     [CmdletBinding()]
     param(
@@ -61,7 +63,10 @@ function Invoke-OADUCLdapModify {
         if ($value -is [byte[]]) { [void]$modification.Add([byte[]]$value) } else { [void]$modification.Add([string]$value) }
         [void]$request.Modifications.Add($modification)
     }
-    [void]$Connection.SendRequest($request)
+    $response = $Connection.SendRequest($request)
+    if ($response -and "$($response.ResultCode)" -in 'Referral', 'ReferralV2') {
+        throw (Get-OADUCText '{0} is not changed: this domain controller does not write it, and names another one ({1}).' $DistinguishedName (@($response.Referral | ForEach-Object { $_.Host }) -join ', '))
+    }
 }
 
 # Why the domain controller refused a change, with what it means.

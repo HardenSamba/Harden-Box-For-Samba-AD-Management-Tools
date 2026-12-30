@@ -167,9 +167,10 @@ fonctionnement du domaine : les fenêtres demandent d'abord de cocher une case, 
 `-Force`.
 
 !!! warning "Attention"
-    Les opérations d'un serveur DNS de Windows ont été testées depuis Linux, sur Windows Server 2022.
-    Depuis Windows, avec le module `DnsServer`, elles n'ont pas encore été testées : essayez-les d'abord
-    sur une zone créée pour le test.
+    Les opérations d'un serveur DNS de Windows n'ont été testées que sur Windows Server 2022 : depuis
+    Linux, et depuis Windows sur le contrôleur de domaine lui-même. Depuis un autre ordinateur Windows,
+    ou avec `-Credential`, elles n'ont pas été testées : essayez-les d'abord sur une zone créée pour le
+    test.
 
 ```powershell
 Move-OADUCDnsZone -Zone apps.corp.contoso.com -Partition Forest
@@ -190,8 +191,10 @@ dans les zones de ces partitions, et d'y déplacer ou d'y convertir une zone, qu
 le demande. `dcdiag /test:CheckSDRefDom` le signale.
 
 [`Repair-OADUCDnsPartition`](../reference/commands/repair-oaducdnspartition.md) écrit le réglage là où
-il manque. Il le faut une fois pour le domaine, avec un administrateur de l'entreprise ; la commande ne
-modifie ni les zones ni leurs enregistrements, et laisse tel quel un réglage présent :
+il manque, sur le maître d'attribution de noms de domaine de la forêt : les autres contrôleurs de domaine
+Windows ne le modifient pas, et l'ont une fois la réplication faite. Il le faut une fois pour le domaine,
+avec un administrateur de l'entreprise ; la commande ne modifie ni les zones ni leurs enregistrements, et
+laisse tel quel un réglage présent :
 
 ```powershell
 Repair-OADUCDnsPartition -WhatIf    # dit ce qui manque, et n'écrit rien
@@ -204,9 +207,12 @@ est facultative : un domaine qui n'a que des contrôleurs de domaine Samba s'en 
 être fermé pour cette fois, ou pour de bon.
 
 Sans ce réglage, HMAD crée quand même les zones et les enregistrements, en LDAP, avec les autorisations
-par défaut de leur classe. Il ne déplace ni ne convertit de zone vers ces partitions, ce que seul le
-serveur DNS de Windows fait : il vérifie d'abord le réglage, ne modifie rien s'il manque, et nomme la
-commande.
+par défaut de leur classe. Connecté à un contrôleur de domaine Windows, dont le serveur DNS déplace et
+convertit les zones, il vérifie d'abord le réglage : s'il manque, il ne modifie rien et nomme la commande.
+Connecté à un contrôleur de domaine Samba, il déplace une zone sans ce réglage.
+
+La commande a été lancée là où un contrôleur de domaine Samba est le maître d'attribution de noms de
+domaine, pas un contrôleur Windows.
 
 ### Ce que le serveur DNS de Windows peut refuser
 

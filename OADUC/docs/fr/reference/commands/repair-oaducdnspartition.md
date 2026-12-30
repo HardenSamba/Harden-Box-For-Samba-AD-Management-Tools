@@ -19,7 +19,7 @@ This command writes the setting where it is missing: the domain for DomainDnsZon
 
 It is needed once for the domain, with an enterprise administrator. A domain that has only domain controllers of Samba works without it. Start-HMAD recommends the command when the setting is missing and the account may write it.
 
-The other domain controllers have the setting once they replicated the configuration of the forest (Sync-OADUCReplication does it at once). Each change is asked first to the add-ons, then written to the audit log (RepairDnsPartition). -WhatIf says what is missing and writes nothing; -Confirm is asked by default.
+The setting is written on the domain naming master of the forest, whatever domain controller the domain is read from: the others of Windows do not change it. They have it once they replicated the configuration of the forest (Sync-OADUCReplication does it at once); a warning says so when it is the case of the one the domain is read from. Each change is asked first to the add-ons, then written to the audit log (RepairDnsPartition). -WhatIf says what is missing and writes nothing; -Confirm is asked by default.
 
 ## Paramètres
 
@@ -33,7 +33,7 @@ The domain (Get-OADUCDirectory, Import-OADUCDirectory), already read.
 
 ### -Server
 
-Domain controller to read the domain from and write to: its DNS name. By default, the domain of the computer.
+Domain controller to read the domain from: its DNS name. By default, the domain of the computer.
 
 | Type | Obligatoire | Position | Valeur par défaut | Accepte le pipeline |
 |---|---|---|---|---|
@@ -94,7 +94,7 @@ Sets it without a question, then has the domain controllers replicate it.
 ## Sorties
 
 - `An object for each partition: Partition (Domain, Forest), Name, ReferenceDomain, and Status:
-Correct (it was there), Repaired (written now), Missing (not written).`
+Correct (it was there already), Repaired (written now), Missing (not written).`
 
 ## Voir aussi
 

@@ -7,8 +7,10 @@
 #>
 
 # The partitions of the DNS of the domain and of its forest, with the domain of reference each one
-# has and the one it should have. CanWrite: whether the account may write it, $null when the domain
-# controller does not say. Nothing for a partition the domain does not have.
+# has and the one it should have. CanWrite: whether the account may write it (an attribute missing in
+# allowedAttributesEffective, or this one missing, is no right). Server: the domain controller to
+# write it on, the domain naming master of the forest: a domain controller of Windows that does not
+# own this role changes nothing in CN=Partitions. Nothing for a partition the domain does not have.
 function Read-OADUCLdapDnsPartition {
     [CmdletBinding()]
     param(
@@ -21,11 +23,12 @@ function Read-OADUCLdapDnsPartition {
     $names = Get-OADUCDnsPartitionName -DomainDistinguishedName $Directory.Domain.DistinguishedName -ForestDistinguishedName $contexts.RootDomain
     $connection = New-OADUCDirectoryConnection -Directory $Directory
     try {
+        $container = "CN=Partitions,$($contexts.Configuration)"
+        $master = Get-OADUCRoleOwner -Connection $connection -Entry (Invoke-OADUCLdapSearch -Connection $connection -SearchBase $container -Scope Base -Attribute 'fSMORoleOwner' -AllowMissing)
         foreach ($each in $Partition) {
-            $entry = @(Invoke-OADUCLdapSearch -Connection $connection -SearchBase "CN=Partitions,$($contexts.Configuration)" -Scope OneLevel `
+            $entry = @(Invoke-OADUCLdapSearch -Connection $connection -SearchBase $container -Scope OneLevel `
                     -Filter "(&(objectClass=crossRef)(nCName=$(ConvertTo-OADUCLdapFilterValue $names[$each])))" -Attribute 'nCName', 'msDS-SDReferenceDomain', 'allowedAttributesEffective')[0]
             if (-not $entry) { continue }
-            $writable = @($entry.Attributes['allowedAttributesEffective'] | Where-Object { $_ })
             [pscustomobject]@{
                 PSTypeName        = 'OADUCDnsPartition'
                 Partition         = $each
@@ -33,7 +36,8 @@ function Read-OADUCLdapDnsPartition {
                 DistinguishedName = $entry.DistinguishedName
                 ReferenceDomain   = "$(Get-OADUCLdapValue -Entry $entry -Name 'msDS-SDReferenceDomain')"
                 ExpectedDomain    = if ($each -eq 'Forest') { $contexts.RootDomain } else { $Directory.Domain.DistinguishedName }
-                CanWrite          = if ($writable.Count) { $writable -contains 'msDS-SDReferenceDomain' } else { $null }
+                CanWrite          = @($entry.Attributes['allowedAttributesEffective']) -contains 'msDS-SDReferenceDomain'
+                Server            = if ($master) { $master } else { $Directory.Server }
             }
         }
     } finally {
@@ -41,18 +45,25 @@ function Read-OADUCLdapDnsPartition {
     }
 }
 
-# Writes the domain of reference of a partition that has none, and reads it again.
+# Writes the domain of reference of a partition that has none, on the domain naming master. Returns
+# whether it was written: that one may have it already, and the domain controller the partition was
+# read from not yet. ReferenceDomain is then the one it has.
 function Set-OADUCLdapDnsPartition {
     [CmdletBinding()]
+    [OutputType([bool])]
     param([Parameter(Mandatory)] [OADUCLdapDirectory]$Directory, [Parameter(Mandatory)] [object]$Partition)
 
     $what = "The domain of reference of $($Partition.Name)"
     $connection = $null
     try {
-        $connection = New-OADUCDirectoryConnection -Directory $Directory
-        Invoke-OADUCLdapModify -Connection $connection -DistinguishedName $Partition.DistinguishedName -Replace ([ordered]@{ 'msDS-SDReferenceDomain' = $Partition.ExpectedDomain })
+        $connection = New-OADUCDirectoryConnection -Directory $Directory -Server $Partition.Server
+        $there = Invoke-OADUCLdapSearch -Connection $connection -SearchBase $Partition.DistinguishedName -Scope Base -Attribute 'msDS-SDReferenceDomain'
+        $value = "$(Get-OADUCLdapValue -Entry $there -Name 'msDS-SDReferenceDomain')"
+        if (-not $value) { Invoke-OADUCLdapModify -Connection $connection -DistinguishedName $Partition.DistinguishedName -Replace ([ordered]@{ 'msDS-SDReferenceDomain' = $Partition.ExpectedDomain }) }
+        $Partition.ReferenceDomain = if ($value) { $value } else { $Partition.ExpectedDomain }
+        -not $value
     } catch {
-        Write-OADUCLogEntry -Level Error -Source 'LDAP' -Message "$what cannot be written on $($Directory.Server)." -ErrorRecord $_
+        Write-OADUCLogEntry -Level Error -Source 'LDAP' -Message "$what cannot be written on $($Partition.Server)." -ErrorRecord $_
         $base = $_.Exception.GetBaseException()
         if ($base.PSObject.Properties['Response'] -and $base.Response) { throw (Get-OADUCLdapChangeErrorMessage -ErrorRecord $_ -Change $what -Directory $Directory) }
         throw

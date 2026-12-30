@@ -266,7 +266,8 @@ function Show-HMADWindow {
     }
     function Stop-HMADDnsPartitionCheck {
         if (-not $hmad.DnsWorker) { return }
-        Remove-PSGPOWindowWorker -Worker $hmad.DnsWorker
+        # Not Remove-PSGPOWindowWorker: it waits for a domain controller that does not answer.
+        Remove-OADUCWindowWorker -Worker $hmad.DnsWorker
         $hmad.DnsWorker = $null
     }
     function Show-HMADDnsPartitionAdvice {

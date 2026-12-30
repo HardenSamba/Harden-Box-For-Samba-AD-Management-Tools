@@ -77,8 +77,10 @@ function Get-OADUCDnsDefaultDescriptor {
     $descriptor.Dacl = [System.Collections.Generic.List[OADUCAce]]::new()
     foreach ($ace in @(ConvertFrom-OADUCSddlDacl -Sddl $sddl -DomainSid $domainSid)) { $descriptor.Dacl.Add($ace) }
     $admins = "$domainSid-512"
-    # ManagerSids: the account, then its groups; not known, the domain controller decides.
-    $isAdmin = -not $Directory.AccountSid -or $admins -in @($Directory.ManagerSids)
+    # The groups of an administrator of the domain are not kept (ManagerSids), only that it is one.
+    # Another account whose SID is not known: the refusal of the domain controller stands.
+    $isAdmin = $Directory.IsDomainAdministrator
+    if (-not $isAdmin -and -not $Directory.AccountSid) { throw 'The SID of the account cannot be read.' }
     $descriptor.Owner = $isAdmin ? $admins : $Directory.AccountSid
     $descriptor.Group = $isAdmin ? $admins : "$($Directory.AccountSid -replace '-\d+$')-513"
     $descriptor
