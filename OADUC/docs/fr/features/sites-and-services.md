@@ -90,6 +90,8 @@ les envoie, le contexte de nommage) et son résultat, au fur et à mesure ; **Ar
 les suivantes. Un échec n'arrête pas les autres : sa ligne donne l'erreur en mots. Le schéma et la
 configuration passent d'abord, puis le domaine, puis les partitions du DNS.
 
+![Répliquer maintenant](../assets/screenshots/60-sites-replicate-now.fr.png)
+
 Les contrôleurs de domaine sont sollicités par leur RPC ([MS-DRSR] `DsReplicaSync`), comme le font
 repadmin et `samba-tool drs replicate`, pour Windows et Samba AD de la même façon : depuis Linux avec
 `python3-samba`, depuis Windows avec `ntdsapi.dll`, que chaque Windows possède. Le compte a besoin du

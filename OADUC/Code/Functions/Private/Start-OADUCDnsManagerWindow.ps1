@@ -97,8 +97,9 @@ function Start-OADUCDnsManagerWindow {
             if ((@($found | ForEach-Object { "$($_.Name)|$($_.ZoneFile)|$($_.ZoneType)" }) -join "`n") -eq $before) { return }
             $dns.Zones = @(@($dns.Zones | Where-Object IsDsIntegrated) + @($found | Where-Object Kind -In 'Forward', 'Reverse') | Sort-Object Kind, Name)
             $zoneNode = if ($dns.Node) { Get-DnsZoneNode -Node $dns.Node }
+            $group = if ($dns.Node -and $dns.Node.Tag.Kind -eq 'Group') { $dns.Node.Tag.Group }
             $said = @($dnsUi.errorBannerTextBlock.Text, $dnsUi.errorBannerTextBlock.Foreground)
-            Update-DnsTree -ZoneName $(if ($zoneNode) { $zoneNode.Tag.Zone.Name }) -Folder $(if ($dns.Node -and $dns.Node.Tag.Kind -eq 'Folder') { $dns.Node.Tag.Folder })
+            Update-DnsTree -ZoneName $(if ($zoneNode) { Get-DnsZoneKey -Zone $zoneNode.Tag.Zone }) -Folder $(if ($dns.Node -and $dns.Node.Tag.Kind -eq 'Folder') { $dns.Node.Tag.Folder }) -Group $group
             # What the window said before the tree was built again.
             if ($said[0]) { Show-DnsStatus -Text $said[0]; $dnsUi.errorBannerTextBlock.Foreground = $said[1] }
         } -Failed {
@@ -125,13 +126,25 @@ function Start-OADUCDnsManagerWindow {
         $current
     }
 
-    # The records of the zone of a node read once, its folders added below it.
+    # What tells a zone from the others: its DN (two partitions may have a zone of the same name);
+    # its name, for one in a file.
+    function Get-DnsZoneKey {
+        param([OADUCDnsZone]$Zone)
+        if ($Zone.DistinguishedName) { $Zone.DistinguishedName } else { "file:$($Zone.Name)" }
+    }
+
+    # The records of the zone of a node read once, its folders added below it (again when the tree
+    # was built again).
     function Read-DnsZoneRecord {
         param([OADUCAvaloniaTreeNode]$ZoneNode)
-        $name = $ZoneNode.Tag.Zone.Name
-        if ($dns.Layouts.ContainsKey($name)) { return $dns.Layouts[$name] }
+        $key = Get-DnsZoneKey -Zone $ZoneNode.Tag.Zone
+        if ($dns.Layouts.ContainsKey($key)) {
+            if (-not $ZoneNode.Children.Count) { Add-OADUCDnsFolderNode -ZoneNode $ZoneNode -Layout $dns.Layouts[$key] }
+            return $dns.Layouts[$key]
+        }
         $layout = Get-OADUCDnsFolderLayout -Record @($dns.Directory.ReadDnsRecords($ZoneNode.Tag.Zone))
-        $dns.Layouts[$name] = $layout
+        $layout.ZoneName = $ZoneNode.Tag.Zone.Name
+        $dns.Layouts[$key] = $layout
         Add-OADUCDnsFolderNode -ZoneNode $ZoneNode -Layout $layout
         $layout
     }
@@ -174,12 +187,13 @@ function Start-OADUCDnsManagerWindow {
         }
         $dnsUi.rowCountTextBlock.Text = Get-OADUCText '{0} item(s)' $rows.Count
         $dnsUi.rowEmptyTextBlock.IsVisible = $inFile -or (-not $rows.Count -and $Node.Tag.Kind -in 'Root', 'Group')
-        $dnsUi.rowEmptyTextBlock.Text = if ($inFile) { Get-OADUCText 'This zone is not stored in Active Directory: its records are not shown here. Change Zone Type, in its menu, puts it in Active Directory.' } else { Get-OADUCText 'No DNS zone integrated in Active Directory here, or the account may not read them.' }
+        $dnsUi.rowEmptyTextBlock.Text = if ($inFile -and $zoneNode.Tag.Zone.ZoneType -ne 'Primary') { Get-OADUCText 'This zone is not stored in Active Directory: its records are not shown here.' } elseif ($inFile) { Get-OADUCText 'This zone is not stored in Active Directory: its records are not shown here. Change Zone Type, in its menu, puts it in Active Directory.' } else { Get-OADUCText 'No DNS zone integrated in Active Directory here, or the account may not read them.' }
     }
 
-    # The tree built again from the zones read; the node of the same zone and folder selected again.
+    # The tree built again from the zones read; the node of the same zone and folder, or of the same
+    # group, selected again.
     function Update-DnsTree {
-        param([string]$ZoneName, [string]$Folder)
+        param([string]$ZoneName, [string]$Folder, [string]$Group)
         $dns.Root = if ($dns.Directory -and -not $dns.ReadError) { New-OADUCDnsTree -DomainName $dns.Directory.DomainName -Zone @($dns.Zones) }
         # Typed: a node that went through a pipeline is wrapped (a PSObject), which the tree cannot bind.
         $dnsUi.dnsTreeView.ItemsSource = [OADUCAvaloniaTreeNode[]]@(if ($dns.Root) { $dns.Root })
@@ -187,6 +201,7 @@ function Start-OADUCDnsManagerWindow {
         $dnsUi.treeEmptyTextBlock.Text = if ($dns.ReadError) { Get-OADUCText 'The DNS could not be read: {0}' $dns.ReadError } else { '' }
         $target = $dns.Root
         if ($ZoneName -and $dns.Root) { $found = Select-DnsZone -Name $ZoneName -Folder $Folder; if ($found) { return } }
+        if ($Group -and $dns.Root) { foreach ($each in $dns.Root.Children) { if ($each.Tag.Group -eq $Group) { $target = $each } } }
         if ($target) { $dnsUi.dnsTreeView.SelectedItem = $target } else { Show-DnsNode -Node $null }
     }
 
@@ -203,13 +218,18 @@ function Start-OADUCDnsManagerWindow {
         }
     }
 
-    # A zone (and one of its folders) selected in the tree; $null when the domain has not it.
+    # A zone (its name, or its key) and one of its folders selected in the tree; $null when the domain
+    # has not it. A key that is no longer there (the zone moved) finds the zone of its name.
     function Select-DnsZone {
         param([string]$Name, [string]$Folder)
         if (-not $dns.Root) { return $null }
+        $wanted = $Name.TrimEnd('.')
+        $exact = $false
+        foreach ($group in $dns.Root.Children) { foreach ($node in $group.Children) { if ((Get-DnsZoneKey -Zone $node.Tag.Zone) -eq $wanted) { $exact = $true } } }
+        if (-not $exact) { $wanted = if ($wanted -like 'file:*') { $wanted.Substring(5) } elseif ($wanted -like 'DC=*,*') { [OADUCDirectory]::GetRdnValue($wanted) } else { $wanted } }
         foreach ($group in $dns.Root.Children) {
             foreach ($node in $group.Children) {
-                if (-not [string]::Equals($node.Tag.Zone.Name, $Name.TrimEnd('.'), [System.StringComparison]::OrdinalIgnoreCase)) { continue }
+                if ($(if ($exact) { Get-DnsZoneKey -Zone $node.Tag.Zone } else { $node.Tag.Zone.Name }) -ne $wanted) { continue }
                 if ($node.Tag.Zone.IsDsIntegrated) { $null = Read-DnsZoneRecord -ZoneNode $node }
                 $target = $node
                 if ($Folder) {
@@ -234,7 +254,7 @@ function Start-OADUCDnsManagerWindow {
         param([OADUCAvaloniaDnsRow]$Row)
         if (-not $Row -or -not $dns.Node) { return }
         switch ($Row.Kind) {
-            'Zone' { $null = Select-DnsZone -Name $Row.Item.Name }
+            'Zone' { $null = Select-DnsZone -Name (Get-DnsZoneKey -Zone $Row.Item) }
             'Folder' {
                 $node = @($dns.Node.Children | Where-Object { $_.Tag.Kind -eq 'Folder' -and $_.Tag.Folder -eq $Row.Item })[0]
                 if ($node) { Expand-DnsTreeNode -Node $dns.Node; $dnsUi.dnsTreeView.SelectedItem = $node }
@@ -259,7 +279,7 @@ function Start-OADUCDnsManagerWindow {
     # the folder shown stay.
     function Invoke-DnsRefresh {
         $zoneNode = if ($dns.Node) { Get-DnsZoneNode -Node $dns.Node }
-        $zoneName = if ($zoneNode) { $zoneNode.Tag.Zone.Name }
+        $zoneName = if ($zoneNode) { Get-DnsZoneKey -Zone $zoneNode.Tag.Zone }
         $folder = if ($dns.Node -and $dns.Node.Tag.Kind -eq 'Folder') { $dns.Node.Tag.Folder }
         $directory = $dns.Directory
         if (-not $directory -or $directory -is [OADUCLdapDirectory]) {
@@ -341,7 +361,11 @@ function Start-OADUCDnsManagerWindow {
     # The zone and the node shown read again after a change; what was done said.
     function Update-DnsAfterChange {
         param([string]$ZoneName, [string]$Folder, [string]$Text, [switch]$Zones, [switch]$Storage)
-        if ($Zones) { Read-DnsZoneList } else { $dns.Layouts.Remove($ZoneName) }
+        if ($Zones) {
+            # Read again from the domain, whatever window changed them (F5 gives the console another object).
+            if ($dns.Directory -is [OADUCLdapDirectory]) { $dns.Directory.DnsZones = $null }
+            Read-DnsZoneList
+        } else { foreach ($key in @($dns.Layouts.Keys)) { if ($dns.Layouts[$key].ZoneName -eq $ZoneName) { $dns.Layouts.Remove($key) } } }
         $node = if ($dns.Node -and -not $Zones) { $dns.Node }
         $listed = if ($node -and $node.Tag.Kind -eq 'Folder') { $node.Tag.Folder } elseif ($Folder) { $Folder }
         if ($Zones) { Update-DnsTree -ZoneName $ZoneName -Folder $listed }
@@ -349,7 +373,7 @@ function Start-OADUCDnsManagerWindow {
             $zoneNode = if ($node) { Get-DnsZoneNode -Node $node }
             if ($zoneNode -and $zoneNode.Tag.Zone.Name -eq $ZoneName) {
                 $null = Read-DnsZoneRecord -ZoneNode $zoneNode
-                $found = Select-DnsZone -Name $ZoneName -Folder $(if ($node.Tag.Kind -eq 'Folder') { $node.Tag.Folder })
+                $found = Select-DnsZone -Name (Get-DnsZoneKey -Zone $zoneNode.Tag.Zone) -Folder $(if ($node.Tag.Kind -eq 'Folder') { $node.Tag.Folder })
                 if ($found) { Show-DnsNode -Node $found }
             } elseif ($node) { Show-DnsNode -Node $node }
         }
@@ -413,7 +437,7 @@ function Start-OADUCDnsManagerWindow {
             # The list of the zones in files follows a conversion.
             $dns.FileZones = @(@($dns.FileZones | Where-Object Name -NE $Saved.Name) + @($Saved | Where-Object { -not $_.IsDsIntegrated }) | Sort-Object Name)
             $text = Get-OADUCText 'The zone {0} is changed: {1} - {2}.' $Saved.Name (Get-OADUCDnsZoneTypeText -Zone $Saved) (Get-OADUCDnsPlaceText -Zone $Saved)
-            Update-DnsAfterChange -ZoneName $Saved.Name -Text (@(@($text) + @($Notes) | Where-Object { $_ }) -join ' ') -Zones -Storage
+            Update-DnsAfterChange -ZoneName (Get-DnsZoneKey -Zone $Saved) -Text (@(@($text) + @($Notes) | Where-Object { $_ }) -join ' ') -Zones -Storage
         }
         $dns.EditorWindow = $window
         $window.add_Closed({ param($closed) if ([object]::ReferenceEquals($dns.EditorWindow, $closed)) { $dns.EditorWindow = $null } })
@@ -454,7 +478,7 @@ function Start-OADUCDnsManagerWindow {
             return
         }
         $action = New-OADUCObjectActionWindow -Kind Confirm -Icon 'delete' -Title (Get-OADUCText 'DNS') -Context $Zone `
-            -Message (Get-OADUCText 'Do you want to delete the zone {0} from Active Directory? Its records are deleted with it, on every DNS server it is replicated to.' $Zone.Name) `
+            -Message (Get-OADUCText 'Do you want to delete the zone {0} from Active Directory? Its records are deleted with it, on every DNS server it is replicated to.' (Get-OADUCDnsZoneLabel -Zone $Zone -Among $dns.Zones)) `
             -OnAccept {
                 param($Answer, $Context)
                 $dns.Directory.RemoveDnsZone($Context)

@@ -406,7 +406,7 @@ class OADUCDirectory {
 
     # In memory, there is nothing to replicate: every request succeeds.
     hidden [OADUCReplicationResult[]] RunReplicationSync([OADUCReplicationRequest[]]$Request) {
-        return [OADUCReplicationResult[]]@(foreach ($Each in $Request) { [OADUCReplicationResult]@{ Destination = $Each.Destination; Source = $Each.Source; Partition = $Each.Partition; Status = 'Success' } })
+        return [OADUCReplicationResult[]]@(foreach ($Each in $Request) { [OADUCReplicationResult]@{ Destination = $Each.Destination; Source = $Each.Source; DestinationHostName = $Each.DestinationHostName; SourceHostName = $Each.SourceHostName; Partition = $Each.Partition; Status = 'Success' } })
     }
 
     # Changes entries of any naming context, as ADSI Edit does: $Change (New-OADUCEntryChange)
@@ -482,9 +482,10 @@ class OADUCDirectory {
     }
 
     # Moves a zone stored in Active Directory to another partition (Domain, Forest, Legacy) with its
-    # records and their permissions. $Critical: also one the domain needs to work; $Force: also one
-    # a domain controller did not get in its new partition. What the user must know after: DnsNotes.
-    [OADUCDnsZone] MoveDnsZone([OADUCDnsZone]$Zone, [string]$Partition, [bool]$Critical, [bool]$Force) {
+    # records and their permissions. $Critical: also one the domain needs to work;
+    # $IgnoreReplicationError: also when a domain controller of Samba did not send its last changes,
+    # or did not get the zone in its new partition. What the user must know after: DnsNotes.
+    [OADUCDnsZone] MoveDnsZone([OADUCDnsZone]$Zone, [string]$Partition, [bool]$Critical, [bool]$IgnoreReplicationError) {
         if ($null -eq $Zone) { throw 'The zone is required.' }
         $Why = Test-OADUCDnsZoneStorage -Directory $this -Zone $Zone -Partition $Partition
         if ($Why) { throw $Why }
@@ -493,9 +494,7 @@ class OADUCDirectory {
         $this.DnsNotes = @()
         $From = $Zone.DistinguishedName
         $Details = [ordered]@{ Zone = $Zone.Name; From = $Zone.Partition; To = $Partition }
-        $Moved = $this.SaveDnsZonePlace($Zone, $Partition, '', $Force)
-        Write-OADUCAuditEntry -Directory $this -Action 'MoveDnsZone' -Target $From -ObjectClass 'dnsZone' -ObjectName $Zone.Name -Details $Details
-        return $Moved
+        return $this.PlaceDnsZone('MoveDnsZone', $From, $Details, $Zone, $Partition, '', $IgnoreReplicationError)
     }
 
     # Converts a primary zone: taken out of Active Directory to a file of the DNS server ($ZoneFile),
@@ -511,9 +510,24 @@ class OADUCDirectory {
         $this.DnsNotes = @()
         $Target = if ($Zone.DistinguishedName) { $Zone.DistinguishedName } else { $Zone.Name }
         $Details = [ordered]@{ Zone = $Zone.Name; From = $(if ($Zone.IsDsIntegrated) { $Zone.Partition } else { $Zone.ZoneFile }); To = $(if ($ZoneFile) { $ZoneFile } else { $Partition }) }
-        $Converted = $this.SaveDnsZonePlace($Zone, $Partition, $ZoneFile, $false)
-        Write-OADUCAuditEntry -Directory $this -Action 'ConvertDnsZone' -Target $Target -ObjectClass 'dnsZone' -ObjectName $Zone.Name -Details $Details
-        return $Converted
+        return $this.PlaceDnsZone('ConvertDnsZone', $Target, $Details, $Zone, $Partition, $ZoneFile, $false)
+    }
+
+    # The change, then its entry in the audit log: also when something fails after the zone changed
+    # its place, or when what was done could not be undone (DnsZoneAudit, set by the change).
+    hidden [OADUCDnsZone] PlaceDnsZone([string]$Action, [string]$Target, [System.Collections.IDictionary]$Details, [OADUCDnsZone]$Zone, [string]$Partition, [string]$ZoneFile, [bool]$IgnoreReplicationError) {
+        $Placed = $null
+        $this.DnsZoneAudit = $null
+        try {
+            $Placed = $this.SaveDnsZonePlace($Zone, $Partition, $ZoneFile, $IgnoreReplicationError)
+            if ($null -eq $this.DnsZoneAudit) { $this.DnsZoneAudit = @{} }
+        } finally {
+            if ($null -ne $this.DnsZoneAudit) {
+                foreach ($Key in $this.DnsZoneAudit.Keys) { $Details[$Key] = $this.DnsZoneAudit[$Key] }
+                Write-OADUCAuditEntry -Directory $this -Action $Action -Target $Target -ObjectClass 'dnsZone' -ObjectName $Zone.Name -Details $Details
+            }
+        }
+        return $Placed
     }
 
     # The zones the DNS server of the domain controller keeps out of Active Directory, read each
@@ -1091,8 +1105,9 @@ class OADUCDirectory {
     }
     hidden [OADUCDnsZone[]]$DnsFileZones = @()
     hidden [string[]]$DnsNotes = @()
+    hidden [hashtable]$DnsZoneAudit
     hidden [OADUCDnsZone[]] LoadDnsFileZones() { return $this.DnsFileZones }
-    hidden [OADUCDnsZone] SaveDnsZonePlace([OADUCDnsZone]$Zone, [string]$Partition, [string]$ZoneFile, [bool]$Force) {
+    hidden [OADUCDnsZone] SaveDnsZonePlace([OADUCDnsZone]$Zone, [string]$Partition, [string]$ZoneFile, [bool]$IgnoreReplicationError) {
         return Move-OADUCMemoryDnsZone -Directory $this -Zone $Zone -Partition $Partition -ZoneFile $ZoneFile
     }
     hidden [hashtable] LoadSchemaGuids() { return Get-OADUCMemorySchemaGuid -Directory $this }
@@ -1284,8 +1299,8 @@ class OADUCLdapDirectory : OADUCDirectory {
         if (-not (Test-OADUCWindowsDnsServer -Directory $this)) { return [OADUCDnsZone[]]@() }
         return [OADUCDnsZone[]]@(Read-OADUCDnsServerFileZone -Directory $this)
     }
-    hidden [OADUCDnsZone] SaveDnsZonePlace([OADUCDnsZone]$Zone, [string]$Partition, [string]$ZoneFile, [bool]$Force) {
-        return Save-OADUCLdapDnsZonePlace -Directory $this -Zone $Zone -Partition $Partition -ZoneFile $ZoneFile -Force:$Force
+    hidden [OADUCDnsZone] SaveDnsZonePlace([OADUCDnsZone]$Zone, [string]$Partition, [string]$ZoneFile, [bool]$IgnoreReplicationError) {
+        return Save-OADUCLdapDnsZonePlace -Directory $this -Zone $Zone -Partition $Partition -ZoneFile $ZoneFile -IgnoreReplicationError:$IgnoreReplicationError
     }
     hidden [OADUCDnsZone] SaveDnsZone([OADUCDnsZone]$Zone, [string]$Change, [hashtable]$Setting, [string]$PrimaryServer) {
         return Set-OADUCLdapDnsZone -Directory $this -Zone $Zone -Change $Change -Setting $Setting -PrimaryServer $PrimaryServer

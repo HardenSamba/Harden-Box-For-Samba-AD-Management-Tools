@@ -74,6 +74,7 @@ function Get-OADUCReplicationRequest {
     $known = @($agents.Values | ForEach-Object { @($_.Master) + @($_.Full) + @($_.Partial) } | Sort-Object -Unique)
     foreach ($context in $Partition) { if ($context -notin $known) { throw (Get-OADUCText '{0} is not a naming context the domain controllers of the forest replicate.' $context) } }
 
+    $hostNameOf = { param($Server) if ($Server.DnsHostName) { $Server.DnsHostName } else { "$($Server.Name).$($Directory.DomainName)" } }
     foreach ($server in $Destination) {
         $agent = $agents[$server.NtdsSettingsDistinguishedName]
         $from = if ($Source.Count) { @($Source | ForEach-Object { $agents[$_.NtdsSettingsDistinguishedName] }) } else {
@@ -91,8 +92,8 @@ function Get-OADUCReplicationRequest {
                 } | Sort-Object { Get-OADUCNamingContextOrder -Partition $_ }, { $_ })
             foreach ($context in $contexts) {
                 [OADUCReplicationRequest]@{
-                    Destination = $server.Name; DestinationHostName = $(if ($server.DnsHostName) { $server.DnsHostName } else { "$($server.Name).$($Directory.DomainName)" })
-                    Source = $other.Server.Name; SourceSite = $other.Server.Site; SourceGuid = $other.Guid; Partition = $context; Writable = ($context -in $agent.Master)
+                    Destination = $server.Name; DestinationHostName = & $hostNameOf $server
+                    Source = $other.Server.Name; SourceHostName = & $hostNameOf $other.Server; SourceSite = $other.Server.Site; SourceGuid = $other.Guid; Partition = $context; Writable = ($context -in $agent.Master)
                 }
             }
         }
@@ -106,9 +107,10 @@ function Invoke-OADUCLdapReplicationSync {
     [OutputType([OADUCReplicationResult])]
     param([Parameter(Mandatory)] [OADUCLdapDirectory]$Directory, [Parameter(Mandatory)] [OADUCReplicationRequest[]]$Request)
 
+    $credential = Get-OADUCServerRpcCredential -Directory $Directory
     foreach ($group in @($Request | Group-Object DestinationHostName)) {
         $asked = [hashtable[]]@($group.Group | ForEach-Object { @{ Partition = $_.Partition; Source = $_.SourceGuid; Writable = $_.Writable } })
-        try { $answers = @(Invoke-OADUCReplicaSync -Server $group.Name -Credential $Directory.Credential -Request $asked) }
+        try { $answers = @(Invoke-OADUCReplicaSync -Server $group.Name -Credential $credential -Request $asked) }
         catch {
             $why = $_.Exception.GetBaseException().Message
             $answers = @($asked | ForEach-Object { @{ Ok = $false; Code = 0; Message = $why; Seconds = 0 } })
@@ -117,7 +119,7 @@ function Invoke-OADUCLdapReplicationSync {
             $each = $group.Group[$i]
             $answer = $answers[$i]
             [OADUCReplicationResult]@{
-                Destination = $each.Destination; Source = $each.Source; Partition = $each.Partition; ErrorCode = $answer.Code; Message = $answer.Message; Seconds = $answer.Seconds
+                Destination = $each.Destination; Source = $each.Source; DestinationHostName = $each.DestinationHostName; SourceHostName = $each.SourceHostName; Partition = $each.Partition; ErrorCode = $answer.Code; Message = $answer.Message; Seconds = $answer.Seconds
                 # ERROR_DS_DRA_NO_REPLICA
                 Status = $(if ($answer.Ok) { 'Success' } elseif ($answer.Code -eq 8452) { 'NotReplicated' } else { 'Failed' })
             }
@@ -131,8 +133,10 @@ function Write-OADUCReplicationAudit {
     param([Parameter(Mandatory)] [OADUCDirectory]$Directory, [Parameter(Mandatory)] [AllowEmptyCollection()] [OADUCReplicationResult[]]$Result)
 
     $topology = $Directory.GetReplicationTopology()
-    foreach ($group in @($Result | Group-Object Destination)) {
-        $server = @($topology.Servers | Where-Object Name -EQ $group.Name)[0]
+    foreach ($group in @($Result | Group-Object Destination, DestinationHostName)) {
+        $name = $group.Group[0].Destination
+        $hostName = $group.Group[0].DestinationHostName
+        $server = @($topology.Servers | Where-Object { $_.Name -eq $name } | Sort-Object { $_.DnsHostName -ne $hostName })[0]
         $failed = @($group.Group | Where-Object Status -EQ 'Failed')
         $details = [ordered]@{
             Source = @($group.Group.Source | Select-Object -Unique) -join ', '
@@ -140,8 +144,8 @@ function Write-OADUCReplicationAudit {
             Succeeded = @($group.Group | Where-Object Status -EQ 'Success').Count
             Failed = $failed.Count
         }
-        if ($failed.Count) { Write-OADUCLogEntry -Level Warning -Source 'Replication' -Message "$($group.Name) did not replicate everything: $($failed.Count) of $($group.Count) failed." -Detail ([ordered]@{ Errors = @($failed | ForEach-Object { "$($_.Source), $($_.Partition): $($_.Message)" }) -join [Environment]::NewLine }) }
-        Write-OADUCAuditEntry -Directory $Directory -Action 'SyncReplication' -Target "$(if ($server) { $server.NtdsSettingsDistinguishedName } else { $group.Name })" -ObjectClass 'nTDSDSA' -ObjectName $group.Name -Details $details
+        if ($failed.Count) { Write-OADUCLogEntry -Level Warning -Source 'Replication' -Message "$name did not replicate everything: $($failed.Count) of $($group.Count) failed." -Detail ([ordered]@{ Errors = @($failed | ForEach-Object { "$($_.Source), $($_.Partition): $($_.Message)" }) -join [Environment]::NewLine }) }
+        Write-OADUCAuditEntry -Directory $Directory -Action 'SyncReplication' -Target "$(if ($server) { $server.NtdsSettingsDistinguishedName } else { $name })" -ObjectClass 'nTDSDSA' -ObjectName $name -Details $details
     }
 }
 
@@ -188,6 +192,8 @@ function Sync-OADUCLdapObject {
     $connection = New-OADUCDirectoryConnection -Directory $Directory
     try {
         $request = [System.DirectoryServices.Protocols.ModifyRequest]::new()
+        # The rootDSE: an empty name. Without one ($null), the LDAP library of Linux stops PowerShell.
+        $request.DistinguishedName = ''
         $modification = [System.DirectoryServices.Protocols.DirectoryAttributeModification]@{ Name = 'replicateSingleObject'; Operation = 'Replace' }
         [void]$modification.Add("$($Source.NtdsSettingsDistinguishedName):$DistinguishedName$(if ($SecretsOnly) { ':SECRETS_ONLY' })")
         [void]$request.Modifications.Add($modification)

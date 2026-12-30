@@ -81,6 +81,182 @@ Describe 'Replication between two domain controllers' -Skip:(-not $Run) {
         Get-TestDnsAnswer $First "after.$ZoneName" | Should -Be @('10.99.7.2')
     }
 
+    Context 'A move that something stops, or that others write during' {
+        BeforeAll {
+            # The records of the zone in a partition of a domain controller, 'www 10.99.7.1'; nothing when it is not there
+            function Get-TestRecord {
+                param([string]$Server, [string]$Partition)
+                $Read = Get-OADUCDirectory -Server $Server
+                foreach ($Found in @(Get-OADUCDnsZone -Directory $Read -Name $ZoneName | Where-Object Partition -EQ $Partition)) {
+                    Get-OADUCDnsRecord -Directory $Read -Zone $Found | Where-Object Type -EQ 'A' | ForEach-Object { "$($_.Name) $($_.Data)" } | Sort-Object
+                }
+            }
+            # What a move leaves under another name, in every partition of a domain controller
+            function Get-TestLeftover {
+                param([string]$Server)
+                foreach ($Base in "DC=DomainDnsZones,$Domain", "DC=ForestDnsZones,$Domain", "CN=System,$Domain") {
+                    Get-ADObject -LDAPFilter '(&(objectClass=dnsZone)(|(name=..InProgress-*)(name=..Deleted-*)))' -SearchBase $Base -Server $Server | ForEach-Object { $_.DistinguishedName }
+                }
+            }
+            # A record written in the zone of a partition of a domain controller, as a dynamic update there
+            function Set-TestRecord {
+                param([string]$Server, [string]$Partition, [string]$Name, [string]$Data)
+                $Read = Get-OADUCDirectory -Server $Server
+                $Found = @(Get-OADUCDnsZone -Directory $Read -Name $ZoneName | Where-Object Partition -EQ $Partition)[0]
+                foreach ($Old in @(Get-OADUCDnsRecord -Directory $Read -Zone $Found | Where-Object { $_.Name -eq $Name -and $_.Type -eq 'A' })) { $null = Remove-OADUCDnsRecord -Directory $Read -Record $Old -Confirm:$false }
+                $null = Add-OADUCDnsRecord -Directory $Read -Zone $Found -Name $Name -Type A -Data $Data -TimeToLive 1
+            }
+            # The rename of a zone, as the module does it: for the mocks that do it, then something else
+            function Rename-TestZone {
+                param($Connection, [string]$DistinguishedName, [string]$NewDistinguishedName)
+                $Name, $Parent = $NewDistinguishedName -split ',', 2
+                [void]$Connection.SendRequest([System.DirectoryServices.Protocols.ModifyDNRequest]::new($DistinguishedName, $Parent, $Name))
+            }
+            Mock -ModuleName HMAD Write-OADUCAuditEntry { }
+        }
+        BeforeEach {
+            # A zone of its own in DomainDnsZones for each one, on both domain controllers
+            $ZoneName = "oaduc-stop$(Get-Random -Maximum 99999).$($Read.DomainName)"
+            $Directory = Get-OADUCDirectory -Server $First
+            $null = New-OADUCDnsZone -Directory $Directory -Name $ZoneName -DynamicUpdate None
+            $null = Add-OADUCDnsRecord -Directory $Directory -Zone $ZoneName -Name 'www' -Type A -Data '10.99.7.1' -TimeToLive 1
+            $null = Sync-OADUCReplication -Directory $Directory -DomainController $Second -Source $First -Partition "DC=DomainDnsZones,$Domain"
+        }
+        AfterEach {
+            foreach ($Left in Get-OADUCDnsZone -Directory (Get-OADUCDirectory -Server $First) -Name $ZoneName) { Remove-OADUCDnsZone -Directory (Get-OADUCDirectory -Server $First) -Zone $Left -Confirm:$false }
+        }
+
+        It 'Takes with it what was written on the other domain controller only' {
+            Set-TestRecord $Second Domain 'elsewhere' '10.99.7.3'
+            Move-OADUCDnsZone -Directory $Directory -Zone $ZoneName -Partition Forest -Confirm:$false
+            Get-TestRecord $First Forest | Should -Be @('elsewhere 10.99.7.3', 'www 10.99.7.1')
+            Get-TestLeftover $First | Should -BeNullOrEmpty
+        }
+
+        It 'Gives the zone its name again when its rename was done but the answer never came, and keeps what the DNS wrote in the copy' {
+            Mock -ModuleName HMAD Rename-OADUCLdapZone { Rename-TestZone $Connection $DistinguishedName $NewDistinguishedName }
+            Mock -ModuleName HMAD Rename-OADUCLdapZone {
+                Set-TestRecord $First Forest 'live' '10.99.7.4'
+                Set-TestRecord $Second Forest 'live-there' '10.99.7.5'
+                Rename-TestZone $Connection $DistinguishedName $NewDistinguishedName
+                throw 'The answer never came.'
+            } -ParameterFilter { $NewDistinguishedName -like 'DC=..Deleted-*' }
+            { Move-OADUCDnsZone -Directory $Directory -Zone $ZoneName -Partition Forest -Confirm:$false -ErrorAction Stop } | Should -Throw 'The answer never came.'
+            Get-TestRecord $First Domain | Should -Be @('live 10.99.7.4', 'live-there 10.99.7.5', 'www 10.99.7.1') -Because 'the zone is where it was, with the records the DNS servers took in the copy, that of the other domain controller too'
+            Get-TestPartition $First | Should -Be @('Domain')
+            Get-TestPartition $Second | Should -Be @('Domain')
+            foreach ($Server in $First, $Second) { Get-TestLeftover $Server | Should -BeNullOrEmpty }
+            Get-TestDnsAnswer $First "www.$ZoneName" | Should -Be @('10.99.7.1')
+            Should -Invoke -ModuleName HMAD Write-OADUCAuditEntry -Times 0 -Exactly -ParameterFilter { $Action -eq 'MoveDnsZone' }
+        }
+
+        It 'Says it in the audit log, and deletes nothing, when what was done cannot be undone' {
+            Mock -ModuleName HMAD Rename-OADUCLdapZone { Rename-TestZone $Connection $DistinguishedName $NewDistinguishedName }
+            Mock -ModuleName HMAD Start-Sleep { }
+            Mock -ModuleName HMAD Rename-OADUCLdapZone { throw 'No rename.' } -ParameterFilter { $DistinguishedName -like 'DC=..Deleted-*' }
+            Mock -ModuleName HMAD Rename-OADUCLdapZone { Rename-TestZone $Connection $DistinguishedName $NewDistinguishedName; throw 'The answer never came.' } -ParameterFilter { $NewDistinguishedName -like 'DC=..Deleted-*' }
+            { Move-OADUCDnsZone -Directory $Directory -Zone $ZoneName -Partition Forest -Confirm:$false -ErrorAction Stop } | Should -Throw "The answer never came. What was done could not be undone (No rename.). The zone and its copy are under these names: DC=..Deleted-$ZoneName,CN=MicrosoftDNS,DC=DomainDnsZones,$Domain ; DC=$ZoneName,CN=MicrosoftDNS,DC=ForestDnsZones,$Domain. Keep one of them*" -Because 'these are the names that are left'
+            Get-TestRecord $First Forest | Should -Be @('www 10.99.7.1') -Because 'the copy is the only one that answers: it stays'
+            Should -Invoke -ModuleName HMAD Write-OADUCAuditEntry -Times 1 -Exactly -ParameterFilter { $Action -eq 'MoveDnsZone' -and $Details.NotUndone -like "DC=..Deleted-$ZoneName,* ; DC=$ZoneName,*" }
+            Get-TestLeftover $First | ForEach-Object { Remove-ADObject -Identity $_ -Recursive -Server $First -Confirm:$false }
+        }
+
+        It 'Keeps the last change of a name, made in the old zone elsewhere or in the new one' {
+            Mock -ModuleName HMAD Rename-OADUCLdapZone { Rename-TestZone $Connection $DistinguishedName $NewDistinguishedName }
+            Mock -ModuleName HMAD Rename-OADUCLdapZone {
+                # Both zones are there: each name is written in one of them, then in the other
+                Set-TestRecord $Second Domain 'newer-here' '10.99.7.10'
+                Set-TestRecord $First Forest 'newer-there' '10.99.7.11'
+                Start-Sleep -Milliseconds 2100
+                Set-TestRecord $First Forest 'newer-here' '10.99.7.20'
+                Set-TestRecord $Second Domain 'newer-there' '10.99.7.21'
+                Rename-TestZone $Connection $DistinguishedName $NewDistinguishedName
+            } -ParameterFilter { $NewDistinguishedName -like 'DC=..Deleted-*' }
+            Move-OADUCDnsZone -Directory $Directory -Zone $ZoneName -Partition Forest -Confirm:$false
+            Get-TestRecord $First Forest | Should -Be @('newer-here 10.99.7.20', 'newer-there 10.99.7.21', 'www 10.99.7.1')
+            Get-TestLeftover $First | Should -BeNullOrEmpty
+        }
+
+        It 'Keeps the old copy while a domain controller has the old zone, and asks it twice' {
+            $script:Real = & (Get-Module HMAD) { ${function:Send-OADUCDnsRemoval} }
+            $script:Refused = 1
+            $script:Calls = 0
+            Mock -ModuleName HMAD Send-OADUCDnsRemoval {
+                $script:Calls++
+                if ($script:Calls -le $script:Refused) { return [ordered]@{ 'behind.test' = 'refused' } }
+                & $script:Real @PesterBoundParameters
+            }
+            Move-OADUCDnsZone -Directory $Directory -Zone $ZoneName -Partition Forest -Confirm:$false -WarningVariable Notes -WarningAction SilentlyContinue
+            $Notes | Should -BeNullOrEmpty -Because 'it followed the second time'
+            Get-TestLeftover $First | Should -BeNullOrEmpty
+            $script:Calls = 0
+            $script:Refused = 2
+            Move-OADUCDnsZone -Directory (Get-OADUCDirectory -Server $First) -Zone $ZoneName -Partition Domain -Confirm:$false -WarningVariable Notes -WarningAction SilentlyContinue
+            $Kept = "DC=..Deleted-$ZoneName,CN=MicrosoftDNS,DC=ForestDnsZones,$Domain"
+            Get-TestLeftover $First | Should -Be @($Kept)
+            "$Notes" | Should -BeLike "*old copy of the zone is kept, as $($Kept): *behind.test (refused)*still in its old partition too on behind.test (refused)*"
+            Get-TestRecord $First Domain | Should -Be @('www 10.99.7.1')
+            Remove-ADObject -Identity $Kept -Recursive -Server $First -Confirm:$false
+        }
+
+        It 'Does not delete the old copy an earlier move kept: it is to be looked at first' {
+            $Old = "DC=..Deleted-$ZoneName,CN=MicrosoftDNS,DC=DomainDnsZones,$Domain"
+            New-ADObject -Name "..Deleted-$ZoneName" -Type dnsZone -Path "CN=MicrosoftDNS,DC=DomainDnsZones,$Domain" -Server $First
+            Mock -ModuleName HMAD ConvertFrom-OADUCGeneralizedTime { [datetime]::UtcNow.AddDays(-2) }
+            { Move-OADUCDnsZone -Directory $Directory -Zone $ZoneName -Partition Forest -Force -Confirm:$false -ErrorAction Stop } | Should -Throw "An old copy of the zone $ZoneName was left by its last move: $Old.*"
+            Get-TestLeftover $First | Should -Be @($Old)
+            Remove-ADObject -Identity $Old -Recursive -Server $First -Confirm:$false
+        }
+
+        It 'Leaves alone what another move does with the same zone' {
+            # Its copy, made since the checks
+            $Theirs = "DC=..InProgress-$ZoneName,CN=MicrosoftDNS,DC=ForestDnsZones,$Domain"
+            $script:Real = & (Get-Module HMAD) { ${function:Receive-OADUCDnsPartition} }
+            $script:Other = { New-ADObject -Name "..InProgress-$ZoneName" -Type dnsZone -Path "CN=MicrosoftDNS,DC=ForestDnsZones,$Domain" -Server $First }
+            Mock -ModuleName HMAD Receive-OADUCDnsPartition { & $script:Other; & $script:Real @PesterBoundParameters }
+            { Move-OADUCDnsZone -Directory $Directory -Zone $ZoneName -Partition Forest -Confirm:$false -ErrorAction Stop } | Should -Throw
+            Get-TestLeftover $First | Should -Be @($Theirs) -Because 'the copy is not that of this move'
+            Get-TestRecord $First Domain | Should -Be @('www 10.99.7.1')
+            # While it is there, no move of the zone starts, to any partition, -Force or not
+            foreach ($Partition in 'Forest', 'Legacy') { { Move-OADUCDnsZone -Directory $Directory -Zone $ZoneName -Partition $Partition -Force -Confirm:$false -ErrorAction Stop } | Should -Throw "*is being moved, or its last move stopped less than 30 minutes ago: $Theirs is there*" }
+            Remove-ADObject -Identity $Theirs -Recursive -Server $First -Confirm:$false
+
+            # The zone, renamed by the other move just before this one does
+            Mock -ModuleName HMAD Receive-OADUCDnsPartition { & $script:Real @PesterBoundParameters }
+            Mock -ModuleName HMAD Rename-OADUCLdapZone { Rename-TestZone $Connection $DistinguishedName $NewDistinguishedName }
+            Mock -ModuleName HMAD Rename-OADUCLdapZone {
+                Rename-TestZone $Connection $DistinguishedName $NewDistinguishedName
+                Rename-TestZone $Connection $DistinguishedName $NewDistinguishedName
+            } -ParameterFilter { $NewDistinguishedName -like 'DC=..Deleted-*' }
+            { Move-OADUCDnsZone -Directory $Directory -Zone $ZoneName -Partition Forest -Confirm:$false -ErrorAction Stop } | Should -Throw
+            Get-TestPartition $First | Should -BeNullOrEmpty -Because 'the other move has the zone, and the copy of this one is deleted'
+            Get-TestLeftover $First | Should -Be @("DC=..Deleted-$ZoneName,CN=MicrosoftDNS,DC=DomainDnsZones,$Domain")
+            Get-TestLeftover $First | ForEach-Object { Remove-ADObject -Identity $_ -Recursive -Server $First -Confirm:$false }
+        }
+
+        It 'Undoes what it did when the user stops it (Ctrl+C)' {
+            $Shell = [powershell]::Create()
+            try {
+                $null = $Shell.AddScript({
+                        param($Manifest, $Server, $Name)
+                        Import-Module $Manifest
+                        # As a domain controller that takes long to answer
+                        & (Get-Module HMAD) { function script:Send-OADUCDnsPartition { Start-Sleep -Seconds 60; [ordered]@{} } }
+                        Move-OADUCDnsZone -Zone $Name -Partition Forest -Server $Server -Confirm:$false
+                    }).AddArgument((Get-Module HMAD).Path).AddArgument($First).AddArgument($ZoneName)
+                $Running = $Shell.BeginInvoke()
+                $Clock = [System.Diagnostics.Stopwatch]::StartNew()
+                while (-not @(Get-TestLeftover $First).Count -and $Clock.Elapsed.TotalSeconds -lt 30) { Start-Sleep -Milliseconds 300 }
+                Get-TestLeftover $First | Should -Be @("DC=..InProgress-$ZoneName,CN=MicrosoftDNS,DC=ForestDnsZones,$Domain")
+                $Running.IsCompleted | Should -BeFalse
+                $Shell.Stop()
+            } finally { $Shell.Dispose() }
+            Get-TestLeftover $First | Should -BeNullOrEmpty
+            Get-TestPartition $First | Should -Be @('Domain')
+            Get-TestRecord $First Domain | Should -Be @('www 10.99.7.1')
+        }
+    }
+
     It 'Does not convert a zone of a DNS server of Samba, and changes nothing' {
         { Convert-OADUCDnsZone -Directory (Get-OADUCDirectory -Server $First) -Zone $ZoneName -ZoneFile 'moved.dns' -Confirm:$false -ErrorAction Stop } | Should -Throw '*domain controller of Samba*Nothing was changed*'
         Get-TestPartition $First | Should -Be @('Domain')

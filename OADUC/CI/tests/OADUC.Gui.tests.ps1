@@ -3833,6 +3833,41 @@ InModuleScope -ModuleName HMAD {
             $State.Ticks | Should -BeGreaterThan 20 -Because 'the window answers meanwhile'
         }
 
+        It 'Makes the domain of the window again in the worker: its methods do not stop the window, and what they return outlives the worker' {
+            $State = @{ Result = $null; Failed = $null; Ticks = 0; Window = $null }
+            $Own = New-OADUCWindowWorker
+            $Domain = [OADUCLdapDirectory]::new('test.labo', 'DC=test,DC=labo', 'dc1.test.labo', 'Active Directory')
+            $Domain.NetBiosName = 'TEST'
+            $Domain.IsReadOnly = $true
+            Invoke-TestOperationWindow -State $State -Start {
+                Start-OADUCWindowOperation -Worker $Own -ArgumentList $Domain, @(1, 2) -ScriptBlock {
+                    param($Directory, $List)
+                    # What a zone in a file takes to be read
+                    function script:Read-OADUCDnsServerFileZone { param($Directory) Start-Sleep -Milliseconds 1500; [OADUCDnsZone]@{ Name = 'files.test.labo'; DnsServer = $Directory.Server; ZoneFile = "$([System.Threading.Thread]::CurrentThread.ManagedThreadId)" } }
+                    $Directory.ReadDnsFileZones()
+                    @{ Zone = [OADUCDnsZone]@{ Name = 'table.test.labo' }; Text = "$($Directory.NetBiosName) $($Directory.IsReadOnly) $($Directory.Domain.DistinguishedName) $($List.Count)" }
+                } -Done { param($Result) $State.Result = $Result; $State.Window.Close() } -Failed { param($ErrorRecord) $State.Failed = $ErrorRecord; $State.Window.Close() }
+            }
+            Remove-OADUCWindowWorker -Worker $Own
+            $State.Failed | Should -BeNullOrEmpty
+            @($State.Result[0].DnsServer, "$($State.Result[0])", "$($State.Result[1].Zone)") | Should -Be @('dc1.test.labo', 'files.test.labo', 'table.test.labo') -Because 'their methods still run'
+            $State.Result[0].ZoneFile | Should -Not -Be "$([System.Threading.Thread]::CurrentThread.ManagedThreadId)" -Because 'the thread of the worker runs it'
+            $State.Result[1].Text | Should -Be 'TEST True DC=test,DC=labo 2'
+            $State.Ticks | Should -BeGreaterThan 20 -Because 'the window answers meanwhile'
+        }
+
+        It 'Closes a window without waiting for what its worker runs' {
+            $Own = New-OADUCWindowWorker
+            # Its import asks the runspace of the test for the classes: it answers between two commands.
+            while (-not $Own.Handle.IsCompleted) { Start-Sleep -Milliseconds 5 }
+            $null = $Own.PowerShell.EndInvoke($Own.Handle)
+            $Own.PowerShell.Commands.Clear()
+            $null = $Own.PowerShell.AddScript('[System.Threading.Thread]::Sleep(3000)').BeginInvoke()
+            $Clock = [System.Diagnostics.Stopwatch]::StartNew()
+            Remove-OADUCWindowWorker -Worker $Own
+            $Clock.ElapsedMilliseconds | Should -BeLessThan 1500
+        }
+
         It 'Gives the error of the operation' {
             $State = @{ Result = $null; Failed = $null; Ticks = 0; Window = $null }
             Invoke-TestOperationWindow -State $State -Start {

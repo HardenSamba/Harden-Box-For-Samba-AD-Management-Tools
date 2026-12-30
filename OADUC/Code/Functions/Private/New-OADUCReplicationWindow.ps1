@@ -105,6 +105,8 @@ function Step-OADUCReplicationWindow {
     if ($State.Closed) { return }
     if (-not $State.Queue.Count) {
         $State.Running = $false
+        # The configuration may have been replicated: it is read again.
+        $State.Directory.ReplicationTopology = $null
         Update-OADUCReplicationWindow -State $State
         if ($State.OnDone) { & $State.OnDone $State.Results.ToArray() }
         return
@@ -120,19 +122,24 @@ function Step-OADUCReplicationWindow {
         param($Failure, $State)
         $why = $Failure.Exception.GetBaseException().Message
         Write-OADUCLogEntry -Level Error -Source 'Sites' -Message "The replication to $($State.Asked[0].Destination) is refused." -ErrorRecord $Failure
-        foreach ($each in $State.Asked) { $State.Results.Add([OADUCReplicationResult]@{ Destination = $each.Destination; Source = $each.Source; Partition = $each.Partition; Status = 'Failed'; Message = $why }) }
+        foreach ($each in $State.Asked) { $State.Results.Add([OADUCReplicationResult]@{ Destination = $each.Destination; Source = $each.Source; DestinationHostName = $each.DestinationHostName; SourceHostName = $each.SourceHostName; Partition = $each.Partition; Status = 'Failed'; Message = $why }) }
         Step-OADUCReplicationWindow -State $State
     }
 }
 
-# How many results succeeded and failed, in words.
+# How many results succeeded and failed, in words; those the two domain controllers do not replicate
+# from each other apart: nothing was replicated.
 function Get-OADUCReplicationSummary {
     [CmdletBinding()]
     [OutputType([string])]
     param([AllowEmptyCollection()] [OADUCReplicationResult[]]$Result = @())
 
     $failed = @($Result | Where-Object Status -EQ 'Failed').Count
-    if ($failed) { Get-OADUCText '{0} replication(s) done, {1} failed.' ($Result.Count - $failed) $failed } else { Get-OADUCText '{0} replication(s) done.' $Result.Count }
+    $done = @($Result | Where-Object Status -EQ 'Success').Count
+    $said = if ($failed) { Get-OADUCText '{0} replication(s) done, {1} failed.' $done $failed } else { Get-OADUCText '{0} replication(s) done.' $done }
+    $apart = $Result.Count - $done - $failed
+    if ($apart) { $said = "$said $(Get-OADUCText '{0} not replicated: the two domain controllers do not replicate them from each other.' $apart)" }
+    $said
 }
 
 # The lines and the texts of the window, from what is asked and what came of it.
@@ -143,12 +150,14 @@ function Update-OADUCReplicationWindow {
 
     $ui = $State.Ui
     $results = @{}
-    foreach ($result in $State.Results) { $results["$($result.Destination)|$($result.Source)|$($result.Partition)"] = $result }
+    foreach ($result in $State.Results) { $results["$($result.DestinationHostName)|$($result.SourceHostName)|$($result.Partition)"] = $result }
     $asked = @{}
-    foreach ($each in $State.Asked) { $asked["$($each.Destination)|$($each.Source)|$($each.Partition)"] = $true }
+    foreach ($each in $State.Asked) { $asked["$($each.DestinationHostName)|$($each.SourceHostName)|$($each.Partition)"] = $true }
+    # Two domain controllers of the same short name are shown by their DNS names.
+    $twice = @(@($State.Request | ForEach-Object { $_.DestinationHostName; $_.SourceHostName }) | Sort-Object -Unique | Group-Object { @("$_" -split '\.')[0] } | Where-Object Count -GT 1 | ForEach-Object { $_.Name })
     $ui.replicationGrid.ItemsSource = [OADUCAvaloniaReplicationRow[]]@(foreach ($each in $State.Request) {
-            $key = "$($each.Destination)|$($each.Source)|$($each.Partition)"
-            $row = [OADUCAvaloniaReplicationRow]@{ Destination = $each.Destination; Source = $each.Source; Partition = $each.Partition }
+            $key = "$($each.DestinationHostName)|$($each.SourceHostName)|$($each.Partition)"
+            $row = [OADUCAvaloniaReplicationRow]@{ Destination = $(if ($each.Destination -in $twice) { $each.DestinationHostName } else { $each.Destination }); Source = $(if ($each.Source -in $twice) { $each.SourceHostName } else { $each.Source }); Partition = $each.Partition }
             $result = $results[$key]
             if ($result) {
                 switch ($result.Status) {

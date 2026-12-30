@@ -6,18 +6,21 @@
 
     The block of an operation runs in the worker, in the scope of the module there: it finds the
     functions of HMAD, not the variables of the window; what it needs is given with -ArgumentList.
-    The objects of the module go to the worker and back as they are (the classes of HMAD are the
-    same types in both runspaces), and the worker gets the state of the module the window has when
-    the operation starts: the language and the configuration of the domain.
+    The classes of HMAD are the same types in both runspaces, and the worker gets the state of the
+    module the window has when the operation starts: the language and the configuration of the
+    domain.
 
-    A method of a class of HMAD that calls the module runs in the runspace that calls it, in its
-    own import of HMAD: called by the worker, it finds the state of the module of the worker (the
-    add-ons it loaded, not those of the window), as the GUI tests check. The timer of an operation
-    runs Start-Sleep -Milliseconds 0 every 5 ms, so that the runspace of the window takes a call
-    made to it from another thread between two commands of its pipeline, not only once the loop of
-    the window ends. (NoRunspaceAffinity on the classes is not the way: their methods would then
-    look for the functions of the module in the session of the caller, where a closure or a script
-    of the user does not have them.)
+    An object of a class of HMAD belongs to the runspace that made it: PowerShell runs its methods
+    there, whoever calls them. So a domain given to an operation is made again in the worker
+    (Copy-OADUCWorkerDirectory): the methods of the one of the window would run on the thread of
+    the window, which would not answer until they end. And what an operation returns is made again
+    in the window (Copy-OADUCWorkerResult): the methods of an object of the worker fail once the
+    worker is closed. What the operation changed is not in the domain the window has: -Done forgets
+    what it had read of it. The other objects given to an operation hold values; a short method of
+    one (ToString) is taken by the window between two commands of its pipeline: the timer of an
+    operation runs Start-Sleep -Milliseconds 0 every 5 ms for that. (NoRunspaceAffinity on the
+    classes is not the way: their methods would then look for the functions of the module in the
+    session of the caller, where a closure or a script of the user does not have them.)
 
     Without a worker (-Inline: the GUI tests, whose mocks are in the runspace of the window), the
     block runs on the thread of the window, posted, as before.
@@ -39,14 +42,51 @@ function New-OADUCWindowWorker {
     @{ PowerShell = $powershell; Runspace = $runspace; Handle = $powershell.BeginInvoke(); Ready = $false; Operation = $null }
 }
 
-# Stops what the worker runs and closes its runspace (the window is closed).
+# The domain of a window made again in the worker: where it is read and written, with what account;
+# what the window has read of it is not taken, it is read again when it is needed.
+function Copy-OADUCWorkerDirectory {
+    [CmdletBinding()]
+    [OutputType([OADUCLdapDirectory])]
+    param([Parameter(Mandatory)] [OADUCLdapDirectory]$Directory)
+
+    $copy = [OADUCLdapDirectory]::new($Directory.DomainName, $Directory.Domain.DistinguishedName, $Directory.Server, $Directory.ServerType)
+    foreach ($name in 'NetBiosName', 'Source', 'IsReadOnly', 'IsDemonstration', 'Account', 'AccountSid', 'IsDomainAdministrator', 'ManagerSids', 'AuditTier', 'ServerVersion', 'PdcEmulator', 'Credential', 'UseSsl', 'Port') { $copy.$name = $Directory.$name }
+    $copy
+}
+
+# What an operation returned, made again in the runspace of the window: an object of a class of
+# HMAD, or a table of them, with the same values; anything else as it is.
+function Copy-OADUCWorkerResult {
+    [CmdletBinding()]
+    param([AllowNull()] [object]$Value)
+
+    if ($null -eq $Value) { return }
+    $object = $Value.PSObject.BaseObject
+    if ($object -is [hashtable]) {
+        $copy = @{}
+        foreach ($key in $object.Keys) { $copy[$key] = $object[$key]; if ($null -ne $copy[$key] -and $copy[$key].GetType().Name -like 'OADUC*') { $copy[$key] = Copy-OADUCWorkerResult -Value $object[$key] } }
+        return $copy
+    }
+    $type = $object.GetType()
+    if ($type.Name -notlike 'OADUC*' -or $type.IsArray -or $type.IsEnum -or -not $type.GetConstructor([type]::EmptyTypes)) { return $Value }
+    $copy = $type::new()
+    foreach ($property in $type.GetProperties([System.Reflection.BindingFlags]'Public, Instance')) { if ($property.CanWrite) { $property.SetValue($copy, $property.GetValue($object)) } }
+    $copy
+}
+
+# Stops what the worker runs and closes its runspace (the window is closed). What it runs ends first
+# (a call to a domain controller): it is waited for on another thread, the other windows go on.
 function Remove-OADUCWindowWorker {
     [CmdletBinding()]
     param([AllowNull()] [hashtable]$Worker)
 
     if (-not $Worker) { return }
     if ($Worker.Operation -and $Worker.Operation.Timer) { $Worker.Operation.Timer.Stop() }
-    try { [void]$Worker.PowerShell.BeginStop($null, $null) } catch { Write-Verbose "The worker is not stopped: $($_.Exception.Message)" }
+    if ($Worker.PowerShell.InvocationStateInfo.State -in 'Running', 'Stopping') {
+        try { [void]$Worker.PowerShell.BeginStop($null, $null) } catch { Write-Verbose "The worker is not stopped: $($_.Exception.Message)" }
+        $null = [System.Threading.Tasks.Task]::Run([System.Action][System.Delegate]::CreateDelegate([System.Action], $Worker.Runspace, 'Dispose'))
+        return
+    }
     $Worker.PowerShell.Dispose()
     $Worker.Runspace.Dispose()
 }
@@ -95,13 +135,18 @@ function Start-OADUCWindowOperation {
                 param($Body, $Arguments, $State)
                 $module = Get-Module HMAD
                 & $module { param($State) Set-OADUCConfigurationState -State $State.Configuration; $null = Set-OADUCLanguage -Language $State.Language } $State
+                for ($i = 0; $i -lt $Arguments.Count; $i++) {
+                    if (& $module { param($Value) $Value -is [OADUCLdapDirectory] } $Arguments[$i]) { $Arguments[$i] = & $module { param($Value) Copy-OADUCWorkerDirectory -Directory $Value } $Arguments[$i] }
+                }
                 & $module ([scriptblock]::Create($Body)) @Arguments
             }.ToString()).AddArgument($ScriptBlock.ToString()).AddArgument(@($ArgumentList)).AddArgument($state)
         $operation.Handle = $Worker.PowerShell.BeginInvoke()
         $operation.Started = $true
     }.GetNewClosure()
 
-    # The timer of the window: the import first, then the operation, then what it gives.
+    # The timer of the window: the import first, then the operation, then what it gives. A closure
+    # does not find the functions of the module by their names: the one it calls goes with it.
+    $copyResult = ${function:Copy-OADUCWorkerResult}
     $operation.Timer = [Avalonia.Threading.DispatcherTimer]::new()
     $operation.Timer.Interval = [TimeSpan]::FromMilliseconds(5)
     $operation.Timer.Add_Tick({
@@ -125,7 +170,7 @@ function Start-OADUCWindowOperation {
             $result = $null
             $failure = $null
             try {
-                $result = @($Worker.PowerShell.EndInvoke($operation.Handle))
+                $result = @(foreach ($each in $Worker.PowerShell.EndInvoke($operation.Handle)) { & $copyResult -Value $each })
                 if ($Worker.PowerShell.HadErrors -and $Worker.PowerShell.Streams.Error.Count) { $failure = $Worker.PowerShell.Streams.Error[0] }
             } catch {
                 $failure = $_

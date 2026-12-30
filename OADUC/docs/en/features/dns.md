@@ -119,10 +119,12 @@ properties) moves it between the three partitions: to all the DNS servers of the
 (`CN=MicrosoftDNS,CN=System`, as Windows 2000). The records, the properties and the permissions of
 the zone go with it. The console stays usable meanwhile.
 
+![Change the replication scope of a zone](../assets/screenshots/59-dns-replication-scope.png)
+
 **Change Zone Type...** (or **Change...** beside the type) takes a primary zone out of Active
 Directory, to a file of one DNS server, or puts it back in the partition chosen. The zones a DNS
 server of Windows keeps in files are shown in the tree beside the others; their records are not, and
-their only action is **Change Zone Type...**.
+the only action of a primary one is **Change Zone Type...**.
 
 What does the work depends on the domain controller the console is connected to:
 
@@ -130,15 +132,21 @@ What does the work depends on the domain controller the console is connected to:
 |---|---|---|
 | Move to another partition | its DNS server, asked with `Set-DnsServerPrimaryZone -ReplicationScope` from Windows, with the same operation of its RPC from Linux | HMAD, over LDAP |
 | Convert to a file, or back | its DNS server, asked with `ConvertTo-DnsServerPrimaryZone` from Windows, with the same operation of its RPC from Linux | not possible: the DNS server of Samba keeps every primary zone in Active Directory. HMAD says so and changes nothing |
-| Needs | the `DnsServer` module on Windows, `python3-samba` on Linux; the TCP ports 135 and 49152-65535 open | `python3-samba` on Linux; the same ports of every domain controller |
+| Needs | the `DnsServer` module on Windows (with `-Credential`, WinRM too: TCP 5985), `python3-samba` on Linux; the TCP ports 135 and 49152-65535 of the domain controller open | `python3-samba` on Linux; the TCP ports 135, 49152-65535 and 389 (636 with `-UseSsl`) of every domain controller open |
 
-On Samba, HMAD copies the zone to its new partition, compares the copy with the zone, has the other
-domain controllers replicate it, and only then puts it in the place of the old one, which it deletes;
-the domain controllers replicate that too. When one of them does not get the copy (it is off, its
-replication fails), the zone is not moved and the copy is deleted: `-Force` moves it all the same,
-and that domain controller does not answer the names of the zone until it replicates. On two domain
-controllers of Samba 4.25 a zone of 1500 names moved in 18 seconds, its names not answered for less
-than a tenth of a second.
+On Samba, HMAD first takes the last changes of the other domain controllers, copies the zone to its
+new partition, compares the copy with the zone, has the other domain controllers replicate it, and
+only then puts it in the place of the old one, which it deletes; the domain controllers replicate
+that too. When one of them does not send its changes or does not get the copy (it is off, its
+replication fails), the zone is not moved and the copy is deleted. `Move-OADUCDnsZone
+-IgnoreReplicationError` moves it all the same: that domain controller may not answer the names of
+the zone until it replicates, and the old copy is kept under another name when it may have changes
+the new one does not. On two domain controllers of Samba 4.25 a zone of 1500 names moved in 18
+seconds, its names not answered for less than a tenth of a second.
+
+On Windows, the zone is made again on the other DNS servers once they replicate: they
+[lose the settings of its zone transfers](https://learn.microsoft.com/troubleshoot/windows-server/networking/dns-zone-transfer-options-reset)
+(the servers allowed, the secondary servers). Note them first if a secondary server uses them.
 
 A zone taken out of Active Directory is on one DNS server only: the other domain controllers no
 longer answer it, and its secure dynamic updates and the permissions of its records are lost. The

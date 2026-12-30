@@ -185,6 +185,22 @@ function Get-OADUCServerRpcErrorText {
     "$($text.TrimEnd('.')) ($(if ($Code -gt 0xFFFF) { '0x{0:X8}' -f $Code } else { $Code }))."
 }
 
+# The account of a directory for the RPC. From Linux, CORP\user or user alone is given as
+# user@corp.contoso.com: Kerberos needs the DNS name of the domain, and the RPC client of Samba
+# falls back to NTLM without it, which a domain may refuse.
+function Get-OADUCServerRpcCredential {
+    [CmdletBinding()]
+    [OutputType([pscredential])]
+    param([Parameter(Mandatory)] [OADUCLdapDirectory]$Directory)
+
+    $credential = $Directory.Credential
+    if (-not $credential -or $IsWindows -or $credential.UserName.Contains('@')) { return $credential }
+    $domain, $user = $credential.UserName -split '\\', 2
+    if (-not $user) { $user = $domain; $domain = '' }
+    if ($domain -and $domain -notin $Directory.NetBiosName, $Directory.DomainName) { return $credential }
+    [pscredential]::new("$user@$($Directory.DomainName)", $credential.Password)
+}
+
 # Requests to the RPC of a domain controller from Linux: for each one, @{ Ok; Code; Message; Result }.
 function Invoke-OADUCServerRpc {
     [CmdletBinding()]

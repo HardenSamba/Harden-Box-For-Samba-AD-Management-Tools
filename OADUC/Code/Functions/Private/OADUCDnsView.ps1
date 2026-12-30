@@ -110,6 +110,17 @@ function Get-OADUCDnsZoneSummary {
     ) -join ' - '
 }
 
+# The name of a zone; with its place when another one of $Among has the same name (two partitions, or
+# Active Directory and a file).
+function Get-OADUCDnsZoneLabel {
+    [CmdletBinding()]
+    [OutputType([string])]
+    param([Parameter(Mandatory)] [OADUCDnsZone]$Zone, [AllowEmptyCollection()] [OADUCDnsZone[]]$Among = @())
+
+    if (@($Among | Where-Object Name -EQ $Zone.Name).Count -lt 2) { return $Zone.Name }
+    "$($Zone.Name) ($(switch ($Zone.Partition) { 'Domain' { 'DomainDnsZones' } 'Forest' { 'ForestDnsZones' } 'Legacy' { 'System' } default { $Zone.ZoneFile } }))"
+}
+
 # The tree of the DNS of a domain: the domain, its forward and reverse lookup zones (each node its
 # Tag: Kind Root, Group, Zone; Zones; Zone).
 function New-OADUCDnsTree {
@@ -124,7 +135,7 @@ function New-OADUCDnsTree {
         $node = [OADUCAvaloniaTreeNode]@{ Header = Get-OADUCText $group[1]; IsExpanded = $true; Parent = $root; Tag = @{ Kind = 'Group'; Group = $group[0]; Zones = $zones } }
         Set-OADUCTreeNodeIcon -Node $node -Name 'folder'
         foreach ($each in $zones) {
-            $child = [OADUCAvaloniaTreeNode]@{ Header = $each.Name; Parent = $node; ToolTip = Get-OADUCDnsZoneSummary -Zone $each; Tag = @{ Kind = 'Zone'; Zone = $each; Folder = '' } }
+            $child = [OADUCAvaloniaTreeNode]@{ Header = Get-OADUCDnsZoneLabel -Zone $each -Among $zones; Parent = $node; ToolTip = Get-OADUCDnsZoneSummary -Zone $each; Tag = @{ Kind = 'Zone'; Zone = $each; Folder = '' } }
             Set-OADUCTreeNodeIcon -Node $child -Name 'globe'
             $node.Children.Add($child)
         }

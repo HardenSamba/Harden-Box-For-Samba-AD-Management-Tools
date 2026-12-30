@@ -15,12 +15,15 @@ function Move-OADUCDnsZone {
         there), and with the same operation of its RPC from Linux (python3-samba).
 
         With a domain controller of Samba, whose DNS server cannot do it, HMAD does it over LDAP:
-        the zone is copied to its new partition and checked, the other domain controllers replicate
-        the copy, then the zone is deleted from its old partition, and the domain controllers
-        replicate that too. A step that fails before the zone is replaced is undone. A domain
-        controller may not answer the names of the zone for a moment, about a second for a large
-        one, while the copy takes its place. The account must be able to replicate the partitions
-        (Domain Admins; Enterprise Admins for ForestDnsZones).
+        the last changes of the other domain controllers are taken, the zone is copied to its new
+        partition and checked, they replicate the copy, then the zone is deleted from its old
+        partition, and they replicate that too. When one of them does not send its changes or does
+        not get the copy, the zone is not moved (-IgnoreReplicationError moves it). What fails, or
+        Ctrl+C, before the zone is replaced undoes what was done. A zone that is being moved, or
+        whose last move was killed less than 30 minutes ago, is refused. A domain controller may not answer
+        the names of the zone for a moment, about a second for a large one, while the copy takes its
+        place. The account must be able to replicate the partitions (Domain Admins; Enterprise
+        Admins for ForestDnsZones).
 
         The zone of the domain and _msdcs of the forest are what the domain needs to work: they are
         moved only with -Force. The run is asked first to the add-ons, then written to the audit log
@@ -30,9 +33,12 @@ function Move-OADUCDnsZone {
     .PARAMETER Partition
         Where the zone goes: Domain, Forest or Legacy.
     .PARAMETER Force
-        The zone of the domain or _msdcs of the forest moved all the same. With Samba, also a zone
-        that a domain controller could not replicate in its new partition: that one no longer
-        answers its names until it replicates.
+        The zone of the domain or _msdcs of the forest moved all the same.
+    .PARAMETER IgnoreReplicationError
+        With Samba, the zone moved all the same when a domain controller did not send its last
+        changes, or could not replicate the zone in its new partition: that one may not answer its
+        names until it replicates, and what is registered on it only goes to the old copy of the
+        zone, which is then kept under another name. Without it, nothing is changed.
     .PARAMETER PassThru
         Returns the zone as it is after.
     .PARAMETER Directory
@@ -74,6 +80,8 @@ function Move-OADUCDnsZone {
 
         [switch]$Force,
 
+        [switch]$IgnoreReplicationError,
+
         [switch]$PassThru,
 
         [Parameter(Mandatory, ParameterSetName = 'Directory')]
@@ -92,12 +100,12 @@ function Move-OADUCDnsZone {
     begin { $Directory = Resolve-OADUCCommandDirectory -Directory $Directory -BoundParameters $PSBoundParameters }
     process {
         try {
-            $found = Resolve-OADUCDnsZone -Directory $Directory -Zone $Zone
+            $found = Resolve-OADUCDnsStoredZone -Directory $Directory -Zone $Zone
             $why = Test-OADUCDnsZoneStorage -Directory $Directory -Zone $found -Partition $Partition
             if ($why) { throw $why }
             if (-not $Force -and (Test-OADUCDnsCriticalZone -Directory $Directory -Zone $found)) { throw (Get-OADUCText 'The zone {0} is what the domain needs to work: it is moved only with -Force.' $found.Name) }
             if ($PSCmdlet.ShouldProcess($found.Name, "Move the DNS zone from the partition $($found.Partition) to the partition $Partition")) {
-                $moved = $Directory.MoveDnsZone($found, $Partition, [bool]$Force, [bool]$Force)
+                $moved = $Directory.MoveDnsZone($found, $Partition, [bool]$Force, [bool]$IgnoreReplicationError)
                 foreach ($note in $Directory.DnsNotes) { Write-Warning $note }
                 if ($PassThru) { $moved }
             }

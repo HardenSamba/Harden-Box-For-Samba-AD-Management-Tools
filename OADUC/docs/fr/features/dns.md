@@ -128,11 +128,13 @@ de la forêt (`ForestDnsZones`), du domaine (`DomainDnsZones`), ou vers tous les
 domaine du domaine (`CN=MicrosoftDNS,CN=System`, comme Windows 2000). Les enregistrements, les
 propriétés et les autorisations de la zone la suivent. La console reste utilisable pendant ce temps.
 
+![Modifier l'étendue de réplication d'une zone](../assets/screenshots/59-dns-replication-scope.fr.png)
+
 **Modifier le type de la zone...** (ou **Modifier...** à côté du type) sort une zone principale
 d'Active Directory, vers un fichier d'un seul serveur DNS, ou la remet dans la partition choisie. Les
 zones qu'un serveur DNS de Windows garde dans des fichiers sont affichées dans l'arborescence à côté
-des autres ; leurs enregistrements ne le sont pas, et leur seule action est **Modifier le type de la
-zone...**.
+des autres ; leurs enregistrements ne le sont pas, et la seule action d'une zone principale est
+**Modifier le type de la zone...**.
 
 Ce qui fait le travail dépend du contrôleur de domaine auquel la console est connectée :
 
@@ -140,15 +142,23 @@ Ce qui fait le travail dépend du contrôleur de domaine auquel la console est c
 |---|---|---|
 | Déplacer vers une autre partition | son serveur DNS, sollicité par `Set-DnsServerPrimaryZone -ReplicationScope` depuis Windows, par la même opération de son RPC depuis Linux | HMAD, en LDAP |
 | Convertir vers un fichier, ou l'inverse | son serveur DNS, sollicité par `ConvertTo-DnsServerPrimaryZone` depuis Windows, par la même opération de son RPC depuis Linux | impossible : le serveur DNS de Samba garde toutes les zones principales dans Active Directory. HMAD le dit et ne modifie rien |
-| Demande | le module `DnsServer` sous Windows, `python3-samba` sous Linux ; les ports TCP 135 et 49152-65535 ouverts | `python3-samba` sous Linux ; les mêmes ports de chaque contrôleur de domaine |
+| Demande | le module `DnsServer` sous Windows (avec `-Credential`, WinRM aussi : TCP 5985), `python3-samba` sous Linux ; les ports TCP 135 et 49152-65535 du contrôleur de domaine ouverts | `python3-samba` sous Linux ; les ports TCP 135, 49152-65535 et 389 (636 avec `-UseSsl`) de chaque contrôleur de domaine ouverts |
 
-Sous Samba, HMAD copie la zone dans sa nouvelle partition, compare la copie à la zone, la fait
-répliquer par les autres contrôleurs de domaine, et alors seulement la met à la place de l'ancienne,
-qu'il supprime ; les contrôleurs de domaine répliquent cela aussi. Si l'un d'eux ne reçoit pas la
-copie (il est arrêté, sa réplication échoue), la zone n'est pas déplacée et la copie est supprimée :
-`-Force` la déplace quand même, et ce contrôleur de domaine ne répond pas aux noms de la zone jusqu'à
-sa réplication. Sur deux contrôleurs de domaine Samba 4.25, une zone de 1500 noms a été déplacée en
-18 secondes, ses noms sans réponse pendant moins d'un dixième de seconde.
+Sous Samba, HMAD prend d'abord les dernières modifications des autres contrôleurs de domaine, copie
+la zone dans sa nouvelle partition, compare la copie à la zone, la fait répliquer par les autres
+contrôleurs de domaine, et alors seulement la met à la place de l'ancienne, qu'il supprime ; les
+contrôleurs de domaine répliquent cela aussi. Si l'un d'eux n'envoie pas ses modifications ou ne
+reçoit pas la copie (il est arrêté, sa réplication échoue), la zone n'est pas déplacée et la copie est
+supprimée. `Move-OADUCDnsZone -IgnoreReplicationError` la déplace quand même : ce contrôleur de domaine
+peut ne pas répondre aux noms de la zone jusqu'à sa réplication, et l'ancienne copie est gardée sous
+un autre nom quand il a peut-être des modifications que la nouvelle n'a pas. Sur deux contrôleurs de
+domaine Samba 4.25, une zone de 1500 noms a été déplacée en 18 secondes, ses noms sans réponse
+pendant moins d'un dixième de seconde.
+
+Sous Windows, la zone est recréée sur les autres serveurs DNS une fois la réplication faite : ils
+[perdent les réglages de ses transferts de zone](https://learn.microsoft.com/troubleshoot/windows-server/networking/dns-zone-transfer-options-reset)
+(les serveurs autorisés, les serveurs secondaires). Notez-les d'abord si un serveur secondaire s'en
+sert.
 
 Une zone sortie d'Active Directory n'est que sur un serveur DNS : les autres contrôleurs de domaine
 n'y répondent plus, et ses mises à jour dynamiques sécurisées et les autorisations de ses

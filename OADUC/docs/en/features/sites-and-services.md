@@ -88,6 +88,8 @@ them, the naming context) and what came of it, as it goes; **Stop** does not ask
 One that fails does not stop the others: its line gives the error in words. The schema and the
 configuration go first, then the domain, then the DNS partitions.
 
+![Replicate now](../assets/screenshots/60-sites-replicate-now.png)
+
 The domain controllers are asked over their RPC ([MS-DRSR] `DsReplicaSync`), as repadmin and
 `samba-tool drs replicate` do, for Windows and Samba AD alike: from Linux with `python3-samba`, from
 Windows with `ntdsapi.dll`, which every Windows has. The account needs the right Replication

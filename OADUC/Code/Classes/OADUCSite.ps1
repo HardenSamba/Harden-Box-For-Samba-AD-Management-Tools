@@ -237,6 +237,7 @@ class OADUCReplicationRequest {
     # The DNS name its RPC is called at
     [string]$DestinationHostName
     [string]$Source
+    [string]$SourceHostName
     [string]$SourceSite
     # The GUID of the NTDS Settings of the source: how the RPC names it
     [guid]$SourceGuid
@@ -252,6 +253,9 @@ class OADUCReplicationRequest {
 class OADUCReplicationResult {
     [string]$Destination
     [string]$Source
+    # Their DNS names: two domain controllers of a forest may have the same short name
+    [string]$DestinationHostName
+    [string]$SourceHostName
     [string]$Partition
     # Success, Failed, NotReplicated (the destination does not replicate this naming context from
     # this source: nothing to do)

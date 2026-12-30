@@ -323,7 +323,7 @@ function Start-OADUCSitesWindow {
             param($Result)
             # The configuration may have been replicated: the sites read again.
             Update-SiteAfterChange -Key $(if ($sites.Node) { $sites.Node.Tag.Key }) -Text (Get-OADUCReplicationSummary -Result $Result)
-            if (@($Result | Where-Object Status -EQ 'Failed').Count) { Show-SiteStatus -Text (Get-OADUCReplicationSummary -Result $Result) -Problem }
+            if (@($Result | Where-Object Status -EQ 'Failed').Count -or -not @($Result | Where-Object Status -EQ 'Success').Count) { Show-SiteStatus -Text (Get-OADUCReplicationSummary -Result $Result) -Problem }
         }
         $sites.ActionWindow = $window
         $window.add_Closed({ param($closed) if ([object]::ReferenceEquals($sites.ActionWindow, $closed)) { $sites.ActionWindow = $null } })

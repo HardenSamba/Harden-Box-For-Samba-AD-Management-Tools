@@ -101,7 +101,7 @@ function New-OADUCDnsZoneStorageWindow {
     $serverName = if ($Directory.Server) { $Directory.Server } else { Get-OADUCDnsPrimaryServer -Directory $Directory }
     $ui.storageNoteTextBlock.Text = if ($toFile) { Get-OADUCText 'Only {0} keeps the zone then: the other domain controllers no longer answer it. Its secure dynamic updates and the permissions of its records are lost.' $serverName }
     elseif ($Kind -eq 'Type') { Get-OADUCText 'The DNS server {0} puts the zone in Active Directory with its records: every DNS server it is replicated to has it then.' $serverName }
-    elseif ($byDnsServer) { Get-OADUCText 'The DNS server {0} moves the zone with its records. The others follow once they have replicated.' $serverName }
+    elseif ($byDnsServer) { Get-OADUCText 'The DNS server {0} moves the zone with its records. The others follow once they have replicated, and lose the settings of its zone transfers: note them first if a secondary server uses them.' $serverName }
     else { Get-OADUCText 'HMAD copies the zone with its records and their permissions to its new partition, checks that the other domain controllers have the copy, then deletes the old one. When a domain controller does not get the copy, nothing is changed.' }
     $ui.storageCriticalCheckBox.IsVisible = $isCritical -and ($toFile -or $Kind -eq 'Scope')
     if ($Directory.IsReadOnly) {
@@ -158,13 +158,21 @@ function Invoke-OADUCDnsZoneStorageOk {
     Set-OADUCDnsZoneStorageRunning -State $State -Running $true
     $change = {
         param($Directory, $Zone, $Kind, $Partition, $ZoneFile, $Critical)
-        $after = if ($Kind -eq 'Scope') { $Directory.MoveDnsZone($Zone, $Partition, $Critical, $false) } else { $Directory.ConvertDnsZone($Zone, $Partition, $ZoneFile, $Critical) }
-        @{ Zone = $after; Notes = [string[]]@($Directory.DnsNotes) }
+        try {
+            $after = if ($Kind -eq 'Scope') { $Directory.MoveDnsZone($Zone, $Partition, $Critical, $false) } else { $Directory.ConvertDnsZone($Zone, $Partition, $ZoneFile, $Critical) }
+            @{ Zone = $after; Notes = [string[]]@($Directory.DnsNotes) }
+        } catch {
+            # Something was changed all the same (what was done could not be undone): said as it is.
+            if ($null -eq $Directory.DnsZoneAudit) { throw }
+            @{ Problem = $_.Exception.GetBaseException().Message }
+        }
     }
     $done = {
         param($Result, $State)
         $answer = @($Result)[-1]
         Set-OADUCDnsZoneStorageRunning -State $State -Running $false
+        if ($State.Directory -is [OADUCLdapDirectory]) { $State.Directory.DnsZones = $null }
+        if ($answer.Problem) { Show-OADUCDnsZoneStorageError -State $State -Text $answer.Problem; return }
         $State.Window.Close()
         if ($State.OnSaved) { & $State.OnSaved $answer.Zone $answer.Notes }
     }

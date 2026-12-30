@@ -228,6 +228,8 @@ function New-OADUCDnsZoneWindow {
         $button.Add_Click({
                 param($control)
                 $changed = [Avalonia.Controls.TopLevel]::GetTopLevel($control).Tag
+                # What was typed is not lost without a word.
+                if ((Get-OADUCDnsZoneWindowChange -State $changed).Count) { $changed.Ui.zoneErrorTextBlock.Text = Get-OADUCText 'You changed the properties of the zone: save them first with OK, or close this window with Cancel.'; return }
                 $changed.Window.Close()
                 & $changed.OnStorage $changed.Zone $control.Tag
             })

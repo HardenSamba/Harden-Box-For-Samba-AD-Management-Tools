@@ -92,17 +92,23 @@ function Sync-OADUCReplication {
         foreach ($each in @($DomainController | Where-Object { $null -ne $_ })) { $named.Add($each) }
     }
     end {
+        # Every domain controller is meant when none is given, not when what was given is empty: a
+        # filter or a variable that found nothing.
+        if ($MyInvocation.ExpectingInput -and -not $named.Count) { return }
         try {
+            foreach ($name in 'DomainController', 'Source', 'Partition') {
+                if ($PSBoundParameters.ContainsKey($name) -and -not @(Get-Variable -Name $name -ValueOnly | Where-Object { $_ }).Count) { throw (Get-OADUCText 'The parameter -{0} is empty: leave it out for all of them.' $name) }
+            }
             $request = [OADUCReplicationRequest[]]@(Get-OADUCReplicationRequest -Directory $Directory -Destination @(Resolve-OADUCReplicationDestination -Directory $Directory -Identity $named) -Source @(Resolve-OADUCReplicationDestination -Directory $Directory -Identity @($Source)) -Partition @($Partition | Where-Object { $_ }))
             if (-not $request.Count) {
                 Write-Warning (Get-OADUCText 'There is nothing to replicate: no other domain controller has the same naming contexts.')
                 return
             }
             # A question by destination, a call by destination: what one answers is given at once.
-            foreach ($group in @($request | Group-Object Destination)) {
+            foreach ($group in @($request | Group-Object DestinationHostName)) {
                 $from = @($group.Group.Source | Select-Object -Unique) -join ', '
                 $contexts = @($group.Group.Partition | Select-Object -Unique) -join ' ; '
-                if ($PSCmdlet.ShouldProcess($group.Name, "Replicate now from $from ($contexts)")) { $Directory.SyncReplication([OADUCReplicationRequest[]]@($group.Group)) }
+                if ($PSCmdlet.ShouldProcess($group.Group[0].Destination, "Replicate now from $from ($contexts)")) { $Directory.SyncReplication([OADUCReplicationRequest[]]@($group.Group)) }
             }
         } catch {
             $PSCmdlet.ThrowTerminatingError([System.Management.Automation.ErrorRecord]::new([System.InvalidOperationException]::new($_.Exception.GetBaseException().Message, $_.Exception), 'OADUCSyncReplication', 'InvalidOperation', $Directory.DomainName))
