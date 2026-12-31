@@ -6,16 +6,16 @@ dépend de la plateforme, et est sur cette page.
 
 ## Le module
 
-HMAD s'installe depuis la PowerShell Gallery, ou avec `apt` sous Debian et Ubuntu, une fois son dépôt
-ajouté ; ou depuis les [releases de son dépôt](https://github.com/HardenSamba/Harden-Box-For-Samba-AD-Management-Tools/releases) :
-
-```powershell
-Install-PSResource -Name HMAD -Prerelease                    # Windows et Linux
-Install-Module -Name HMAD -AllowPrerelease -AllowClobber     # le même, avec PowerShellGet
-```
+HMAD s'installe avec `apt` sous Debian et Ubuntu, une fois son dépôt ajouté ; et sur toutes les plateformes depuis
+les [releases de son dépôt](https://github.com/HardenSamba/Harden-Box-For-Samba-AD-Management-Tools/releases) :
 
 ```bash
 sudo apt install hmad                                        # Debian et Ubuntu
+```
+
+```powershell
+# Windows : l'archive d'une release, extraite dans un dossier de modules de PowerShell
+Expand-Archive ./HMAD-1.0.0-preview1.zip -DestinationPath "$HOME\Documents\PowerShell\Modules"
 ```
 
 La page [Installation](https://hardensamba.github.io/Harden-Box-For-Samba-AD-Management-Tools/fr/getting-started/installation/) du site principal a les détails (le dépôt

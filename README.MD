@@ -45,16 +45,16 @@ own.
 
 ## Quick start
 
-PowerShell **7.4 or later**, on Windows or Linux. From the
-[PowerShell Gallery](https://www.powershellgallery.com/packages/HMAD):
+PowerShell **7.4 or later**, on Windows or Linux.
 
-```powershell
-Install-Module -Name HMAD -AllowPrerelease -AllowClobber     # or Install-PSResource -Name HMAD -Prerelease
-```
+- **Debian and Ubuntu**: `sudo apt install hmad`, once [the APT repository of HMAD](docs/en/getting-started/installation.md#the-module)
+  is added.
+- **Windows**, and the other distributions of Linux: extract the archive of a
+  [release](https://github.com/HardenSamba/Harden-Box-For-Samba-AD-Management-Tools/releases) in
+  [a folder of modules](docs/en/getting-started/installation.md#the-module).
 
-On **Debian and Ubuntu**, `sudo apt install hmad`, once [the APT repository of HMAD](docs/en/getting-started/installation.md#the-module)
-is added. Without internet, from the archives and the Debian packages of the
-[releases](https://github.com/HardenSamba/Harden-Box-For-Samba-AD-Management-Tools/releases).
+Without internet, the releases have the archives and the Debian packages with everything in them. HMAD is not
+on the PowerShell Gallery yet.
 
 Or build it from the repository:
 

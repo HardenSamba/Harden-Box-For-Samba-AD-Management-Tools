@@ -77,9 +77,9 @@ and objects. The [technical documentation](docs/en/technical/tests.md) describes
 
 A commit never publishes the module: the CI only tests it. A version is published in the
 [releases of the repository](https://github.com/HardenSamba/Harden-Box-For-Samba-AD-Management-Tools/releases)
-when its tag is pushed, and from there on the
-[PowerShell Gallery](https://www.powershellgallery.com/packages/HMAD) and in the
-[APT repository](docs/en/technical/tests.md) beside the documentation.
+when its tag is pushed, and from there in the
+[APT repository](docs/en/technical/tests.md) beside the documentation. It is not published on the
+PowerShell Gallery for now.
 
 1. In `HMAD/HMAD.psd1`, `ModuleVersion` (and `Prerelease`, `preview1` for instance, while the version is
    one: a label and one digit at most, `rc1` after `preview9`); in `CHANGELOG.md`, the changes under `## <ModuleVersion> - <Prerelease>` (`## 1.0.0 - preview1`).
@@ -91,12 +91,12 @@ commit, then `CI/04_Publish.ps1`: the tag must be the version of the manifest, a
 its section in the changelog. `CI/05_Package.ps1` makes the archives from the module the tests ran, without
 the Avalonia runtime (downloaded at the first window) and with the one of each platform, and
 `SHA256SUMS`, attested by GitHub; then the release is created with the notes of the changelog, a prerelease
-when the version is one. `CI/06_Debian.ps1` makes the Debian packages, the same package goes to the
-PowerShell Gallery, and the Documentation workflow is started, which makes the APT repository again.
+when the version is one. `CI/06_Debian.ps1` makes the Debian packages, and the Documentation workflow is
+started, which makes the APT repository again.
 
 An administrator of the repository gives the keys, before the tag:
 
-- `./CI/Set-GalleryApiKey.ps1`: the API key of the PowerShell Gallery, in the secret `PSGALLERY_API_KEY` of
+- `./CI/Set-GalleryApiKey.ps1`, the day HMAD goes on the PowerShell Gallery: its API key, in the secret `PSGALLERY_API_KEY` of
   the environment `release`, which it reserves for the tags `v*` first (`-Reviewer <login>`: who approves
   each release). Without the key, nothing is published on the Gallery. A key expires after a year at most:
   run it again with the new one, then the job `gallery` of the release again if it failed.

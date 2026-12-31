@@ -5,30 +5,10 @@ plateformes ; le reste dépend de ce que vous en faites, et où.
 
 ## Le module
 
-HMAD s'installe depuis la PowerShell Gallery, avec `apt` sous Debian et Ubuntu, ou depuis les
+HMAD s'installe avec `apt` sous Debian et Ubuntu, et sur toutes les plateformes depuis les
 [releases de son dépôt](https://github.com/HardenSamba/Harden-Box-For-Samba-AD-Management-Tools/releases)
-sur GitHub. Le module est le même : celui que les tests de la release ont exécuté.
-
-=== "PowerShell Gallery"
-
-    Sous Windows et Linux, l'une de ces commandes :
-
-    ```powershell
-    Install-PSResource -Name HMAD -Prerelease
-    Install-Module -Name HMAD -AllowPrerelease -AllowClobber
-    ```
-
-    ```powershell
-    Import-Module HMAD
-    Start-HMAD
-    ```
-
-    - `-Prerelease` et `-AllowPrerelease` : HMAD n'a que des préversions pour l'instant.
-    - `-AllowClobber` : HMAD a des commandes aux noms de celles de RSAT ([plus bas](#a-cote-de-rsat)), et
-      `Install-Module` peut refuser un module pour cela.
-    - Pour tous les utilisateurs, ajoutez `-Scope AllUsers`, en administrateur ou en root.
-
-    Sa page : [powershellgallery.com/packages/HMAD](https://www.powershellgallery.com/packages/HMAD).
+sur GitHub. Le module est le même : celui que les tests de la release ont exécuté. Il n'est pas encore sur la
+PowerShell Gallery : un module nommé HMAD n'y serait pas celui-ci.
 
 === "Debian et Ubuntu"
 
@@ -60,6 +40,8 @@ sur GitHub. Le module est le même : celui que les tests de la release ont exéc
     hmad                                # ou HMAD, dans le menu des applications
     ```
 
+    - La clé doit avoir cette empreinte, que montre `gpg --show-keys /usr/share/keyrings/hardensamba-hmad.gpg` :
+      `CEED2BE99F688E42D5A2D07A10FE3996F442F348`.
     - Le paquet installe ce que HMAD demande sous Linux ([plus bas](#linux)) et contient le runtime
       Avalonia : rien n'est téléchargé à la première fenêtre.
     - `hmad` prend les paramètres de `Start-HMAD` (`hmad -Server dc.example.com -View Users`). Chaque
@@ -494,17 +476,17 @@ dans les releases de GitHub :
 ```text
 PS> Import-Module HMAD
 HMAD 1.0.0-preview1
-HMAD 1.0.0-preview2 is available: Update-PSResource -Name HMAD -Prerelease, then open a new PowerShell session. (Test-PSGPOUpdate for the details; PSGPOTOOLS_SKIP_UPDATE_CHECK=1 skips this check.)
+HMAD 1.0.0-preview2 is available: sudo apt update && sudo apt install hmad, then open a new PowerShell session. (Test-PSGPOUpdate for the details; PSGPOTOOLS_SKIP_UPDATE_CHECK=1 skips this check.)
 ```
 
 La commande est celle de ce qui a installé HMAD :
 
 | HMAD vient de | La commande |
 |---|---|
-| `Install-PSResource` | `Update-PSResource -Name HMAD -Prerelease`, avec `-Scope AllUsers` s'il est là pour tous les utilisateurs |
-| `Install-Module` | `Update-Module -Name HMAD -AllowPrerelease` |
 | du dépôt APT | `sudo apt update && sudo apt install hmad` |
 | du fichier d'une release (une archive, un paquet Debian), ou du dépôt git | la page de la release, ouverte dans le navigateur |
+| du dépôt de votre entreprise, avec `Install-PSResource` | `Update-PSResource -Name HMAD -Prerelease`, avec `-Scope AllUsers` s'il est là pour tous les utilisateurs |
+| du dépôt de votre entreprise, avec `Install-Module` | `Update-Module -Name HMAD -AllowPrerelease` |
 
 L'import lit les releases de HMAD (`api.github.com`) au plus une fois par jour (`UpdateCheck.json` dans
 le dossier de données local de l'utilisateur, `HMAD`), et attend 8 secondes au plus : sans réseau, il ne
@@ -523,7 +505,7 @@ Test-PSGPOUpdate
 # LatestVersion    : 1.0.0-preview2
 # UpdateAvailable  : True
 # Repository       : GitHub
-# UpdateCommand    : Update-PSResource -Name HMAD -Prerelease
+# UpdateCommand    : sudo apt update && sudo apt install hmad
 
 if (Test-PSGPOUpdate -Repository Internal -Quiet) { Update-PSResource -Name HMAD -Repository Internal }
 ```
@@ -540,20 +522,6 @@ dans `Package`.
 1. **Fermez** les fenêtres de HMAD et les sessions PowerShell qui l'ont importé : une session garde le
    module qu'elle a importé.
 2. **Installez** la nouvelle version, comme le module a été installé :
-
-    === "PowerShell Gallery"
-
-        ```powershell
-        Update-PSResource -Name HMAD -Prerelease               # installé par Install-PSResource
-        Update-Module -Name HMAD -AllowPrerelease              # installé par Install-Module
-        ```
-
-        Installé pour tous les utilisateurs : `Update-PSResource -Name HMAD -Prerelease -Scope AllUsers`, ou
-        `Update-Module`, en administrateur ou en root.
-
-        La Gallery garde `1.0.0` à côté de `1.0.1` :
-        `Uninstall-PSResource -Name HMAD -Version <l'ancienne>` l'enlève. Une préversion remplace la
-        précédente de sa version.
 
     === "Debian et Ubuntu"
 
@@ -587,7 +555,7 @@ dans `Package`.
         Update-PSResource -Name HMAD -Repository Internal
         ```
 
-    Depuis la Gallery comme depuis une archive, une nouvelle version n'a pas ce qui était installé dans le
+    Depuis une archive ou le dépôt de l'entreprise, une nouvelle version n'a pas ce qui était installé dans le
     dossier de la précédente : le runtime Avalonia, téléchargé de nouveau à la première fenêtre, et les
     fichiers ADMX de `Install-PSGPOAdmx` sans `-Path` (`sources/PolicyDefinitions`), à réinstaller.
 

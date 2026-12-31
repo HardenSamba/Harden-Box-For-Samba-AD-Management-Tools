@@ -145,8 +145,8 @@ ces étapes, chaque job avec les droits dont il a besoin et ceux-là seulement :
 4. `actions/attest` atteste chaque fichier de `SHA256SUMS` (`gh attestation verify`) ;
 5. `CI/04_Publish.ps1` vérifie le paquet, et la release GitHub est créée avec les notes de la version, les
    archives, les paquets et `SHA256SUMS` : une préversion quand la version en est une ;
-6. `CI/04_Publish.ps1 -ApiKey` publie le même paquet sur la PowerShell Gallery, avec le secret
-   `PSGALLERY_API_KEY` ; sans lui, rien n'y est publié ;
+6. `CI/04_Publish.ps1 -ApiKey` publierait le même paquet sur la PowerShell Gallery, avec le secret
+   `PSGALLERY_API_KEY` : il n'y en a pas pour l'instant, et rien n'y est publié ;
 7. le workflow Documentation est lancé : le site, et le dépôt APT avec les nouveaux paquets.
 
 Les secrets sont ceux de l'environnement `release`, que `CI/Set-GalleryApiKey.ps1` réserve aux tags

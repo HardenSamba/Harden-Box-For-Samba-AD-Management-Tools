@@ -237,9 +237,9 @@ updated:
 An add-on published in a repository requires a **minimum** version: the first version of HMAD that
 has the hooks it uses. A hook added keeps the contract, so the versions of HMAD after it keep the
 add-on working. `MaximumVersion` is honoured too, for an add-on that knows the version of HMAD it no
-longer takes. `Install-PSResource` installs HMAD from the PowerShell Gallery with an add-on published
-there. When HMAD came another way (`apt`, an archive), or the add-on is in another repository, add
-`-SkipDependencyCheck`.
+longer takes. HMAD is not on the PowerShell Gallery yet: install it first, then the add-on with
+`Install-PSResource -SkipDependencyCheck`. In the repository of your company, with HMAD in it too,
+`Install-PSResource` installs both.
 
 An add-on that comes in a package requires **one** version of HMAD. Its own version is that of
 HMAD with a fourth number of its own: `HMAD.Contoso` `1.0.0.1` is made for HMAD `1.0.0`, and a new
