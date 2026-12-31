@@ -245,8 +245,9 @@ comment les deux se mettent à jour :
 Un add-on publié dans un dépôt exige une version **minimale** : la première version de HMAD qui a les
 points d'accroche qu'il utilise. Un point d'accroche ajouté garde le contrat : les versions de HMAD
 qui suivent laissent l'add-on fonctionner. `MaximumVersion` est respecté aussi, pour un add-on qui
-connaît la version de HMAD qu'il ne prend plus. HMAD n'est pas sur la PowerShell Gallery :
-installez-le d'abord, `Install-PSResource` ne l'y trouve pas pour l'add-on (`-SkipDependencyCheck`).
+connaît la version de HMAD qu'il ne prend plus. HMAD n'est pas encore sur la PowerShell
+Gallery : installez-le d'abord, puis l'add-on avec `Install-PSResource -SkipDependencyCheck`. Dans le
+dépôt de votre entreprise, quand HMAD y est aussi, `Install-PSResource` installe les deux.
 
 Un add-on qui vient dans un paquet exige **une seule** version de HMAD. Sa version est celle de HMAD
 avec un quatrième nombre à lui : `HMAD.Contoso` `1.0.0.1` est fait pour HMAD `1.0.0`, et une

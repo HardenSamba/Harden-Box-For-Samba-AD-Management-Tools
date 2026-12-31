@@ -115,8 +115,7 @@ l'émulateur PDC, le compte connecté, et la version de HMAD avec une pastille :
 
 - **verte** : la dernière version ;
 - **orange** : une version plus récente est publiée (`HMAD 1.0.0 : 1.0.1 disponible`) ; son info-bulle
-  donne la commande qui ouvre la page de la release, pour
-  [l'installer](../getting-started/installation.md#mettre-a-jour-hmad) ;
+  donne la commande qui [met HMAD à jour](../getting-started/installation.md#mettre-a-jour-hmad) ;
 - **grise** : les releases n'ont pas été lues (pas de réseau, ou vérification désactivée), les mises à
   jour sont inconnues.
 

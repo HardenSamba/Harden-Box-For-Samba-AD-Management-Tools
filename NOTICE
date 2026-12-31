@@ -23,6 +23,13 @@ What HMAD changed in them (Apache License, Version 2.0, section 4):
 GroupPolicy and ActiveDirectory are modules of Microsoft: HMAD has commands of the same
 names, written for it, and nothing of these modules.
 
+The archives of a platform (HMAD-<version>-<platform>.zip) and the Debian packages of a release of
+HMAD have the Avalonia runtime (HMAD/Avalonia/bin/<platform>), from the packages of nuget.org its
+file packages.json names, all under the MIT License: Avalonia, Copyright 2013-2024 The AvaloniaUI
+Project; MicroCom.Runtime, Copyright 2021 Nikita Tsukanov; Tmds.DBus.Protocol, Tom Deseyn;
+SkiaSharp and HarfBuzzSharp, Copyright (c) 2015-2016 Xamarin, Inc., Copyright (c) 2017-2018
+Microsoft Corporation, with the third-party material of THIRD-PARTY-NOTICES.txt, in the same folder.
+
 ===============================================================================
 
 HGPM (PSGPOTools)

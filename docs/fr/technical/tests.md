@@ -113,6 +113,7 @@ PSScriptAnalyzer et le générateur du site à une version) :
 | `test-replication` | `OADUC.Replication.tests.ps1` entre deux contrôleurs de domaine Samba AD sur la machine de la CI (Ubuntu 26.04), chacun dans ses propres espaces de noms (réseau et montages) |
 | `test-windows-dns` | `OADUC.DnsServer.tests.ps1` sur le serveur DNS de Windows installé sur la machine de la CI, qui n'est pas un contrôleur de domaine : une zone déplacée entre les partitions, ou placée dans Active Directory, n'y est pas testée |
 | `test-dhcp` | les tests des serveurs DHCP de l'annuaire, contre Kea et ISC dhcpd installés sur la machine de la CI (Ubuntu 24.04) ; les deux doivent tourner |
+| `test-debian` | les paquets Debian (`CI/06_Debian.ps1`) et leur dépôt APT, signé avec une clé du job (`CI/07_AptRepository.ps1`) ; puis, dans un conteneur neuf de Debian 12 et 13 et d'Ubuntu 24.04 et 26.04, `CI/Test-DebianPackage.sh` : `apt` refuse un index modifié, installe HMAD, la commande `hmad` ouvre la fenêtre, une purge ne laisse rien |
 
 La page de chaque commande publique (`docs/<langue>/reference/commands/`, et son entrée dans le menu) est
 écrite à partir de son aide par `CI/Update-CommandReference.ps1`, après `CI/03_Build.ps1` ; le premier
@@ -130,8 +131,8 @@ SHA-256, la casse des noms mise à part). Pour un nouveau paquet de Microsoft,
 `CI/Update-AdmxCatalog.ps1 -MsiPath` réécrit le catalogue ; un test le vérifie.
 
 `.github/workflows/release.yml` fait la release de GitHub pour un tag de version
-(`v1.0.0-preview1`) seulement, jamais pour un commit. Il lance les jobs de la CI sur le commit tagué, puis,
-sous Windows, avec les droits dont il a besoin et ceux-là seulement :
+(`v1.0.0-preview1`) seulement, jamais pour un commit. Il lance les jobs de la CI sur le commit tagué, puis
+ces étapes, chaque job avec les droits dont il a besoin et ceux-là seulement :
 
 1. `CI/04_Publish.ps1` vérifie la version (le tag est la version du manifeste, `CHANGELOG.md` a sa
    section : les notes de la release) ;
@@ -140,15 +141,29 @@ sous Windows, avec les droits dont il a besoin et ceux-là seulement :
    secrets `CODE_SIGNING_PFX` (le PFX en Base64) et `CODE_SIGNING_PASSWORD` sont donnés ; son archive,
    les [archives hors ligne](../getting-started/offline.md) avec le runtime Avalonia de chaque
    plateforme, et `SHA256SUMS` ;
-3. `actions/attest` atteste chaque fichier de `SHA256SUMS` (`gh attestation verify`) ;
-4. `CI/04_Publish.ps1` vérifie le paquet, et la release GitHub est créée avec les notes de la version, les
-   archives et `SHA256SUMS` : une préversion quand la version en est une.
+3. sous Linux, `CI/06_Debian.ps1` fait les paquets Debian à partir des archives `linux-x64` et
+   `linux-arm64`, et les ajoute à `SHA256SUMS` ;
+4. `actions/attest` atteste chaque fichier de `SHA256SUMS` (`gh attestation verify`) ;
+5. `CI/04_Publish.ps1` vérifie le paquet, et la release GitHub est créée avec les notes de la version, les
+   archives, les paquets et `SHA256SUMS` : une préversion quand la version en est une ;
+6. `CI/04_Publish.ps1 -ApiKey` publierait le même paquet sur la PowerShell Gallery, avec le secret
+   `PSGALLERY_API_KEY` : il n'y en a pas pour l'instant, et rien n'y est publié ;
+7. le workflow Documentation est lancé : le site, et le dépôt APT avec les nouveaux paquets.
 
-Les secrets sont ceux de l'environnement `release`, dont les règles de protection s'appliquent avant
-qu'ils soient donnés. Rien n'est publié sur la PowerShell Gallery.
+Les secrets sont ceux de l'environnement `release`, que `CI/Set-GalleryApiKey.ps1` réserve aux tags
+`v*` : sans cette règle, le workflow de n'importe quelle branche pourrait les lire.
+
+Le **dépôt APT** (`<site>/apt`) est refait à chaque publication du site, par le job `apt` de
+`.github/workflows/docs.yml`, à partir des releases de GitHub : les cinq dernières versions et les cinq
+dernières préversions. Un paquet n'est pris qu'avec l'attestation du workflow Release pour le tag de sa
+release. `CI/07_AptRepository.ps1` fait les suites `stable` (sans les préversions) et `preview`, et les
+signe. La clé privée est le secret `APT_SIGNING_KEY` de l'environnement `apt`, qui ne sert que la branche
+`master` ; la clé publique est `CI/debian/hardensamba-hmad.asc`, et aucune autre clé ne peut signer.
+`CI/New-AptSigningKey.ps1` fait les deux, une fois. Sans la clé publique dans le dépôt, il n'y a pas de
+dépôt APT ; avec elle, un site qui ne peut pas être signé n'est pas publié.
 
 La documentation est construite et publiée sur GitHub Pages par `.github/workflows/docs.yml`, lancé à la
-main pour l'instant : celle-ci à la racine du site (`en/`, `fr/`), celle de l'annuaire (`OADUC/docs`) à côté
+main ou par une release : celle-ci à la racine du site (`en/`, `fr/`), celle de l'annuaire (`OADUC/docs`) à côté
 (`directory/en/`, `directory/fr/`). Une page ou une configuration cassée le fait échouer. Il fait la page
 Historique des versions à partir de `CHANGELOG.md`, et met la version du module
 (`ModuleVersion` de son manifeste) et le commit à partir duquel le site est construit en pied de chaque

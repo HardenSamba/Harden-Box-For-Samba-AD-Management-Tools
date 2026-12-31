@@ -46,17 +46,16 @@ lui.
 
 ## Démarrage rapide
 
-PowerShell **7.4 ou plus**, sous Windows ou Linux. Téléchargez `HMAD-<version>.zip` depuis les
-[releases](https://github.com/HardenSamba/Harden-Box-For-Samba-AD-Management-Tools/releases) et extrayez son dossier `HMAD` dans un dossier de modules :
+PowerShell **7.4 ou plus**, sous Windows ou Linux.
 
-```powershell
-# Windows
-Unblock-File ./HMAD-1.0.0-preview1.zip
-Expand-Archive ./HMAD-1.0.0-preview1.zip -DestinationPath "$HOME\Documents\PowerShell\Modules"
+- **Debian et Ubuntu** : `sudo apt install hmad`, une fois [le dépôt APT de HMAD](docs/fr/getting-started/installation.md#le-module)
+  ajouté.
+- **Windows**, et les autres distributions Linux : extrayez l'archive d'une
+  [release](https://github.com/HardenSamba/Harden-Box-For-Samba-AD-Management-Tools/releases) dans
+  [un dossier de modules](docs/fr/getting-started/installation.md#le-module).
 
-# Linux
-Expand-Archive ./HMAD-1.0.0-preview1.zip -DestinationPath ~/.local/share/powershell/Modules
-```
+Sans internet, les releases ont les archives et les paquets Debian, avec tout ce qu'il faut dedans. HMAD n'est pas
+encore sur la PowerShell Gallery.
 
 Ou construisez-le depuis le dépôt :
 
@@ -75,9 +74,9 @@ Start-HMAD                          # le domaine de l'ordinateur, ou -Server dc.
 Get-Command -Module HMAD            # les commandes
 ```
 
-HMAD n'est **pas** sur la PowerShell Gallery. La première fois qu'une fenêtre s'ouvre, il télécharge son
-runtime Avalonia depuis nuget.org, chaque paquet vérifié avec son SHA-512 épinglé ; les archives
-`HMAD-<version>-win-x64.zip`, `-linux-x64`... l'ont déjà, pour un ordinateur sans internet. Ce que demande
+La première fois qu'une fenêtre s'ouvre, HMAD télécharge son runtime Avalonia depuis nuget.org, chaque
+paquet vérifié avec son SHA-512 épinglé ; le paquet Debian l'a déjà, comme les archives
+`HMAD-<version>-win-x64.zip`, `-linux-x64`..., pour un ordinateur sans internet. Ce que demande
 chaque plateforme (RSAT sous Windows ; Kerberos, `samba-tool`, `smbclient` et le module SASL GSSAPI sous
 Linux) est dans [Installation](docs/fr/getting-started/installation.md).
 

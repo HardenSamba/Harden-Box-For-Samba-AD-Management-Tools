@@ -58,7 +58,7 @@ InModuleScope -ModuleName HMAD {
             $Result.Published | Should -Be ([datetime]'2026-11-02')
             $Result.Repository | Should -Be 'GitHub'
             Test-OADUCUpdate -Quiet | Should -BeTrue
-            Should -Invoke Find-PSResource -Times 0 -Exactly -Because 'HMAD is not on the PowerShell Gallery: its name there could be anybody''s'
+            Should -Invoke Find-PSResource -Times 0 -Exactly -Because 'the releases of GitHub say the versions, whatever HMAD was installed from'
         }
 
         It 'Says when the version loaded is the latest, or newer than the releases' {

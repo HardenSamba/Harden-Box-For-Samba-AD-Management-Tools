@@ -45,17 +45,16 @@ own.
 
 ## Quick start
 
-PowerShell **7.4 or later**, on Windows or Linux. Download `HMAD-<version>.zip` from the
-[releases](https://github.com/HardenSamba/Harden-Box-For-Samba-AD-Management-Tools/releases) and extract its folder `HMAD` into a folder of modules:
+PowerShell **7.4 or later**, on Windows or Linux.
 
-```powershell
-# Windows
-Unblock-File ./HMAD-1.0.0-preview1.zip
-Expand-Archive ./HMAD-1.0.0-preview1.zip -DestinationPath "$HOME\Documents\PowerShell\Modules"
+- **Debian and Ubuntu**: `sudo apt install hmad`, once [the APT repository of HMAD](docs/en/getting-started/installation.md#the-module)
+  is added.
+- **Windows**, and the other distributions of Linux: extract the archive of a
+  [release](https://github.com/HardenSamba/Harden-Box-For-Samba-AD-Management-Tools/releases) in
+  [a folder of modules](docs/en/getting-started/installation.md#the-module).
 
-# Linux
-Expand-Archive ./HMAD-1.0.0-preview1.zip -DestinationPath ~/.local/share/powershell/Modules
-```
+Without internet, the releases have the archives and the Debian packages with everything in them. HMAD is not
+on the PowerShell Gallery yet.
 
 Or build it from the repository:
 
@@ -74,9 +73,9 @@ Start-HMAD                          # the domain of the computer, or -Server dc.
 Get-Command -Module HMAD            # the commands
 ```
 
-HMAD is **not** on the PowerShell Gallery. The first time a window opens, it downloads its Avalonia
-runtime from nuget.org, each package checked against its pinned SHA-512; the archives
-`HMAD-<version>-win-x64.zip`, `-linux-x64`... have it already, for a computer without internet. What each
+The first time a window opens, HMAD downloads its Avalonia runtime from nuget.org, each package checked
+against its pinned SHA-512; the Debian package has it already, and so do the archives
+`HMAD-<version>-win-x64.zip`, `-linux-x64`..., for a computer without internet. What each
 platform needs (RSAT on Windows; Kerberos, `samba-tool`, `smbclient` and the SASL GSSAPI module on Linux)
 is in [Installation](docs/en/getting-started/installation.md).
 
