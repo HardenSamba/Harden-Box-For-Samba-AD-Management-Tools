@@ -85,7 +85,9 @@ PowerShell Gallery for now.
    one: a label and one digit at most, `rc1` after `preview9`); in `CHANGELOG.md`, the changes under `## <ModuleVersion> - <Prerelease>` (`## 1.0.0 - preview1`);
    in the pages Installation and Offline installation, the names of its files (a test asks for them).
 2. Check it: `./CI/03_Build.ps1; ./CI/04_Publish.ps1 -Tag v1.0.0-preview1` (without `-ApiKey`, nothing is sent).
-3. Tag the commit and push the tag: `git tag v1.0.0-preview1; git push origin v1.0.0-preview1`.
+3. Merge it into `master`: the documentation and the APT repository are made from that branch, and the Release
+   workflow refuses a tag that is not on it.
+4. Tag the commit of `master` and push the tag: `git tag v1.0.0-preview1; git push origin v1.0.0-preview1`.
 
 The Release workflow (`.github/workflows/release.yml`) runs every test of the CI on the tagged
 commit, then `CI/04_Publish.ps1`: the tag must be the version of the manifest, and the version must have

@@ -26,9 +26,17 @@ PowerShell Gallery : un module nommé HMAD n'y serait pas celui-ci.
     ```
 
     ```bash
-    # HMAD : sa clé, son dépôt, son paquet
+    # HMAD : la clé de son dépôt
+    sudo apt install curl gpg
     sudo curl -fsSLo /usr/share/keyrings/hardensamba-hmad.gpg https://hardensamba.github.io/Harden-Box-For-Samba-AD-Management-Tools/apt/hardensamba-hmad.gpg
     sudo chmod 0644 /usr/share/keyrings/hardensamba-hmad.gpg
+    gpg --show-keys /usr/share/keyrings/hardensamba-hmad.gpg
+    ```
+
+    La clé doit avoir cette empreinte : `CEED2BE99F688E42D5A2D07A10FE3996F442F348`.
+
+    ```bash
+    # HMAD : son dépôt, son paquet
     echo "deb [signed-by=/usr/share/keyrings/hardensamba-hmad.gpg] https://hardensamba.github.io/Harden-Box-For-Samba-AD-Management-Tools/apt preview main" \
       | sudo tee /etc/apt/sources.list.d/hmad.list
     sudo apt update
@@ -40,14 +48,13 @@ PowerShell Gallery : un module nommé HMAD n'y serait pas celui-ci.
     hmad                                # ou HMAD, dans le menu des applications
     ```
 
-    - La clé doit avoir cette empreinte, que montre `gpg --show-keys /usr/share/keyrings/hardensamba-hmad.gpg` :
-      `CEED2BE99F688E42D5A2D07A10FE3996F442F348`.
     - Le paquet installe ce que HMAD demande sous Linux ([plus bas](#linux)) et contient le runtime
       Avalonia : rien n'est téléchargé à la première fenêtre.
     - `hmad` prend les paramètres de `Start-HMAD` (`hmad -Server dc.example.com -View Users`). Chaque
       utilisateur a aussi le module dans PowerShell : `Import-Module HMAD`.
-    - La suite `preview` a toutes les versions ; la suite `stable` laisse de côté les préversions, et reste vide
-      jusqu'à la première version qui n'en est pas une.
+    - La suite `preview` a les cinq dernières versions et les cinq dernières préversions, à partir de
+      1.0.0-preview2 (les paquets d'avant restent dans les releases) ; la suite `stable` laisse de côté les
+      préversions, et reste vide jusqu'à la première version qui n'en est pas une.
     - Supprimez avant une copie extraite à la main (`~/.local/share/powershell/Modules/HMAD`,
       `/usr/local/share/powershell/Modules/HMAD`) : c'est elle que PowerShell chargerait.
 
@@ -89,7 +96,7 @@ PowerShell Gallery : un module nommé HMAD n'y serait pas celui-ci.
 
 Une entreprise qui a son dépôt PSResourceGet peut y publier le dossier `HMAD` d'une release
 (`Publish-PSResource -Path ./HMAD -Repository <son nom>`), et installer HMAD de là
-(`Install-PSResource -Name HMAD -Repository <son nom>`).
+(`Install-PSResource -Name HMAD -Prerelease -Repository <son nom>` : HMAD n'a que des préversions pour l'instant).
 
 ### Venir de HGPM ou d'OADUC
 
@@ -485,8 +492,7 @@ La commande est celle de ce qui a installé HMAD :
 |---|---|
 | du dépôt APT | `sudo apt update && sudo apt install hmad` |
 | du fichier d'une release (une archive, un paquet Debian), ou du dépôt git | la page de la release, ouverte dans le navigateur |
-| du dépôt de votre entreprise, avec `Install-PSResource` | `Update-PSResource -Name HMAD -Prerelease`, avec `-Scope AllUsers` s'il est là pour tous les utilisateurs |
-| du dépôt de votre entreprise, avec `Install-Module` | `Update-Module -Name HMAD -AllowPrerelease` |
+| du dépôt de votre entreprise | la page de la release ; `Test-PSGPOUpdate -Repository <son nom>` donne la commande de PSResourceGet pour ce dépôt |
 
 L'import lit les releases de HMAD (`api.github.com`) au plus une fois par jour (`UpdateCheck.json` dans
 le dossier de données local de l'utilisateur, `HMAD`), et attend 8 secondes au plus : sans réseau, il ne

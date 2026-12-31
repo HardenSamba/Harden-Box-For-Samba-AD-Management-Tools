@@ -7,9 +7,8 @@ name: Documentation
 # Actions).
 # Beside it, <site>/apt is the APT repository of HMAD: the Debian packages of the releases, in the
 # same publication because GitHub Pages serves one site. It is made again each time from the releases.
-# A pull request builds the site (a broken page or configuration fails it), only the branch
-# (main or master) publishes it.
-# By hand, and by the Release workflow once a version is released.
+# Only the branch (main or master) publishes it. By hand, and by the Release workflow once a version is
+# released: run it by hand on the branch before the tag of a version, a broken page fails it.
 on:
   workflow_dispatch:
 
@@ -125,6 +124,8 @@ jobs:
       - name: Changelog and version
         run: |
           version=$(sed -n "s/^ModuleVersion *= *'\(.*\)'.*/\1/p" HMAD/HMAD.psd1)
+          preview=$(sed -n "s/^ *Prerelease *= *'\(.*\)'.*/\1/p" HMAD/HMAD.psd1)
+          version="${version}${preview:+-$preview}"
           commit=$(git rev-parse --short HEAD)
           commit_url="https://github.com/${GITHUB_REPOSITORY}/commit/${GITHUB_SHA}"
           day=$(date -u +%Y-%m-%d)

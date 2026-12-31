@@ -26,7 +26,7 @@ DNS, son DHCP et ses sites. C'est un seul module PowerShell 7 avec une seule con
 
 Elles passent par LDAP et SMB, jamais par ADWS : elles marchent donc de la même façon sur Samba. À côté
 de RSAT ou du module SambaAD, donnez le module pour choisir (`HMAD\Get-GPO`, `GroupPolicy\Get-GPO`,
-`SambaAD\Get-ADUser`) : [lequel passe d'abord](docs/fr/getting-started/installation.md#a-cote-de-rsat).
+`SambaAD\Get-ADUser`) : [lequel passe d'abord](https://hardensamba.github.io/Harden-Box-For-Samba-AD-Management-Tools/fr/getting-started/installation/#a-cote-de-rsat).
 
 **Une seule console.** `Start-HMAD` ouvre une fenêtre avec un outil pour chaque partie du domaine :
 
@@ -48,14 +48,15 @@ lui.
 
 PowerShell **7.4 ou plus**, sous Windows ou Linux.
 
-- **Debian et Ubuntu** : `sudo apt install hmad`, une fois [le dépôt APT de HMAD](docs/fr/getting-started/installation.md#le-module)
+- **Debian et Ubuntu** : `sudo apt install hmad`, une fois [le dépôt APT de HMAD](https://hardensamba.github.io/Harden-Box-For-Samba-AD-Management-Tools/fr/getting-started/installation/#le-module)
   ajouté.
 - **Windows**, et les autres distributions Linux : extrayez l'archive d'une
   [release](https://github.com/HardenSamba/Harden-Box-For-Samba-AD-Management-Tools/releases) dans
-  [un dossier de modules](docs/fr/getting-started/installation.md#le-module).
+  [un dossier de modules](https://hardensamba.github.io/Harden-Box-For-Samba-AD-Management-Tools/fr/getting-started/installation/#le-module).
 
-Sans internet, les releases ont les archives et les paquets Debian, avec tout ce qu'il faut dedans. HMAD n'est pas
-encore sur la PowerShell Gallery.
+Sans internet, les archives de chaque plateforme et les paquets Debian ont le runtime Avalonia ; il faut encore
+PowerShell et les bibliothèques du système ([installation hors ligne](https://hardensamba.github.io/Harden-Box-For-Samba-AD-Management-Tools/fr/getting-started/offline/)).
+HMAD n'est pas encore sur la PowerShell Gallery.
 
 Ou construisez-le depuis le dépôt :
 
