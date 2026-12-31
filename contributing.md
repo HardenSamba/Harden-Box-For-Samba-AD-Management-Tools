@@ -82,7 +82,8 @@ when its tag is pushed, and from there in the
 PowerShell Gallery for now.
 
 1. In `HMAD/HMAD.psd1`, `ModuleVersion` (and `Prerelease`, `preview1` for instance, while the version is
-   one: a label and one digit at most, `rc1` after `preview9`); in `CHANGELOG.md`, the changes under `## <ModuleVersion> - <Prerelease>` (`## 1.0.0 - preview1`).
+   one: a label and one digit at most, `rc1` after `preview9`); in `CHANGELOG.md`, the changes under `## <ModuleVersion> - <Prerelease>` (`## 1.0.0 - preview1`);
+   in the pages Installation and Offline installation, the names of its files (a test asks for them).
 2. Check it: `./CI/03_Build.ps1; ./CI/04_Publish.ps1 -Tag v1.0.0-preview1` (without `-ApiKey`, nothing is sent).
 3. Tag the commit and push the tag: `git tag v1.0.0-preview1; git push origin v1.0.0-preview1`.
 

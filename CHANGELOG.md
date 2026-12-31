@@ -1,6 +1,8 @@
 # HMAD Release History
 
-## Unreleased
+## 1.0.0 - preview2
+
+To update the preview 1, delete its folder `HMAD` first, then extract the archive or install the Debian package ([updates](https://github.com/HardenSamba/Harden-Box-For-Samba-AD-Management-Tools/blob/master/docs/en/getting-started/installation.md#update-hmad)): both have the version 1.0.0 for PowerShell, which would load the first one it finds.
 
 ### Added
 

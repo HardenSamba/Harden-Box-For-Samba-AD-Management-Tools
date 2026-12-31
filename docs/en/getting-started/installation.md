@@ -63,13 +63,13 @@ yet: a module named HMAD there would not be this one.
 
     ```powershell
     # Windows; for all the users, as an administrator: $env:ProgramFiles\PowerShell\Modules
-    Unblock-File ./HMAD-1.0.0-preview1.zip
-    Expand-Archive ./HMAD-1.0.0-preview1.zip -DestinationPath "$HOME\Documents\PowerShell\Modules"
+    Unblock-File ./HMAD-1.0.0-preview2.zip
+    Expand-Archive ./HMAD-1.0.0-preview2.zip -DestinationPath "$HOME\Documents\PowerShell\Modules"
     ```
 
     ```powershell
     # Linux; for all the users, as root: /usr/local/share/powershell/Modules
-    Expand-Archive ./HMAD-1.0.0-preview1.zip -DestinationPath ~/.local/share/powershell/Modules
+    Expand-Archive ./HMAD-1.0.0-preview2.zip -DestinationPath ~/.local/share/powershell/Modules
     ```
 
     ```powershell
@@ -461,8 +461,8 @@ GitHub:
 
 ```text
 PS> Import-Module HMAD
-HMAD 1.0.0-preview1
-HMAD 1.0.0-preview2 is available: sudo apt update && sudo apt install hmad, then open a new PowerShell session. (Test-PSGPOUpdate for the details; PSGPOTOOLS_SKIP_UPDATE_CHECK=1 skips this check.)
+HMAD 1.0.0-preview2
+HMAD 1.0.0-preview3 is available: sudo apt update && sudo apt install hmad, then open a new PowerShell session. (Test-PSGPOUpdate for the details; PSGPOTOOLS_SKIP_UPDATE_CHECK=1 skips this check.)
 ```
 
 The command is the one of what installed HMAD:
@@ -486,8 +486,8 @@ loaded is one (or with `-Prerelease`). `Test-OADUCUpdate` gives the same answer.
 ```powershell
 Test-PSGPOUpdate
 # Name             : HMAD
-# InstalledVersion : 1.0.0-preview1
-# LatestVersion    : 1.0.0-preview2
+# InstalledVersion : 1.0.0-preview2
+# LatestVersion    : 1.0.0-preview3
 # UpdateAvailable  : True
 # Repository       : GitHub
 # UpdateCommand    : sudo apt update && sudo apt install hmad

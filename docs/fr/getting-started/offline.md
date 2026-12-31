@@ -23,7 +23,7 @@ la CI le vérifie à chaque commit).
 Le SHA-256 d'une archive, comparé à `SHA256SUMS` :
 
 ```powershell
-$archive = 'HMAD-1.0.0-preview1-win-x64.zip'
+$archive = 'HMAD-1.0.0-preview2-win-x64.zip'
 $expected = (Get-Content SHA256SUMS | Where-Object { $_.EndsWith("  $archive") }).Split(' ')[0]
 (Get-FileHash $archive -Algorithm SHA256).Hash.ToLower() -eq $expected
 ```
@@ -31,7 +31,7 @@ $expected = (Get-Content SHA256SUMS | Where-Object { $_.EndsWith("  $archive") }
 Son attestation, avec la CLI GitHub (depuis un ordinateur qui a internet) :
 
 ```bash
-gh attestation verify HMAD-1.0.0-preview1-win-x64.zip --repo HardenSamba/Harden-Box-For-Samba-AD-Management-Tools
+gh attestation verify HMAD-1.0.0-preview2-win-x64.zip --repo HardenSamba/Harden-Box-For-Samba-AD-Management-Tools
 ```
 
 Elle dit que le fichier a été construit par le workflow Release du dépôt, depuis le commit du tag,
@@ -43,7 +43,7 @@ poste d'administration, exigez le workflow de release et le tag attendu : un aut
 fichier attesté par un autre workflow, échoue alors.
 
 ```bash
-gh attestation verify HMAD-1.0.0-preview1-win-x64.zip --repo HardenSamba/Harden-Box-For-Samba-AD-Management-Tools --signer-workflow HardenSamba/Harden-Box-For-Samba-AD-Management-Tools/.github/workflows/release.yml --source-ref refs/tags/v1.0.0-preview1
+gh attestation verify HMAD-1.0.0-preview2-win-x64.zip --repo HardenSamba/Harden-Box-For-Samba-AD-Management-Tools --signer-workflow HardenSamba/Harden-Box-For-Samba-AD-Management-Tools/.github/workflows/release.yml --source-ref refs/tags/v1.0.0-preview2
 ```
 
 ## L'installer
@@ -52,16 +52,16 @@ Windows : débloquez l'archive avant de l'extraire. Téléchargés depuis intern
 seraient marqués, et la stratégie d'exécution `RemoteSigned` refuserait les scripts non signés.
 
 ```powershell
-Unblock-File .\HMAD-1.0.0-preview1-win-x64.zip
+Unblock-File .\HMAD-1.0.0-preview2-win-x64.zip
 $modules = "$env:ProgramFiles\PowerShell\Modules"      # tous les utilisateurs ; $HOME\Documents\PowerShell\Modules pour un seul
-Expand-Archive .\HMAD-1.0.0-preview1-win-x64.zip -DestinationPath $modules      # le dossier HMAD
+Expand-Archive .\HMAD-1.0.0-preview2-win-x64.zip -DestinationPath $modules      # le dossier HMAD
 ```
 
 Linux :
 
 ```bash
 mkdir -p ~/.local/share/powershell/Modules      # un utilisateur ; /usr/local/share/powershell/Modules pour tous
-unzip HMAD-1.0.0-preview1-linux-x64.zip -d ~/.local/share/powershell/Modules      # le dossier HMAD
+unzip HMAD-1.0.0-preview2-linux-x64.zip -d ~/.local/share/powershell/Modules      # le dossier HMAD
 ```
 
 Une version plus récente remplace le dossier : supprimez-le d'abord
@@ -71,7 +71,7 @@ Debian et Ubuntu, avec le paquet à la place (`apt` prend ce dont il dépend dan
 l'ordinateur : ceux de Debian ou d'Ubuntu, et [celui de PowerShell](installation.md#le-module)) :
 
 ```bash
-sudo apt install ./hmad_1.0.0-preview1_amd64.deb
+sudo apt install ./hmad_1.0.0-preview2_amd64.deb
 ```
 
 Un paquet plus récent s'installe par-dessus l'ancien avec la même commande : il n'y a rien à supprimer.
@@ -134,7 +134,7 @@ ci-dessus.
 Chacun peut reconstruire le module depuis le tag, et le comparer à la release :
 
 ```powershell
-git clone --branch v1.0.0-preview1 https://github.com/HardenSamba/Harden-Box-For-Samba-AD-Management-Tools.git
+git clone --branch v1.0.0-preview2 https://github.com/HardenSamba/Harden-Box-For-Samba-AD-Management-Tools.git
 cd Harden-Box-For-Samba-AD-Management-Tools
 ./CI/03_Build.ps1
 (Get-FileHash HMAD/HMAD.psm1 -Algorithm SHA256).Hash.ToLower()   # la ligne HMAD/HMAD.psm1 de SHA256SUMS

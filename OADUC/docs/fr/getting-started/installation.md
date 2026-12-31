@@ -15,7 +15,7 @@ sudo apt install hmad                                        # Debian et Ubuntu
 
 ```powershell
 # Windows : l'archive d'une release, extraite dans un dossier de modules de PowerShell
-Expand-Archive ./HMAD-1.0.0-preview1.zip -DestinationPath "$HOME\Documents\PowerShell\Modules"
+Expand-Archive ./HMAD-1.0.0-preview2.zip -DestinationPath "$HOME\Documents\PowerShell\Modules"
 ```
 
 La page [Installation](https://hardensamba.github.io/Harden-Box-For-Samba-AD-Management-Tools/fr/getting-started/installation/) du site principal a les détails (le dépôt

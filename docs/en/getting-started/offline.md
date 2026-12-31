@@ -23,7 +23,7 @@ commit).
 The SHA-256 of an archive, against `SHA256SUMS`:
 
 ```powershell
-$archive = 'HMAD-1.0.0-preview1-win-x64.zip'
+$archive = 'HMAD-1.0.0-preview2-win-x64.zip'
 $expected = (Get-Content SHA256SUMS | Where-Object { $_.EndsWith("  $archive") }).Split(' ')[0]
 (Get-FileHash $archive -Algorithm SHA256).Hash.ToLower() -eq $expected
 ```
@@ -31,7 +31,7 @@ $expected = (Get-Content SHA256SUMS | Where-Object { $_.EndsWith("  $archive") }
 Its attestation, with the GitHub CLI (from a computer with internet):
 
 ```bash
-gh attestation verify HMAD-1.0.0-preview1-win-x64.zip --repo HardenSamba/Harden-Box-For-Samba-AD-Management-Tools
+gh attestation verify HMAD-1.0.0-preview2-win-x64.zip --repo HardenSamba/Harden-Box-For-Samba-AD-Management-Tools
 ```
 
 It says the file was built by the Release workflow of the repository, from the commit of the tag,
@@ -43,7 +43,7 @@ workstation, require the release workflow and the tag you expect: another tag, o
 by another workflow, then fails.
 
 ```bash
-gh attestation verify HMAD-1.0.0-preview1-win-x64.zip --repo HardenSamba/Harden-Box-For-Samba-AD-Management-Tools --signer-workflow HardenSamba/Harden-Box-For-Samba-AD-Management-Tools/.github/workflows/release.yml --source-ref refs/tags/v1.0.0-preview1
+gh attestation verify HMAD-1.0.0-preview2-win-x64.zip --repo HardenSamba/Harden-Box-For-Samba-AD-Management-Tools --signer-workflow HardenSamba/Harden-Box-For-Samba-AD-Management-Tools/.github/workflows/release.yml --source-ref refs/tags/v1.0.0-preview2
 ```
 
 ## Install it
@@ -52,16 +52,16 @@ Windows: unblock the archive before extracting it. Downloaded from the internet,
 marked, and the execution policy `RemoteSigned` would refuse the scripts that are not signed.
 
 ```powershell
-Unblock-File .\HMAD-1.0.0-preview1-win-x64.zip
+Unblock-File .\HMAD-1.0.0-preview2-win-x64.zip
 $modules = "$env:ProgramFiles\PowerShell\Modules"      # all the users; $HOME\Documents\PowerShell\Modules for one
-Expand-Archive .\HMAD-1.0.0-preview1-win-x64.zip -DestinationPath $modules      # the folder HMAD
+Expand-Archive .\HMAD-1.0.0-preview2-win-x64.zip -DestinationPath $modules      # the folder HMAD
 ```
 
 Linux:
 
 ```bash
 mkdir -p ~/.local/share/powershell/Modules      # one user; /usr/local/share/powershell/Modules for all
-unzip HMAD-1.0.0-preview1-linux-x64.zip -d ~/.local/share/powershell/Modules      # the folder HMAD
+unzip HMAD-1.0.0-preview2-linux-x64.zip -d ~/.local/share/powershell/Modules      # the folder HMAD
 ```
 
 A newer version replaces the folder: delete it first ([updates](installation.md#update-hmad)).
@@ -70,7 +70,7 @@ Debian and Ubuntu, with the package instead (`apt` takes what it depends on from
 computer has: Debian's or Ubuntu's, and [the one of PowerShell](installation.md#the-module)):
 
 ```bash
-sudo apt install ./hmad_1.0.0-preview1_amd64.deb
+sudo apt install ./hmad_1.0.0-preview2_amd64.deb
 ```
 
 A newer package is installed over the old one with the same command: there is nothing to delete.
@@ -130,7 +130,7 @@ certificate of your organization (`Set-AuthenticodeSignature`) once checked as a
 Anyone can build the module again from the tag, and compare it with the release:
 
 ```powershell
-git clone --branch v1.0.0-preview1 https://github.com/HardenSamba/Harden-Box-For-Samba-AD-Management-Tools.git
+git clone --branch v1.0.0-preview2 https://github.com/HardenSamba/Harden-Box-For-Samba-AD-Management-Tools.git
 cd Harden-Box-For-Samba-AD-Management-Tools
 ./CI/03_Build.ps1
 (Get-FileHash HMAD/HMAD.psm1 -Algorithm SHA256).Hash.ToLower()   # the line HMAD/HMAD.psm1 of SHA256SUMS
