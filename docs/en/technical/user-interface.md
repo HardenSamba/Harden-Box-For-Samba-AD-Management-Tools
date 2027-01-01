@@ -32,6 +32,12 @@ directory in one window, with the code they have in a window of their own
 - A page is built the first time its tool is chosen, and kept: a tool stays as it was left. One that
   cannot open says why in its page, with **Retry**; the others go on. Another language builds the
   pages again.
+- A window closed leaves the memory with its pages and their workers, so nothing of the session keeps
+  them: the list of the windows that follow the theme has those open only; the module of a page is made
+  with `[psmoduleinfo]::new($true)`, as one of `New-Module` would be a nested module of HMAD until the end
+  of the session; the script properties of the types (`HMADGpoType.ps1`) are blocks out of the module,
+  as PowerShell keeps the types of a runspace once it is closed. What stays is the code Avalonia
+  compiles each time it reads a XAML.
 
 ## The runtime
 

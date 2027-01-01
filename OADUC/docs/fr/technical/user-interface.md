@@ -177,8 +177,8 @@ dans un seul processus (`Code/HMAD/Private/HMADConsoleHost.ps1`,
 Une console a un seul code, pour une fenêtre à elle et pour une page de cette fenêtre :
 
 - Sa commande l'ouvre avec `Open-HMADConsole`, qui exécute sa fonction (`Start-OADUC*Window`,
-  `Start-OADUC*Console`) : telle quelle pour une fenêtre à elle ; dans un module dynamique
-  (`HMAD.Page.<nom>`) pour une page. Les fonctions `Start-*` et `Initialize-*` de la console sont
+  `Start-OADUC*Console`) : telle quelle pour une fenêtre à elle ; dans un module dynamique à
+  elle pour une page. Les fonctions `Start-*` et `Initialize-*` de la console sont
   recréées dans ce module, ses variables y restent donc : les gestionnaires d'une page ne trouvent
   jamais celles d'une autre. Les autres fonctions sont celles de HMAD, avec sa langue, son thème, ses
   caches et ses add-ons.

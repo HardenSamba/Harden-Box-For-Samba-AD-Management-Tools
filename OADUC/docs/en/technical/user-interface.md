@@ -164,8 +164,8 @@ process (`Code/HMAD/Private/HMADConsoleHost.ps1`,
 A console has one code, for a window of its own and for a page of that window:
 
 - Its command opens it with `Open-HMADConsole`, which runs its function (`Start-OADUC*Window`,
-  `Start-OADUC*Console`): as it is for a window of its own; in a dynamic module (`HMAD.Page.<name>`)
-  for a page. The functions `Start-*` and `Initialize-*` of the console are made again in that
+  `Start-OADUC*Console`): as it is for a window of its own; in a dynamic module of its own for a
+  page. The functions `Start-*` and `Initialize-*` of the console are made again in that
   module, so its variables stay there: the handlers of a page never find those of another one. The
   other functions are those of HMAD, with its language, its theme, its caches and its add-ons.
 - Its XAML goes through `New-HMADConsoleWindow`: a window, or the content of the page with its

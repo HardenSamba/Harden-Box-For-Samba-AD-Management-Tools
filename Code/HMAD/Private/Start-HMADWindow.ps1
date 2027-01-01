@@ -423,8 +423,6 @@ function Show-HMADWindow {
     } finally {
         $script:HMADHost = $null
         Stop-HMADDnsPartitionCheck
-        # The modules of the pages are not of this session: nothing of them is left.
-        foreach ($entry in $hmad.Pages.Values) { if ($entry.Module) { Remove-Module -ModuleInfo $entry.Module -Force -ErrorAction Ignore } }
     }
     $hmad.Next
 }

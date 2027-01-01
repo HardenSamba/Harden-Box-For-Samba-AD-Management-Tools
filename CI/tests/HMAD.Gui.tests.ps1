@@ -484,6 +484,38 @@ InModuleScope -ModuleName HMAD {
             $script:Asked | Should -Be 1
         }
 
+        It 'Leaves nothing in memory of a window that is closed: neither its tool nor the worker of it' {
+            $script:TestClosed = [System.Collections.Generic.List[hashtable]]::new()
+            foreach ($Number in 1..3) {
+                Start-HMADWindow -View 'GpoManager' -OnShown {
+                    param($Ui)
+                    Invoke-UiLoop -Until { $Ui.State.Page.State -ne 'Opening' }
+                    $Ui.State.Page.State | Should -Be 'Open'
+                    $Worker = (Get-PageVariable $Ui.State.Page 'consoleOperation').Worker
+                    # HMAD imported in the worker: it is that copy of the module which could stay. The
+                    # import calls the window now and then, as in the timer of an operation.
+                    Invoke-UiLoop -Until { Start-Sleep -Milliseconds 0; $Worker.Handle.IsCompleted }
+                    $Worker.Handle.IsCompleted | Should -BeTrue
+                    $script:TestClosed.Add(@{
+                            Window = [System.WeakReference]::new($Ui.Window)
+                            Page   = [System.WeakReference]::new($Ui.State.Page.Module)
+                            Worker = [System.WeakReference]::new($Worker.Runspace)
+                        })
+                }
+            }
+            $script:PSGPOThemeWindows.Count | Should -Be 0 -Because 'the theme is for the windows open'
+            (Get-Module HMAD).NestedModules | Should -BeNullOrEmpty -Because 'the module of a page goes with its window'
+
+            # The first one: PowerShell itself can hold the last one until its next command.
+            $First = $script:TestClosed[0]
+            for ($Attempt = 0; $Attempt -lt 20 -and @($First.Values | Where-Object IsAlive).Count; $Attempt++) {
+                [GC]::Collect()
+                [GC]::WaitForPendingFinalizers()
+                Start-Sleep -Milliseconds 50
+            }
+            foreach ($Name in 'Window', 'Page', 'Worker') { $First[$Name].IsAlive | Should -BeFalse -Because "$Name of a window closed" }
+        }
+
         It 'Is opened by Start-HMAD, Start-HGPM and Start-OADUC, on the tool asked for' {
             Mock Start-HMADWindow { }
             Start-HMAD -Language 'fr-FR'
