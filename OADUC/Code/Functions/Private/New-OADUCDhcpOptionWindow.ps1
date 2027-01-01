@@ -186,6 +186,7 @@ function Update-OADUCDhcpOptionWindowList {
         }
         $ui.optionComboBox.SelectedIndex = if ($State.Shown.Count) { $index } else { -1 }
     } finally { $State.Filling = $false }
+    Reset-HMADFormChoice -Form $State.Form -Name 'option'
     Update-OADUCDhcpOptionWindowChoice -State $State
 }
 

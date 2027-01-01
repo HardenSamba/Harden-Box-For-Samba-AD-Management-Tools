@@ -1567,6 +1567,7 @@
     'The command gives {0} values: the field has one.' = 'La commande donne {0} valeurs : le champ en a une seule.'
     'The command takes more than {0} seconds.' = 'La commande prend plus de {0} secondes.'
     'The commands of this form are not run: HMAD was started without them.' = 'Les commandes de ce formulaire ne sont pas exécutées : HMAD a été démarré sans elles.'
+    'The commands of this form are not run: the name of the server {0} is not in the domain {1}. Start-HMAD -FormCommand Always runs them.' = 'Les commandes de ce formulaire ne sont pas exécutées : le nom du serveur {0} n''est pas dans le domaine {1}. Start-HMAD -FormCommand Always les exécute.'
     'The commands of this form are not run: {0} is not the domain of this computer nor of this account. Start-HMAD -FormCommand Always runs them.' = 'Les commandes de ce formulaire ne sont pas exécutées : {0} n''est le domaine ni de cet ordinateur ni de ce compte. Start-HMAD -FormCommand Always les exécute.'
     'The field {0} is not changed: {1}' = 'Le champ {0} n''est pas modifié : {1}'
     'The forest has no attribute {0}: its field is left out.' = 'La forêt n''a pas d''attribut {0} : son champ n''est pas affiché.'

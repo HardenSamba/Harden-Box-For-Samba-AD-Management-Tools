@@ -68,6 +68,13 @@ InModuleScope -ModuleName HMAD {
             $State.Form.Fields.groupScope.Link.MessageText.Text | Should -BeLike '*does not have the value Global.'
         }
 
+        It 'Is the only button a list leaves, when the one of the window is not in it' {
+            $State = Show-TestNewObject -Directory (New-TestDirectory -Form 'NewGroup' -Fields '{ "field": "groupScope", "list": [ "Universal" ], "default": { "command": "if ($Request.description) { $Request.description }" } }') -Kind 'Group'
+            $State.Ui.newScopeUniversalRadio.IsChecked | Should -BeTrue
+            $State.Form.Fields.groupScope.Link.Message.IsVisible | Should -BeFalse -Because 'the command gave nothing'
+            Get-HMADFormValue -Field $State.Form.Fields.groupScope | Should -Be 'Universal'
+        }
+
         It 'Is the one of a field that becomes read only, or hidden, not what was typed before' {
             $Directory = New-TestDirectory -Form 'NewUser' -Fields '
                 { "attribute": "l", "list": [ "Free", "Locked", "Hidden" ] },
@@ -108,6 +115,77 @@ InModuleScope -ModuleName HMAD {
             $State.Ui.newSamTextBox.Text | Should -Be 'lee'
             $State.Ui.newLastNameTextBox.Text = 'kim'
             $State.Ui.newSamTextBox.Text | Should -Be 'kim'
+        }
+
+        It 'Stays what the user typed, chose or ticked, even when it is what the command gave before' {
+            $Directory = New-TestDirectory -Form 'NewUser' -Fields '
+                { "attribute": "l", "recalculate": true, "list": [ "Paris", "Lyon" ] },
+                { "field": "passwordNeverExpires", "default": { "command": "$Request.l -eq ''Paris''" } },
+                { "attribute": "displayName", "default": { "command": "\"$($Request.sn) $($Request.givenName)\"" } }'
+            $State = Show-TestNewObject -Directory $Directory
+            $Fields = $State.Form.Fields
+            $State.Ui.newFirstNameTextBox.Text = 'jean'
+            $State.Ui.newLastNameTextBox.Text = 'dupont'
+            $Fields.l.Link.Box.SelectedIndex = 1
+            $Fields.passwordNeverExpires.Control.IsChecked | Should -BeTrue
+            $Fields.passwordNeverExpires.Control.IsChecked = $false
+            # The capitals are a change.
+            $Fields.displayName.Control.Text = 'DUPONT Jean'
+            foreach ($Site in 2, 1) { $Fields.l.Link.Box.SelectedIndex = $Site }
+            $Fields.passwordNeverExpires.Control.IsChecked | Should -BeFalse
+            $Fields.displayName.Control.Text | Should -BeExactly 'DUPONT Jean'
+            # Emptied, it follows the command again.
+            $Fields.displayName.Control.Text = ''
+            $State.Ui.newLastNameTextBox.Text = 'martin'
+            $Fields.displayName.Control.Text | Should -Be 'martin jean'
+        }
+
+        It 'Is the one of a hidden field, whatever its list had before, and the list is right once it is shown' {
+            $Directory = New-TestDirectory -Form 'NewUser' -Fields '
+                { "attribute": "l", "list": [ "Paris", "Lyon" ], "default": "Paris" },
+                { "attribute": "department", "visible": { "command": "$Request.l -eq ''Paris''" }, "list": { "command": "if ($Request.l -eq ''Paris'') { ''Sales'', ''Finance'' } else { ''Workshop'' }" },
+                    "default": { "command": "if ($Request.l -eq ''Paris'') { ''Sales'' } else { ''Workshop'' }" } },
+                { "attribute": "company", "visible": { "command": "$Request.l -eq ''Paris''" }, "list": [ "Contoso", "Fabrikam" ], "default": "Contoso" }'
+            $State = Show-TestNewObject -Directory $Directory
+            $Fields = $State.Form.Fields
+            $Fields.department.Control.Text | Should -Be 'Sales'
+            $Fields.company.Link.Box.SelectedIndex = @(Get-TestList $Fields.company).IndexOf('Fabrikam')
+            $Fields.l.Link.Box.SelectedIndex = @(Get-TestList $Fields.l).IndexOf('Lyon')
+            $Values = Get-HMADFormAttribute -Form $State.Form
+            $Values['department'] | Should -Be 'Workshop'
+            $Values['company'] | Should -Be 'Contoso'
+            $Fields.l.Link.Box.SelectedIndex = @(Get-TestList $Fields.l).IndexOf('Paris')
+            $Fields.department.Link.Box.SelectedItem | Should -Be 'Sales'
+            $Fields.company.Link.Box.SelectedItem | Should -Be 'Contoso'
+            Get-HMADFormProblem -Form $State.Form | Should -Not -BeLike '*department*'
+        }
+
+        It 'Is the default of a field that becomes read only, also when whether it is was not known before' {
+            $global:HMADTestBroken = $false
+            try {
+                $Directory = New-TestDirectory -Form 'NewUser' -Fields '
+                    { "attribute": "l", "list": [ "Free", "Locked" ] },
+                    { "attribute": "company", "default": "Contoso", "readOnly": { "command": "if ($global:HMADTestBroken) { throw ''No server'' }; $Request.l -eq ''Locked''" } },
+                    { "attribute": "mail", "default": { "command": "''calculated''" }, "readOnly": { "command": "if ($global:HMADTestBroken) { throw ''No server'' }; $Request.l -eq ''Locked''" } },
+                    { "attribute": "info", "readOnly": { "command": "$Request.l -eq ''Locked''" } }'
+                $State = Show-TestNewObject -Directory $Directory
+                $Fields = $State.Form.Fields
+                foreach ($Broken in $false, $true) {
+                    $Fields.l.Link.Box.SelectedIndex = 1
+                    foreach ($Name in 'company', 'mail', 'info') { $Fields[$Name].Control.Text = 'typed' }
+                    $global:HMADTestBroken = $Broken
+                    $Fields.l.Link.Box.SelectedIndex = 2
+                    if ($Broken) {
+                        $Fields.company.ReadOnly | Should -BeTrue
+                        $Fields.company.Control.Text | Should -Be 'typed' -Because 'it is not known: it may be typed again'
+                        $global:HMADTestBroken = $false
+                        foreach ($Name in 'company', 'mail') { Invoke-Click $Fields[$Name].Link.Retry }
+                    }
+                    $Fields.company.Link.ViewText.Text | Should -Be 'Contoso'
+                    $Fields.mail.Link.ViewText.Text | Should -Be 'calculated'
+                    $Fields.info.Link.ViewText.Text | Should -Be 'typed' -Because 'nothing else gives it a value'
+                }
+            } finally { Remove-Variable -Name HMADTestBroken -Scope Global }
         }
 
         It 'Waits for the last key: what a command gives for the text of before is not written' {
@@ -265,6 +343,87 @@ InModuleScope -ModuleName HMAD {
                 # The name a hidden field would calculate.
                 $Directory = New-TestDirectory -Form 'NewGroup' -Fields '{ "field": "cn", "visible": false, "default": { "command": "''Made''" } }'
                 Test-TestVisible -Control (Show-TestNewObject -Directory $Directory -Kind 'Group').Form.Fields.cn.Control | Should -BeTrue
+            } finally { $script:HMADFormCommandMode = 'Auto' }
+        }
+
+        It 'Does not take the place of what was typed while nobody knows whether the field is <Key>' -ForEach @(
+            @{ Key = 'readOnly'; Test = '-eq' }
+            @{ Key = 'visible'; Test = '-ne' }
+        ) {
+            $global:HMADTestFailure = $false
+            try {
+                $State = Show-TestNewObject -Directory (New-TestDirectory -Form 'NewUser' -Fields "
+                    { `"attribute`": `"mail`", `"default`": { `"command`": `"\`"`$(`$Request.sn).`$(`$Request.l)@contoso.com\`"`" }, `"$Key`": { `"command`": `"if (`$global:HMADTestFailure) { throw 'No server' }; `$Request.l $Test 'Locked'`" } }, { `"attribute`": `"l`" }")
+                $Fields = $State.Form.Fields
+                $State.Ui.newLastNameTextBox.Text = 'Doe'
+                $Fields.mail.Control.Text | Should -Be 'Doe.@contoso.com'
+                $Fields.mail.Control.Text = 'typed@contoso.com'
+                $global:HMADTestFailure = $true
+                $Fields.l.Control.Text = 'Paris'
+                Test-HMADFormLocked -Field $Fields.mail | Should -BeTrue
+                $Fields.mail.Control.Text | Should -Be 'typed@contoso.com'
+                $global:HMADTestFailure = $false
+                Invoke-Click $Fields.mail.Link.Retry
+                Test-HMADFormLocked -Field $Fields.mail | Should -BeFalse
+                $State.Ui.newLastNameTextBox.Text = 'Lee'
+                $Fields.mail.Control.Text | Should -Be 'typed@contoso.com' -Because 'it was typed'
+                # Really read only, or hidden: the calculated one, which it follows from then on.
+                $Fields.l.Control.Text = 'Locked'
+                $Fields.mail.Control.Text | Should -Be 'Lee.Locked@contoso.com'
+                $Fields.l.Control.Text = 'Lyon'
+                $State.Ui.newLastNameTextBox.Text = 'Roe'
+                $Fields.mail.Control.Text | Should -Be 'Roe.Lyon@contoso.com'
+            } finally { Remove-Variable -Name HMADTestFailure -Scope Global }
+        }
+
+        It 'Keeps a name changed with the menu of its box' {
+            $State = Show-TestNewObject -Directory (New-TestDirectory -Form 'NewUser' -Fields '{ "attribute": "cn", "default": { "command": "if ($Request.sn) { \"$($Request.sn) $($Request.givenName)\".Trim() }" } }')
+            $Box = $State.Ui.newFullNameTextBox
+            $State.Ui.newLastNameTextBox.Text = 'Doe'
+            $Box.Text | Should -Be 'Doe'
+            $null = $Box.Focus()
+            $Box.Text = 'Typed By Hand'
+            $Box.ContextFlyout.ShowAt($Box)
+            Invoke-UiLoop -TimeoutMilliseconds 50
+            $Box.ContextFlyout.IsOpen | Should -BeTrue
+            $Box.IsKeyboardFocusWithin | Should -BeFalse -Because 'the menu has the keyboard'
+            $Box.Text = 'By Hand'
+            $Box.ContextFlyout.Hide()
+            $State.Ui.newFirstNameTextBox.Text = 'Ann'
+            $Box.Text | Should -Be 'By Hand'
+        }
+
+        It 'Keeps the value of Forms.json in a field the window fills, where nobody sees or changes it' {
+            $State = Show-TestNewObject -Directory (New-TestDirectory -Form 'NewUser' -Fields '
+                { "attribute": "cn", "readOnly": true, "default": "From the file" }, { "attribute": "sAMAccountName", "visible": false, "default": "fromfile" }')
+            $State.Ui.newFirstNameTextBox.Text = 'Ann'
+            $State.Ui.newLastNameTextBox.Text = 'Lee'
+            $State.Ui.newLogonTextBox.Text = 'ann.lee'
+            $State.Ui.newFullNameTextBox.Text | Should -Be 'From the file'
+            $State.Ui.newSamTextBox.Text | Should -Be 'fromfile'
+            # Without a value of the file, the window fills them as it does.
+            $State = Show-TestNewObject -Directory (New-TestDirectory -Form 'NewUser' -Fields '{ "attribute": "cn", "readOnly": true }, { "attribute": "sAMAccountName", "visible": false }')
+            $State.Ui.newFirstNameTextBox.Text = 'Ann'
+            $State.Ui.newLastNameTextBox.Text = 'Lee'
+            $State.Ui.newLogonTextBox.Text = 'ann.lee'
+            $State.Ui.newFullNameTextBox.Text | Should -Be 'Ann Lee'
+            $State.Ui.newSamTextBox.Text | Should -Be 'ann.lee'
+        }
+
+        It 'Writes yes or no as the directory does' {
+            $State = Show-TestNewObject -Directory (New-TestDirectory -Form 'NewUser' -Fields '{ "attribute": "msTSAllowLogon", "default": true }')
+            $State.Form.Fields.msTSAllowLogon.Link.Box.SelectedItem | Should -Be 'Yes'
+            (Get-HMADFormAttribute -Form $State.Form)['msTSAllowLogon'] | Should -Be 'TRUE'
+        }
+
+        It 'Shows a hidden field its command would fill when the commands are not run' {
+            $script:HMADFormCommandMode = 'Never'
+            try {
+                $Directory = New-TestDirectory -Form 'NewUser' -Fields '{ "attribute": "employeeID", "required": true, "visible": false, "default": { "command": "''7''" } }, { "attribute": "info", "visible": false, "default": "HMAD" }'
+                $State = Show-TestNewObject -Directory $Directory
+                Test-TestVisible -Control $State.Form.Fields.employeeID.Control | Should -BeTrue
+                Test-TestVisible -Control $State.Form.Fields.info.Control | Should -BeFalse
+                Get-HMADFormProblem -Form $State.Form | Should -Be 'employeeID is required.'
             } finally { $script:HMADFormCommandMode = 'Auto' }
         }
 

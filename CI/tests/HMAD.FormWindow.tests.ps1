@@ -397,6 +397,64 @@ InModuleScope -ModuleName HMAD {
             $State.Ui.propertiesErrorTextBlock.Text | Should -Be 'employeeID is required.'
         }
 
+        It 'Keeps the value of the object, not the one chosen in the list of another site, nor typed before it is read only' {
+            $Directory = New-TestDirectory -Form 'UserProperties' -Fields '
+                { "attribute": "l", "list": [ "Paris", "Lyon" ] },
+                { "attribute": "department", "list": { "command": "if ($Request.l -eq ''Lyon'') { ''Workshop'' } else { ''Finance'', ''IT'' }" } },
+                { "attribute": "title", "readOnly": { "command": "$Request.l -eq ''Paris''" } }'
+            $User = @($Directory.GetObjects($script:Paris, $false) | Where-Object { $_.ObjectClass -eq 'user' })[0]
+            $Directory.SetAttributes($User, @{ department = 'Direction'; title = 'Buyer' }, @{}, @{})
+            $State = Show-TestProperty -Directory $Directory
+            $Fields = $State.Form.Fields
+            $Site = { param($Name) $Fields.l.Link.Box.SelectedIndex = @(Get-TestList $Fields.l).IndexOf($Name) }
+            & $Site 'Lyon'
+            Get-TestList $Fields.department | Should -Be @('Direction', '', 'Workshop')
+            $Fields.department.Link.Box.SelectedIndex = 2
+            $Fields.title.Control.Text = 'Typed'
+            & $Site 'Paris'
+            Get-TestList $Fields.department | Should -Be @('Direction', '', 'Finance', 'IT')
+            $Fields.department.Control.Text | Should -Be 'Direction'
+            $Fields.title.Link.ViewText.Text | Should -Be 'Buyer'
+        }
+
+        It 'Keeps the value the directory has now, when somebody else changed it meanwhile to one the list does not have' {
+            $Directory = New-TestDirectory -Form 'UserProperties' -Fields '{ "attribute": "department", "list": [ "Finance", "IT" ] }, { "attribute": "manager", "list": [ "CN=Nobody,DC=corp,DC=contoso,DC=com" ] }'
+            $User = @($Directory.GetObjects($script:Paris, $false) | Where-Object { $_.ObjectClass -eq 'user' })[0]
+            $Chief = @($Directory.GetObjects($script:Paris, $false) | Where-Object { $_.ObjectClass -eq 'user' })[1]
+            $Directory.SetAttributes($User, @{ department = 'Direction' }, @{}, @{})
+            $State = Show-TestProperty -Directory $Directory
+            $Department = $State.Form.Fields.department
+            $Department.Control.Text | Should -Be 'Direction'
+            $Directory.SetAttributes($User, @{ department = 'Legal'; manager = $Chief.DistinguishedName }, @{}, @{})
+            Update-OADUCPropertiesValue -State $State
+            $Department.Control.Text | Should -Be 'Legal'
+            Get-TestList $Department | Should -Be @('Legal', '', 'Finance', 'IT')
+            $State.Form.Fields.manager.Edit.Pending | Should -Be $Chief.DistinguishedName
+            (Get-OADUCPropertiesChange -State $State).Count | Should -Be 0 -Because 'nobody changed anything in this window'
+        }
+
+        It 'Keeps the value chosen while its list cannot be read, and gives it up once the list does not have it' {
+            $global:HMADTestFailure = $false
+            try {
+                $Directory = New-TestDirectory -Form 'UserProperties' -Fields '
+                    { "attribute": "department", "list": { "command": "if ($global:HMADTestFailure) { throw ''No server'' }; if ($Request.l -eq ''Nantes'') { ''Workshop'' } else { ''Finance'', ''IT'' }" } }'
+                $User = @($Directory.GetObjects($script:Paris, $false) | Where-Object { $_.ObjectClass -eq 'user' })[0]
+                $Directory.SetAttributes($User, @{ department = 'Finance' }, @{}, @{})
+                $Fields = (Show-TestProperty -Directory $Directory).Form.Fields
+                $Fields.department.Link.Box.SelectedIndex = @(Get-TestList $Fields.department).IndexOf('IT')
+                $global:HMADTestFailure = $true
+                $Fields.l.Control.Text = 'Lyon'
+                $Fields.department.Link.MessageText.Text | Should -BeLike '*No server'
+                $Fields.department.Control.Text | Should -Be 'IT'
+                $global:HMADTestFailure = $false
+                Invoke-Click $Fields.department.Link.Retry
+                $Fields.department.Control.Text | Should -Be 'IT'
+                $Fields.department.Link.Box.SelectedItem | Should -Be 'IT'
+                $Fields.l.Control.Text = 'Nantes'
+                $Fields.department.Control.Text | Should -Be 'Finance'
+            } finally { Remove-Variable -Name HMADTestFailure -Scope Global }
+        }
+
         It 'Shows and hides a field and its page as a command says it, and gives back the value of the object' {
             $Directory = New-TestDirectory -Form 'UserProperties' -Fields '
                 { "attribute": "employeeType", "page": "Contract", "visible": { "command": "$Request.company -eq ''Contoso''" } }'

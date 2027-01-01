@@ -38,7 +38,7 @@
       ]
     },
     "timeout": { "description": "Seconds after which the command is stopped; 30 by default.", "type": "integer", "minimum": 1, "maximum": 300 },
-    "dependsOn": { "description": "The fields whose change runs the command again, when it does not read them as $Request.<name>.", "type": "array", "items": { "type": "string", "minLength": 1 } },
+    "dependsOn": { "description": "The fields whose change runs the command again, with those it reads as $Request.<name>; for a command that takes $Request whole, those only.", "type": "array", "items": { "type": "string", "minLength": 1 } },
     "command": {
       "type": "object",
       "required": [ "command" ],

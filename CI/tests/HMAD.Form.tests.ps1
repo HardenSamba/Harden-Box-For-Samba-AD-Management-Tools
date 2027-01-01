@@ -107,6 +107,10 @@ InModuleScope -ModuleName HMAD {
             @{ Name = 'a name the form needs, hidden'; Form = 'NewGroup'; Fields = '{ "field": "cn", "visible": false }'; Like = '*cannot do without it*' }
             @{ Name = 'a name the form needs, hidden by a command'; Form = 'NewGroup'; Fields = '{ "field": "cn", "visible": { "command": "$false" } }'; Like = '*cannot do without it*' }
             @{ Name = 'a default in the properties of an object'; Form = 'UserProperties'; Fields = '{ "attribute": "mail", "default": "x" }'; Like = '*has no default*' }
+            @{ Name = 'a default for a new zone, which has no such field'; Form = 'DnsZone'; Fields = '{ "field": "aging", "default": true }'; Like = '*has no default: only the properties of the object have this field*' }
+            @{ Name = 'a default for a new connection, which has no such field'; Form = 'SiteConnection'; Fields = '{ "field": "description", "default": "x" }'; Like = '*has no default: only the properties*' }
+            @{ Name = 'the precedence of a password settings object, hidden'; Form = 'PasswordSettings'; Fields = '{ "field": "precedence", "visible": false }'; Like = '*cannot do without it*' }
+            @{ Name = 'the name of a scope, read only'; Form = 'DhcpScope'; Fields = '{ "field": "name", "readOnly": true }'; Like = '*cannot do without it*' }
             @{ Name = 'a page in a new object'; Form = 'NewUser'; Fields = '{ "attribute": "mail", "page": "General" }'; Like = "*'page'*" }
             @{ Name = 'an attribute in a form without one'; Form = 'NewGpo'; Fields = '{ "attribute": "description" }'; Like = '*description*' }
             @{ Name = 'a dependsOn of nothing'; Form = 'NewUser'; Fields = '{ "attribute": "l", "list": { "command": "1", "dependsOn": [ "ghost" ] } }'; Like = '*ghost*' }
@@ -259,6 +263,10 @@ InModuleScope -ModuleName HMAD {
             $script:HMADFormCommandMode = 'Auto'
             Test-HMADFormCommandAllowed -Directory $Own | Should -BeTrue
             Test-HMADFormCommandAllowed -Directory $Other | Should -BeFalse
+            # A server of another domain that says it is of this one: its name is not.
+            foreach ($Server in 'dc1.fabrikam.com', '10.0.0.1', 'fabrikam\share\x.corp.contoso.com', 'dc1.child.corp.contoso.com', 'corp.contoso.com', '') {
+                Test-HMADFormCommandAllowed -Directory ([OADUCLdapDirectory]::new('corp.contoso.com', 'DC=corp,DC=contoso,DC=com', $Server, 'Samba')) | Should -BeFalse -Because $Server
+            }
             $script:HMADFormPath = 'Forms.json'
             Test-HMADFormCommandAllowed -Directory $Other | Should -BeTrue
             $script:HMADFormPath = ''
@@ -266,6 +274,66 @@ InModuleScope -ModuleName HMAD {
             Test-HMADFormCommandAllowed -Directory $Other | Should -BeTrue
             $script:HMADFormCommandMode = 'Never'
             Test-HMADFormCommandAllowed -Directory $Own | Should -BeFalse
+        }
+
+        It 'Runs the commands of the domain of the Kerberos ticket' -Skip:$IsWindows {
+            $script:HMADFormCommandMode = 'Auto'
+            $script:Platform.DomainName = 'corp.contoso.com'
+            Mock Get-Command { [pscustomobject]@{ Source = '/usr/bin/klist' } } -ParameterFilter { $Name -eq 'klist' }
+            $Directory = [OADUCLdapDirectory]::new('fabrikam.com', 'DC=fabrikam,DC=com', 'dc1.fabrikam.com', 'Samba')
+            foreach ($Case in @(
+                    @{ Code = 0; Output = 'Ticket cache: FILE:/tmp/krb5cc', 'Default principal: admin@FABRIKAM.COM', ''; Allowed = $true }
+                    @{ Code = 0; Output = 'Credentials cache: API:1', '        Principal: admin@FABRIKAM.COM'; Allowed = $true }
+                    @{ Code = 0; Output = 'Default principal: first last@FABRIKAM.COM'; Allowed = $true }
+                    @{ Code = 0; Output = 'Default principal: first last\@FABRIKAM.COM@OTHER.COM'; Allowed = $false }
+                    @{ Code = 0; Output = 'Default principal: admin@OTHER.COM', '01/01/27 krbtgt/FABRIKAM.COM@OTHER.COM'; Allowed = $false }
+                    @{ Code = 1; Output = 'klist: No credentials cache found'; Allowed = $false }
+                )) {
+                $script:TestTicket = $Case
+                Mock Invoke-PSGPONativeCommand { [pscustomobject]@{ ExitCode = $script:TestTicket.Code; Output = $script:TestTicket.Output; Error = '' } }
+                Test-HMADFormCommandAllowed -Directory $Directory | Should -Be $Case.Allowed -Because "$($Case.Output)"
+            }
+        }
+
+        It 'Adds the fields of dependsOn to those it sees in the command' {
+            $Fields = Read-TestField -Form 'NewUser' -Fields '
+                { "attribute": "l" }, { "attribute": "company" },
+                { "attribute": "department", "list": { "command": "Get-MyDepartment -Site $Request.l -Server $Request.Server", "dependsOn": [ "company" ] } },
+                { "attribute": "info", "default": { "command": "Get-MyText $Request", "dependsOn": [ "l" ] } }'
+            $Fields.department.List.DependsOn | Should -Be @('company', 'l', 'Server')
+            $Fields.info.Rules.default.DependsOn | Should -Be 'l'
+            $Fields.info.Rules.default.DependsOnAll | Should -BeFalse
+        }
+
+        It 'Refuses an attribute the class does not have, and a value the attribute refuses' {
+            Mock Get-HMADActiveDirectorySchema {
+                foreach ($Each in $Name) { @{ Name = $Each; IsSingleValued = $true; SystemOnly = $false; Syntax = $(switch ($Each) { 'msTSAllowLogon' { '2.5.5.8' } 'countryCode' { '2.5.5.9' } default { '2.5.5.12' } }) } }
+            }
+            $Directory = [OADUCLdapDirectory]::new('corp.contoso.com', 'DC=corp,DC=contoso,DC=com', 'dc1.corp.contoso.com', 'Samba')
+            $script:TestClass = @{
+                group = @{ systemMayContain = 'mail', 'info'; subClassOf = 'top'; systemAuxiliaryClass = 'mailRecipient' }
+                mailRecipient = @{ mayContain = 'telephoneAssistant'; subClassOf = 'top' }
+                user = @{ mayContain = 'msTSAllowLogon', 'countryCode', 'department'; subClassOf = 'top' }
+                top = @{ systemMayContain = 'description'; subClassOf = 'top' }
+            }
+            $Directory | Add-Member -MemberType ScriptMethod -Name GetNamingContexts -Value { @{ Schema = 'CN=Schema,CN=Configuration,DC=corp,DC=contoso,DC=com' } } -Force
+            $Directory | Add-Member -MemberType ScriptMethod -Name SearchEntries -Force -Value {
+                param($Base, $Scope, $Filter)
+                if ($script:TestClass.Broken) { throw 'No server' }
+                $Class = $script:TestClass[([regex]'lDAPDisplayName=([^)]+)').Match($Filter).Groups[1].Value]
+                if (-not $Class) { return }
+                $Entry = [pscustomobject]@{ Class = $Class }
+                $Entry | Add-Member -MemberType ScriptMethod -Name GetValues -Value { param($Attribute) $this.Class[$Attribute] } -PassThru
+            }
+            $Test = { param([string]$Form, [string]$Fields) (Test-HMADFormByte -Bytes ([System.Text.Encoding]::UTF8.GetBytes("{ `"version`": 1, `"forms`": { `"$Form`": { `"fields`": [ $Fields ] } } }")) -Directory $Directory).Problem }
+            foreach ($Attribute in 'description', 'info', 'telephoneAssistant') { & $Test 'NewGroup' "{ `"attribute`": `"$Attribute`" }" | Should -BeNullOrEmpty -Because $Attribute }
+            & $Test 'NewGroup' '{ "attribute": "department", "default": "IT", "readOnly": true }' | Should -Be "an object of this form (New Object - Group) cannot have the attribute 'department'."
+            & $Test 'NewUser' '{ "attribute": "msTSAllowLogon", "visible": false, "default": "Yes" }' | Should -Be "The value of msTSAllowLogon is TRUE or FALSE, not 'Yes'."
+            & $Test 'NewUser' '{ "attribute": "msTSAllowLogon", "visible": false, "default": true }' | Should -BeNullOrEmpty
+            & $Test 'NewUser' '{ "attribute": "countryCode", "list": [ 250, "France" ] }' | Should -Be "The value of countryCode is a number, not 'France'."
+            # A schema that is not read refuses nothing.
+            $script:TestClass.Broken = $true
+            & $Test 'NewGroup' '{ "attribute": "department" }' | Should -BeNullOrEmpty
         }
 
         It 'Reads again a file it could not read, and keeps one it could' {

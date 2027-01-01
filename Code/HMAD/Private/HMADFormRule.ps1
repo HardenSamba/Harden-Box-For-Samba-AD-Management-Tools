@@ -57,7 +57,31 @@ function Test-HMADFormCommandAllowed {
 
     if ($script:HMADFormCommandMode -ne 'Auto') { return $script:HMADFormCommandMode -eq 'Always' }
     if ($script:HMADFormPath -or ($Directory -isnot [OADUCLdapDirectory] -and $Directory -isnot [GPOToolsLdapDirectory])) { return $true }
-    "$($Directory.DomainName)" -in @((Get-PSGPOPlatform).DomainName, $(if ($IsWindows) { $env:USERDNSDOMAIN }) | Where-Object { $_ })
+    $domain = "$($Directory.DomainName)"
+    $own = $domain -and ($domain -in @((Get-PSGPOPlatform).DomainName, $(if ($IsWindows) { $env:USERDNSDOMAIN }) | Where-Object { $_ }) -or (-not $IsWindows -and $domain -eq (Get-HMADFormTicketDomain)))
+    $own -and (Test-HMADFormServerName -Directory $Directory)
+}
+
+# The server says itself of which domain it is: one of another domain could name ours, and have its commands
+# run. Forms.json is read from the name of the directory ($Directory.Server): that name must be in the domain too, one
+# label before it, and Kerberos checks who answers to it.
+function Test-HMADFormServerName {
+    [CmdletBinding()]
+    [OutputType([bool])]
+    param([Parameter(Mandatory)] $Directory)
+
+    "$($Directory.Server)" -match ('^[\w-]+\.' + [regex]::Escape("$($Directory.DomainName)") + '\z')
+}
+
+# Linux and macOS: the domain of the account, from its Kerberos ticket (MIT and Heimdal); nothing without one.
+function Get-HMADFormTicketDomain {
+    [CmdletBinding()]
+    [OutputType([string])]
+    param()
+
+    if (-not (Get-Command -Name 'klist' -CommandType Application -ErrorAction SilentlyContinue)) { return '' }
+    try { $result = Invoke-PSGPONativeCommand -FilePath '/usr/bin/env' -ArgumentList 'LC_ALL=C', 'klist' -TimeoutSeconds 10 } catch { return '' }
+    if ($result.ExitCode -eq 0 -and (@($result.Output) -join "`n") -match '(?m)^\s*(?:Default principal|Principal):[ \t]*\S.*@([^@\s]+)\s*$') { $Matches[1].ToLowerInvariant() } else { '' }
 }
 
 # A rule of a field of a window.
@@ -328,6 +352,7 @@ function Complete-HMADFormRule {
     # still waits.
     if ($form.Waiting.Contains($Rule) -or @($script:HMADFormQueue | Where-Object { [object]::ReferenceEquals($_.Rule, $Rule) }).Count) { return }
     $Rule.Reading = $false
+    $first = -not $Rule.Known
     $Rule.Known = $true
     $before = $form.Applying
     $form.Applying = $true
@@ -359,12 +384,15 @@ function Complete-HMADFormRule {
         switch ($Rule.Type) {
             # Not known: shown, and read only.
             'visible' { Set-HMADFormFieldVisible -Field $field -Visible ([bool]$Problem -or (ConvertTo-HMADFormFlag -Output $Output)) }
-            # Read only, it has the value of its command, or of the window: not the one typed before. Not known, it
-            # keeps it: it can be typed again once it is.
+            # Read only, it has the value of its command, its default, the one of the window or of the object: not the one
+            # typed before. Not known, it keeps it: it can be typed again once it is, or is given up then.
             'readOnly' {
-                $was = $field.ReadOnly
+                $was = $field.Settled
                 $field.ReadOnly = [bool]$Problem -or (ConvertTo-HMADFormFlag -Output $Output)
-                if ($field.ReadOnly -and -not $was -and -not $Problem -and ($field.Computed -or $field.Spec.Filled)) { Restore-HMADFormStart -Field $field }
+                if (-not $Problem) {
+                    $field.Settled = $field.ReadOnly
+                    if ($field.ReadOnly -and -not $was -and ($field.Computed -or $field.Spec.Filled -or (-not $first -and ($field.Kept -or (Get-HMADFormGiven -Field $field))))) { Restore-HMADFormStart -Field $field }
+                }
             }
             # An object that exists keeps its value; nothing can be chosen for a new one.
             'list' { if ($Problem) { $items.Clear() }; Set-HMADFormItem -Field $field -Item $items.ToArray() }
@@ -388,14 +416,16 @@ function Set-HMADFormComputed {
             if ($Item.Count) { $Item[0].Value } else { '' }
         }
     }
-    # Nothing, for a choice: the one of the window.
-    if ($Field.Kind -in 'Choice', 'Radio' -and -not $value) { $value = Get-HMADFormOwnChoice -Field $Field }
-    $last = if ($Field.Computed) { $Field.Computed.Value } else { $Field.Start.Value }
-    $now = Get-HMADFormValue -Field $Field
-    # The window fills some of its fields itself: what is typed there is what the keyboard changed.
-    $typed = if ($Field.Spec.Filled) { $Field.Typed } else { "$(@($now) -join "`n")" -and (@($now) -join "`n") -ne (@($last) -join "`n") -and ($null -eq $Field.Given -or "$now" -ne $Field.Given) }
+    # Nothing, for buttons: the one of the window. A choice and a number take it too (Set-HMADFormValue), once their list
+    # says which: the command did not give it.
+    if ($Field.Kind -eq 'Radio' -and -not $value) { $value = Get-HMADFormOwnChoice -Field $Field }
     $Field.Computed = @{ Value = $value; Label = $(if ($Item.Count) { "$($Item[0].Label)" } else { '' }) }
-    if ($typed -and $Field.Visible -and -not (Test-HMADFormLocked -Field $Field)) { return }
+    # What is typed stays, also while nobody knows any more whether the field is shown or read only (the command that says
+    # it failed): it is given up once the field really is (Restore-HMADFormStart).
+    $failed = @('visible', 'readOnly' | Where-Object { $Field.Rules[$_] -and $Field.Rules[$_].Known -and $Field.Rules[$_].Problem })
+    $unsure = $failed.Count -and -not ($Field.ReadOnly -and 'readOnly' -notin $failed)
+    if ($Field.Typed -and $Field.Visible -and ($unsure -or -not (Test-HMADFormLocked -Field $Field))) { return }
+    $Field.Typed = $false
     if ($Field.List -and $Field.Visible -and $Field.Kind -ne 'Radio' -and "$value") {
         # A list gives the value once it has it.
         $Field.Default = $value

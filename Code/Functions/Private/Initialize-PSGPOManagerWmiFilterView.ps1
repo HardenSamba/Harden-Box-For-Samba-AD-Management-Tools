@@ -240,7 +240,7 @@ function Initialize-PSGPOManagerWmiFilterView {
         $importWmiFilterConfirmButton.IsEnabled = $false
         $importWmiFilterInfoTextBlock.Text = ''
         $importWmiFilterErrorTextBlock.Text = ''
-        $file = "$($importWmiFilterPathTextBox.Text)".Trim()
+        $file = $importWmiFilter.File = "$($importWmiFilterPathTextBox.Text)".Trim()
         if (-not $file) { $importWmiFilterErrorTextBlock.Text = Get-PSGPOText 'Give the .mof file to import.'; return }
         try {
             $read = @(ConvertFrom-PSGPOWmiFilterMof -Bytes ([System.IO.File]::ReadAllBytes($file)))
@@ -252,15 +252,23 @@ function Initialize-PSGPOManagerWmiFilterView {
         if ($read.Count -gt 1) { $importWmiFilterErrorTextBlock.Text = Get-PSGPOText 'The file holds {0} WMI filters: the console imports a file of one, Import-PSGPOWmiFilter imports them all.' $read.Count; return }
         $source = $read[0]
         $importWmiFilter.Source = $source
-        $importWmiFilter.File = $file
         $importWmiFilterInfoTextBlock.Text = ((@(
                     Get-PSGPOText "'{0}', exported from {1}" $source.Name $(if ($source.Domain) { $source.Domain } else { '?' })
                     if ($source.Description) { $source.Description }
                     @($source.Queries | ForEach-Object { "$($_.Namespace): $($_.Query)" })
                 )) -join [Environment]::NewLine)
-        $importWmiFilterNameTextBox.Text = $source.Name
-        if ($Directory.FindWmiFilter($source.Name)) { $importWmiFilterErrorTextBlock.Text = Get-PSGPOText "A WMI filter named '{0}' exists in {1}: give the imported one another name." $source.Name $Directory.DomainName }
+        # The name of the file, unless Forms.json gives one.
+        $form = $importWmiFilter.Form
+        if (-not $form -or $form.Closed -or -not (Get-HMADFormGiven -Field $form.Fields['name'])) { $importWmiFilterNameTextBox.Text = $source.Name }
+        Update-ImportWmiFilterName
         $importWmiFilterConfirmButton.IsEnabled = $true
+    }
+    # Whether the domain has a filter of this name already: for the name shown, which a command of Forms.json can give
+    # after the file is read.
+    function Update-ImportWmiFilterName {
+        if (-not $importWmiFilter.Source) { return }
+        $name = "$($importWmiFilterNameTextBox.Text)".Trim()
+        $importWmiFilterErrorTextBlock.Text = if ($name -and $Directory.FindWmiFilter($name)) { Get-PSGPOText "A WMI filter named '{0}' exists in {1}: give the imported one another name." $name $Directory.DomainName } else { '' }
     }
     function Submit-ImportWmiFilter {
         $source = $importWmiFilter.Source
@@ -374,6 +382,22 @@ function Initialize-PSGPOManagerWmiFilterView {
     $importWmiFilterPathTextBox.Add_KeyDown({
         param($control, $e)
         if ($e.Key -eq [Avalonia.Input.Key]::Enter) { Read-ImportWmiFilterFile }
+    })
+    $importWmiFilterNameTextBox.add_PropertyChanged({
+        param($control, $e)
+        if ($e.Property -eq [Avalonia.Controls.TextBox]::TextProperty -and $importWmiFilterPanel.IsVisible) { Update-ImportWmiFilterName }
+    })
+    # Another file than the one read: its filter is not the one imported. A file Forms.json gives (a list, a command)
+    # is read at once, one that is typed with the button.
+    $importWmiFilterPathTextBox.add_PropertyChanged({
+        param($control, $e)
+        if ($e.Property -ne [Avalonia.Controls.TextBox]::TextProperty -or -not $importWmiFilterPanel.IsVisible -or "$($control.Text)".Trim() -ceq "$($importWmiFilter.File)") { return }
+        $form = $importWmiFilter.Form
+        if ($form -and -not $form.Closed -and ($form.Applying -or -not $control.IsKeyboardFocusWithin)) { Read-ImportWmiFilterFile; return }
+        if (-not $importWmiFilter.Source) { return }
+        $importWmiFilter.Source = $importWmiFilter.File = $null
+        $importWmiFilterInfoTextBlock.Text = ''
+        $importWmiFilterConfirmButton.IsEnabled = $false
     })
     $importWmiFilterConfirmButton.Add_Click({ Submit-ImportWmiFilter })
     $importWmiFilterCancelButton.Add_Click({ $importWmiFilterPanel.IsVisible = $false })

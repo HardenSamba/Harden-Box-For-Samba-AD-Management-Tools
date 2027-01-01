@@ -120,7 +120,8 @@ InModuleScope -ModuleName HMAD {
             $First = New-TestWindow -Directory $Directory -Form $Form -Field @{ field = (Get-HMADFormCatalog)[$Form].Fields[0].Name; label = 'L' }
             # The texts and the numbers together; the boxes and the choices, which show and hide the others, one at a time.
             $Typed = [ordered]@{}
-            $Cases = @(foreach ($Field in $First.Tag.Form.Fields.Values) {
+            # Those of a new object: the other fields are of its properties, and have no default.
+            $Cases = @(foreach ($Field in @($First.Tag.Form.Fields.Values | Where-Object { -not $_.Spec.EditOnly })) {
                     if ($Field.Kind -in 'Text', 'Number') { $Typed[$Field.Name] = Get-TestValue -Field $Field; continue }
                     foreach ($Value in @(Get-TestValue -Field $Field)) { @{ Kind = $Field.Kind; Values = [ordered]@{ $Field.Name = $Value } } }
                 })
@@ -196,6 +197,226 @@ InModuleScope -ModuleName HMAD {
             $script:Shown.Add($Window)
             $Window.Tag.Ui.reservationAddressTextBox.Text | Should -Be '10.9.8.7'
             $Window.Tag.Ui.reservationClientTextBox.Text | Should -Be '00-00-00-00-00-00'
+        }
+    }
+
+    # What a window would write that nobody chose, or that nobody sees.
+    Describe 'What a window writes with the lists and the hidden fields of Forms.json' -Skip:$AvaloniaMissing {
+        AfterEach { Close-TestWindow }
+
+        It 'Gives the numbers of a password settings object a value of their list, never 0' {
+            $Directory = New-TestDirectory
+            foreach ($Case in @(
+                    @{ Form = 'PasswordSettings'; Read = { param($Window) Get-OADUCPasswordPolicyEditorPolicy -State $Window.Tag } }
+                    @{ Form = 'GpoPasswordSettings'; Read = $null }
+                )) {
+                $Window = New-TestWindow -Directory $Directory -Form $Case.Form -Field @(
+                    @{ field = 'minimumLength'; list = 12, 14, 16 }, @{ field = 'maximumAge'; list = 90, 180 }, @{ field = 'historyCount'; default = @{ command = 'if ($false) { 5 }' } }
+                    @{ field = 'precedence'; list = 10, 20 }, @{ field = 'minimumAge'; list = @{ command = "throw 'No list'" } })
+                $Fields = $Window.Tag.Form.Fields
+                $Fields.minimumLength.Control.Value | Should -Be 12 -Because $Case.Form
+                Get-TestList $Fields.minimumLength | Should -Be @('12', '14', '16') -Because 'no length would be a length of 0'
+                $Fields.minimumLength.Link.Box.SelectedIndex | Should -Be 0
+                $Fields.maximumAge.Control.Value | Should -Be 90
+                $Fields.historyCount.Control.Value | Should -Be 24 -Because 'the command gives nothing: the one of the window'
+                # It starts without a precedence: it is chosen.
+                $Fields.precedence.Control.Value | Should -BeNullOrEmpty
+                Get-TestList $Fields.precedence | Should -Be @('', '10', '20')
+                Get-HMADFormProblem -Form $Window.Tag.Form | Should -BeLike '*No list' -Because 'no age would be an age of 0'
+                if ($Case.Read) {
+                    $Policy = & $Case.Read $Window
+                    $Policy.MinPasswordLength | Should -Be 12
+                    $Policy.MaxPasswordAge.TotalDays | Should -Be 90
+                }
+                Close-TestWindow
+            }
+            $Window = New-TestWindow -Directory $Directory -Form 'DnsRecord' -Field @{ field = 'timeToLive'; list = 300, 86400 }
+            $Window.Tag.Ui.recordTtlUpDown.Value | Should -Be 300
+        }
+
+        It 'Gives a number its value back once its list, empty or not read before, has one' {
+            $global:HMADTestFailure = $true
+            try {
+                $Form = (New-TestWindow -Directory (New-TestDirectory) -Form 'SiteLink' -Field @(
+                        @{ field = 'cost'; list = @{ command = 'if ($Request.description -eq ''WAN'') { 500, 1000 } elseif ($Request.description) { 50, 100 }' } }
+                        @{ field = 'replicationInterval'; list = @{ command = 'if ($global:HMADTestFailure) { throw ''No server'' }; 60, 180' }; readOnly = @{ command = '$Request.description -eq ''Managed''' } }
+                    )).Tag.Form
+                $Cost = $Form.Fields.cost
+                Get-HMADFormProblem -Form $Form | Should -BeLike '* is required.' -Because 'there is nothing to choose'
+                $global:HMADTestFailure = $false
+                Invoke-Click $Form.Fields.replicationInterval.Link.Retry
+                $Form.Fields.replicationInterval.Link.Box.SelectedItem | Should -Be '180'
+                foreach ($Case in @(@('LAN', '100'), @('WAN', '500'), @('Managed', '100'))) {
+                    $Form.Fields.description.Control.Text = $Case[0]
+                    $Cost.Link.Box.SelectedItem | Should -Be $Case[1] -Because $Case[0]
+                    [string][int]$Cost.Control.Value | Should -Be $Case[1]
+                }
+                [int]$Form.Fields.replicationInterval.Control.Value | Should -Be 180
+                Get-HMADFormProblem -Form $Form | Should -BeNullOrEmpty
+            } finally { Remove-Variable -Name HMADTestFailure -Scope Global }
+        }
+
+        It 'Says nothing when the command of a default gives nothing: the list chooses' {
+            $Form = (New-TestWindow -Directory (New-TestDirectory) -Form 'DhcpScope' -Field @(
+                    @{ field = 'leaseHours'; readOnly = $true; list = @{ command = '1, 12' }; default = @{ command = 'if ($Request.description -eq ''Long'') { 12 } elseif ($Request.description) { 7 }' } }
+                )).Tag.Form
+            $Hours = $Form.Fields.leaseHours
+            [int]$Hours.Control.Value | Should -Be 1
+            $Hours.Link.Message.IsVisible | Should -BeFalse
+            $Form.Fields.description.Control.Text = 'Long'
+            [int]$Hours.Control.Value | Should -Be 12
+            # One it gives and the list does not have is still said.
+            $Form.Fields.description.Control.Text = 'Other'
+            $Hours.Link.MessageText.Text | Should -BeLike '*does not have the value 7.'
+        }
+
+        It 'Knows the name of the only choice of a list' {
+            $Directory = New-TestDirectory
+            $Topology = $Directory.GetReplicationTopology()
+            $Server = @($Topology.Servers | Where-Object { $_.IsDomainController })[0]
+            $Other = @($Topology.Servers | Where-Object { $_.IsDomainController -and $_.DistinguishedName -ne $Server.DistinguishedName })[0]
+            $Name = "$($Other.Name) ($($Other.Site))"
+            $Topology.Servers = @($Server, $Other)
+            $Directory | Add-Member -MemberType ScriptMethod -Name GetReplicationTopology -Value { $script:TestTopology } -Force
+            $script:TestTopology = $Topology
+            foreach ($Change in @{ list = @($Name) }, @{ default = $Name }) {
+                $Directory.WriteFormFile([System.Text.Encoding]::UTF8.GetBytes((@{ version = 1; forms = @{ SiteConnection = @{ fields = @(@{ field = 'fromServer' } + $Change) } } } | ConvertTo-Json -Depth 8)))
+                Clear-HMADFormState
+                $Window = New-OADUCSiteObjectWindow -Directory $Directory -Kind Connection -Context $Server
+                $script:Shown.Add($Window)
+                $Window.Show()
+                $Field = $Window.Tag.Form.Fields.fromServer
+                @($Field.Control.Items).Count | Should -Be 1
+                Get-HMADFormValue -Field $Field | Should -Be $Name
+                Get-HMADFormProblem -Form $Window.Tag.Form | Should -BeNullOrEmpty
+                $Field.Link.Message.IsVisible | Should -BeFalse
+            }
+            # A command reads it whole too: a DHCP server whose options have no vendor class.
+            $script:TestDefinition = @(@(Get-OADUCDhcpServer -Directory (New-TestDirectory))[0].ReadOptionDefinitions() | Where-Object { -not $_.VendorClass })
+            Mock Get-OADUCMemoryDhcpOptionDefinition { $script:TestDefinition }
+            $Window = New-TestWindow -Directory (New-TestDirectory) -Form 'DhcpOption' -Field @{ field = 'option'; default = @{ command = 'if ($Request.vendorClass -eq ''DHCP Standard Options'') { ''015 DNS Domain Name'' } else { ''006 DNS Servers'' }' } }
+            @($Window.Tag.Ui.optionVendorComboBox.Items).Count | Should -Be 1
+            Get-HMADFormValue -Field $Window.Tag.Form.Fields.option | Should -Be '015 DNS Domain Name'
+        }
+
+        It 'Locks and hides both choices of the lockout duration, and gives back the one it started with' {
+            $Directory = New-TestDirectory
+            foreach ($Form in 'PasswordSettings', 'GpoPasswordSettings') {
+                $Window = New-TestWindow -Directory $Directory -Form $Form -Field @{ field = 'lockoutDuration'; readOnly = $true; default = 30 }
+                $Ui = $Window.Tag.Ui
+                $Prefix = if ($Form -eq 'PasswordSettings') { 'editorLock' } else { 'lock' }
+                $For = $Ui["$($Prefix)ForDurationRadio"]
+                $Until = $Ui["$($Prefix)UntilUnlockRadio"]
+                $Lockout = $Window.Tag.Form.Fields.enforceLockout.Control
+                $Lockout.IsChecked = $true
+                @($For.IsEffectivelyEnabled, $Until.IsEffectivelyEnabled) | Should -Be @($false, $false) -Because $Form
+                Close-TestWindow
+                $Window = New-TestWindow -Directory $Directory -Form $Form -Field @{ field = 'lockoutDuration'; visible = @{ command = "`$Request.description -ne 'Hide'" } }
+                $Ui = $Window.Tag.Ui
+                $For = $Ui["$($Prefix)ForDurationRadio"]
+                $Until = $Ui["$($Prefix)UntilUnlockRadio"]
+                $Until.IsChecked = $true
+                $For.IsChecked | Should -BeFalse -Because 'they are still one choice'
+                $Window.Tag.Form.Fields.description.Control.Text = 'Hide'
+                @($For.IsEffectivelyVisible, $Until.IsEffectivelyVisible) | Should -Be @($false, $false)
+                $For.IsChecked | Should -BeTrue
+                $Until.IsChecked | Should -BeFalse
+                Close-TestWindow
+            }
+        }
+
+        It 'Gives back the schedule and the sites of a site link that are hidden' {
+            $Directory = New-TestDirectory -Form 'SiteLink' -Fields '
+                { "field": "schedule", "visible": { "command": "$Request.cost -lt 500" } }, { "field": "sites", "readOnly": { "command": "$Request.cost -ge 500" } }'
+            $Link = @($Directory.ReadReplicationTopology().SiteLinks)[0]
+            $Window = New-OADUCSiteObjectWindow -Directory $Directory -Kind SiteLink -Item $Link
+            $script:Shown.Add($Window)
+            $Window.Show()
+            $State = $Window.Tag
+            $Schedule = @($State.Fields | Where-Object { $_.Key -eq 'Schedule' })[0]
+            $Shown = $Schedule.Summary.Text
+            # As the editor of the schedule does: no replication at all.
+            $Changed = [OADUCReplicationSchedule]::new()
+            for ($Hour = 0; $Hour -lt $Changed.Hours.Count; $Hour++) { $Changed.Hours[$Hour] = 0 }
+            Set-OADUCSiteFormSchedule -Field $Schedule -Schedule $Changed
+            $Box = @($State.Controls.Site.Tag.Children)[0]
+            $Was = $Box.IsChecked
+            $Box.IsChecked = -not $Was
+            @((Get-OADUCSiteObjectWindowSetting -State $State).Keys | Sort-Object) | Should -Be @('Schedule', 'Site')
+            $State.Controls.Cost.Value = 600
+            $Schedule.Summary.Text | Should -Be $Shown
+            $Box.IsChecked | Should -Be $Was
+            @((Get-OADUCSiteObjectWindowSetting -State $State).Keys) | Should -Be @('Cost')
+        }
+
+        It 'Gives back the operator of a condition that is hidden' {
+            $Directory = New-TestDirectory
+            $Window = New-TestWindow -Directory $Directory -Form 'DhcpPolicy' -Field @{ field = 'vendorClass'; visible = @{ command = "`$Request.name -ne 'Hide'" } }
+            $Ui = $Window.Tag.Ui
+            $Ui.policyVendorClassTextBox.Text = 'MSFT 5.0'
+            $Ui.policyVendorClassOperatorComboBox.SelectedIndex = 1
+            $Ui.policyNameTextBox.Text = 'Hide'
+            $Ui.policyVendorClassTextBox.Text | Should -BeNullOrEmpty
+            $Ui.policyVendorClassOperatorComboBox.SelectedIndex | Should -Be 0
+        }
+
+        It 'Keeps the values the window gives an option a command chose, and the option of the command in another class' {
+            $Directory = New-TestDirectory -Form 'DhcpOption' -Fields '
+                { "field": "option", "default": { "command": "if ($Request.vendorClass -eq ''Phones'') { ''002 Phone B'' } else { ''006 DNS Servers'' }" } },
+                { "field": "value", "readOnly": { "command": "$Request.option -like ''006*''" } }'
+            $Server = @(Get-OADUCDhcpServer -Directory $Directory)[0]
+            $script:TestDefinition = @($Server.ReadOptionDefinitions()) + @(
+                [OADUCDhcpOptionDefinition]@{ OptionId = 1; Name = 'Phone A'; Type = 'String'; VendorClass = 'Phones' }
+                [OADUCDhcpOptionDefinition]@{ OptionId = 2; Name = 'Phone B'; Type = 'String'; VendorClass = 'Phones' })
+            Mock Get-OADUCMemoryDhcpOptionDefinition { $script:TestDefinition }
+            $Window = New-OADUCDhcpOptionWindow -DhcpServer $Server -Current @([OADUCDhcpOption]@{ OptionId = 6; Name = 'DNS Servers'; Type = 'IPv4Address'; Value = @('10.0.0.10') })
+            $script:Shown.Add($Window)
+            $Window.Show()
+            $Fields = $Window.Tag.Form.Fields
+            Get-HMADFormValue -Field $Fields.option | Should -Be '006 DNS Servers'
+            $Fields.value.ReadOnly | Should -BeTrue
+            $Window.Tag.Ui.optionValueTextBox.Text | Should -Be '10.0.0.10'
+            # The window chooses the first option of the class itself: nobody chose it.
+            $Window.Tag.Ui.optionVendorComboBox.SelectedIndex = [array]::IndexOf($Window.Tag.Ui.optionVendorComboBox.Tag, 'Phones')
+            Get-HMADFormValue -Field $Fields.option | Should -Be '002 Phone B'
+            # One the user chooses stays.
+            $Window.Tag.Ui.optionComboBox.SelectedIndex = 0
+            $null = Start-HMADFormRule -Rule $Fields.option.Rules.default
+            Get-HMADFormValue -Field $Fields.option | Should -Be '001 Phone A'
+        }
+
+        It 'Keeps the value of Forms.json for a DHCP option where nobody sees or changes it, whatever the window writes' -ForEach @(
+            @{ Key = 'visible'; Value = 'false' }
+            @{ Key = 'readOnly'; Value = 'true' }
+        ) {
+            $Directory = New-TestDirectory -Form 'DhcpOption' -Fields "{ `"field`": `"value`", `"$Key`": $Value, `"default`": `"10.0.0.53`" }"
+            $Server = @(Get-OADUCDhcpServer -Directory $Directory)[0]
+            $Window = New-OADUCDhcpOptionWindow -DhcpServer $Server -Current @(
+                [OADUCDhcpOption]@{ OptionId = 6; Name = 'DNS Servers'; Type = 'IPv4Address'; Value = @('10.0.0.10') }
+                [OADUCDhcpOption]@{ OptionId = 3; Name = 'Router'; Type = 'IPv4Address'; Value = @('10.0.0.1') })
+            $script:Shown.Add($Window)
+            $Window.Show()
+            $Ui = $Window.Tag.Ui
+            foreach ($Option in '003*', '006*', '003*') {
+                $Ui.optionComboBox.SelectedIndex = [array]::IndexOf([bool[]]@($Ui.optionComboBox.Items | ForEach-Object { $_ -like $Option }), $true)
+                $Ui.optionComboBox.SelectedItem | Should -BeLike $Option
+                $Ui.optionValueTextBox.Text | Should -Be '10.0.0.53' -Because $Option
+            }
+        }
+
+        It 'Does not offer another name to a DNS record that exists' {
+            $Directory = New-TestDirectory -Form 'DnsRecord' -Fields '{ "field": "name", "list": [ "www", "mail" ] }'
+            $Zone = @($Directory.GetDnsZones() | Where-Object Kind -EQ 'Forward')[0]
+            $Record = @($Directory.ReadDnsRecords($Zone) | Where-Object { $_.Type -eq 'A' -and $_.Name -ne '@' })[0]
+            $Window = New-OADUCDnsRecordWindow -Directory $Directory -Zone $Zone -Record $Record
+            $script:Shown.Add($Window)
+            $Window.Show()
+            $Box = $Window.Tag.Form.Fields.name.Link.Box
+            $Box.IsEnabled | Should -BeFalse
+            $Box.SelectedItem | Should -Be $Record.Name
+            $Window = New-OADUCDnsRecordWindow -Directory $Directory -Zone $Zone -Type A
+            $script:Shown.Add($Window)
+            $Window.Tag.Form.Fields.name.Link.Box.IsEnabled | Should -BeTrue
         }
     }
 
@@ -314,6 +535,75 @@ InModuleScope -ModuleName HMAD {
                     @($Ui.importGpoSourceComboBox.ItemsSource).Count | Should -Be 4 -Because 'they are the backups of this folder'
                     $Ui.importGpoConfirmButton.IsEnabled | Should -BeTrue
                 }
+                # A list that does not have the folder of the window: it waits for a choice, without an error.
+                Set-TestForm $Ui.Directory "`"ImportGpo`": { `"fields`": [ { `"field`": `"folder`", `"list`": [ $($Fixture | ConvertTo-Json) ] } ] }"
+                $Ui.importGpoPathTextBox.Text = ''
+                Invoke-MenuClick $Ui.importGpoMenuItem
+                $Ui.importGpoErrorTextBlock.Text | Should -BeNullOrEmpty
+                $Ui.importGpoConfirmButton.IsEnabled | Should -BeFalse
+                $Box = (Get-HMADFormLink -Control $Ui.importGpoPathTextBox).Box
+                $Box.SelectedIndex = @($Box.ItemsSource).IndexOf($Fixture)
+                $Ui.importGpoConfirmButton.IsEnabled | Should -BeTrue
+            }
+        }
+
+        It 'Makes a GPO in a domain that has nothing to start from' {
+            foreach ($Change in '"list": [ "Empty GPO" ]', '"default": "Empty GPO"') {
+                Set-TestForm $Directory "`"NewGpo`": { `"fields`": [ { `"field`": `"template`", $Change } ] }"
+                Start-PSGPOManagerWindow -Directory $Directory -OnShown {
+                    param($Ui)
+                    $Ui.domainTreeView.SelectedItem = Get-DomainNode $Ui 'Sites', 'Lyon', 'Users'
+                    Invoke-MenuClick $Ui.createLinkedGpoMenuItem
+                    $Form = (Get-HMADFormLink -Control $Ui.newGpoTemplateComboBox).Field.Form
+                    @($Ui.newGpoTemplateComboBox.Items).Count | Should -Be 1
+                    Get-HMADFormValue -Field $Form.Fields.template | Should -Be 'Empty GPO'
+                    $Form.Fields.template.Link.Message.IsVisible | Should -BeFalse
+                    $Ui.newGpoNameTextBox.Text = 'C - Alone'
+                    Get-HMADFormProblem -Form $Form | Should -BeNullOrEmpty
+                }
+            }
+        }
+
+        It 'Imports the WMI filter of the file shown, under the name the form gives' {
+            $Directory2 = Import-PSGPODirectory -Path (Join-Path $script:GpoSample 'Directory.sample.json')
+            $Files = foreach ($Name in 'Laptops', 'Servers') {
+                $Filter = $Directory2.NewWmiFilter($Name, '', @([pscustomobject]@{ Namespace = 'root\CIMv2'; Query = "SELECT * FROM Win32_$Name" }))
+                $File = Join-Path $TestDrive "$Name.mof"
+                [System.IO.File]::WriteAllBytes($File, (ConvertTo-PSGPOWmiFilterMofByte -Filter $Filter -Domain 'corp.contoso.com'))
+                $File
+            }
+            $null = $Directory.NewWmiFilter('Laptops', '', @([pscustomobject]@{ Namespace = 'root\CIMv2'; Query = 'SELECT * FROM Win32_Battery' }))
+            Start-PSGPOManagerWindow -Directory $Directory -OnShown {
+                param($Ui)
+                Set-TestForm $Ui.Directory "`"ImportWmiFilter`": { `"fields`": [ { `"field`": `"path`", `"list`": $($Files | ConvertTo-Json -Compress) },
+                    { `"field`": `"name`", `"readOnly`": true, `"default`": { `"command`": `"if (`$Request.path) { 'T0 - ' + [IO.Path]::GetFileNameWithoutExtension(`$Request.path) }`" } } ] }"
+                $Ui.domainTreeView.SelectedItem = Get-DomainNode $Ui 'WMI Filters'
+                Invoke-MenuClick $Ui.importWmiFilterMenuItem
+                $Ui.importWmiFilterConfirmButton.IsEnabled | Should -BeFalse
+                $Box = (Get-HMADFormLink -Control $Ui.importWmiFilterPathTextBox).Box
+                foreach ($File in $Files) {
+                    $Box.SelectedIndex = @($Box.ItemsSource).IndexOf($File)
+                    $Ui.importWmiFilterInfoTextBlock.Text | Should -BeLike "*Win32_$([IO.Path]::GetFileNameWithoutExtension($File))"
+                    $Ui.importWmiFilterErrorTextBlock.Text | Should -BeNullOrEmpty -Because 'the domain has Laptops, not the name the command gives'
+                    Invoke-Click $Ui.importWmiFilterReadButton
+                }
+                $Ui.importWmiFilterNameTextBox.Text | Should -Be 'T0 - Servers'
+                Invoke-Click $Ui.importWmiFilterConfirmButton
+                $Ui.importWmiFilterErrorTextBlock.Text | Should -BeNullOrEmpty
+                $Ui.Directory.FindWmiFilter('T0 - Servers').GetQueryText() | Should -BeLike '*Win32_Servers'
+                # Without Forms.json: another file typed is not the one that was read.
+                Set-TestForm $Ui.Directory ''
+                $Ui.domainTreeView.SelectedItem = Get-DomainNode $Ui 'WMI Filters'
+                Invoke-MenuClick $Ui.importWmiFilterMenuItem
+                $Ui.importWmiFilterPathTextBox.Text = $Files[0]
+                Invoke-Click $Ui.importWmiFilterReadButton
+                $Ui.importWmiFilterErrorTextBlock.Text | Should -BeLike "*'Laptops'*"
+                $Ui.importWmiFilterNameTextBox.Text = 'Laptops 2'
+                $Ui.importWmiFilterErrorTextBlock.Text | Should -BeNullOrEmpty
+                $Ui.importWmiFilterConfirmButton.IsEnabled | Should -BeTrue
+                $Ui.importWmiFilterPathTextBox.Text = $Files[1]
+                $Ui.importWmiFilterConfirmButton.IsEnabled | Should -BeFalse
+                $Ui.importWmiFilterInfoTextBlock.Text | Should -BeNullOrEmpty
             }
         }
     }

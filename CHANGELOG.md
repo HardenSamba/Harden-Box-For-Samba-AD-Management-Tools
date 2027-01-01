@@ -7,11 +7,15 @@
 * The forms of HMAD can be those of the domain: one JSON file, `SYSVOL\<domain>\HMAD\Forms.json`, changes the fields of 80 forms ([Forms of the domain](https://hardensamba.github.io/Harden-Box-For-Samba-AD-Management-Tools/en/features/forms/)). A field gets another label, is required, is chosen in a drop-down list, has a default. An attribute the form does not have is added to it, for a user, a group, a computer, a contact and an organizational unit, in the new object and in its properties.
 * A list, a default, and whether a field is shown (`visible`) or read only (`readOnly`, on a colour) can be calculated by a PowerShell command, which has what the form holds in `$Request`. The commands that read a field run again when it changes; `recalculate` has a field run them all, or none. The commands run beside the window, are stopped after their `timeout`, and never get a password.
 * `Get-HMADForm`, `Test-HMADForm`, `Export-HMADForm`, `Import-HMADForm` and `Remove-HMADForm`, and a JSON schema for the editors. `Start-HMAD -FormPath` tries a file before the domain has it.
-* The commands of `Forms.json` run with the account of the administrator who opens the form: whoever writes `SYSVOL\<domain>\HMAD` runs code in Tier 0. Only those of the domain of the computer, or of the account of the session, run, unless `Start-HMAD -FormCommand Always`; `Never` runs none. `Test-PSGPOSecurityPosture` checks the folder (`FormsFolder`).
+* The commands of `Forms.json` run with the account of the administrator who opens the form: whoever writes `SYSVOL\<domain>\HMAD` runs code in Tier 0. Only those of the domain of the computer, or of the account of the session, run, read from a domain controller named in it, unless `Start-HMAD -FormCommand Always`; `Never` runs none. `Test-PSGPOSecurityPosture` checks the folder (`FormsFolder`).
 
 ### Changed
 
 * The logon name of a new user that has an `@` is taken as its whole user principal name, with another suffix than the domain.
+
+### Fixed
+
+* Import a WMI filter: when another file is typed after one was read, the filter of the first one is no longer the one imported.
 
 ## 1.0.0 - preview3
 

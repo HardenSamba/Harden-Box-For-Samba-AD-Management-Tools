@@ -332,17 +332,20 @@ function Initialize-PSGPOManagerGpoFormView {
         $importGpo.Folder = "$($importGpoPathTextBox.Text)".Trim()
         $importGpo.Accepted = $null
         $importGpoErrorTextBlock.Text = ''
-        try {
-            $importGpo.Sources = @(Get-PSGPOImportSource -Path $importGpo.Folder 3>$null)
-        } catch {
-            $importGpoErrorTextBlock.Text = $_.Exception.GetBaseException().Message
+        # No folder yet: nothing to read, and nothing to say.
+        if ($importGpo.Folder) {
+            try {
+                $importGpo.Sources = @(Get-PSGPOImportSource -Path $importGpo.Folder 3>$null)
+            } catch {
+                $importGpoErrorTextBlock.Text = $_.Exception.GetBaseException().Message
+            }
         }
         $importGpoSourceComboBox.ItemsSource = @(foreach ($source in $importGpo.Sources) {
                 Get-PSGPOText '{0} - {1} backup of {2} ({3})' $source.DisplayName $source.Kind (Format-HistoryDate $source.BackedUp) $source.Domain
             })
         $importGpoSourceComboBox.SelectedIndex = if ($importGpo.Sources.Count) { 0 } else { -1 }
         $importGpoConfirmButton.IsEnabled = $importGpo.Sources.Count -gt 0
-        if (-not $importGpo.Sources.Count -and -not $importGpoErrorTextBlock.Text) { $importGpoErrorTextBlock.Text = Get-PSGPOText 'No backup of GPMC or of HMAD in this folder.' }
+        if ($importGpo.Folder -and -not $importGpo.Sources.Count -and -not $importGpoErrorTextBlock.Text) { $importGpoErrorTextBlock.Text = Get-PSGPOText 'No backup of GPMC or of HMAD in this folder.' }
     }
 
     function Submit-ImportGpo {

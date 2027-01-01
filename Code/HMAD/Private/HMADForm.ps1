@@ -196,7 +196,7 @@ function Get-HMADFormCommandUse {
 }
 
 # A command of the JSON: Command, Timeout (seconds), DependsOn (the names of the fields it reads),
-# DependsOnAll (it reads $Request whole).
+# DependsOnAll (it reads $Request whole), Declared (those the file names itself).
 function ConvertTo-HMADFormCommand {
     [CmdletBinding()]
     [OutputType([hashtable])]
@@ -208,16 +208,17 @@ function ConvertTo-HMADFormCommand {
     if (-not $text.Trim()) { throw "The command of $What is empty." }
     $use = Get-HMADFormCommandUse -Command $text
     if ($use.Error) { throw "The command of $What is not PowerShell: $($use.Error)." }
-    $rule = @{ Command = $text; Timeout = 30; DependsOn = [string[]]@($use.Name | Sort-Object -Unique); DependsOnAll = $use.All; Declared = $false; Direct = [string[]]@($use.Direct | Select-Object -Unique) }
+    $rule = @{ Command = $text; Timeout = 30; DependsOn = [string[]]@($use.Name | Sort-Object -Unique); DependsOnAll = $use.All; Declared = [string[]]@(); Direct = [string[]]@($use.Direct | Select-Object -Unique) }
     if ($Table.ContainsKey('timeout')) {
         if ($Table.timeout -isnot [ValueType] -or $Table.timeout -is [bool] -or $Table.timeout % 1 -or $Table.timeout -lt 1 -or $Table.timeout -gt 300) { throw "The timeout of $What must be a number of seconds from 1 to 300." }
         $rule.Timeout = [int]$Table.timeout
     }
     if ($Table.ContainsKey('dependsOn')) {
         if ($Table.dependsOn -is [string] -or $Table.dependsOn -isnot [System.Collections.IList] -or @($Table.dependsOn | Where-Object { $_ -isnot [string] -or -not $_.Trim() }).Count) { throw "'dependsOn' of $What must be an array of names of fields." }
-        $rule.DependsOn = [string[]]@($Table.dependsOn | ForEach-Object { $_.Trim() })
+        # Those it reads where HMAD does not see it, with those HMAD sees.
+        $rule.Declared = [string[]]@($Table.dependsOn | ForEach-Object { $_.Trim() })
+        $rule.DependsOn = [string[]]@(@($use.Name) + $rule.Declared | Where-Object { $_ } | Sort-Object -Unique)
         $rule.DependsOnAll = $false
-        $rule.Declared = $true
     }
     $rule
 }
@@ -339,6 +340,7 @@ function ConvertTo-HMADFormFieldChange {
         $default = $table.default
         if ($Form.Mode -eq 'Edit') { throw "$what has no default: the form changes an object, which has its values." }
         if ($kind -in 'Password', 'Other') { throw "$what cannot have a default." }
+        if ($known -and $known.EditOnly) { throw "$what has no default: only the properties of the object have this field." }
         $where = "The default of '$name' of $($Form.Name)"
         if ($default -is [System.Collections.IDictionary]) {
             $state = ConvertTo-HMADFormState -Data $default -What $where
@@ -350,6 +352,8 @@ function ConvertTo-HMADFormFieldChange {
             $change.Default = [decimal]$default
             if ($change.List -and $change.List.Items.Count -and (ConvertTo-HMADFormNumber -Text ([string]::Format([cultureinfo]::InvariantCulture, '{0}', $default))) -notin @($change.List.Items | ForEach-Object { $_.Value })) { throw "$where is not in its list." }
         } else {
+            # An attribute that is yes or no: as the directory writes it.
+            if ($default -is [bool] -and $change.IsAdded) { $default = "$default".ToUpperInvariant() }
             if ($default -isnot [string] -and $default -isnot [long] -and $default -isnot [decimal]) { throw "$where must be a text, or a command ({ `"command`": `"...`" })." }
             $change.Default = [string]::Format([cultureinfo]::InvariantCulture, '{0}', $default)
             if (-not $change.Default.Trim()) { throw "$where is empty." }
@@ -414,7 +418,7 @@ function ConvertFrom-HMADFormJson {
                 foreach ($direct in @($commands | ForEach-Object { $_.Direct } | Where-Object { $_ -in $script:HMADFormReservedName -and $_ -cnotin $script:HMADFormReservedName } | Select-Object -Unique)) {
                     if (@($form.Fields | Where-Object { $_.Name -eq $direct }).Count) { throw "A command of '$($change.Name)' of $($form.Name) reads `$Request.$direct, which is not the field '$direct' of this form: write `$Request.Values.$direct." }
                 }
-                foreach ($other in @($commands | Where-Object Declared | ForEach-Object { $_.DependsOn })) {
+                foreach ($other in @($commands | ForEach-Object { $_.Declared } | Where-Object { $_ })) {
                     if (-not $fields.Contains($other) -and -not @($form.Fields | Where-Object { $_.Name -eq $other }).Count) { throw "'dependsOn' of '$($change.Name)' of $($form.Name) names '$other', which the form does not have." }
                 }
             }

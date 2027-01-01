@@ -43,7 +43,7 @@ function New-HMADFormField {
         [switch]$Attribute
     )
 
-    $field = @{ Name = $Name; Label = $Label; Kind = $Kind; Control = $Control; IsAttribute = [bool]$Attribute; With = @(); LabelName = ''; LabelVaries = $false; NoLabel = $false; Values = @(); Buttons = @(); Needed = $false; Filled = $false; Page = '' }
+    $field = @{ Name = $Name; Label = $Label; Kind = $Kind; Control = $Control; IsAttribute = [bool]$Attribute; With = @(); LabelName = ''; LabelVaries = $false; NoLabel = $false; Values = @(); Buttons = @(); Needed = $false; Filled = $false; EditOnly = $false; Page = '' }
     foreach ($key in $More.Keys) { $field[$key] = $More[$key] }
     $field
 }
@@ -57,7 +57,7 @@ function Get-HMADFormPasswordSettingField {
 
     $of = { param([string]$Control) if ($Prefix) { $Prefix + $Control.Substring(0, 1).ToUpperInvariant() + $Control.Substring(1) } else { $Control } }
     New-HMADFormField name 'Name' Text (& $of 'nameTextBox') @{ Needed = $true }
-    New-HMADFormField precedence 'Precedence' Number (& $of 'precedenceUpDown')
+    New-HMADFormField precedence 'Precedence' Number (& $of 'precedenceUpDown') @{ Needed = $true }
     New-HMADFormField enforceLength 'Enforce minimum password length' Check (& $of 'enforceLengthCheckBox')
     New-HMADFormField minimumLength 'Minimum password length (characters)' Number (& $of 'minLengthUpDown')
     New-HMADFormField enforceHistory 'Enforce password history' Check (& $of 'enforceHistoryCheckBox')
@@ -73,7 +73,7 @@ function Get-HMADFormPasswordSettingField {
     New-HMADFormField enforceLockout 'Enforce account lockout policy' Check (& $of 'enforceLockoutCheckBox')
     New-HMADFormField lockoutThreshold 'Number of failed logon attempts allowed' Number (& $of 'thresholdUpDown')
     New-HMADFormField lockoutObservation 'Reset failed logon attempts count after (mins)' Number (& $of 'observationUpDown')
-    New-HMADFormField lockoutDuration 'For a duration of (mins)' Number (& $of 'durationUpDown') @{ LabelName = (& $of 'lockForDurationRadio') }
+    New-HMADFormField lockoutDuration 'For a duration of (mins)' Number (& $of 'durationUpDown') @{ LabelName = (& $of 'lockForDurationRadio'); With = @((& $of 'lockForDurationRadio'), (& $of 'lockUntilUnlockRadio')) }
 }
 
 # The conditions of a policy of the DHCP, as its window names them.
@@ -238,26 +238,28 @@ function Get-HMADFormCatalog {
         New-HMADFormField deleteWhenStale 'Delete this record when it becomes stale' Check 'recordAgeCheckBox'
         New-HMADFormField timeToLive 'Time to live (TTL), in seconds' Number 'recordTtlUpDown'
     )
+    # A new zone, or connection, is made without them: its properties have them.
+    $later = @{ EditOnly = $true }
     & $add 'DnsZone' 'DNS - Zone' 'Both' '' @(
         New-HMADFormField direction '' Radio 'zoneForwardRadio' @{ NoLabel = $true; Values = @('Forward', 'Reverse'); Buttons = @('zoneForwardRadio', 'zoneReverseRadio') }
         New-HMADFormField name 'Zone name' Text 'zoneNameTextBox'
         New-HMADFormField network 'Network ID (10.0.2.0/24, or an IPv6 prefix fd00:10::/64)' Text 'zoneNetworkTextBox'
         New-HMADFormField replicationScope 'Active Directory Zone Replication Scope' Choice 'zonePartitionComboBox' @{ Values = @('Forest', 'Domain', 'Legacy') }
         New-HMADFormField dynamicUpdate 'Dynamic updates' Choice 'zoneUpdateComboBox' @{ Values = @('Secure', 'NonsecureAndSecure', 'None') }
-        New-HMADFormField aging 'Scavenge stale resource records' Check 'zoneAgingCheckBox'
-        New-HMADFormField noRefreshInterval 'No-refresh interval (hours)' Number 'zoneNoRefreshUpDown'
-        New-HMADFormField refreshInterval 'Refresh interval (hours)' Number 'zoneRefreshIntervalUpDown'
-        New-HMADFormField primaryServer 'Primary server' Text 'zonePrimaryTextBox'
-        New-HMADFormField responsiblePerson 'Responsible person' Text 'zoneResponsibleTextBox'
-        New-HMADFormField soaRefresh 'Refresh interval (seconds)' Number 'zoneSoaRefreshUpDown'
-        New-HMADFormField soaRetry 'Retry interval (seconds)' Number 'zoneSoaRetryUpDown'
-        New-HMADFormField soaExpire 'Expires after (seconds)' Number 'zoneSoaExpireUpDown'
-        New-HMADFormField soaMinimum 'Minimum (default) TTL (seconds)' Number 'zoneSoaMinimumUpDown'
+        New-HMADFormField aging 'Scavenge stale resource records' Check 'zoneAgingCheckBox' $later
+        New-HMADFormField noRefreshInterval 'No-refresh interval (hours)' Number 'zoneNoRefreshUpDown' $later
+        New-HMADFormField refreshInterval 'Refresh interval (hours)' Number 'zoneRefreshIntervalUpDown' $later
+        New-HMADFormField primaryServer 'Primary server' Text 'zonePrimaryTextBox' $later
+        New-HMADFormField responsiblePerson 'Responsible person' Text 'zoneResponsibleTextBox' $later
+        New-HMADFormField soaRefresh 'Refresh interval (seconds)' Number 'zoneSoaRefreshUpDown' $later
+        New-HMADFormField soaRetry 'Retry interval (seconds)' Number 'zoneSoaRetryUpDown' $later
+        New-HMADFormField soaExpire 'Expires after (seconds)' Number 'zoneSoaExpireUpDown' $later
+        New-HMADFormField soaMinimum 'Minimum (default) TTL (seconds)' Number 'zoneSoaMinimumUpDown' $later
     )
 
     # The DHCP.
     & $add 'DhcpScope' 'DHCP - Scope' 'Both' '' @(
-        New-HMADFormField name 'Name' Text 'scopeNameTextBox'
+        New-HMADFormField name 'Name' Text 'scopeNameTextBox' @{ Needed = $true }
         New-HMADFormField description 'Description' Text 'scopeDescriptionTextBox'
         New-HMADFormField startAddress 'Start IP address' Text 'scopeStartTextBox' @{ Needed = $true }
         New-HMADFormField endAddress 'End IP address' Text 'scopeEndTextBox' @{ Needed = $true }
@@ -335,7 +337,7 @@ function Get-HMADFormCatalog {
     & $add 'SiteSettings' 'Sites - NTDS Site Settings' 'Edit' '' @(New-HMADFormField universalGroupCaching 'Enable Universal Group Membership Caching' Check 'UniversalGroupCaching')
     & $add 'SiteServer' 'Sites - Server' 'Edit' '' @($description, (New-HMADFormField bridgeheadTransports 'Preferred bridgehead server for' Other 'BridgeheadTransport'))
     & $add 'SiteServerSettings' 'Sites - NTDS Settings' 'Edit' '' @(New-HMADFormField globalCatalog 'Global catalog' Check 'GlobalCatalog')
-    & $add 'SiteConnection' 'Sites - Connection' 'Both' '' @((New-HMADFormField name 'Name' Text 'Name'), (New-HMADFormField fromServer 'Replicate from' Choice 'FromServer'), (New-HMADFormField enabled 'Enabled' Check 'Enabled'), $schedule, $description)
+    & $add 'SiteConnection' 'Sites - Connection' 'Both' '' @((New-HMADFormField name 'Name' Text 'Name'), (New-HMADFormField fromServer 'Replicate from' Choice 'FromServer'), (New-HMADFormField enabled 'Enabled' Check 'Enabled' $later), $schedule, (New-HMADFormField description 'Description' Text 'Description' $later))
 
     # The Group Policy.
     & $add 'NewGpo' 'Group Policy - New GPO' 'New' '' @(

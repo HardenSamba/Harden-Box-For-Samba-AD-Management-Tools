@@ -230,6 +230,14 @@ function New-OADUCSiteObjectWindow {
     # The form as the domain wants it (Forms.json).
     $formName = @{ Site = 'Site'; Subnet = 'Subnet'; SiteLink = 'SiteLink'; SiteLinkBridge = 'SiteLinkBridge'; Transport = 'SiteTransport'; SiteSettings = 'SiteSettings'; Server = 'SiteServer'; NtdsSettings = 'SiteServerSettings'; Connection = 'SiteConnection' }[$Kind]
     if ($formName) { $state.Form = Initialize-HMADForm -Name $formName -Directory $Directory -Ui $state.Controls -Action $(if ($new) { 'New' } else { 'Edit' }) -Window $window -DistinguishedName "$dn" -ErrorBlock $ui.siteObjectErrorTextBlock }
+    # A schedule that is hidden has again the hours it started with.
+    if ($state.Form) {
+        $state.Form.OnRestore = {
+            param($Field)
+            $of = $Field.Form.Window.Tag
+            foreach ($each in @($of.Fields | Where-Object { $_.Type -eq 'Schedule' -and $_.Key -eq $Field.Spec.Control })) { Set-OADUCSiteFormSchedule -Field $each -Schedule $each.Value }
+        }
+    }
     $window
 }
 
@@ -318,16 +326,15 @@ function Add-OADUCSiteFormControl {
                 $line.Spacing = 12
                 $summary = [Avalonia.Controls.TextBlock]::new()
                 $summary.VerticalAlignment = [Avalonia.Layout.VerticalAlignment]::Center
-                $summary.Text = Get-OADUCReplicationScheduleText -Schedule $field.Value
                 $null = $summary.Bind([Avalonia.Controls.TextBlock]::ForegroundProperty, $primary)
                 $button = [Avalonia.Controls.Button]::new()
                 $button.Content = Get-OADUCText 'Change Schedule...'
-                $button.Tag = @{ State = $State; Field = $field; Summary = $summary }
+                $button.Tag = @{ State = $State; Field = $field }
                 $button.Add_Click({ param($control) Open-OADUCSiteScheduleEditor -Tag $control.Tag })
                 $line.Children.Add($button)
                 $line.Children.Add($summary)
-                # The schedule shown: a copy, changed by the editor, written by OK.
-                $field.Current = if ($field.Value) { [OADUCReplicationSchedule]::FromBytes($field.Value.ToBytes()) } else { $null }
+                $field.Summary = $summary
+                Set-OADUCSiteFormSchedule -Field $field -Schedule $field.Value
                 $line
             }
         }
@@ -340,6 +347,16 @@ function Add-OADUCSiteFormControl {
     }
 }
 
+# The schedule a field shows: a copy, changed by the editor, written by OK.
+function Set-OADUCSiteFormSchedule {
+    [CmdletBinding()]
+    [Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSUseShouldProcessForStateChangingFunctions', '', Justification = 'A field of a window.')]
+    param([Parameter(Mandatory)] [hashtable]$Field, [AllowNull()] [OADUCReplicationSchedule]$Schedule)
+
+    $Field.Current = if ($Schedule) { [OADUCReplicationSchedule]::FromBytes($Schedule.ToBytes()) } else { $null }
+    $Field.Summary.Text = Get-OADUCReplicationScheduleText -Schedule $Field.Current
+}
+
 # The schedule editor of a field, owned by the window of the field: OK gives the schedule changed.
 function Open-OADUCSiteScheduleEditor {
     [CmdletBinding()]
@@ -348,8 +365,7 @@ function Open-OADUCSiteScheduleEditor {
     $field = $Tag.Field
     $editor = New-OADUCScheduleWindow -Schedule $field.Current -Kind $field.ScheduleKind -Context $Tag -OnAccept {
         param($Schedule, $Context)
-        $Context.Field.Current = $Schedule
-        $Context.Summary.Text = Get-OADUCReplicationScheduleText -Schedule $Schedule
+        Set-OADUCSiteFormSchedule -Field $Context.Field -Schedule $Schedule
     }
     # Kept in the state of the window that opened it: the tests drive it there.
     $Tag.State.ScheduleWindow = $editor

@@ -208,7 +208,8 @@ function Get-HMADFormChoiceName {
     param([Parameter(Mandatory)] [hashtable]$Field)
 
     $names = Get-HMADFormChoice -Control $Field.Control
-    $known = if ($Field.Spec.Values.Count) { [string[]]$Field.Spec.Values } elseif ($Field.Control.Tag -is [string[]]) { $Field.Control.Tag } else { @() }
+    # An array, for a list of one value too: its first letter is not its name.
+    $known = [string[]]@(if ($Field.Spec.Values.Count) { $Field.Spec.Values } elseif ($Field.Control.Tag -is [string[]]) { $Field.Control.Tag })
     for ($i = 0; $i -lt [Math]::Min($known.Count, $names.Count); $i++) { $names[$i] = $known[$i] }
     , $names
 }
@@ -242,15 +243,24 @@ function Get-HMADFormValue {
     }
 }
 
-# What a choice, or buttons, have when nothing is said: what the window had when the form opened, else what it
-# has now, else its first one. Nothing only where the window had nothing: a window reads no choice as another one.
+# What a choice, buttons or a number have when nothing is said: what the window had when the form opened, else
+# what it has now, else the first one of the list. Nothing only where the window had nothing: a window reads no
+# choice as another one, and no number as 0 (a password without a minimum length).
 function Get-HMADFormOwnChoice {
     [CmdletBinding()]
     [OutputType([string])]
     param([Parameter(Mandatory)] [hashtable]$Field)
 
     if (-not $Field.Own) { return '' }
-    $names = if ($Field.Kind -ne 'Radio') { Get-HMADFormChoiceName -Field $Field } elseif ($Field.List) { [string[]]@($Field.List.Items | ForEach-Object { $_.Value }) } else { [string[]]$Field.Spec.Values }
+    if ($Field.Kind -eq 'Number') {
+        # Any number, unless a list says which. While the list has none, the number stays: OK waits for one of the list.
+        if (-not $Field.List -or -not $Field.Loaded) { return $Field.Own }
+        $names = [string[]]@($Field.Items | ForEach-Object { $_.Value })
+        foreach ($each in $Field.Own, (ConvertTo-HMADFormNumber -Text "$($Field.Control.Value)")) { if ($each -and $each -in $names) { return $each } }
+        if ($names.Count) { return $names[0] } else { return $Field.Own }
+    }
+    # The comma: an array, for a list of one value too.
+    $names = if ($Field.Kind -ne 'Radio') { Get-HMADFormChoiceName -Field $Field } elseif ($Field.List) { , [string[]]@($Field.List.Items | ForEach-Object { $_.Value }) } else { , [string[]]$Field.Spec.Values }
     foreach ($each in $Field.Own, (Get-HMADFormValue -Field $Field)) { if ($each -and $each -in $names) { return $each } }
     if ($names.Count) { $names[0] } else { '' }
 }
@@ -262,24 +272,36 @@ function Set-HMADFormValue {
     [OutputType([bool])]
     param([Parameter(Mandatory)] [hashtable]$Field, [AllowNull()] $Value, [string]$Label)
 
+    # What changes meanwhile is not what the window fills itself.
+    $before = $Field.Writing
+    $Field.Writing = $true
+    try { Write-HMADFormControl -Field $Field -Value $Value -Label $Label } finally { $Field.Writing = $before }
+}
+
+function Write-HMADFormControl {
+    [CmdletBinding()]
+    [OutputType([bool])]
+    param([Parameter(Mandatory)] [hashtable]$Field, [AllowNull()] $Value, [string]$Label)
+
     $control = $Field.Control
     switch ($Field.Kind) {
         'Number' {
-            if ($null -eq $Value -or "$Value" -eq '') { $control.Value = $null; return $true }
+            if ("$Value" -eq '') { $Value = Get-HMADFormOwnChoice -Field $Field }
+            if ("$Value" -eq '') { $control.Value = $null; return $true }
             $number = [decimal]0
             if (-not [decimal]::TryParse("$Value", [System.Globalization.NumberStyles]::Number, [cultureinfo]::InvariantCulture, [ref]$number)) { return $false }
             $control.Value = $number
         }
         'Check' { $control.IsChecked = [bool]$Value }
         'Radio' {
-            if ("$Value" -eq '') { $Value = $Field.Given = Get-HMADFormOwnChoice -Field $Field }
+            if ("$Value" -eq '') { $Value = Get-HMADFormOwnChoice -Field $Field }
             $index = [Array]::FindIndex([string[]]$Field.Spec.Values, [Predicate[string]] { param($each) $each -eq "$Value" })
             if ($index -lt 0) { return -not $Value }
             $Field.Buttons[$index].IsChecked = $true
         }
         'Choice' {
             if ("$Value" -eq '') {
-                $Value = $Field.Given = Get-HMADFormOwnChoice -Field $Field
+                $Value = Get-HMADFormOwnChoice -Field $Field
                 if (-not $Value) { $control.SelectedIndex = -1; return $true }
             }
             $names = Get-HMADFormChoiceName -Field $Field
@@ -589,10 +611,11 @@ function Update-HMADFormLook {
     $link.Holder.IsVisible = $Field.Visible -and $Field.Control.IsVisible
     $link.Inner.IsVisible = -not $hasBox -and -not ($locked -and $isText)
     if ($hasBox) {
-        # It cannot be opened while it is read, nor when the window disables its control.
+        # It cannot be opened while it is read, nor when the window disables its control, or only shows it (the name of
+        # a record that exists).
         $reading = $Field.Rules['list'] -and $Field.Rules['list'].Reading
         $link.Box.IsVisible = -not $locked
-        $link.Box.IsEnabled = $Field.Control.IsEnabled -and -not $reading
+        $link.Box.IsEnabled = $Field.Control.IsEnabled -and -not $reading -and -not ($Field.Control -is [Avalonia.Controls.TextBox] -and $Field.Control.IsReadOnly)
         $link.Box.PlaceholderText = if ($reading) { Get-PSGPOText 'Reading the list...' } elseif ($Field.Loaded -and -not @($Field.Items).Count) { Get-PSGPOText 'No value to choose' } else { '' }
     }
     if ($link.View) {
@@ -613,20 +636,79 @@ function Set-HMADFormFieldVisible {
     $was = $Field.Visible
     $Field.Visible = $Visible
     foreach ($other in $Field.Others) { (Add-HMADFormHolder -Control $other).Holder.IsVisible = $Visible }
-    if ($Visible) { foreach ($rule in @($Field.Rules.Values | Where-Object { $_.Stale })) { Start-HMADFormRule -Rule $rule } }
-    elseif ($was) { Restore-HMADFormStart -Field $Field }
+    if ($Visible) {
+        foreach ($rule in @($Field.Rules.Values | Where-Object { $_.Stale })) { Start-HMADFormRule -Rule $rule }
+        # Its list was not followed while it was hidden.
+        if (-not $was -and $Field.Loaded -and $Field.Link.Box) {
+            if ($Field.Rules['list'] -and $Field.Rules['list'].Reading) { $Field.Link.Busy = $true; try { $Field.Link.Box.SelectedIndex = -1 } finally { $Field.Link.Busy = $false } }
+            else { Set-HMADFormItem -Field $Field -Item $Field.Items }
+        }
+    } elseif ($was) { Restore-HMADFormStart -Field $Field }
     Update-HMADFormLook -Field $Field
     if ($was -ne $Visible -and $Field.Form.OnVisible) { & $Field.Form.OnVisible $Field.Form }
 }
 
+# The value Forms.json gives to a field: the one its command calculated, or its default; nothing when there is none.
+function Get-HMADFormGiven {
+    [CmdletBinding()]
+    [OutputType([hashtable])]
+    param([Parameter(Mandatory)] [hashtable]$Field)
+
+    if ($Field.Kept) { return }
+    if ($Field.Computed) { if ("$($Field.Computed.Value)") { $Field.Computed }; return }
+    if ($Field.Change -and $null -ne $Field.Change.Default) { @{ Value = $Field.Change.Default; Label = '' } }
+}
+
+# The window has just chosen a value itself (the first option of another vendor class): it is not one the
+# user chose, and the one of Forms.json takes its place when the window has it.
+function Reset-HMADFormChoice {
+    [CmdletBinding()]
+    [Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSUseShouldProcessForStateChangingFunctions', '', Justification = 'A value of a window.')]
+    param([AllowNull()] [hashtable]$Form, [Parameter(Mandatory)] [string]$Name)
+
+    if (-not $Form -or $Form.Closed -or -not $Form.Fields.Contains($Name)) { return }
+    $field = $Form.Fields[$Name]
+    $field.Typed = $false
+    $given = Get-HMADFormGiven -Field $field
+    if (-not $given) { return }
+    $before = $Form.Applying
+    $Form.Applying = $true
+    try { $null = Set-HMADFormValue -Field $field -Value $given.Value -Label "$($given.Label)" } finally { $Form.Applying = $before }
+}
+
+# What the parts of a control have that its value does not say: the boxes of a list of check boxes, the text of
+# the members of a group, the operator beside a condition.
+function Get-HMADFormPart {
+    [CmdletBinding()]
+    [OutputType([hashtable])]
+    param([Parameter(Mandatory)] [hashtable]$Field)
+
+    $parts = @(if ($Field.Kind -eq 'Other') { $Field.Control; [Avalonia.LogicalTree.LogicalExtensions]::GetLogicalDescendants($Field.Control) })
+    $parts += @($Field.Attached | Where-Object { $_ -isnot [Avalonia.Controls.TextBox] })
+    foreach ($part in $parts) {
+        # A radio button is a check box here.
+        if ($part -is [Avalonia.Controls.Primitives.ToggleButton]) { @{ Control = $part; Name = 'IsChecked'; Value = $part.IsChecked } }
+        elseif ($part -is [Avalonia.Controls.ComboBox]) { @{ Control = $part; Name = 'SelectedIndex'; Value = $part.SelectedIndex } }
+        elseif ($part -is [Avalonia.Controls.TextBox]) { @{ Control = $part; Name = 'Text'; Value = $part.Text } }
+    }
+}
+
+# A field has again the value it started with, whatever was typed.
 function Restore-HMADFormStart {
     [CmdletBinding()]
     param([Parameter(Mandatory)] [hashtable]$Field)
 
     $Field.Typed = $false
     if ($Field.IsFixed) { return }
+    foreach ($part in $Field.Start.Parts) { $part.Control.($part.Name) = $part.Value }
+    if ($Field.Kind -eq 'Other') {
+        # What its controls do not hold: the window puts it back (the hours of a schedule).
+        if ($Field.Form.OnRestore) { & $Field.Form.OnRestore $Field }
+        return
+    }
+    $given = Get-HMADFormGiven -Field $Field
     # The window fills it from the others: what it wrote last, then it goes on.
-    if ($Field.Spec.Filled -and -not $Field.Computed) {
+    if ($Field.Spec.Filled -and -not $Field.Computed -and -not $given) {
         if ($null -eq $Field.Filled) { return }
         $null = Set-HMADFormValue -Field $Field -Value $Field.Filled
         if ($Field.Form.OnFill) { & $Field.Form.OnFill $Field }
@@ -636,7 +718,7 @@ function Restore-HMADFormStart {
         foreach ($box in @($Field.Control) + @($Field.Others | Where-Object { $_ -is [Avalonia.Controls.TextBox] })) { $box.Text = '' }
         return
     }
-    $start = if ($Field.Computed) { $Field.Computed } else { $Field.Start }
+    $start = if ($Field.Computed) { $Field.Computed } elseif ($given) { $given } else { $Field.Start }
     $null = Set-HMADFormValue -Field $Field -Value $start.Value -Label "$($start.Label)"
 }
 
@@ -653,6 +735,7 @@ function Update-HMADFormStart {
         $field.Start = @{ Value = $(if ($field.Kind -eq 'Values') { , [string[]]@($value) } else { $value }); Label = $(if ($field.Kind -eq 'Reference' -and $field.Edit) { "$($field.Edit.Name.Text)" } else { '' }) }
         # A date can have a text that is no value (Never).
         $field.Start.Empty = $null -eq $field.Default -and (Test-HMADFormEmpty -Field $field)
+        $field.Start.Parts = @(if (-not $field.IsFixed) { Get-HMADFormPart -Field $field })
         $field.Computed = $null
         $field.Typed = $false
         if ($field.Spec.Filled) { $field.Filled = Get-HMADFormValue -Field $field }
@@ -687,6 +770,8 @@ function Set-HMADFormItem {
 
     $Field.Items = [hashtable[]]@($Item)
     $Field.Loaded = $true
+    # Hidden, it has the value it started with: the list says something again once the field is shown.
+    if (-not $Field.Visible) { return }
     # A value typed or chosen that the list does not have any more: the one of the command again.
     if ($Field.Typed -and $Field.Computed -and -not $Field.Kept -and "$(Get-HMADFormValue -Field $Field)" -notin @(Select-HMADFormItem -Field $Field -Item $Field.Items | ForEach-Object { $_.Value })) {
         $Field.Typed = $false
@@ -714,40 +799,58 @@ function Set-HMADFormItem {
             }
         }
     }
-    Update-HMADFormList -Field $Field
+    Update-HMADFormList -Field $Field -Listed:(-not ($Field.Rules['list'] -and $Field.Rules['list'].Problem))
 }
 
-# The drop-down list as its items and the value of the control are now.
+# The drop-down list as its items and the value of the control are now. Not for a hidden field: see above.
+# -Listed: the list has just been read. Only then a value it does not have was chosen in the one of before; else the
+# window wrote it, such as the one the directory has now, or nobody knows what the list has.
 function Update-HMADFormList {
     [CmdletBinding()]
-    param([Parameter(Mandatory)] [hashtable]$Field)
+    param([Parameter(Mandatory)] [hashtable]$Field, [switch]$Listed)
 
     $link = $Field.Link
-    if (-not $Field.Loaded -or $link.Busy) { return }
+    if (-not $Field.Loaded -or $link.Busy -or -not $Field.Visible) { return }
     $forgotten = $false
+    # A choice of the window always has a value, and a number that had one too: empty, 0 would be written.
+    $always = $Field.Kind -eq 'Choice' -or ($Field.Kind -eq 'Number' -and $Field.Own)
     $link.Busy = $true
     try {
         $items = [System.Collections.Generic.List[hashtable]]::new()
         $shown = [hashtable[]]@(Select-HMADFormItem -Field $Field -Item $Field.Items)
         # No value is a choice too, unless the field is required or always has one.
-        if (-not $Field.Required -and $Field.Kind -ne 'Choice') { $items.Add(@{ Value = ''; Label = '' }) }
+        if (-not $Field.Required -and -not $always) { $items.Add(@{ Value = ''; Label = '' }) }
         foreach ($each in $shown) { $items.Add($each) }
-        $value = "$(Get-HMADFormValue -Field $Field)"
-        if ($Field.Kind -eq 'Number') { $value = ConvertTo-HMADFormNumber -Text $value }
-        $index = -1
-        for ($i = 0; $i -lt $items.Count; $i++) { if ($items[$i].Value -ceq $value) { $index = $i; break } }
-        if ($index -lt 0) { for ($i = 0; $i -lt $items.Count; $i++) { if ($items[$i].Value -eq $value) { $index = $i; break } } }
-        if ($index -lt 0 -and $value) {
-            if (-not $Field.Kept) {
-                # A choice of the window always has a value: the first one of the list.
-                $first = if ($Field.Kind -eq 'Choice' -and $items.Count) { $items[0] }
-                $null = Set-HMADFormValue -Field $Field -Value $(if ($first) { $first.Value } else { '' })
-                if ($first) { $Field.Given = $first.Value }
-                $index = if ($first) { 0 } elseif ($items.Count -and -not $items[0].Value) { 0 } else { -1 }
-                $forgotten = $true
-                # Its command, or the window, gives it one again.
+        $read = { param($Value) if ($Field.Kind -eq 'Number') { ConvertTo-HMADFormNumber -Text "$Value" } else { "$Value" } }
+        $find = {
+            param([string]$Value)
+            for ($i = 0; $i -lt $items.Count; $i++) { if ($items[$i].Value -ceq $Value) { return $i } }
+            for ($i = 0; $i -lt $items.Count; $i++) { if ($items[$i].Value -eq $Value) { return $i } }
+            -1
+        }
+        $value = & $read (Get-HMADFormValue -Field $Field)
+        $index = & $find $value
+        if ($index -lt 0 -and $value -and -not $Field.Kept) {
+            # A choice and a number: the one of the window when the list has it, else the first one.
+            $at = if ($Field.Own) { [Math]::Max((& $find "$($Field.Own)"), 0) } else { 0 }
+            $first = if ($always -and $items.Count) { $items[$at] }
+            # What it started with is what the list gives, not what the list does not have.
+            if ($first -and $value -eq (& $read $Field.Start.Value)) { $Field.Start.Value = $first.Value }
+            $null = Set-HMADFormValue -Field $Field -Value $(if ($first) { $first.Value } else { '' })
+            $index = if ($first) { $at } elseif ($items.Count -and -not $items[0].Value) { 0 } else { -1 }
+            $forgotten = (& $read (Get-HMADFormValue -Field $Field)) -cne $value
+            # Its command, or the window, gives it one again.
+            $Field.Typed = $false
+        } elseif ($index -lt 0 -and $value) {
+            # The value of the object stays, not the one chosen in the list of before.
+            if ($Listed -and $value -ne (& $read $Field.Start.Value) -and -not ($Field.Spec.Filled -and $value -eq "$($Field.Filled)")) {
+                $null = Set-HMADFormValue -Field $Field -Value $Field.Start.Value -Label "$($Field.Start.Label)"
                 $Field.Typed = $false
-            } else {
+                $forgotten = $true
+                $value = & $read (Get-HMADFormValue -Field $Field)
+                $index = & $find $value
+            }
+            if ($index -lt 0 -and $value) {
                 $label = if ($Field.Kind -eq 'Reference') { "$($Field.Edit.Name.Text)" } elseif ($Field.Kind -eq 'Choice') { (Get-HMADFormChoice -Control $Field.Control)[$Field.Control.SelectedIndex] } else { $value }
                 $items.Insert(0, @{ Value = $value; Label = $label })
                 $index = 0
@@ -776,7 +879,6 @@ function Update-HMADFormFromList {
     try { $null = Set-HMADFormValue -Field $field -Value $item.Value -Label "$($item.Label)" } finally { $Link.Busy = $false }
     # Chosen is typed: the window, or a command, does not write over it.
     $field.Typed = [bool]$item.Value
-    $field.Given = $null
     Update-HMADFormDependent -Form $field.Form -Name $field.Name
 }
 
@@ -802,6 +904,15 @@ function Register-HMADFormControl {
     }
 }
 
+# The property of a control that has the value of its field.
+function Get-HMADFormProperty {
+    [CmdletBinding()]
+    [OutputType([string])]
+    param([Parameter(Mandatory)] [string]$Kind)
+
+    switch ($Kind) { 'Number' { 'Value' } { $_ -in 'Check', 'Radio' } { 'IsChecked' } 'Choice' { 'SelectedIndex' } default { 'Text' } }
+}
+
 function Update-HMADFormFromControl {
     [CmdletBinding()]
     param([Parameter(Mandatory)] [hashtable]$Field, [Parameter(Mandatory)] [string]$Property)
@@ -810,10 +921,22 @@ function Update-HMADFormFromControl {
     if ($Property -in 'IsVisible', 'IsEnabled') { Update-HMADFormLook -Field $Field; return }
     if ($link.View -and $link.View.IsVisible) { $link.ViewText.Text = Get-HMADFormShownText -Field $Field }
     if ($link.Busy) { return }
-    # Typed, not filled by the window from another field.
-    if (-not $Field.Form.Applying) {
-        if ($Field.Control.IsKeyboardFocusWithin) { $Field.Typed = -not (Test-HMADFormEmpty -Field $Field) }
-        elseif ($Field.Spec.Filled) { $Field.Filled = Get-HMADFormValue -Field $Field }
+    $form = $Field.Form
+    if ($Property -eq (Get-HMADFormProperty -Kind $Field.Kind) -and -not $Field.Writing) {
+        $byUser = -not $form.Applying -and -not $form.Starting
+        # Its menu (Cut, Paste) has the keyboard while it is open.
+        $menu = $Field.Control.ContextFlyout
+        if ($byUser -and (-not $Field.Spec.Filled -or $Field.Control.IsKeyboardFocusWithin -or ($menu -and $menu.IsOpen))) {
+            # Typed or chosen: it stays, until it is emptied.
+            $Field.Typed = -not (Test-HMADFormEmpty -Field $Field)
+        } elseif ($Field.Spec.Filled) {
+            # Filled by the window from another field, not typed.
+            $Field.Filled = Get-HMADFormValue -Field $Field
+            $Field.Typed = $false
+            # Nobody could correct it there: it has the value of Forms.json.
+            $given = if (-not $Field.Visible -or $Field.ReadOnly) { Get-HMADFormGiven -Field $Field }
+            if ($given) { $null = Set-HMADFormValue -Field $Field -Value $given.Value -Label "$($given.Label)" }
+        }
     }
     if ($Field.List) { Update-HMADFormList -Field $Field }
     if ($Property -notin 'ItemsSource', 'ItemCount') { Update-HMADFormDependent -Form $Field.Form -Name $Field.Name }
@@ -960,13 +1083,15 @@ function Initialize-HMADForm {
         Name = $spec.Name; Action = $Action; Directory = $Directory; Window = $Window; Container = $Container; DistinguishedName = $DistinguishedName; SelectWindow = $null
         Fields = [System.Collections.Specialized.OrderedDictionary]::new([System.StringComparer]::OrdinalIgnoreCase); Closed = $false; Starting = $true
         # The rules that wait for the end of the typing; how many times each field changed since the user did.
-        Timer = $null; Waiting = [System.Collections.Generic.List[hashtable]]::new(); Wave = @{}; Applying = $false; OnVisible = $null; OnFill = $null
+        Timer = $null; Waiting = [System.Collections.Generic.List[hashtable]]::new(); Wave = @{}; Applying = $false; OnVisible = $null; OnFill = $null; OnRestore = $null
     }
     $problems = [System.Collections.Generic.List[string]]::new()
     # The commands of the domain: not run for a domain this computer and this account are not of.
     $allowed = Test-HMADFormCommandAllowed -Directory $Directory
     if (-not $allowed -and @($changes.Values | Where-Object { $_.Rules.Count -or ($_.List -and $_.List.Command) }).Count) {
-        $problems.Add($(if ($script:HMADFormCommandMode -eq 'Never') { Get-PSGPOText 'The commands of this form are not run: HMAD was started without them.' } else { Get-PSGPOText 'The commands of this form are not run: {0} is not the domain of this computer nor of this account. Start-HMAD -FormCommand Always runs them.' $Directory.DomainName }))
+        $problems.Add($(if ($script:HMADFormCommandMode -eq 'Never') { Get-PSGPOText 'The commands of this form are not run: HMAD was started without them.' }
+                elseif (-not (Test-HMADFormServerName -Directory $Directory)) { Get-PSGPOText 'The commands of this form are not run: the name of the server {0} is not in the domain {1}. Start-HMAD -FormCommand Always runs them.' $Directory.Server $Directory.DomainName }
+                else { Get-PSGPOText 'The commands of this form are not run: {0} is not the domain of this computer nor of this account. Start-HMAD -FormCommand Always runs them.' $Directory.DomainName }))
     }
     $make = {
         param([hashtable]$Spec, [AllowNull()] $Change, [hashtable]$Given)
@@ -974,7 +1099,7 @@ function Initialize-HMADForm {
             Form = $form; Name = $Spec.Name; Spec = $Spec; Kind = $(if ($Given.Kind) { $Given.Kind } else { $Spec.Kind }); Control = $Given.Control; Label = $Given.Label; Edit = $Given.Edit
             Buttons = @($Given.Buttons | Where-Object { $_ }); Others = [System.Collections.Generic.List[object]]::new(); Link = Get-HMADFormLink -Control $Given.Control
             Change = $Change; Caption = ''; Visible = $true; Required = $false; Default = $null; List = $null; Items = $null; Loaded = $false; IsAdded = $false; Schema = $null
-            ReadOnly = $false; Recalculate = $null; Rules = [ordered]@{}; Start = $null; Computed = $null; Filled = $null; Typed = $false; Own = ''; Given = $null; Attached = @(foreach ($button in $Spec.With) { if ($Ui[$button]) { $Ui[$button] } })
+            ReadOnly = $false; Recalculate = $null; Rules = [ordered]@{}; Start = $null; Computed = $null; Filled = $null; Typed = $false; Writing = $false; Settled = $false; Own = ''; Attached = @(foreach ($button in $Spec.With) { if ($Ui[$button]) { $Ui[$button] } })
             With = @($Given.With | Where-Object { $_ }); IsFixed = [bool]$Given.IsFixed; FixedValue = $Given.Value
             # It has its value: the one of the object, or of what the window was opened from.
             Kept = $Action -eq 'Edit' -or $Spec.Name -in $Keep
@@ -997,10 +1122,11 @@ function Initialize-HMADForm {
             } elseif ($Action -ne 'Edit') {
                 # Nothing says it, or nothing fills it: it is typed. An object that exists has its values.
                 if ($Change.Rules.Contains('readOnly') -or $Change.Rules.Contains('default')) { $field.ReadOnly = $false }
-                if ($Spec.Needed -and $Change.Rules.Contains('default')) { $field.Visible = $true }
+                if ($Change.Rules.Contains('default')) { $field.Visible = $true }
             }
         }
         if ($field.Kind -in 'Choice', 'Radio' -and -not $field.IsFixed) { $field.Own = "$(Get-HMADFormValue -Field $field)" }
+        elseif ($field.Kind -eq 'Number' -and -not $field.IsFixed) { $field.Own = ConvertTo-HMADFormNumber -Text "$(Get-HMADFormValue -Field $field)" }
         $field
     }
 
@@ -1182,8 +1308,10 @@ function Get-HMADFormProblem {
             Start-HMADFormRule -Rule $list
             return Get-PSGPOText 'The value of {0} cannot be calculated: {1}' $name $problem
         }
-        # A choice of the window always has a value: its list left none to choose, and the one of the window is not in it.
-        if ($shown -and $field.List -and $field.Loaded -and $field.Kind -eq 'Choice' -and $field.Link.Box -and $field.Link.Box.SelectedIndex -lt 0 -and $field.Control.Items.Count -and -not $field.Start.Empty) {
+        # A choice, or a number, of the window always has a value: its list left none to choose, and the one of the window
+        # is not in it.
+        $always = if ($field.Kind -eq 'Choice') { $field.Control.Items.Count -and -not $field.Start.Empty } else { $field.Kind -eq 'Number' -and $field.Own }
+        if ($shown -and $always -and $field.List -and $field.Loaded -and $field.Link.Box -and $field.Link.Box.SelectedIndex -lt 0) {
             if ($list -and $list.Problem) { return Get-PSGPOText '{0} is required, and its list cannot be read: {1}' $name $list.Problem }
             return Get-PSGPOText '{0} is required.' $name
         }

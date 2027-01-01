@@ -83,7 +83,7 @@ its name, with `field`, or `attribute` when it is an attribute of the directory.
 
 An **attribute the form does not have is added** to it, by its LDAP name, in the forms that make or change a
 user, a group, a computer, a contact or an organizational unit (`NewUser`, `UserProperties`...). The schema of the
-forest says what it is: a text, several values (one a line), an object of the directory, yes or no. It
+forest says what it is: a text, several values (one a line), an object of the directory, yes or no (`TRUE` or `FALSE`). It
 is written with the object, in the same change, and is in the audit log. Added attributes come after the
 fields of the form, in the order of the file; `page` chooses their page in the properties of an
 object (**General** by default; a new name makes a page). The names of the pages are those of the interface in
@@ -119,7 +119,7 @@ a GPO to approve has already.
 
 - `command` is PowerShell: a text, or an array of texts, its lines.
 - `timeout` is in seconds, from 1 to 300; 30 by default. A command that takes longer is stopped.
-- `dependsOn` names the fields that run it again, when HMAD cannot see it in the command (below).
+- `dependsOn` names other fields that run it again, those HMAD cannot see in the command (below).
 
 What the command returns:
 
@@ -194,7 +194,9 @@ are shown, and in a new object those they would lock or fill can be typed. In th
 ```
 
 The value of the field is on a yellow background (dark yellow in the dark theme). It can be copied, not
-changed, and it is written with the object.
+changed, and it is written with the object. A field that becomes read only gives up what was typed in it: it has again
+its default, what its command calculates, what the window fills it with (such as the full name, or the logon name before
+Windows 2000), or the value of the object. A field of a new object that has none of them keeps what was typed.
 
 ## Shown or hidden
 
@@ -205,13 +207,16 @@ changed, and it is written with the object.
 
 A field that is hidden goes with its label. It has again the value it started with (its default, the one of the
 object, or what its command calculates): nobody writes a value that is not seen. A field hidden is not
-required. A new object still gets the default of a hidden field.
+required. A new object still gets the default of a hidden field. The list of a hidden field is not looked at: what its command
+calculates is written, in the list or not.
 
 ## Lists
 
 A list takes only its values. The value an existing object already has stays, shown with the others, until another
 one is chosen. In a new object, a value that is no longer in the list is forgotten when the list is calculated
-again. An attribute of several values that has a list takes one value; an object that already has
+again. A number or a choice the window always fills (a password length, a cost) takes the first value of a list that does not
+have its own. While the list of an existing object cannot be read, its value, or the one chosen before, stays and the error
+is shown. An attribute of several values that has a list takes one value; an object that already has
 several keeps its text box. The list of a number takes numbers only.
 
 The drop-down lists of HMAD keep their own values: a `list` chooses among them, and can name them. Their names are the
@@ -225,12 +230,13 @@ site, a Starter GPO) go by their name.
 { "field": "userPrincipalName", "default": { "command": "if ($Request.sn) { \"$($Request.sn)@contoso.net\".ToLower() }" } }
 ```
 
-The field follows the command until somebody types or chooses another value in it. A read-only field always follows
-it. A value that is not in the list of the field empties it and is said under it: the value calculated before is
+The field follows the command until somebody types or chooses a value in it, and again once it is emptied. A read-only field
+always follows it. A value that is not in the list of the field empties it and is said under it: the value calculated before is
 never kept in its place.
 The logon name of a user that has an `@` is its whole name: another suffix than the domain.
 
-The forms that change an object have no default: the object has its values.
+The forms that change an object have no default: the object has its values. Nor have the few fields a new object is
+made without (the aging of a DNS zone, whether a connection is enabled).
 
 ## Required fields of an object that exists
 
@@ -245,7 +251,9 @@ cannot be emptied.
   administrators of the domain write it, nobody else: keep it so. `Test-PSGPOSecurityPosture` checks the
   folder with the others of HMAD.
 - HMAD runs only the commands of the domain of the computer, or of the account of the session. Connected to another domain, it uses its forms without
-  their commands and says it; `Start-HMAD -FormCommand Always` runs them, for a domain you trust.
+  their commands and says it; `Start-HMAD -FormCommand Always` runs them, for a domain you trust. The name of the
+  domain controller the file is read from must be in the domain too (`dc1.corp.contoso.com` for `corp.contoso.com`): a server
+  says itself of which domain it is. On Linux, the account is the one of the Kerberos ticket.
   `-FormCommand Never` runs none.
 - `Import-HMADForm` is in the audit log (`SaveForms`), and refuses a file that is not valid.
 - **`Forms.json` helps to fill the forms, it is not a security control.** The commands (`New-ADUser`, `Set-ADUser`...),

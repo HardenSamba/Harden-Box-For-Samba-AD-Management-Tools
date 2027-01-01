@@ -35,6 +35,53 @@ function ConvertTo-HMADFormFieldObject {
     [pscustomobject]$object
 }
 
+# The attributes an object of $Class can have, from the schema of a domain: those of the class, of the classes
+# above it and of their auxiliary ones. Nothing when it is not known (a directory in memory).
+function Get-HMADFormClassAttribute {
+    [CmdletBinding()]
+    [OutputType([System.Collections.Generic.HashSet[string]])]
+    param([Parameter(Mandatory)] [OADUCDirectory]$Directory, [Parameter(Mandatory)] [string[]]$Class)
+
+    if ($Directory -isnot [OADUCLdapDirectory]) { return }
+    $found = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::OrdinalIgnoreCase)
+    $seen = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::OrdinalIgnoreCase)
+    $may = [string[]]@('mayContain', 'systemMayContain', 'mustContain', 'systemMustContain')
+    $above = [string[]]@('subClassOf', 'auxiliaryClass', 'systemAuxiliaryClass')
+    try {
+        $schema = $Directory.GetNamingContexts().Schema
+        $queue = [System.Collections.Generic.Queue[string]]::new([string[]]$Class)
+        while ($queue.Count) {
+            $name = $queue.Dequeue()
+            if (-not $seen.Add($name)) { continue }
+            $entry = @($Directory.SearchEntries($schema, 'OneLevel', ('(&(objectClass=classSchema)(lDAPDisplayName={0}))' -f (ConvertTo-OADUCLdapFilterValue -Value $name)), [string[]]($may + $above), [string[]]@()))[0]
+            # A class that cannot be read: nothing is refused for it.
+            if (-not $entry) { return }
+            foreach ($attribute in $may) { foreach ($value in @($entry.GetValues($attribute))) { if ($value) { $null = $found.Add("$value") } } }
+            foreach ($attribute in $above) { foreach ($value in @($entry.GetValues($attribute))) { if ($value) { $queue.Enqueue("$value") } } }
+        }
+    } catch { Write-Verbose "The class $Class is not read: $($_.Exception.GetBaseException().Message)"; return }
+    , $found
+}
+
+# Why an attribute added to a form would not be written: the forest, or the class of the object, does not have
+# it, it cannot be typed, or a value the file gives it is not one of its values. Empty when it can.
+function Get-HMADFormAttributeProblem {
+    [CmdletBinding()]
+    [OutputType([string])]
+    param([Parameter(Mandatory)] [hashtable]$Change, [AllowNull()] [hashtable]$Schema, [AllowNull()] [System.Collections.Generic.HashSet[string]]$Allowed, [string]$Title)
+
+    $name = $Change.Name
+    if (-not $Schema) { return "the forest has no attribute '$name'." }
+    if ($Schema.SystemOnly -or (Test-OADUCBinaryAttributeSyntax -Schema $Schema)) { return "the attribute '$name' cannot be typed." }
+    if ($Allowed -and $Allowed.Count -and -not $Allowed.Contains($name)) { return "an object of this form ($Title) cannot have the attribute '$name'." }
+    $values = @(if ($null -ne $Change.Default) { "$($Change.Default)" }; if ($Change.List) { $Change.List.Items | ForEach-Object { "$($_.Value)" } })
+    foreach ($value in $values) {
+        $problem = Test-OADUCAttributeValue -Schema $Schema -Value @($value)
+        if ($problem) { return $problem }
+    }
+    ''
+}
+
 # One object by form of a Forms.json: Name, IsValid, Problem.
 function Test-HMADFormByte {
     [CmdletBinding()]
@@ -49,11 +96,14 @@ function Test-HMADFormByte {
     if ($Directory -and $added.Count) { foreach ($each in @(Get-HMADActiveDirectorySchema -Directory $Directory -Name $added)) { $schema[$each.Name] = $each } }
     foreach ($form in $read.Forms.Values) {
         $problem = ''
-        if ($Directory) {
-            foreach ($change in $form.Fields.Values) {
-                if (-not $change.IsAdded -or $problem) { continue }
-                $known = $schema[$change.Name]
-                $problem = if (-not $known) { "the forest has no attribute '$($change.Name)'." } elseif ($known.SystemOnly -or (Test-OADUCBinaryAttributeSyntax -Schema $known)) { "the attribute '$($change.Name)' cannot be typed." } else { '' }
+        $changes = @(if ($Directory) { $form.Fields.Values | Where-Object { $_.IsAdded } })
+        if ($changes.Count) {
+            $spec = (Get-HMADFormCatalog)[$form.Name]
+            # The properties of a user are those of an inetOrgPerson too.
+            $allowed = if ($spec.Class) { Get-HMADFormClassAttribute -Directory $Directory -Class @($spec.Class; if ($spec.Class -eq 'user' -and $spec.Mode -eq 'Edit') { 'inetOrgPerson' }) }
+            foreach ($change in $changes) {
+                $problem = Get-HMADFormAttributeProblem -Change $change -Schema $schema[$change.Name] -Allowed $allowed -Title $spec.Title
+                if ($problem) { break }
             }
         }
         & $say $form.Name $problem

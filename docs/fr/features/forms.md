@@ -83,7 +83,7 @@ désigné par son nom, avec `field`, ou `attribute` quand c'est un attribut de l
 
 Un **attribut que le formulaire n'a pas y est ajouté**, par son nom LDAP, dans les formulaires qui créent ou modifient un
 utilisateur, un groupe, un ordinateur, un contact ou une unité d'organisation (`NewUser`, `UserProperties`...). Le schéma
-de la forêt dit ce qu'il est : un texte, plusieurs valeurs (une par ligne), un objet de l'annuaire, oui ou non. Il
+de la forêt dit ce qu'il est : un texte, plusieurs valeurs (une par ligne), un objet de l'annuaire, oui ou non (`TRUE` ou `FALSE`). Il
 est écrit avec l'objet, dans la même modification, et figure dans le journal d'audit. Les attributs ajoutés viennent après
 les champs du formulaire, dans l'ordre du fichier ; `page` choisit leur page dans les propriétés d'un objet
 (**General** par défaut ; un nouveau nom crée une page). Les noms des pages sont ceux de l'interface en
@@ -119,7 +119,7 @@ de **Nouvel hôte**, les groupes qu'un GPO à approuver a déjà.
 
 - `command` est du PowerShell : un texte, ou un tableau de textes, ses lignes.
 - `timeout` est en secondes, de 1 à 300 ; 30 par défaut. Une commande plus longue est arrêtée.
-- `dependsOn` nomme les champs qui la relancent, quand HMAD ne peut pas le voir dans la commande (plus bas).
+- `dependsOn` nomme d'autres champs qui la relancent, ceux que HMAD ne peut pas voir dans la commande (plus bas).
 
 Ce que la commande renvoie :
 
@@ -194,7 +194,9 @@ saisis. Dans les propriétés d'un objet, un champ dont le `readOnly` est une co
 ```
 
 La valeur du champ est sur un fond jaune (jaune foncé dans le thème sombre). Elle peut être copiée, pas modifiée, et
-elle est écrite avec l'objet.
+elle est écrite avec l'objet. Un champ qui passe en lecture seule oublie ce qui y a été saisi : il reprend son défaut,
+ce que sa commande calcule, ce que la fenêtre y met (comme le nom complet, ou le nom d'ouverture de session antérieur à
+Windows 2000), ou la valeur de l'objet. Un champ d'un nouvel objet qui n'a rien de tout cela garde ce qui a été saisi.
 
 ## Affiché ou masqué
 
@@ -205,13 +207,16 @@ elle est écrite avec l'objet.
 
 Un champ masqué l'est avec son libellé. Il reprend la valeur qu'il avait au départ (son défaut, celle de l'objet, ou ce
 que sa commande calcule) : personne n'écrit une valeur qu'il ne voit pas. Un champ masqué n'est pas obligatoire.
-Un nouvel objet reçoit quand même le défaut d'un champ masqué.
+Un nouvel objet reçoit quand même le défaut d'un champ masqué. La liste d'un champ masqué n'est pas regardée : ce que sa
+commande calcule est écrit, dans la liste ou non.
 
 ## Les listes
 
 Une liste n'accepte que ses valeurs. La valeur qu'un objet existant a déjà reste, affichée avec les autres, jusqu'à ce qu'une
 autre soit choisie. Dans un nouvel objet, une valeur qui n'est plus dans la liste est oubliée quand la liste est
-recalculée. Un attribut à plusieurs valeurs qui a une liste prend une seule valeur ; un objet qui en a déjà
+recalculée. Un nombre ou un choix que la fenêtre remplit toujours (une longueur de mot de passe, un coût) prend la première
+valeur d'une liste qui n'a pas la sienne. Tant que la liste d'un objet existant ne peut pas être lue, sa valeur, ou celle choisie
+avant, reste et l'erreur est affichée. Un attribut à plusieurs valeurs qui a une liste prend une seule valeur ; un objet qui en a déjà
 plusieurs garde sa zone de texte. La liste d'un nombre n'accepte que des nombres.
 
 Les listes déroulantes de HMAD gardent leurs propres valeurs : une `list` choisit parmi elles, et peut les nommer. Leurs noms
@@ -225,12 +230,13 @@ domaine (un site, un GPO Starter) sont désignées par leur nom.
 { "field": "userPrincipalName", "default": { "command": "if ($Request.sn) { \"$($Request.sn)@contoso.net\".ToLower() }" } }
 ```
 
-Le champ suit la commande jusqu'à ce que quelqu'un y saisisse ou y choisisse une autre valeur. Un champ en lecture seule la
-suit toujours. Une valeur qui n'est pas dans la liste du champ le vide, et c'est dit sous lui : la valeur calculée avant
+Le champ suit la commande jusqu'à ce que quelqu'un y saisisse ou y choisisse une valeur, et de nouveau une fois vidé. Un champ en
+lecture seule la suit toujours. Une valeur qui n'est pas dans la liste du champ le vide, et c'est dit sous lui : la valeur calculée avant
 n'est jamais gardée à sa place.
 Le nom de connexion d'un utilisateur qui contient un `@` est son nom entier : un autre suffixe que le domaine.
 
-Les formulaires qui modifient un objet n'ont pas de défaut : l'objet a ses valeurs.
+Les formulaires qui modifient un objet n'ont pas de défaut : l'objet a ses valeurs. Ni les quelques champs qu'un nouvel
+objet n'a pas encore (le nettoyage d'une zone DNS, l'activation d'une connexion).
 
 ## Les champs obligatoires d'un objet existant
 
@@ -245,7 +251,9 @@ vidé.
   Tier 0. SYSVOL laisse les administrateurs du domaine y écrire, personne d'autre : gardez-le ainsi.
   `Test-PSGPOSecurityPosture` vérifie ce dossier avec les autres de HMAD.
 - HMAD n'exécute que les commandes du domaine de l'ordinateur, ou du compte de la session. Connecté à un autre domaine, il en utilise les formulaires
-  sans leurs commandes et le dit ; `Start-HMAD -FormCommand Always` les exécute, pour un domaine de confiance.
+  sans leurs commandes et le dit ; `Start-HMAD -FormCommand Always` les exécute, pour un domaine de confiance. Le nom du
+  contrôleur de domaine où le fichier est lu doit aussi être dans le domaine (`dc1.corp.contoso.com` pour
+  `corp.contoso.com`) : un serveur dit lui-même de quel domaine il est. Sous Linux, le compte est celui du ticket Kerberos.
   `-FormCommand Never` n'en exécute aucune.
 - `Import-HMADForm` figure dans le journal d'audit (`SaveForms`), et refuse un fichier qui n'est pas valide.
 - **`Forms.json` aide à remplir les formulaires, ce n'est pas un contrôle de sécurité.** Les commandes (`New-ADUser`,
