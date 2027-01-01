@@ -22,6 +22,11 @@ function Start-HMAD {
         account that may write it. It is optional: HMAD writes nothing by itself, and the banner can
         be closed for now (Later) or for good (Do not recommend again).
 
+        The forms are those of the domain when it changes them (Forms.json in
+        SYSVOL\<domain>\HMAD, Import-HMADForm): the fields, their labels, those required, read only or
+        hidden, the lists of values. Forms.json can have commands of PowerShell, which run with the
+        account of this session.
+
         Start-HGPM and Start-OADUC are aliases of this command: Start-HGPM opens the window on the
         Group Policy tool, Start-OADUC on the users and computers. Each tool still has its own
         command, which opens it in a window of its own (Show-GPOManagerAvalonia,
@@ -42,6 +47,13 @@ function Start-HMAD {
     .PARAMETER Language
         Language of the interface: en-US or fr-FR; by default the one chosen last in the window, else
         the one of the session, English when the module has no translation for it.
+    .PARAMETER FormPath
+        A Forms.json of this computer, used instead of the one of the domain: to try it before
+        Import-HMADForm. It is read again when it changes: close a form and open it again.
+    .PARAMETER FormCommand
+        Whether the commands of Forms.json run: Auto (by default: only those of the domain of this
+        computer or of the account of the session, and those of -FormPath), Always (those of the domain of -Server too, which you
+        trust) or Never (the forms are used without what their commands give).
     .EXAMPLE
         Start-HMAD
 
@@ -51,11 +63,17 @@ function Start-HMAD {
 
         Opens it on the users and computers of a domain the computer is not in.
     .EXAMPLE
+        Start-HMAD -View Users -FormPath ./Forms.json
+
+        Tries the forms of a file before the domain has them.
+    .EXAMPLE
         Start-OADUC
 
         The same window, on the users and computers.
     .LINK
         https://github.com/HardenSamba/Harden-Box-For-Samba-AD-Management-Tools/blob/master/docs/en/reference/commands/start-hmad.md
+    .LINK
+        Get-HMADForm
     .LINK
         Show-GPOManagerAvalonia
     .LINK
@@ -75,7 +93,11 @@ function Start-HMAD {
 
         [switch]$UseSsl,
 
-        [string]$Language
+        [string]$Language,
+
+        [string]$FormPath,
+
+        [ValidateSet('Auto', 'Always', 'Never')] [string]$FormCommand = 'Auto'
     )
 
     $alias = if ($MyInvocation.InvocationName -match '(?:^|\\)(Start-HGPM|Start-OADUC)$') { $Matches[1] }
@@ -91,5 +113,17 @@ function Start-HMAD {
     }
     $parameters = @{}
     foreach ($name in 'Server', 'Credential', 'UseSsl') { if ($PSBoundParameters.ContainsKey($name)) { $parameters[$name] = $PSBoundParameters[$name] } }
-    Start-HMADWindow -View $View -DomainParameters $parameters -Language $Language
+    if ($FormPath) {
+        $file = Get-Item -LiteralPath $FormPath -ErrorAction SilentlyContinue
+        if ($file -isnot [System.IO.FileInfo]) {
+            $PSCmdlet.ThrowTerminatingError([System.Management.Automation.ErrorRecord]::new([System.IO.FileNotFoundException]::new("There is no file '$FormPath'."), 'FormsNotFound', 'ObjectNotFound', $FormPath))
+        }
+        $script:HMADFormPath = $file.FullName
+    }
+    $script:HMADFormCommandMode = $FormCommand
+    Clear-HMADFormState
+    try { Start-HMADWindow -View $View -DomainParameters $parameters -Language $Language } finally {
+        $script:HMADFormPath = ''
+        $script:HMADFormCommandMode = 'Auto'
+    }
 }

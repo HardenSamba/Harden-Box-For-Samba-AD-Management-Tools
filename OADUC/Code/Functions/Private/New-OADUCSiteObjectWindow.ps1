@@ -227,6 +227,9 @@ function New-OADUCSiteObjectWindow {
     }
     $ui.siteObjectOkButton.Add_Click({ param($control) Invoke-OADUCSiteObjectWindowOk -State ([Avalonia.Controls.TopLevel]::GetTopLevel($control).Tag) })
     $ui.siteObjectCancelButton.Add_Click({ param($control) [Avalonia.Controls.TopLevel]::GetTopLevel($control).Close() })
+    # The form as the domain wants it (Forms.json).
+    $formName = @{ Site = 'Site'; Subnet = 'Subnet'; SiteLink = 'SiteLink'; SiteLinkBridge = 'SiteLinkBridge'; Transport = 'SiteTransport'; SiteSettings = 'SiteSettings'; Server = 'SiteServer'; NtdsSettings = 'SiteServerSettings'; Connection = 'SiteConnection' }[$Kind]
+    if ($formName) { $state.Form = Initialize-HMADForm -Name $formName -Directory $Directory -Ui $state.Controls -Action $(if ($new) { 'New' } else { 'Edit' }) -Window $window -DistinguishedName "$dn" -ErrorBlock $ui.siteObjectErrorTextBlock }
     $window
 }
 
@@ -285,6 +288,8 @@ function Add-OADUCSiteFormControl {
                 $combo = [Avalonia.Controls.ComboBox]::new()
                 $combo.HorizontalAlignment = [Avalonia.Layout.HorizontalAlignment]::Stretch
                 $combo.ItemsSource = [string[]]@($field.Choices | ForEach-Object { $_.Text })
+                # Their names for Forms.json, the same in every language.
+                $combo.Tag = [string[]]@($field.Choices | ForEach-Object { if ($_.Value) { $_.Text } else { '(no site)' } })
                 $index = 0
                 for ($i = 0; $i -lt @($field.Choices).Count; $i++) { if ([string]::Equals("$($field.Choices[$i].Value)", "$($field.Value)", [System.StringComparison]::OrdinalIgnoreCase)) { $index = $i } }
                 if (@($field.Choices).Count) { $combo.SelectedIndex = $index }
@@ -436,6 +441,8 @@ function Invoke-OADUCSiteObjectWindowOk {
 
     $ui = $State.Ui
     $ui.siteObjectErrorTextBlock.Text = ''
+    $problem = Get-HMADFormProblem -Form $State.Form
+    if ($problem) { $ui.siteObjectErrorTextBlock.Text = $problem; return }
     try {
         $setting = Get-OADUCSiteObjectWindowSetting -State $State
         if ($null -eq $State.Item -or $setting.Count) {

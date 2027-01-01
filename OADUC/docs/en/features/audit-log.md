@@ -46,6 +46,7 @@ from the console or its commands:
 | Action | Shown as | Written by |
 |---|---|---|
 | `SaveConfiguration` | Configuration saved | the configuration of the domain written (the tool **Configuration**, `Save-OADUCAddOnConfiguration`) |
+| `SaveForms` | Forms of the domain saved | the forms of the domain written or removed (`Import-HMADForm`, `Remove-HMADForm`) |
 | `InitializeAuditShare` | Share of the audit log prepared | `Initialize-OADUCAuditShare` |
 | `PurgeAuditLog` | Old months of the audit log archived | `Invoke-OADUCAuditRetention` |
 | `EnableAccount`, `DisableAccount` | Account enabled, Account disabled | Enable Account, Disable Account; `Enable-OADUCAccount`, `Disable-OADUCAccount` |
@@ -340,6 +341,7 @@ OADUC audit: InitializeAuditShare by HARDENBOX\Administrator from ADMIN01 on har
 | 1060 | SaveConfiguration |
 | 1062 | InitializeAuditShare |
 | 1064 | PurgeAuditLog |
+| 1065 | SaveForms |
 | 1101 | EnableAccount |
 | 1102 | DisableAccount |
 | 1103 | UnlockAccount |

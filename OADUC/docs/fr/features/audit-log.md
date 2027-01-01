@@ -47,6 +47,7 @@ depuis la console ou ses commandes :
 | Action | Affichée comme | Écrite par |
 |---|---|---|
 | `SaveConfiguration` | Configuration enregistrée | la configuration du domaine écrite (l'outil **Configuration**, `Save-OADUCAddOnConfiguration`) |
+| `SaveForms` | Formulaires du domaine enregistrés | les formulaires du domaine écrits ou supprimés (`Import-HMADForm`, `Remove-HMADForm`) |
 | `InitializeAuditShare` | Partage du journal d'audit préparé | `Initialize-OADUCAuditShare` |
 | `PurgeAuditLog` | Anciens mois du journal d'audit archivés | `Invoke-OADUCAuditRetention` |
 | `EnableAccount`, `DisableAccount` | Compte activé, Compte désactivé | Activer le compte, Désactiver le compte ; `Enable-OADUCAccount`, `Disable-OADUCAccount` |
@@ -350,6 +351,7 @@ OADUC audit: InitializeAuditShare by HARDENBOX\Administrator from ADMIN01 on har
 | 1060 | SaveConfiguration |
 | 1062 | InitializeAuditShare |
 | 1064 | PurgeAuditLog |
+| 1065 | SaveForms |
 | 1101 | EnableAccount |
 | 1102 | DisableAccount |
 | 1103 | UnlockAccount |

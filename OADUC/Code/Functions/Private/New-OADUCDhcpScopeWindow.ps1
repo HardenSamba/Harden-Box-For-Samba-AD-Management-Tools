@@ -150,6 +150,8 @@ function New-OADUCDhcpScopeWindow {
     $ui.scopeOkButton.Add_Click({ param($control) Invoke-OADUCDhcpScopeWindowOk -State ([Avalonia.Controls.TopLevel]::GetTopLevel($control).Tag) })
     $ui.scopeCancelButton.Add_Click({ param($control) [Avalonia.Controls.TopLevel]::GetTopLevel($control).Close() })
     $window.add_Opened({ param($opened) $null = $opened.Tag.Ui.scopeNameTextBox.Focus() })
+    # The form as the domain wants it (Forms.json).
+    $state.Form = Initialize-HMADForm -Name 'DhcpScope' -Directory $DhcpServer.Directory -Ui $ui -Action $(if ($Scope) { 'Edit' } else { 'New' }) -Window $window -ErrorBlock $ui.scopeErrorTextBlock
     $window
 }
 
@@ -185,6 +187,8 @@ function Invoke-OADUCDhcpScopeWindowOk {
 
     $ui = $State.Ui
     $ui.scopeErrorTextBlock.Text = ''
+    $problem = Get-HMADFormProblem -Form $State.Form
+    if ($problem) { $ui.scopeErrorTextBlock.Text = $problem; return }
     $number = { param($UpDown) if ($null -ne $UpDown.Value) { [int]$UpDown.Value } else { 0 } }
     $lease = [timespan]::new((& $number $ui.scopeDaysUpDown), (& $number $ui.scopeHoursUpDown), (& $number $ui.scopeMinutesUpDown), 0)
     $exclusions = [string[]]@("$($ui.scopeExclusionTextBox.Text)" -split '\r?\n' | ForEach-Object { ($_ -replace '\s', '') } | Where-Object { $_ })

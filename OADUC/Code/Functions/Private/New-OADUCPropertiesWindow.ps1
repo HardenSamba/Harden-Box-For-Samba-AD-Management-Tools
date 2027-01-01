@@ -84,6 +84,9 @@ function New-OADUCPropertiesWindow {
         [switch]$ReadOnly
     )
 
+    # The attributes the domain adds to the pages (Forms.json); the controls of the fields, for its form.
+    Add-HMADFormPropertyField -Sheet $Sheet -Directory $Directory
+    $formControls = @{}
     $xaml = Get-OADUCPropertiesWindowXaml
     $properties = [Avalonia.Markup.Xaml.AvaloniaRuntimeXamlLoader]::Parse((ConvertTo-OADUCLocalizedXaml -Xaml $xaml))
     Set-OADUCWindowIcon -Window $properties
@@ -142,6 +145,8 @@ function New-OADUCPropertiesWindow {
                 $grid.RowDefinitions.Add([Avalonia.Controls.RowDefinition]::new([Avalonia.Controls.GridLength]::Auto))
                 # The page of every attribute shows their names as they are.
                 $label = if ($page.Name -eq 'Attributes') { $field.Label } else { Get-OADUCText $field.Label }
+                $formField = if ($page.Name -ne 'Attributes') { ConvertTo-HMADFormPropertyField -Field $field -Page $page.Name }
+                $editCount = $state.Edits.Count
                 if ($field.IsFlag) {
                     $box = [Avalonia.Controls.CheckBox]::new()
                     $box.Content = $label
@@ -161,6 +166,7 @@ function New-OADUCPropertiesWindow {
                     [Avalonia.Controls.Grid]::SetColumnSpan($box, 2)
                     [Avalonia.Controls.Grid]::SetRow($box, $row)
                     $grid.Children.Add($box)
+                    if ($formField) { $formControls[$formField.Name] = Get-HMADFormPropertyControl -Field $field -Control $box -Edit $(if ($state.Edits.Count -gt $editCount) { $state.Edits[$editCount] }) }
                 } else {
                     $name = [Avalonia.Controls.TextBlock]::new()
                     $name.Text = Get-OADUCText '{0}:' $label
@@ -175,6 +181,8 @@ function New-OADUCPropertiesWindow {
                     if (Test-OADUCPropertiesAttributeEditable -State $state -Attribute $field.Attribute) {
                         Add-OADUCPropertiesFieldEditor -State $state -Grid $grid -Row $row -Page $page.Name -Field $field
                         $name.VerticalAlignment = [Avalonia.Layout.VerticalAlignment]::Center
+                        $edit = $state.Edits[$editCount]
+                        if ($formField) { $formControls[$formField.Name] = Get-HMADFormPropertyControl -Field $field -Control $(if ($edit.Control) { $edit.Control } else { $edit.Holder }) -Label $name -Edit $edit }
                     } else {
                         $value = [Avalonia.Controls.SelectableTextBlock]::new()
                         $value.Text = $(if ($field.Prefix) { "$($field.Prefix)$($field.Value)" } else { $field.Value })
@@ -184,6 +192,7 @@ function New-OADUCPropertiesWindow {
                         [Avalonia.Controls.Grid]::SetColumn($value, 1)
                         $grid.Children.Add($value)
                         $lapsValues[$field.Label] = $value
+                        if ($formField) { $formControls[$formField.Name] = Get-HMADFormPropertyControl -Field $field -Control $value -Label $name }
                     }
                 }
                 $row++
@@ -278,6 +287,16 @@ function New-OADUCPropertiesWindow {
     $ui.propertyTabs.add_SelectionChanged({ param($tabs) Update-OADUCPropertiesSecurityShown -State $tabs.Tag; Update-OADUCPropertiesDelegationShown -State $tabs.Tag })
     Update-OADUCPropertiesSecurityShown -State $state
     Update-OADUCPropertiesDelegationShown -State $state
+    # The pages as the domain wants them (Forms.json): their fields, their labels, their lists.
+    $formName = Get-HMADFormPropertyName -Sheet $Sheet
+    if ($Directory -and $formName) {
+        $state.Form = Initialize-HMADForm -Name $formName -Directory $Directory -Controls $formControls -Action Edit -Window $properties -DistinguishedName $Sheet.DistinguishedName -ErrorBlock $ui.propertiesErrorTextBlock
+        if ($state.Form) {
+            $state.Form.Tabs = $ui.propertyTabs
+            $state.Form.OnVisible = { param($Form) Update-HMADFormPropertyPage -Form $Form -Tabs $Form.Tabs }
+            Update-HMADFormPropertyPage -Form $state.Form -Tabs $ui.propertyTabs
+        }
+    }
     $properties
 }
 

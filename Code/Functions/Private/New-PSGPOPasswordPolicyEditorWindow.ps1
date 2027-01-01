@@ -39,6 +39,7 @@ function New-PSGPOPasswordPolicyEditorWindow {
     $T = ${function:Get-PSGPOText}
     $TestPolicy = ${function:Test-PSGPOPasswordPolicy}
     $AccountRow = ${function:ConvertTo-PSGPOPasswordAccountRow}
+    $FormProblem = ${function:Get-HMADFormProblem}
 
     $isNew = -not $Policy
     $source = if ($Policy) { $Policy } else { [GPOToolsPasswordPolicy]::NewDefault() }
@@ -166,6 +167,8 @@ function New-PSGPOPasswordPolicyEditorWindow {
     }.GetNewClosure())
 
     $Controls.okButton.Add_Click({
+        $problem = & $FormProblem -Form $State.Form
+        if ($problem) { $Controls.errorTextBlock.Text = $problem; return }
         $changed = & $BuildPolicy
         $problems = @(& $TestPolicy -Policy $changed -Localized)
         if ($problems.Count) { $Controls.errorTextBlock.Text = $problems -join ' '; return }
@@ -180,6 +183,8 @@ function New-PSGPOPasswordPolicyEditorWindow {
     }.GetNewClosure())
     $Controls.cancelButton.Add_Click({ $Window.Close() }.GetNewClosure())
 
+    # The form as the domain wants it (Forms.json).
+    $State.Form = Initialize-HMADForm -Name 'GpoPasswordSettings' -Directory $Store.Directory -Ui $Controls -Action $(if ($isNew) { 'New' } else { 'Edit' }) -Window $Window -ErrorBlock $Controls.errorTextBlock
     @{ Window = $Window; Controls = $Controls; State = $State }
 }
 

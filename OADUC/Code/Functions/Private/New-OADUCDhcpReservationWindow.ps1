@@ -113,6 +113,8 @@ function New-OADUCDhcpReservationWindow {
     $ui.reservationOkButton.Add_Click({ param($control) Invoke-OADUCDhcpReservationWindowOk -State ([Avalonia.Controls.TopLevel]::GetTopLevel($control).Tag) })
     $ui.reservationCancelButton.Add_Click({ param($control) [Avalonia.Controls.TopLevel]::GetTopLevel($control).Close() })
     $window.add_Opened({ param($opened) $null = $opened.Tag.Ui.reservationNameTextBox.Focus() })
+    # The form as the domain wants it (Forms.json).
+    $state.Form = Initialize-HMADForm -Name 'DhcpReservation' -Directory $server.Directory -Ui $ui -Action $(if ($Reservation) { 'Edit' } else { 'New' }) -Window $window -ErrorBlock $ui.reservationErrorTextBlock
     $window
 }
 
@@ -123,6 +125,8 @@ function Invoke-OADUCDhcpReservationWindowOk {
 
     $ui = $State.Ui
     $ui.reservationErrorTextBlock.Text = ''
+    $problem = Get-HMADFormProblem -Form $State.Form
+    if ($problem) { $ui.reservationErrorTextBlock.Text = $problem; return }
     $values = @{
         IPAddress = "$($ui.reservationAddressTextBox.Text)".Trim(); ClientId = "$($ui.reservationClientTextBox.Text)".Trim()
         Name = "$($ui.reservationNameTextBox.Text)".Trim(); Description = "$($ui.reservationDescriptionTextBox.Text)".Trim()

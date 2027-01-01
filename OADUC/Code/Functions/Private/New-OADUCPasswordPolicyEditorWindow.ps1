@@ -234,6 +234,8 @@ function New-OADUCPasswordPolicyEditorWindow {
     $ui.editorSubjectRemoveButton.Add_Click({ param($control) Remove-OADUCPasswordPolicyEditorSubject -State ([Avalonia.Controls.TopLevel]::GetTopLevel($control).Tag) })
     $ui.editorOkButton.Add_Click({ param($control) Invoke-OADUCPasswordPolicyEditorOk -State ([Avalonia.Controls.TopLevel]::GetTopLevel($control).Tag) })
     $ui.editorCancelButton.Add_Click({ param($control) [Avalonia.Controls.TopLevel]::GetTopLevel($control).Close() })
+    # The form as the domain wants it (Forms.json).
+    $state.Form = Initialize-HMADForm -Name 'PasswordSettings' -Directory $Store.Directory -Ui $ui -Action $(if ($Policy) { 'Edit' } else { 'New' }) -Window $editor -ErrorBlock $ui.editorErrorTextBlock
     $editor
 }
 
@@ -331,6 +333,8 @@ function Invoke-OADUCPasswordPolicyEditorOk {
     param([Parameter(Mandatory)] [hashtable]$State)
 
     $ui = $State.Ui
+    $problem = Get-HMADFormProblem -Form $State.Form
+    if ($problem) { $ui.editorErrorTextBlock.Text = $problem; return }
     $changed = Get-OADUCPasswordPolicyEditorPolicy -State $State
     $problems = @(Test-OADUCPasswordPolicy -Policy $changed -Localized)
     if ($problems.Count) { $ui.editorErrorTextBlock.Text = $problems -join ' '; return }

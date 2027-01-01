@@ -395,7 +395,7 @@ function Start-OADUCSitesWindow {
     function Show-SiteRename {
         param([string]$Kind, [object]$Item)
         Show-SiteStatus -Text ''
-        $action = New-OADUCObjectActionWindow -Kind Rename -Icon 'rename' -Title (Get-OADUCText 'Rename') -Name $Item.Name -Message (Get-OADUCText 'The new name of {0}:' $Item.Name) -Context @{ Kind = $Kind; Item = $Item } -OnAccept {
+        $action = New-OADUCObjectActionWindow -Kind Rename -Icon 'rename' -Title (Get-OADUCText 'Rename') -Name $Item.Name -Message (Get-OADUCText 'The new name of {0}:' $Item.Name) -Directory $sites.Directory -FormName 'RenameObject' -DistinguishedName $Item.DistinguishedName -Context @{ Kind = $Kind; Item = $Item } -OnAccept {
             param($Answer, $Context)
             $topology = $sites.Directory.ReadReplicationTopology()
             $found = Resolve-OADUCReplicationItem -Topology $topology -Kind $Context.Kind -Identity $Context.Item.DistinguishedName

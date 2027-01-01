@@ -135,7 +135,10 @@ function New-OADUCDhcpOptionWindow {
     elseif ($Scope) { "$($DhcpServer.Name) - $(Get-OADUCDhcpScopeHeader -Scope $Scope)" }
     else { Get-OADUCText 'Server options of {0}' $DhcpServer.Name }
     $ui.optionVendorComboBox.ItemsSource = @(foreach ($each in $vendors) { if ($each) { $each } else { Get-OADUCText 'DHCP Standard Options' } })
+    # Their names for Forms.json, the same in every language.
+    $ui.optionVendorComboBox.Tag = [string[]]@(foreach ($each in $vendors) { if ($each) { $each } else { 'DHCP Standard Options' } })
     $ui.optionUserComboBox.ItemsSource = @(foreach ($each in $users) { if ($each) { $each } else { Get-OADUCText 'Default User Class' } })
+    $ui.optionUserComboBox.Tag = [string[]]@(foreach ($each in $users) { if ($each) { $each } else { 'Default User Class' } })
     $ui.optionVendorPanel.IsVisible = $vendors.Count -gt 1
     $ui.optionUserPanel.IsVisible = $users.Count -gt 1
     $ui.optionClassPanel.IsVisible = $vendors.Count -gt 1 -or $users.Count -gt 1
@@ -155,6 +158,8 @@ function New-OADUCDhcpOptionWindow {
     $ui.optionOkButton.Add_Click({ param($control) Invoke-OADUCDhcpOptionWindowOk -State ([Avalonia.Controls.TopLevel]::GetTopLevel($control).Tag) })
     $ui.optionCancelButton.Add_Click({ param($control) [Avalonia.Controls.TopLevel]::GetTopLevel($control).Close() })
     $window.add_Opened({ param($opened) $null = $opened.Tag.Ui.optionValueTextBox.Focus() })
+    # The form as the domain wants it (Forms.json).
+    $state.Form = Initialize-HMADForm -Name 'DhcpOption' -Directory $DhcpServer.Directory -Ui $ui -Action $(if ($Option) { 'Edit' } else { 'New' }) -Window $window -ErrorBlock $ui.optionErrorTextBlock
     $window
 }
 
@@ -171,6 +176,7 @@ function Update-OADUCDhcpOptionWindowList {
     $State.Shown = @($State.Definitions | Where-Object { "$($_.VendorClass)" -eq $vendor })
     $State.Filling = $true
     try {
+        $ui.optionComboBox.Tag = [string[]]@(foreach ($each in $State.Shown) { '{0:000} {1}' -f $each.OptionId, $each.Name })
         $ui.optionComboBox.ItemsSource = @(foreach ($each in $State.Shown) { '{0:000} {1}' -f $each.OptionId, (Get-OADUCText $each.Name) })
         $ids = @($State.Shown | ForEach-Object { $_.OptionId })
         $index = if ($State.Option) { [Math]::Max(0, [array]::IndexOf($ids, $State.Option.OptionId)) }
@@ -211,6 +217,8 @@ function Invoke-OADUCDhcpOptionWindowOk {
 
     $ui = $State.Ui
     $ui.optionErrorTextBlock.Text = ''
+    $problem = Get-HMADFormProblem -Form $State.Form
+    if ($problem) { $ui.optionErrorTextBlock.Text = $problem; return }
     if (-not $State.Shown.Count -or $ui.optionComboBox.SelectedIndex -lt 0) { $ui.optionErrorTextBlock.Text = Get-OADUCText 'Choose an option.'; return }
     $definition = $State.Shown[$ui.optionComboBox.SelectedIndex]
     $user = $State.Users[[Math]::Max(0, $ui.optionUserComboBox.SelectedIndex)]

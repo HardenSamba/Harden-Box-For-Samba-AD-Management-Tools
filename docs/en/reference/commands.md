@@ -135,12 +135,22 @@ Get-PSGPOPolicy -Scope Machine | Where-Object DisplayName -Like '*biometrics*' |
 
 | Command | Does |
 |---|---|
-| [`Start-HMAD`](commands/start-hmad.md) `[-View] [-Server] [-Credential] [-UseSsl] [-Language]` | opens [the window of HMAD](../features/start-hmad.md), with every tool; `Start-HGPM` and `Start-OADUC` are its aliases |
+| [`Start-HMAD`](commands/start-hmad.md) `[-View] [-Server] [-Credential] [-UseSsl] [-Language] [-FormPath] [-FormCommand]` | opens [the window of HMAD](../features/start-hmad.md), with every tool; `Start-HGPM` and `Start-OADUC` are its aliases |
 | [`Test-PSGPOUpdate`](commands/test-psgpoupdate.md) `[-Prerelease] [-Quiet] [-Repository]` | tells whether a newer version of HMAD is in its releases on GitHub (or in the repository given), and how to install it |
 | [`Register-PSGPOAddOn`](commands/register-psgpoaddon.md) `-Name -Contract [-Version] [-Edition] [-WindowLogo] [-ReportHtml]` | for an add-on ([add-ons](../technical/add-ons.md)): registers it when it is imported, with its hooks |
 | [`Get-PSGPOAddOnConfiguration`](commands/get-psgpoaddonconfiguration.md) `-Name [-Directory]` | for an add-on: a copy of its settings for the domain (`AddOns.<name>`) |
 | [`Save-PSGPOAddOnConfiguration`](commands/save-psgpoaddonconfiguration.md) `-Directory -Name -Settings` | for an add-on: writes its settings for the domain, the others as they are (an administrator of the domain) |
 | [`Get-PSGPOInterfaceLanguage`](commands/get-psgpointerfacelanguage.md) `[-ListAvailable]` | the language of the interface of the consoles, for the texts of an add-on |
+
+## The forms of the domain
+
+| Command | Does |
+|---|---|
+| [`Get-HMADForm`](commands/get-hmadform.md) `[-Name] [-Directory\|-Path]` | the forms [Forms.json](../features/forms.md) can change, and their fields |
+| [`Export-HMADForm`](commands/export-hmadform.md) `-Path -Name\|-Directory [-Force]` | writes a Forms.json to start from, or the one the domain has |
+| [`Test-HMADForm`](commands/test-hmadform.md) `-Path [-Directory]` | checks a Forms.json, its attributes against the schema of the forest too |
+| [`Import-HMADForm`](commands/import-hmadform.md) `-Path -Directory` | gives the forms of a file to the domain |
+| [`Remove-HMADForm`](commands/remove-hmadform.md) `-Directory` | removes the forms of the domain: they are those of HMAD again |
 
 ## Password policies
 

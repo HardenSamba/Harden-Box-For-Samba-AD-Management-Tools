@@ -39,6 +39,7 @@ function Initialize-PSGPOManagerWmiFilterView {
     function Open-NewWmiFilterForm {
         param([GPOToolsWmiFilter]$Filter)
         $wmiFilterForm.Filter = $Filter
+        Reset-HMADForm -Form $wmiFilterForm.Form
         $newWmiFilterTitleTextBlock.Text = if ($Filter) { Get-PSGPOText 'Edit WMI filter' } else { Get-PSGPOText 'New WMI filter' }
         $newWmiFilterCreateButton.Content = if ($Filter) { Get-PSGPOText 'Save' } else { Get-PSGPOText 'Create' }
         $newWmiFilterNameTextBox.Text = if ($Filter) { $Filter.Name } else { '' }
@@ -53,9 +54,12 @@ function Initialize-PSGPOManagerWmiFilterView {
         Hide-DirectoryForm
         $directoryResultTextBlock.Text = ''
         Show-DirectoryForm $newWmiFilterPanel
+        $wmiFilterForm.Form = Initialize-HMADForm -Name 'NewWmiFilter' -Directory $Directory -Ui $ui -Action $(if ($Filter) { 'Edit' } else { 'New' }) -ErrorBlock $newWmiFilterErrorTextBlock
         $newWmiFilterNameTextBox.Focus()
     }
     function Submit-NewWmiFilter {
+        $problem = Get-HMADFormProblem -Form $wmiFilterForm.Form
+        if ($problem) { $newWmiFilterErrorTextBlock.Text = $problem; return }
         $namespace = "$($newWmiFilterNamespaceTextBox.Text)".Trim()
         if (-not $namespace) { $namespace = 'root\CIMv2' }
         $queries = @("$($newWmiFilterQueryTextBox.Text)" -split '\r?\n' | ForEach-Object { $_.Trim() } | Where-Object { $_ } | ForEach-Object {
@@ -166,6 +170,7 @@ function Initialize-PSGPOManagerWmiFilterView {
         $filter = if ($domainTreeView.SelectedItem) { $domainTreeView.SelectedItem.Tag }
         if ($filter -isnot [GPOToolsWmiFilter]) { return }
         $exportWmiFilter.Filter = $filter
+        Reset-HMADForm -Form $exportWmiFilter.Form
         $exportWmiFilter.Replace = $null
         $exportWmiFilterTitleTextBlock.Text = Get-PSGPOText "Export the WMI filter '{0}'" $filter.Name
         # The folder of the account: the central backups are for Tier 0.
@@ -175,10 +180,13 @@ function Initialize-PSGPOManagerWmiFilterView {
         Hide-DirectoryForm
         $directoryResultTextBlock.Text = ''
         Show-DirectoryForm $exportWmiFilterPanel
+        $exportWmiFilter.Form = Initialize-HMADForm -Name 'ExportWmiFilter' -Directory $Directory -Ui $ui -Action Action -ErrorBlock $exportWmiFilterErrorTextBlock
     }
     function Submit-ExportWmiFilter {
         $filter = $exportWmiFilter.Filter
         if (-not $filter) { return }
+        $problem = Get-HMADFormProblem -Form $exportWmiFilter.Form
+        if ($problem) { $exportWmiFilterErrorTextBlock.Text = $problem; return }
         $file = "$($exportWmiFilterPathTextBox.Text)".Trim()
         if (-not $file) { $exportWmiFilterErrorTextBlock.Text = Get-PSGPOText 'Give the file of the export.'; return }
         if (-not $file.EndsWith('.mof', [System.StringComparison]::OrdinalIgnoreCase)) { $file += '.mof' }
@@ -215,6 +223,7 @@ function Initialize-PSGPOManagerWmiFilterView {
     function Open-ImportWmiFilterForm {
         $importWmiFilter.Source = $null
         $importWmiFilter.File = $null
+        Reset-HMADForm -Form $importWmiFilter.Form
         $importWmiFilterTitleTextBlock.Text = Get-PSGPOText 'Import a WMI filter into {0}' $Directory.DomainName
         $importWmiFilterInfoTextBlock.Text = ''
         $importWmiFilterNameTextBox.Text = ''
@@ -223,6 +232,7 @@ function Initialize-PSGPOManagerWmiFilterView {
         Hide-DirectoryForm
         $directoryResultTextBlock.Text = ''
         Show-DirectoryForm $importWmiFilterPanel
+        $importWmiFilter.Form = Initialize-HMADForm -Name 'ImportWmiFilter' -Directory $Directory -Ui $ui -ErrorBlock $importWmiFilterErrorTextBlock
         [void]$importWmiFilterPathTextBox.Focus()
     }
     function Read-ImportWmiFilterFile {
@@ -255,6 +265,8 @@ function Initialize-PSGPOManagerWmiFilterView {
     function Submit-ImportWmiFilter {
         $source = $importWmiFilter.Source
         if (-not $source) { return }
+        $problem = Get-HMADFormProblem -Form $importWmiFilter.Form
+        if ($problem) { $importWmiFilterErrorTextBlock.Text = $problem; return }
         try {
             $filter = $Directory.NewWmiFilter($importWmiFilterNameTextBox.Text, $source.Description, $source.Queries)
         } catch {
