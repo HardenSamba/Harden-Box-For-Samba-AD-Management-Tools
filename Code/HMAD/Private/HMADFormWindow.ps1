@@ -243,25 +243,24 @@ function Get-HMADFormValue {
     }
 }
 
-# What a choice, buttons or a number have when nothing is said: what the window had when the form opened, else
-# what it has now, else the first one of the list. Nothing only where the window had nothing: a window reads no
-# choice as another one, and no number as 0 (a password without a minimum length).
+# What a choice, buttons or a number have when nothing is said: what the window had when the form opened, else the
+# first one of the list; never what it has now, which a command may have given for what was typed before. Nothing
+# only where the window had nothing: a window reads no choice as another one, and no number as 0 (a password without a
+# minimum length).
 function Get-HMADFormOwnChoice {
     [CmdletBinding()]
     [OutputType([string])]
     param([Parameter(Mandatory)] [hashtable]$Field)
 
     if (-not $Field.Own) { return '' }
-    if ($Field.Kind -eq 'Number') {
-        # Any number, unless a list says which. While the list has none, the number stays: OK waits for one of the list.
-        if (-not $Field.List -or -not $Field.Loaded) { return $Field.Own }
-        $names = [string[]]@($Field.Items | ForEach-Object { $_.Value })
-        foreach ($each in $Field.Own, (ConvertTo-HMADFormNumber -Text "$($Field.Control.Value)")) { if ($each -and $each -in $names) { return $each } }
-        if ($names.Count) { return $names[0] } else { return $Field.Own }
-    }
-    # The comma: an array, for a list of one value too.
-    $names = if ($Field.Kind -ne 'Radio') { Get-HMADFormChoiceName -Field $Field } elseif ($Field.List) { , [string[]]@($Field.List.Items | ForEach-Object { $_.Value }) } else { , [string[]]$Field.Spec.Values }
-    foreach ($each in $Field.Own, (Get-HMADFormValue -Field $Field)) { if ($each -and $each -in $names) { return $each } }
+    $names = [string[]]@(
+        if ($Field.Kind -eq 'Radio') { if ($Field.List) { $Field.List.Items | ForEach-Object { $_.Value } } else { $Field.Spec.Values } }
+        # The list of a hidden choice is not looked at.
+        elseif ($Field.List -and $Field.Loaded -and ($Field.Kind -eq 'Number' -or $Field.Visible)) { Select-HMADFormItem -Field $Field -Item $Field.Items | ForEach-Object { $_.Value } })
+    # While the list has none, the one of the window stays: OK waits for one of the list.
+    if (-not $names.Count -and $Field.Kind -eq 'Number') { return $Field.Own }
+    if (-not $names.Count -and $Field.Kind -eq 'Choice') { $names = Get-HMADFormChoiceName -Field $Field }
+    foreach ($each in $names) { if ($each -eq $Field.Own) { return $each } }
     if ($names.Count) { $names[0] } else { '' }
 }
 
@@ -571,7 +570,7 @@ function Test-HMADFormLocked {
     if ($Field.IsFixed) { return $false }
     if ($Field.ReadOnly) { return $true }
     foreach ($type in 'visible', 'readOnly') { if ($Field.Rules[$type] -and -not $Field.Rules[$type].Known) { return $true } }
-    [bool]($Field.Rules['visible'] -and $Field.Rules['visible'].Problem)
+    [bool]($Field.Rules['visible'] -and $Field.Rules['visible'].Failed)
 }
 
 # The text of a field read only: what its control, or its list, would show.
@@ -718,7 +717,17 @@ function Restore-HMADFormStart {
         foreach ($box in @($Field.Control) + @($Field.Others | Where-Object { $_ -is [Avalonia.Controls.TextBox] })) { $box.Text = '' }
         return
     }
-    $start = if ($Field.Computed) { $Field.Computed } elseif ($given) { $given } else { $Field.Start }
+    if ($Field.Computed) {
+        # Nobody can correct it there: a value its list does not have is an error, as when it is calculated.
+        $rule = $Field.Rules['default']
+        try { Set-HMADFormComputedValue -Field $Field } catch {
+            if (-not $rule) { throw }
+            $rule.Missing = $true
+            $rule.Problem = $_.Exception.Message
+        }
+        return
+    }
+    $start = if ($given) { $given } else { $Field.Start }
     $null = Set-HMADFormValue -Field $Field -Value $start.Value -Label "$($start.Label)"
 }
 

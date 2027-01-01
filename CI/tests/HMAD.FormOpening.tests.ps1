@@ -234,6 +234,23 @@ InModuleScope -ModuleName HMAD {
             $Window.Tag.Ui.recordTtlUpDown.Value | Should -Be 300
         }
 
+        It 'Does not keep the number a command gave for another name' {
+            $Window = New-TestWindow -Directory (New-TestDirectory) -Form 'DnsRecord' -Field @{ field = 'timeToLive'; readOnly = $true; list = 300, 600, 900; default = @{ command = 'if ($Request.name -eq ''printer'') { 900 }' } }
+            $Fields = $Window.Tag.Form.Fields
+            foreach ($Case in @('server', 300), @('printer', 900), @('server', 300), @('web', 300)) {
+                $Fields.name.Control.Text = $Case[0]
+                $Window.Tag.Ui.recordTtlUpDown.Value | Should -Be $Case[1] -Because $Case[0]
+            }
+            # One that is not in the list is an error, also when another one was chosen before the field is read only.
+            $Window = New-TestWindow -Directory (New-TestDirectory) -Form 'DnsRecord' -Field @{ field = 'timeToLive'; readOnly = @{ command = '$Request.name -eq ''printer''' }; list = 300, 600; default = @{ command = 'if ($Request.name -like ''p*'') { 900 }' } }
+            $Fields = $Window.Tag.Form.Fields
+            $Fields.timeToLive.Link.Box.SelectedIndex = 1
+            $Fields.name.Control.Text = 'p'
+            $Window.Tag.Ui.recordTtlUpDown.Value | Should -Be 600 -Because 'it was chosen'
+            $Fields.name.Control.Text = 'printer'
+            Get-HMADFormProblem -Form $Window.Tag.Form | Should -BeLike '*does not have the value 900.'
+        }
+
         It 'Gives a number its value back once its list, empty or not read before, has one' {
             $global:HMADTestFailure = $true
             try {

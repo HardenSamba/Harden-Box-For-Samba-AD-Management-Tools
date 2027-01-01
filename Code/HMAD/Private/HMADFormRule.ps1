@@ -92,10 +92,10 @@ function New-HMADFormRule {
     param([Parameter(Mandatory)] [hashtable]$Field, [Parameter(Mandatory)] [ValidateSet('visible', 'readOnly', 'default', 'list')] [string]$Type, [Parameter(Mandatory)] [hashtable]$Source)
 
     # Known: calculated once at least. Stale: not calculated while the field is hidden. Missing: its
-    # value is not in the list of the field.
+    # value is not in the list of the field. Failed: what it gave last was an error, also while it is asked again.
     @{
         Field = $Field; Type = $Type; Command = $Source.Command; Timeout = $Source.Timeout; DependsOn = $Source.DependsOn; DependsOnAll = $Source.DependsOnAll
-        Reading = $false; Known = $false; Stale = $false; Problem = ''; Missing = $false
+        Reading = $false; Known = $false; Stale = $false; Problem = ''; Missing = $false; Failed = $false
     }
 }
 
@@ -379,19 +379,21 @@ function Complete-HMADFormRule {
         }
         $missing = $Rule.Problem
         $Rule.Problem = $Problem
+        $Rule.Failed = [bool]$Problem
         if ($Problem) { Write-OADUCLogEntry -Level Warning -Source 'Forms' -Message "The rule '$($Rule.Type)' of $($field.Name) of $($form.Name) cannot be calculated: $Problem" }
         elseif ($Rule.Missing) { $Rule.Problem = $missing }
         switch ($Rule.Type) {
             # Not known: shown, and read only.
             'visible' { Set-HMADFormFieldVisible -Field $field -Visible ([bool]$Problem -or (ConvertTo-HMADFormFlag -Output $Output)) }
             # Read only, it has the value of its command, its default, the one of the window or of the object: not the one
-            # typed before. Not known, it keeps it: it can be typed again once it is, or is given up then.
+            # typed before. Not known, it keeps it: it can be typed again once it is, or is given up then, also when it was
+            # read only before the failure.
             'readOnly' {
                 $was = $field.Settled
                 $field.ReadOnly = [bool]$Problem -or (ConvertTo-HMADFormFlag -Output $Output)
                 if (-not $Problem) {
                     $field.Settled = $field.ReadOnly
-                    if ($field.ReadOnly -and -not $was -and ($field.Computed -or $field.Spec.Filled -or (-not $first -and ($field.Kept -or (Get-HMADFormGiven -Field $field))))) { Restore-HMADFormStart -Field $field }
+                    if ($field.ReadOnly -and (-not $was -or $field.Typed) -and ($field.Computed -or $field.Spec.Filled -or (-not $first -and ($field.Kept -or (Get-HMADFormGiven -Field $field))))) { Restore-HMADFormStart -Field $field }
                 }
             }
             # An object that exists keeps its value; nothing can be chosen for a new one.
@@ -422,10 +424,23 @@ function Set-HMADFormComputed {
     $Field.Computed = @{ Value = $value; Label = $(if ($Item.Count) { "$($Item[0].Label)" } else { '' }) }
     # What is typed stays, also while nobody knows any more whether the field is shown or read only (the command that says
     # it failed): it is given up once the field really is (Restore-HMADFormStart).
-    $failed = @('visible', 'readOnly' | Where-Object { $Field.Rules[$_] -and $Field.Rules[$_].Known -and $Field.Rules[$_].Problem })
+    $failed = @('visible', 'readOnly' | Where-Object { $Field.Rules[$_] -and $Field.Rules[$_].Failed })
     $unsure = $failed.Count -and -not ($Field.ReadOnly -and 'readOnly' -notin $failed)
     if ($Field.Typed -and $Field.Visible -and ($unsure -or -not (Test-HMADFormLocked -Field $Field))) { return }
     $Field.Typed = $false
+    Set-HMADFormComputedValue -Field $Field
+}
+
+# The field gets what its command calculated. Its list must have it, and so must the window: an error else, never the
+# one calculated before.
+function Set-HMADFormComputedValue {
+    [CmdletBinding()]
+    [Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSUseShouldProcessForStateChangingFunctions', '', Justification = 'A value of a window.')]
+    param([Parameter(Mandatory)] [hashtable]$Field)
+
+    $value = $Field.Computed.Value
+    $rule = $Field.Rules['default']
+    if ($rule -and $rule.Missing) { $rule.Missing = $false; $rule.Problem = '' }
     if ($Field.List -and $Field.Visible -and $Field.Kind -ne 'Radio' -and "$value") {
         # A list gives the value once it has it.
         $Field.Default = $value
@@ -433,8 +448,8 @@ function Set-HMADFormComputed {
         return
     }
     $Field.Default = $null
-    # Buttons: those the list leaves.
-    $taken = $Field.Kind -ne 'Radio' -or -not $Field.List -or $value -in @($Field.List.Items | ForEach-Object { $_.Value })
+    # Buttons: those the list leaves, once they are seen.
+    $taken = $Field.Kind -ne 'Radio' -or -not $Field.List -or -not $Field.Visible -or $value -in @($Field.List.Items | ForEach-Object { $_.Value })
     if ($taken -and (Set-HMADFormValue -Field $Field -Value $value -Label $Field.Computed.Label)) { return }
     # Not the one calculated before.
     $null = Set-HMADFormValue -Field $Field -Value ''
