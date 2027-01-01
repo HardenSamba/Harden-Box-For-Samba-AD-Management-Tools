@@ -243,10 +243,10 @@ function Get-HMADFormValue {
     }
 }
 
-# What a choice, buttons or a number have when nothing is said: what the window had when the form opened, else the
-# first one of the list; never what it has now, which a command may have given for what was typed before. Nothing
-# only where the window had nothing: a window reads no choice as another one, and no number as 0 (a password without a
-# minimum length).
+# What a choice, buttons or a number have when nothing is said: what the window had when the form opened, or chose
+# itself since (Reset-HMADFormChoice), else the first one of the list; never what it has now, which a command may have
+# given for what was typed before. Nothing only where the window had nothing: a window reads no choice as another
+# one, and no number as 0 (a password without a minimum length).
 function Get-HMADFormOwnChoice {
     [CmdletBinding()]
     [OutputType([string])]
@@ -259,8 +259,14 @@ function Get-HMADFormOwnChoice {
         elseif ($Field.List -and $Field.Loaded -and ($Field.Kind -eq 'Number' -or $Field.Visible)) { Select-HMADFormItem -Field $Field -Item $Field.Items | ForEach-Object { $_.Value } })
     # While the list has none, the one of the window stays: OK waits for one of the list.
     if (-not $names.Count -and $Field.Kind -eq 'Number') { return $Field.Own }
-    if (-not $names.Count -and $Field.Kind -eq 'Choice') { $names = Get-HMADFormChoiceName -Field $Field }
+    $now = ''
+    if (-not $names.Count -and $Field.Kind -eq 'Choice') {
+        $names = Get-HMADFormChoiceName -Field $Field
+        $now = Get-HMADFormValue -Field $Field
+    }
     foreach ($each in $names) { if ($each -eq $Field.Own) { return $each } }
+    # The window has other choices than when the form opened, and made one: no list says another.
+    if ($now) { return $now }
     if ($names.Count) { $names[0] } else { '' }
 }
 
@@ -642,6 +648,8 @@ function Set-HMADFormFieldVisible {
             if ($Field.Rules['list'] -and $Field.Rules['list'].Reading) { $Field.Link.Busy = $true; try { $Field.Link.Box.SelectedIndex = -1 } finally { $Field.Link.Busy = $false } }
             else { Set-HMADFormItem -Field $Field -Item $Field.Items }
         }
+        # Nor were the buttons it leaves.
+        if (-not $was -and $Field.Kind -eq 'Radio' -and $Field.List -and $Field.Computed -and -not $Field.Typed) { Set-HMADFormComputedValue -Field $Field }
     } elseif ($was) { Restore-HMADFormStart -Field $Field }
     Update-HMADFormLook -Field $Field
     if ($was -ne $Visible -and $Field.Form.OnVisible) { & $Field.Form.OnVisible $Field.Form }
@@ -658,8 +666,8 @@ function Get-HMADFormGiven {
     if ($Field.Change -and $null -ne $Field.Change.Default) { @{ Value = $Field.Change.Default; Label = '' } }
 }
 
-# The window has just chosen a value itself (the first option of another vendor class): it is not one the
-# user chose, and the one of Forms.json takes its place when the window has it.
+# The window has just chosen a value itself (the first option of another vendor class that is not set): it is not one the
+# user chose, and the one of Forms.json takes its place when the window has it. It is the one of the window from now on.
 function Reset-HMADFormChoice {
     [CmdletBinding()]
     [Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSUseShouldProcessForStateChangingFunctions', '', Justification = 'A value of a window.')]
@@ -668,11 +676,18 @@ function Reset-HMADFormChoice {
     if (-not $Form -or $Form.Closed -or -not $Form.Fields.Contains($Name)) { return }
     $field = $Form.Fields[$Name]
     $field.Typed = $false
+    if ($field.Own) { $field.Own = "$(Get-HMADFormValue -Field $field)" }
     $given = Get-HMADFormGiven -Field $field
     if (-not $given) { return }
     $before = $Form.Applying
     $Form.Applying = $true
-    try { $null = Set-HMADFormValue -Field $field -Value $given.Value -Label "$($given.Label)" } finally { $Form.Applying = $before }
+    try {
+        # Where nobody can correct it, or with a list, a calculated value the field does not have is an error.
+        if ($field.Computed -and ($field.List -or -not $field.Visible -or (Test-HMADFormLocked -Field $field))) { Set-HMADFormComputedValue -Field $field }
+        elseif (Set-HMADFormValue -Field $field -Value $given.Value -Label "$($given.Label)") { Set-HMADFormMissing -Field $field }
+    } finally { $Form.Applying = $before }
+    Update-HMADFormMessage -Field $field
+    Update-HMADFormLook -Field $field
 }
 
 # What the parts of a control have that its value does not say: the boxes of a list of check boxes, the text of
@@ -719,12 +734,7 @@ function Restore-HMADFormStart {
     }
     if ($Field.Computed) {
         # Nobody can correct it there: a value its list does not have is an error, as when it is calculated.
-        $rule = $Field.Rules['default']
-        try { Set-HMADFormComputedValue -Field $Field } catch {
-            if (-not $rule) { throw }
-            $rule.Missing = $true
-            $rule.Problem = $_.Exception.Message
-        }
+        Set-HMADFormComputedValue -Field $Field
         return
     }
     $start = if ($given) { $given } else { $Field.Start }
@@ -796,16 +806,12 @@ function Set-HMADFormItem {
         $change = { param($Value, $Label) $Field.Link.Busy = $true; try { $null = Set-HMADFormValue -Field $Field -Value $Value -Label $Label } finally { $Field.Link.Busy = $false }; Update-HMADFormDependent -Form $Field.Form -Name $Field.Name }
         if ($default) {
             $Field.Default = $null
-            if ($rule -and $rule.Missing) { $rule.Missing = $false; $rule.Problem = '' }
+            Set-HMADFormMissing -Field $Field
             if ("$(Get-HMADFormValue -Field $Field)" -cne $default.Value) { & $change $default.Value $default.Label }
         } elseif ($rule -and -not ($list -and $list.Reading)) {
             # A command gave it, and the list does not have it: the value of before is not the one of now.
             if (-not (Test-HMADFormEmpty -Field $Field)) { & $change '' '' }
-            if (-not ($list -and $list.Problem)) {
-                $rule.Missing = $true
-                $rule.Problem = Get-PSGPOText '{0} does not have the value {1}.' (Get-HMADFormFieldName -Field $Field) "$($Field.Default)"
-                Write-OADUCLogEntry -Level Warning -Source 'Forms' -Message "The value a command gives to $($Field.Name) of $($Field.Form.Name) is not in its list: $($Field.Default)"
-            }
+            if (-not ($list -and $list.Problem)) { Set-HMADFormMissing -Field $Field -Value "$($Field.Default)" }
         }
     }
     Update-HMADFormList -Field $Field -Listed:(-not ($Field.Rules['list'] -and $Field.Rules['list'].Problem))
@@ -882,8 +888,8 @@ function Update-HMADFormFromList {
     $item = $Link.Items[$Link.Box.SelectedIndex]
     # Once it is chosen, the default that waits for its list is not.
     $field.Default = $null
-    $rule = $field.Rules['default']
-    if ($rule -and $rule.Missing) { $rule.Missing = $false; $rule.Problem = ''; Update-HMADFormMessage -Field $field }
+    Set-HMADFormMissing -Field $field
+    Update-HMADFormMessage -Field $field
     $Link.Busy = $true
     try { $null = Set-HMADFormValue -Field $field -Value $item.Value -Label "$($item.Label)" } finally { $Link.Busy = $false }
     # Chosen is typed: the window, or a command, does not write over it.
@@ -938,6 +944,7 @@ function Update-HMADFormFromControl {
         if ($byUser -and (-not $Field.Spec.Filled -or $Field.Control.IsKeyboardFocusWithin -or ($menu -and $menu.IsOpen))) {
             # Typed or chosen: it stays, until it is emptied.
             $Field.Typed = -not (Test-HMADFormEmpty -Field $Field)
+            if ($Field.Rules['default'] -and $Field.Rules['default'].Missing) { Set-HMADFormMissing -Field $Field; Update-HMADFormMessage -Field $Field }
         } elseif ($Field.Spec.Filled) {
             # Filled by the window from another field, not typed.
             $Field.Filled = Get-HMADFormValue -Field $Field

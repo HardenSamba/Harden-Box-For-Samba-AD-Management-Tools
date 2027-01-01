@@ -354,6 +354,7 @@ function Complete-HMADFormRule {
     $Rule.Reading = $false
     $first = -not $Rule.Known
     $Rule.Known = $true
+    $Rule.Failed = [bool]$Problem
     $before = $form.Applying
     $form.Applying = $true
     try {
@@ -380,7 +381,7 @@ function Complete-HMADFormRule {
         $missing = $Rule.Problem
         $Rule.Problem = $Problem
         $Rule.Failed = [bool]$Problem
-        if ($Problem) { Write-OADUCLogEntry -Level Warning -Source 'Forms' -Message "The rule '$($Rule.Type)' of $($field.Name) of $($form.Name) cannot be calculated: $Problem" }
+        if ($Problem) { $Rule.Missing = $false; Write-OADUCLogEntry -Level Warning -Source 'Forms' -Message "The rule '$($Rule.Type)' of $($field.Name) of $($form.Name) cannot be calculated: $Problem" }
         elseif ($Rule.Missing) { $Rule.Problem = $missing }
         switch ($Rule.Type) {
             # Not known: shown, and read only.
@@ -431,6 +432,24 @@ function Set-HMADFormComputed {
     Set-HMADFormComputedValue -Field $Field
 }
 
+# The field does not have the value its command calculated: an error, said under it; without a value, it has it. An
+# error of the command itself stays: what was calculated is the value of before.
+function Set-HMADFormMissing {
+    [CmdletBinding()]
+    [Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSUseShouldProcessForStateChangingFunctions', '', Justification = 'A rule of a window.')]
+    param([Parameter(Mandatory)] [hashtable]$Field, [AllowEmptyString()] [string]$Value = '')
+
+    $rule = $Field.Rules['default']
+    if (-not $rule -or $rule.Failed) { return }
+    if (-not $Value) {
+        if ($rule.Missing) { $rule.Missing = $false; $rule.Problem = '' }
+        return
+    }
+    $rule.Missing = $true
+    $rule.Problem = Get-PSGPOText '{0} does not have the value {1}.' (Get-HMADFormFieldName -Field $Field) $Value
+    Write-OADUCLogEntry -Level Warning -Source 'Forms' -Message "$($Field.Name) of $($Field.Form.Name) does not have the value its command gives: $Value"
+}
+
 # The field gets what its command calculated. Its list must have it, and so must the window: an error else, never the
 # one calculated before.
 function Set-HMADFormComputedValue {
@@ -439,8 +458,7 @@ function Set-HMADFormComputedValue {
     param([Parameter(Mandatory)] [hashtable]$Field)
 
     $value = $Field.Computed.Value
-    $rule = $Field.Rules['default']
-    if ($rule -and $rule.Missing) { $rule.Missing = $false; $rule.Problem = '' }
+    Set-HMADFormMissing -Field $Field
     if ($Field.List -and $Field.Visible -and $Field.Kind -ne 'Radio' -and "$value") {
         # A list gives the value once it has it.
         $Field.Default = $value
@@ -453,5 +471,5 @@ function Set-HMADFormComputedValue {
     if ($taken -and (Set-HMADFormValue -Field $Field -Value $value -Label $Field.Computed.Label)) { return }
     # Not the one calculated before.
     $null = Set-HMADFormValue -Field $Field -Value ''
-    throw (Get-PSGPOText '{0} does not have the value {1}.' (Get-HMADFormFieldName -Field $Field) "$value")
+    Set-HMADFormMissing -Field $Field -Value "$value"
 }

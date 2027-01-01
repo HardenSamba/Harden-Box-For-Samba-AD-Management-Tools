@@ -438,9 +438,61 @@ InModuleScope -ModuleName HMAD {
             $Fields.info.Control.Text = 'Locked'
             $Fields.groupScope.Link.MessageText.Text | Should -BeLike '*does not have the value Universal.'
             Get-HMADFormProblem -Form $State.Form | Should -BeLike '*does not have the value Universal.'
+            # It can be chosen again: no error is left under it.
+            $Fields.info.Control.Text = ''
+            $State.Ui.newScopeDomainLocalRadio.IsChecked = $true
+            $Fields.groupScope.Link.Message.IsVisible | Should -BeFalse
+            Get-HMADFormValue -Field $Fields.groupScope | Should -Be 'DomainLocal'
+            $Fields.info.Control.Text = 'Locked'
+            $Fields.groupScope.Link.Message.IsVisible | Should -BeTrue
             $Fields.description.Control.Text = ''
             Get-HMADFormValue -Field $Fields.groupScope | Should -Be 'Global'
             $Fields.groupScope.Link.Message.IsVisible | Should -BeFalse
+        }
+
+        It 'Is an error for buttons the list leaves out, once they are shown' {
+            $State = Show-TestNewObject -Directory (New-TestDirectory -Form 'NewGroup' -Fields '
+                { "field": "groupScope", "list": [ "DomainLocal", "Global" ], "default": { "command": "if ($Request.description) { $Request.description } else { ''Universal'' }" }, "visible": { "command": "$Request.info -eq ''Show''" } }, { "attribute": "description" }, { "attribute": "info" }') -Kind 'Group'
+            $Fields = $State.Form.Fields
+            $Scope = $Fields.groupScope
+            Get-HMADFormValue -Field $Scope | Should -Be 'Universal' -Because 'the list of a hidden field is not looked at'
+            Get-HMADFormProblem -Form $State.Form | Should -Not -BeLike '*Universal*'
+            foreach ($Turn in 1, 2) {
+                $Fields.info.Control.Text = 'Show'
+                Get-HMADFormValue -Field $Scope | Should -Be 'Global' -Because "nobody sees Universal (turn $Turn)"
+                $State.Ui.newScopeGlobalRadio.IsChecked | Should -BeTrue
+                $Scope.Link.MessageText.Text | Should -BeLike '*does not have the value Universal.'
+                $Fields.info.Control.Text = ''
+                Get-HMADFormValue -Field $Scope | Should -Be 'Universal'
+            }
+            $Fields.description.Control.Text = 'DomainLocal'
+            $Fields.info.Control.Text = 'Show'
+            Get-HMADFormValue -Field $Scope | Should -Be 'DomainLocal'
+            $Scope.Link.Message.IsVisible | Should -BeFalse
+        }
+
+        It 'Is not the one of before when the command fails, whatever its list has since (<Case>)' -ForEach @(
+            @{ Case = 'chosen, then read only'; Lock = '{ "command": "$Request.l -eq ''Locked''" }' }
+            @{ Case = 'always read only'; Lock = 'true' }
+        ) {
+            $State = Show-TestNewObject -Directory (New-TestDirectory -Form 'NewUser' -Fields "
+                { `"attribute`": `"department`", `"label`": `"Team`", `"list`": { `"command`": `"if (`$Request.title -ne 'Small') { 'Sales' }; 'Workshop'`" }, `"default`": { `"command`": `"if (`$Request.sn -eq 'Bad') { throw 'No server' }; 'Sales'`" }, `"readOnly`": $Lock },
+                { `"attribute`": `"l`" }, { `"attribute`": `"title`" }")
+            $Fields = $State.Form.Fields
+            $Team = $Fields.department
+            if ($Lock -ne 'true') { $Team.Link.Box.SelectedIndex = 2 }
+            $State.Ui.newLastNameTextBox.Text = 'Bad'
+            $Team.Rules.default.Problem | Should -Be 'No server'
+            $Fields.title.Control.Text = 'Small'
+            $Fields.l.Control.Text = 'Locked'
+            $Team.Rules.default.Problem | Should -Be 'No server'
+            $Fields.title.Control.Text = 'Full'
+            $Team.Link.MessageText.Text | Should -Be 'The value cannot be calculated: No server'
+            Get-HMADFormProblem -Form $State.Form | Should -Be 'The value of Team cannot be calculated: No server'
+            # Calculated again: its own value, and no error.
+            $State.Ui.newLastNameTextBox.Text = 'Doe'
+            Get-HMADFormValue -Field $Team | Should -Be 'Sales'
+            $Team.Link.Message.IsVisible | Should -BeFalse
         }
 
         It 'Keeps what was typed while the command that failed is asked again' {
