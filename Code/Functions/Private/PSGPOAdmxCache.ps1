@@ -18,9 +18,7 @@ function Get-PSGPOAdmxCacheFolder {
     param()
 
     if ($env:PSGPOTOOLS_CACHE_PATH) { return $env:PSGPOTOOLS_CACHE_PATH }
-    $root = if ($IsWindows) { [Environment]::GetFolderPath([Environment+SpecialFolder]::LocalApplicationData) }
-        elseif ($env:XDG_CACHE_HOME) { $env:XDG_CACHE_HOME }
-        elseif ($HOME) { Join-Path $HOME '.cache' }
+    $root = Get-HMADUserRoot -Kind Cache
     if (-not $root) { return $null }
     Join-Path $root 'PSGPOTools' 'Admx'
 }

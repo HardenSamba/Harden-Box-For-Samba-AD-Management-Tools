@@ -311,9 +311,7 @@ function Get-PSGPOUserSettingPath {
     param()
 
     if ($env:PSGPOTOOLS_SETTINGS_PATH) { return $env:PSGPOTOOLS_SETTINGS_PATH }
-    $config = [Environment]::GetFolderPath([Environment+SpecialFolder]::ApplicationData)
-    if (-not $config) { $config = Join-Path $HOME '.config' }
-    Join-Path $config 'PSGPOTools' 'settings.json'
+    Join-Path (Get-HMADUserRoot -Kind Config) 'PSGPOTools' 'settings.json'
 }
 
 function Get-PSGPOUserSetting {

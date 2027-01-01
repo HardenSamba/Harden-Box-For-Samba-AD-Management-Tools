@@ -664,9 +664,7 @@ function Get-PSGPOLocalBackupPath {
     if ($saved) { return $saved }
     # The tests (CI/Invoke-Tests.ps1): a folder of their own, not the documents of the user.
     if ($env:PSGPOTOOLS_BACKUP_PATH) { return $env:PSGPOTOOLS_BACKUP_PATH }
-    $documents = [Environment]::GetFolderPath([Environment+SpecialFolder]::MyDocuments)
-    if (-not $documents) { $documents = $HOME }
-    Join-Path $documents 'PSGPOTools Backups'
+    Join-Path (Get-HMADUserRoot -Kind Documents) 'PSGPOTools Backups'
 }
 
 # The files of a backup, checked against the SHA-256 of its manifest: a file missing or changed

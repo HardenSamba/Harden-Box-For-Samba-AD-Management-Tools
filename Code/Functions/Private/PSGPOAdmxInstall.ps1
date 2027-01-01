@@ -162,9 +162,7 @@ function Get-PSGPOAdmxInstallFolder {
     param()
 
     Join-Path $PSScriptRoot 'sources' 'PolicyDefinitions'
-    $data = [Environment]::GetFolderPath([Environment+SpecialFolder]::LocalApplicationData)
-    if (-not $data) { $data = Join-Path $HOME '.local' 'share' }
-    Join-Path $data 'PSGPOTools' 'PolicyDefinitions'
+    Join-Path (Get-HMADUserRoot -Kind Install) 'PSGPOTools' 'PolicyDefinitions'
 }
 
 # The folder to install ADMX files in without -Path: the first folder of

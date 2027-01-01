@@ -11,9 +11,7 @@ function Get-OADUCUserSettingPath {
     param()
 
     if ($env:OADUC_SETTINGS_PATH) { return $env:OADUC_SETTINGS_PATH }
-    $config = [Environment]::GetFolderPath([Environment+SpecialFolder]::ApplicationData)
-    if (-not $config) { $config = Join-Path $HOME '.config' }
-    Join-Path $config 'OADUC' 'settings.json'
+    Join-Path (Get-HMADUserRoot -Kind Config) 'OADUC' 'settings.json'
 }
 
 function Get-OADUCUserSetting {

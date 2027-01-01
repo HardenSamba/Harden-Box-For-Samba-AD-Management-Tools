@@ -116,10 +116,7 @@ function Start-PSGPOWmiFilterCreatorWindow {
         $ui.removeQueryButton.IsEnabled = $null -ne $ui.queriesList.SelectedItem
         if ($state.ExportPathAuto) {
             $state.Updating = $true
-            # No Documents folder on a Linux account without one: its home.
-            $documents = [Environment]::GetFolderPath('MyDocuments')
-            if (-not $documents) { $documents = $HOME }
-            $ui.exportPathTextBox.Text = Join-Path $documents (Get-PSGPOWmiFilterFileName -Name $(if ("$($ui.filterNameTextBox.Text)".Trim()) { $ui.filterNameTextBox.Text } else { 'WMI filter' }))
+            $ui.exportPathTextBox.Text = Join-Path (Get-HMADUserRoot -Kind Documents) (Get-PSGPOWmiFilterFileName -Name $(if ("$($ui.filterNameTextBox.Text)".Trim()) { $ui.filterNameTextBox.Text } else { 'WMI filter' }))
             $state.Updating = $false
         }
         $state.ConfirmNew = $false

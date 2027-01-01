@@ -36,9 +36,7 @@ function Get-PSGPOLogPath {
     param()
 
     if ($env:PSGPOTOOLS_LOG_PATH) { return $env:PSGPOTOOLS_LOG_PATH }
-    $data = if ($IsWindows) { [Environment]::GetFolderPath([Environment+SpecialFolder]::LocalApplicationData) } elseif ($env:XDG_DATA_HOME) { $env:XDG_DATA_HOME } else { Join-Path $HOME '.local' 'share' }
-    if (-not $data) { $data = $HOME }
-    Join-Path $data 'PSGPOTools' 'Logs'
+    Join-Path (Get-HMADUserRoot -Kind Data) 'PSGPOTools' 'Logs'
 }
 
 # Adds an entry to the technical log when Log.Level keeps it, and an error or a warning to the log

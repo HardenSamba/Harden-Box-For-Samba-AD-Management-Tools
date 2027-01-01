@@ -81,10 +81,8 @@ function Get-OADUCAvaloniaFolder {
     param([Parameter(Mandatory)] [string]$Rid)
 
     Join-Path $PSScriptRoot 'Avalonia' 'bin' $Rid
-    $data = [Environment]::GetFolderPath([Environment+SpecialFolder]::LocalApplicationData)
-    if (-not $data) { $data = Join-Path $HOME '.local' 'share' }
     $version = (Get-OADUCAvaloniaPackage | Where-Object Id -EQ 'Avalonia').Version
-    Join-Path $data 'OADUC' 'Avalonia' $version $Rid
+    Join-Path (Get-HMADUserRoot -Kind Install) 'OADUC' 'Avalonia' $version $Rid
 }
 
 # The folder holding the runtime of this computer, $null when it is not installed.

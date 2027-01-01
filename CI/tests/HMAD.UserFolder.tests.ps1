@@ -1,0 +1,100 @@
+#Requires -Modules @{ ModuleName = 'Pester'; ModuleVersion = '5.5.0' }
+
+# The folders of the user HMAD reads and writes: where they are, and that the tests never have those
+# of the person who runs them (CI/Invoke-Tests.ps1).
+BeforeDiscovery {
+    $ModuleManifest = Join-Path $PSScriptRoot '..' '..' 'HMAD' 'HMAD.psd1'
+    Get-Module HMAD | Remove-Module -Force
+    Import-Module $ModuleManifest -Force
+}
+
+InModuleScope -ModuleName HMAD {
+    BeforeAll {
+        # Every path HMAD finds by itself, by name.
+        function Get-TestUserPath {
+            [ordered]@{
+                'Settings (HGPM)' = Get-PSGPOUserSettingPath
+                'Settings (OADUC)' = Get-OADUCUserSettingPath
+                'Log (HGPM)' = Get-PSGPOLogPath
+                'Log (OADUC)' = Get-OADUCLogPath
+                'Data (OADUC)' = Get-OADUCDataPath
+                'Waiting changes (HGPM)' = Get-PSGPOAuditSpoolPath
+                'Waiting changes (OADUC)' = Get-OADUCAuditSpoolPath
+                'Audit log (HGPM)' = Get-PSGPOAuditPath
+                'Audit log (OADUC)' = Get-OADUCAuditPath
+                'Backups' = Get-PSGPOLocalBackupPath
+                'ADMX cache' = Get-PSGPOAdmxCacheFolder
+                'Copy of the central store' = (Get-PSGPOAdmxStoreCopyPath -DomainName 'contoso.com').Root
+                'ADMX files' = @(Get-PSGPOAdmxInstallFolder)[-1]
+                'Avalonia (HGPM)' = @(Get-PSGPOAvaloniaFolder -Rid 'linux-x64')[-1]
+                'Avalonia (OADUC)' = @(Get-OADUCAvaloniaFolder -Rid 'linux-x64')[-1]
+                'Releases (HGPM)' = Get-PSGPOUpdateCheckPath
+                'Releases (OADUC)' = Get-OADUCUpdateCheckPath
+            }
+        }
+        # The variables that replace a path, those of HMAD and of the system.
+        $Variables = @('PSGPOTOOLS_SETTINGS_PATH', 'PSGPOTOOLS_LOG_PATH', 'PSGPOTOOLS_CACHE_PATH', 'PSGPOTOOLS_BACKUP_PATH',
+            'OADUC_SETTINGS_PATH', 'OADUC_LOG_PATH', 'OADUC_DATA_PATH', 'HMAD_USER_PATH')
+        $Before = @{}
+        foreach ($Name in $Variables) { $Before[$Name] = [Environment]::GetEnvironmentVariable($Name) }
+        $Temporary = [System.IO.Path]::GetFullPath([System.IO.Path]::GetTempPath())
+    }
+
+    Describe 'The tests have folders of their own' {
+        AfterEach { foreach ($Name in $Variables) { [Environment]::SetEnvironmentVariable($Name, $Before[$Name]) } }
+
+        It 'Gives each path below the temporary folder (CI/Invoke-Tests.ps1)' {
+            $Paths = Get-TestUserPath
+            foreach ($Name in $Paths.Keys) { $Paths[$Name] | Should -BeLike "$Temporary*" -Because "$Name must not be the one of the user" }
+        }
+
+        It 'Does so without the variables of each path too: HMAD_USER_PATH stands for all the places of the system' {
+            $env:HMAD_USER_PATH | Should -BeLike "$Temporary*"
+            foreach ($Name in $Variables) { if ($Name -ne 'HMAD_USER_PATH') { [Environment]::SetEnvironmentVariable($Name, $null) } }
+            $Paths = Get-TestUserPath
+            foreach ($Name in $Paths.Keys) { $Paths[$Name] | Should -BeLike "$([System.IO.Path]::GetFullPath($env:HMAD_USER_PATH))*" -Because "$Name must be below HMAD_USER_PATH" }
+            foreach ($Kind in 'Config', 'Data', 'Install', 'Cache', 'Documents') { Get-HMADUserRoot -Kind $Kind | Should -BeLike "$([System.IO.Path]::GetFullPath($env:HMAD_USER_PATH))*" }
+        }
+
+        It 'Has one function that asks the system for a folder: a path written elsewhere would not be isolated' {
+            $Root = Join-Path $PSScriptRoot '..' '..'
+            $Found = foreach ($Folder in 'Code', (Join-Path 'OADUC' 'Code')) {
+                foreach ($File in Get-ChildItem -LiteralPath (Join-Path $Root $Folder) -Recurse -File -Filter '*.ps1' | Where-Object Name -NE 'HMADUserFolder.ps1' |
+                        Where-Object { Select-String -LiteralPath $_.FullName -Pattern 'GetFolderPath|\$env:(XDG_|LOCALAPPDATA|APPDATA|USERPROFILE)' -Quiet }) {
+                    $Tokens = $null
+                    $null = [System.Management.Automation.Language.Parser]::ParseFile($File.FullName, [ref]$Tokens, [ref]$null)
+                    # Not the comments: the help names these places.
+                    @($Tokens | Where-Object { $_.Kind -ne 'Comment' -and $_.Text -match '^GetFolderPath$|\$env:(XDG_\w+|(LOCAL)?APPDATA|USERPROFILE)\b' }) | ForEach-Object { "$($File.Name):$($_.Extent.StartLineNumber)" }
+                }
+            }
+            $Found | Should -BeNullOrEmpty -Because 'Get-HMADUserRoot gives the folders of the user'
+        }
+    }
+
+    Describe 'The places of the system' {
+        AfterEach { foreach ($Name in $Variables) { [Environment]::SetEnvironmentVariable($Name, $Before[$Name]) } }
+        BeforeEach { foreach ($Name in $Variables) { [Environment]::SetEnvironmentVariable($Name, $null) } }
+
+        It 'Follows XDG_DATA_HOME and XDG_CACHE_HOME' -Skip:$IsWindows {
+            $Data = $env:XDG_DATA_HOME
+            $Cache = $env:XDG_CACHE_HOME
+            try {
+                # The names only: nothing is read nor moved there.
+                $env:XDG_DATA_HOME = Join-Path $TestDrive 'data'
+                $env:XDG_CACHE_HOME = Join-Path $TestDrive 'cache'
+                Get-HMADUserRoot -Kind Data | Should -Be (Join-Path $TestDrive 'data')
+                Get-HMADUserRoot -Kind Cache | Should -Be (Join-Path $TestDrive 'cache')
+                $env:XDG_DATA_HOME = $env:XDG_CACHE_HOME = $null
+                Get-HMADUserRoot -Kind Data | Should -Be (Join-Path $HOME '.local' 'share')
+                Get-HMADUserRoot -Kind Cache | Should -Be (Join-Path $HOME '.cache')
+            } finally {
+                $env:XDG_DATA_HOME = $Data
+                $env:XDG_CACHE_HOME = $Cache
+            }
+        }
+
+        It 'Gives a folder for each place' {
+            foreach ($Kind in 'Config', 'Data', 'Install', 'Cache', 'Documents') { Get-HMADUserRoot -Kind $Kind | Should -Not -BeNullOrEmpty }
+        }
+    }
+}

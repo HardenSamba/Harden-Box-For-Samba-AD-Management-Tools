@@ -65,9 +65,7 @@ function Get-OADUCDataPath {
     param()
 
     if ($env:OADUC_DATA_PATH) { return $env:OADUC_DATA_PATH }
-    $data = if ($IsWindows) { [Environment]::GetFolderPath([Environment+SpecialFolder]::LocalApplicationData) } elseif ($env:XDG_DATA_HOME) { $env:XDG_DATA_HOME } else { Join-Path $HOME '.local' 'share' }
-    if (-not $data) { $data = $HOME }
-    Join-Path $data 'OADUC'
+    Join-Path (Get-HMADUserRoot -Kind Data) 'OADUC'
 }
 
 # The folder of the technical log: OADUC_LOG_PATH, else the data of the user.

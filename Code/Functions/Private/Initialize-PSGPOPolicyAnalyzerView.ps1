@@ -39,9 +39,7 @@ function Initialize-PSGPOPolicyAnalyzerView {
     function Get-AnalyzerDefaultFolder {
         $saved = (Get-PSGPOUserSetting).PolicyAnalyzerPath
         if ($saved) { return $saved }
-        $documents = [Environment]::GetFolderPath([Environment+SpecialFolder]::MyDocuments)
-        if (-not $documents) { $documents = $HOME }
-        Join-Path $documents 'PolicyAnalyzer'
+        Join-Path (Get-HMADUserRoot -Kind Documents) 'PolicyAnalyzer'
     }
 
     # $GpoCount: the GPOs chosen, those without any setting of a rule set included (a file only

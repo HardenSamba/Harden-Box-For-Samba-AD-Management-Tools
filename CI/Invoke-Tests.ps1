@@ -41,6 +41,11 @@ $env:PSGPOTOOLS_SETTINGS_PATH = Join-Path ([System.IO.Path]::GetTempPath()) "PSG
 $env:OADUC_SETTINGS_PATH = Join-Path ([System.IO.Path]::GetTempPath()) "OADUC-tests-settings-$PID.json"
 $env:PSGPOTOOLS_BACKUP_PATH = Join-Path ([System.IO.Path]::GetTempPath()) "PSGPOTools-tests-backups-$PID"
 $env:PSGPOTOOLS_CACHE_PATH = Join-Path ([System.IO.Path]::GetTempPath()) "PSGPOTools-tests-cache-$PID"
+$env:OADUC_DATA_PATH = Join-Path ([System.IO.Path]::GetTempPath()) "OADUC-tests-data-$PID"
+# And every folder HMAD finds by itself, the former ones (PSGPOTools, OADUC) included: a path none of
+# the variables above replaces, or a test that removes one of them, neither reads nor moves the
+# folders of the person who runs the tests (HMAD.UserFolder.tests.ps1 checks it).
+$env:HMAD_USER_PATH = Join-Path ([System.IO.Path]::GetTempPath()) "HMAD-tests-user-$PID"
 
 if ($NoBuild) {
     if (-not (Test-Path -LiteralPath (Join-Path $PSScriptRoot '..' 'HMAD' 'HMAD.psm1'))) { throw 'The module is not built: run CI/03_Build.ps1, or omit -NoBuild.' }
@@ -68,8 +73,10 @@ if ($OutputPath) {
 }
 
 $Result = Invoke-Pester -Configuration $Configuration
-# The cache of the ADMX files of this run: some ten megabytes.
-Remove-Item -LiteralPath $env:PSGPOTOOLS_CACHE_PATH -Recurse -Force -ErrorAction SilentlyContinue
+# The cache of the ADMX files of this run (some ten megabytes), and the folders of its user.
+foreach ($Folder in "PSGPOTools-tests-cache-$PID", "OADUC-tests-data-$PID", "HMAD-tests-user-$PID") {
+    Remove-Item -LiteralPath (Join-Path ([System.IO.Path]::GetTempPath()) $Folder) -Recurse -Force -ErrorAction SilentlyContinue
+}
 
 # What each file did, in the summary of the job on GitHub.
 $Lines = [System.Collections.Generic.List[string]]::new()
