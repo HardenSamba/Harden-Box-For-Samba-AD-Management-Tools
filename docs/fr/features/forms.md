@@ -74,7 +74,8 @@ sont de nouveau ceux de HMAD. Une console ouverte utilise un nouveau fichier du 
 
 Un éditeur qui connaît les schémas JSON (Visual Studio Code) complète les clés et souligne les erreurs, grâce à
 l'adresse de `$schema`. Les commentaires et une dernière virgule sont acceptés. `Test-HMADForm` vérifie plus : les noms
-des formulaires et des champs, leurs valeurs, et le PowerShell.
+des formulaires et des champs, leurs valeurs, et le PowerShell. Avec `-Directory (Get-OADUCDirectory)`, il vérifie aussi que
+la forêt a les attributs, comme `Import-HMADForm`.
 
 ## Les formulaires et leurs champs
 
@@ -151,9 +152,11 @@ Les noms de ce tableau passent avant les champs : un champ nommé `action`, comm
 
 Les commandes s'exécutent dans le PowerShell de HMAD, à côté de la fenêtre, l'une après l'autre, avec les commandes de HMAD et
 des modules de l'ordinateur : `Get-ADUser`, `Get-OADUCObject`... Donnez-leur `-Server $Request.Server`.
-Elles s'exécutent avec le compte de la session PowerShell, pas avec celui de `Start-HMAD -Credential`. Elles ne font que
-lire : elles s'exécutent sans confirmation, à chaque ouverture d'un formulaire et après chaque
-modification.
+Elles s'exécutent avec le compte de la session PowerShell, pas avec celui de `Start-HMAD -Credential`.
+
+**Écrivez des commandes qui ne font que lire.** HMAD exécute ce qu'elles contiennent sans rien demander, à chaque
+ouverture d'un formulaire et après chaque modification : une commande qui supprime un fichier le supprime alors. Un
+fichier qu'elles lisent doit avoir un chemin que chaque console peut ouvrir : PowerShell sous Linux n'ouvre pas `\\serveur\partage`.
 
 ### Quand elles sont relancées
 
@@ -221,7 +224,7 @@ plusieurs garde sa zone de texte. La liste d'un nombre n'accepte que des nombres
 
 Les listes déroulantes de HMAD gardent leurs propres valeurs : une `list` choisit parmi elles, et peut les nommer. Leurs noms
 sont les mêmes dans toutes les langues : `(Get-HMADForm -Name PreferenceRegistry).Fields` les montre dans `Values`. Celles du
-domaine (un site, un GPO Starter) sont désignées par leur nom.
+domaine sont désignées par leur nom : un site par `Paris`, un GPO Starter par `Starter GPO: Baseline`.
 
 ## Les valeurs calculées
 
@@ -257,8 +260,8 @@ vidé.
   `-FormCommand Never` n'en exécute aucune.
 - `Import-HMADForm` figure dans le journal d'audit (`SaveForms`), et refuse un fichier qui n'est pas valide.
 - **`Forms.json` aide à remplir les formulaires, ce n'est pas un contrôle de sécurité.** Les commandes (`New-ADUser`,
-  `Set-ADUser`...), l'éditeur AD, l'éditeur d'attributs et les autres outils du domaine ne le lisent pas. Les
-  droits de l'annuaire décident de ce qu'un compte peut écrire.
+  `Set-ADUser`...), l'éditeur d'attributs et les autres outils du domaine ne le lisent pas. Les fenêtres
+  qu'ouvre l'éditeur AD le lisent : un nouvel objet, son nouveau nom, ses propriétés. Les droits de l'annuaire décident de ce qu'un compte peut écrire.
 
 ## Quand le fichier a une erreur
 

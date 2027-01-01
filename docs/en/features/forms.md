@@ -74,7 +74,8 @@ those of HMAD again. A console that is open uses a new file of the domain after 
 
 An editor that knows JSON schemas (Visual Studio Code) completes the keys and underlines what is wrong,
 with the address in `$schema`. Comments and a last comma are accepted. `Test-HMADForm` checks more: the names of the
-forms and of the fields, their values, and the PowerShell.
+forms and of the fields, their values, and the PowerShell. With `-Directory (Get-OADUCDirectory)`, it also checks that the
+forest has the attributes, as `Import-HMADForm` does.
 
 ## The forms and their fields
 
@@ -152,8 +153,11 @@ The names of this table come first: a field called `action`, as in the preferenc
 
 The commands run in the PowerShell of HMAD, beside the window, one after the other, with the commands of HMAD and
 of the modules of the computer: `Get-ADUser`, `Get-OADUCObject`... Give them `-Server $Request.Server`.
-They run with the account of the PowerShell session, not with the one of `Start-HMAD -Credential`. They only read:
-they run without confirmation, each time a form opens and after each change.
+They run with the account of the PowerShell session, not with the one of `Start-HMAD -Credential`.
+
+**Write commands that only read.** HMAD runs what they have without asking, each time a form opens and after each
+change: a command that deletes a file deletes it then. A file they read must have a path every console can open:
+PowerShell on Linux does not open `\\server\share`.
 
 ### When they run again
 
@@ -220,8 +224,8 @@ is shown. An attribute of several values that has a list takes one value; an obj
 several keeps its text box. The list of a number takes numbers only.
 
 The drop-down lists of HMAD keep their own values: a `list` chooses among them, and can name them. Their names are the
-same in every language: `(Get-HMADForm -Name PreferenceRegistry).Fields` shows them in `Values`. Those of the domain (a
-site, a Starter GPO) go by their name.
+same in every language: `(Get-HMADForm -Name PreferenceRegistry).Fields` shows them in `Values`. Those of the
+domain go by their name: a site by `Paris`, a Starter GPO by `Starter GPO: Baseline`.
 
 ## Calculated values
 
@@ -257,8 +261,8 @@ cannot be emptied.
   `-FormCommand Never` runs none.
 - `Import-HMADForm` is in the audit log (`SaveForms`), and refuses a file that is not valid.
 - **`Forms.json` helps to fill the forms, it is not a security control.** The commands (`New-ADUser`, `Set-ADUser`...),
-  the AD editor, the Attribute Editor and the other tools of the domain do not read it. The rights of the
-  directory decide what an account may write.
+  the Attribute Editor and the other tools of the domain do not read it. The windows the AD editor opens do: a new object,
+  its new name, its properties. The rights of the directory decide what an account may write.
 
 ## When the file is wrong
 

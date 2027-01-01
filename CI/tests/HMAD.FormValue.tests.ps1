@@ -376,6 +376,175 @@ InModuleScope -ModuleName HMAD {
             } finally { Remove-Variable -Name HMADTestFailure -Scope Global }
         }
 
+        It 'Takes the place of what was typed in a field that was read only before a failure, and is again after it' {
+            $global:HMADTestFailure = $false
+            try {
+                $State = Show-TestNewObject -Directory (New-TestDirectory -Form 'NewUser' -Fields '
+                    { "attribute": "mail", "default": { "command": "if ($Request.l -ne ''Nice'') { throw ''No address'' }; ''nice@contoso.com''" }, "readOnly": { "command": "if ($global:HMADTestFailure) { throw ''No server'' }; $Request.l -in ''Lyon'', ''Nice''" } }, { "attribute": "l" }')
+                $Fields = $State.Form.Fields
+                $Fields.mail.Control.Text = 'typed@contoso.com'
+                $Fields.l.Control.Text = 'Lyon'
+                Test-HMADFormLocked -Field $Fields.mail | Should -BeTrue
+                $global:HMADTestFailure = $true
+                $Fields.l.Control.Text = 'Nice'
+                $Fields.mail.Control.Text | Should -Be 'typed@contoso.com' -Because 'nobody knows whether it can be typed'
+                $global:HMADTestFailure = $false
+                Invoke-Click $Fields.mail.Link.Retry
+                Test-HMADFormLocked -Field $Fields.mail | Should -BeTrue
+                $Fields.mail.Control.Text | Should -Be 'nice@contoso.com'
+                $Fields.mail.Link.ViewText.Text | Should -Be 'nice@contoso.com'
+            } finally { Remove-Variable -Name HMADTestFailure -Scope Global }
+        }
+
+        It 'Is an error when its list does not have it, once the field is read only, <Case>' -ForEach @(
+            @{ Case = 'after something was chosen'; Failure = $false }
+            @{ Case = 'after a failure'; Failure = $true }
+        ) {
+            $global:HMADTestFailure = $false
+            try {
+                $State = Show-TestNewObject -Directory (New-TestDirectory -Form 'NewUser' -Fields '
+                    { "attribute": "department", "label": "Team", "list": [ "Sales", "Workshop" ], "default": { "command": "if ($Request.sn -eq ''Doe'') { ''Logistics'' } else { ''Sales'' }" }, "readOnly": { "command": "if ($global:HMADTestFailure) { throw ''No server'' }; $Request.l -eq ''Locked''" } },
+                    { "attribute": "l" }')
+                $Team = $State.Form.Fields.department
+                $Team.Link.Box.SelectedIndex = 2
+                $State.Ui.newLastNameTextBox.Text = 'Doe'
+                Get-HMADFormValue -Field $Team | Should -Be 'Workshop' -Because 'it was chosen'
+                $global:HMADTestFailure = $Failure
+                $State.Form.Fields.l.Control.Text = 'Locked'
+                if ($Failure) {
+                    Get-HMADFormValue -Field $Team | Should -Be 'Workshop'
+                    $global:HMADTestFailure = $false
+                    Invoke-Click $Team.Link.Retry
+                }
+                Test-HMADFormLocked -Field $Team | Should -BeTrue
+                Get-HMADFormValue -Field $Team | Should -BeNullOrEmpty
+                $Team.Link.MessageText.Text | Should -Be 'The value cannot be calculated: Team does not have the value Logistics.'
+                Get-HMADFormProblem -Form $State.Form | Should -Be 'The value of Team cannot be calculated: Team does not have the value Logistics.'
+                # One the list has: no error is left.
+                $State.Ui.newLastNameTextBox.Text = 'Lee'
+                Get-HMADFormValue -Field $Team | Should -Be 'Sales'
+                $Team.Link.Message.IsVisible | Should -BeFalse
+                Get-HMADFormProblem -Form $State.Form | Should -Not -BeLike '*Team*'
+            } finally { Remove-Variable -Name HMADTestFailure -Scope Global }
+        }
+
+        It 'Is an error for buttons the list leaves out, once they are read only' {
+            $State = Show-TestNewObject -Directory (New-TestDirectory -Form 'NewGroup' -Fields '
+                { "field": "groupScope", "list": [ "DomainLocal", "Global" ], "default": { "command": "if ($Request.description) { ''Universal'' }" }, "readOnly": { "command": "$Request.info -eq ''Locked''" } }, { "attribute": "description" }, { "attribute": "info" }') -Kind 'Group'
+            $Fields = $State.Form.Fields
+            $State.Ui.newScopeDomainLocalRadio.IsChecked = $true
+            $Fields.description.Control.Text = 'x'
+            Get-HMADFormValue -Field $Fields.groupScope | Should -Be 'DomainLocal' -Because 'it was chosen'
+            $Fields.info.Control.Text = 'Locked'
+            $Fields.groupScope.Link.MessageText.Text | Should -BeLike '*does not have the value Universal.'
+            Get-HMADFormProblem -Form $State.Form | Should -BeLike '*does not have the value Universal.'
+            # It can be chosen again: no error is left under it.
+            $Fields.info.Control.Text = ''
+            $State.Ui.newScopeDomainLocalRadio.IsChecked = $true
+            $Fields.groupScope.Link.Message.IsVisible | Should -BeFalse
+            Get-HMADFormValue -Field $Fields.groupScope | Should -Be 'DomainLocal'
+            $Fields.info.Control.Text = 'Locked'
+            $Fields.groupScope.Link.Message.IsVisible | Should -BeTrue
+            $Fields.description.Control.Text = ''
+            Get-HMADFormValue -Field $Fields.groupScope | Should -Be 'Global'
+            $Fields.groupScope.Link.Message.IsVisible | Should -BeFalse
+        }
+
+        It 'Is an error for buttons the list leaves out, once they are shown' {
+            $State = Show-TestNewObject -Directory (New-TestDirectory -Form 'NewGroup' -Fields '
+                { "field": "groupScope", "list": [ "DomainLocal", "Global" ], "default": { "command": "if ($Request.description) { $Request.description } else { ''Universal'' }" }, "visible": { "command": "$Request.info -eq ''Show''" } }, { "attribute": "description" }, { "attribute": "info" }') -Kind 'Group'
+            $Fields = $State.Form.Fields
+            $Scope = $Fields.groupScope
+            Get-HMADFormValue -Field $Scope | Should -Be 'Universal' -Because 'the list of a hidden field is not looked at'
+            Get-HMADFormProblem -Form $State.Form | Should -Not -BeLike '*Universal*'
+            foreach ($Turn in 1, 2) {
+                $Fields.info.Control.Text = 'Show'
+                Get-HMADFormValue -Field $Scope | Should -Be 'Global' -Because "nobody sees Universal (turn $Turn)"
+                $State.Ui.newScopeGlobalRadio.IsChecked | Should -BeTrue
+                $Scope.Link.MessageText.Text | Should -BeLike '*does not have the value Universal.'
+                $Fields.info.Control.Text = ''
+                Get-HMADFormValue -Field $Scope | Should -Be 'Universal'
+            }
+            $Fields.description.Control.Text = 'DomainLocal'
+            $Fields.info.Control.Text = 'Show'
+            Get-HMADFormValue -Field $Scope | Should -Be 'DomainLocal'
+            $Scope.Link.Message.IsVisible | Should -BeFalse
+        }
+
+        It 'Is not the one of before when the command fails, whatever its list has since (<Case>)' -ForEach @(
+            @{ Case = 'chosen, then read only'; Lock = '{ "command": "$Request.l -eq ''Locked''" }' }
+            @{ Case = 'always read only'; Lock = 'true' }
+        ) {
+            $State = Show-TestNewObject -Directory (New-TestDirectory -Form 'NewUser' -Fields "
+                { `"attribute`": `"department`", `"label`": `"Team`", `"list`": { `"command`": `"if (`$Request.title -ne 'Small') { 'Sales' }; 'Workshop'`" }, `"default`": { `"command`": `"if (`$Request.sn -eq 'Bad') { throw 'No server' }; 'Sales'`" }, `"readOnly`": $Lock },
+                { `"attribute`": `"l`" }, { `"attribute`": `"title`" }")
+            $Fields = $State.Form.Fields
+            $Team = $Fields.department
+            if ($Lock -ne 'true') { $Team.Link.Box.SelectedIndex = 2 }
+            $State.Ui.newLastNameTextBox.Text = 'Bad'
+            $Team.Rules.default.Problem | Should -Be 'No server'
+            $Fields.title.Control.Text = 'Small'
+            $Fields.l.Control.Text = 'Locked'
+            $Team.Rules.default.Problem | Should -Be 'No server'
+            $Fields.title.Control.Text = 'Full'
+            $Team.Link.MessageText.Text | Should -Be 'The value cannot be calculated: No server'
+            Get-HMADFormProblem -Form $State.Form | Should -Be 'The value of Team cannot be calculated: No server'
+            # Calculated again: its own value, and no error.
+            $State.Ui.newLastNameTextBox.Text = 'Doe'
+            Get-HMADFormValue -Field $Team | Should -Be 'Sales'
+            $Team.Link.Message.IsVisible | Should -BeFalse
+        }
+
+        It 'Keeps what was typed while the command that failed is asked again' {
+            $env:HMADTestDown = ''
+            $script:HMADFormInline = $false
+            try {
+                $State = Show-TestNewObject -Directory (New-TestDirectory -Form 'NewUser' -Fields '
+                    { "attribute": "mail", "default": { "command": "if ($Request.sn) { Start-Sleep -Milliseconds 1500 }; \"$($Request.sn)@contoso.com\"" }, "readOnly": { "command": "if ($env:HMADTestDown) { throw ''No server'' }; $Request.l -eq ''Locked''" } }, { "attribute": "l" }')
+                $Fields = $State.Form.Fields
+                $Mail = $Fields.mail
+                $Busy = { @($Mail.Rules.Values | Where-Object { $_.Reading }).Count }
+                Invoke-UiLoop -Until { -not (& $Busy) } -TimeoutMilliseconds 60000
+                $Mail.Control.Text = 'typed@contoso.com'
+                $env:HMADTestDown = '1'
+                $Fields.l.Control.Text = 'Paris'
+                Invoke-UiLoop -Until { -not (& $Busy) } -TimeoutMilliseconds 30000
+                $Mail.Rules.readOnly.Problem | Should -Be 'No server'
+                $env:HMADTestDown = ''
+                # The default runs; the other one waits behind it, its error cleared.
+                $State.Ui.newLastNameTextBox.Text = 'Lee'
+                Invoke-UiLoop -Until { $script:HMADFormRun -and $script:HMADFormRun.Rule.Type -eq 'default' } -TimeoutMilliseconds 30000
+                Invoke-Click $Mail.Link.Retry
+                $Mail.Rules.readOnly.Problem | Should -BeNullOrEmpty
+                Invoke-UiLoop -Until { -not $Mail.Rules.default.Reading } -TimeoutMilliseconds 30000
+                $Mail.Rules.readOnly.Reading | Should -BeTrue -Because 'the default ended first'
+                $Mail.Control.Text | Should -Be 'typed@contoso.com'
+                Invoke-UiLoop -Until { -not (& $Busy) } -TimeoutMilliseconds 30000
+                $Mail.Computed.Value | Should -Be 'Lee@contoso.com'
+                Test-HMADFormLocked -Field $Mail | Should -BeFalse
+                $Mail.Control.Text | Should -Be 'typed@contoso.com'
+            } finally { $script:HMADFormInline = $true; Remove-Item -Path Env:HMADTestDown -ErrorAction Ignore }
+        }
+
+        It 'Is not the one of before when the command gives nothing: the first one of the list, for the buttons and a choice' {
+            $State = Show-TestNewObject -Directory (New-TestDirectory -Form 'NewGroup' -Fields '{ "field": "groupScope", "readOnly": true, "list": [ "DomainLocal", "Universal" ], "default": { "command": "if ($Request.description -eq ''all'') { ''Universal'' }" } }, { "attribute": "description" }') -Kind 'Group'
+            $Fields = $State.Form.Fields
+            foreach ($Case in @('', 'DomainLocal'), @('all', 'Universal'), @('x', 'DomainLocal'), @('all', 'Universal'), @('', 'DomainLocal')) {
+                $Fields.description.Control.Text = $Case[0]
+                Get-HMADFormValue -Field $Fields.groupScope | Should -Be $Case[1] -Because "the description is '$($Case[0])'"
+            }
+            $Type = @(Get-PSGPOPreferenceCatalog | ForEach-Object { $_.Items } | Where-Object { $_.Element -eq 'Drive' })[0]
+            $Made = New-PSGPOPreferenceForm -Type $Type -Scope User -Item $null -Directory $null
+            $Directory = New-TestDirectory -Form 'PreferenceDrive' -Fields '{ "field": "action", "list": [ "Create", "Replace" ], "default": { "command": "if ($Request.label -eq ''Rep'') { ''Replace'' }" } }'
+            $Form = Initialize-HMADForm -Name 'PreferenceDrive' -Directory $Directory -Ui ([hashtable]$Made.Controls)
+            (& $Made.GetValues)['action'] | Should -Be 'C'
+            foreach ($Case in @('a', 'C'), @('Rep', 'R'), @('x', 'C'), @('y', 'C'), @('Rep', 'R'), @('', 'C')) {
+                $Made.Controls['label'].Text = $Case[0]
+                (& $Made.GetValues)['action'] | Should -Be $Case[1] -Because "the label is '$($Case[0])'"
+            }
+            Reset-HMADForm -Form $Form
+        }
+
         It 'Keeps a name changed with the menu of its box' {
             $State = Show-TestNewObject -Directory (New-TestDirectory -Form 'NewUser' -Fields '{ "attribute": "cn", "default": { "command": "if ($Request.sn) { \"$($Request.sn) $($Request.givenName)\".Trim() }" } }')
             $Box = $State.Ui.newFullNameTextBox
