@@ -8,7 +8,7 @@
     'Read the domain again (F5)' = 'Relire le domaine (F5)'
     'Refresh' = 'Actualiser'
     'Browse the ADMX policies' = 'Parcourir les stratégies ADMX'
-    'Configuration of HMAD (Configuration.psd1)' = 'Configuration de HMAD (Configuration.psd1)'
+    'Configuration of HMAD (GroupPolicy.psd1)' = 'Configuration de HMAD (GroupPolicy.psd1)'
     'Settings' = 'Paramètres'
     'Dark mode' = 'Mode sombre'
     'Light mode' = 'Mode clair'

@@ -13,7 +13,7 @@ Show-OADUCConfiguration -Directory <OADUCDirectory> [-Language <string>] [<Commo
 
 ## Description
 
-The configuration of the domain (Configuration.psd1 in SYSVOL\<domain>\OADUC, read by every console of the domain) in a window, as Get-OADUCConfiguration gives it:
+The configuration of the domain (Directory.psd1 in SYSVOL\<domain>\HMAD, read by every console of the domain) in a window, as Get-OADUCConfiguration gives it:
 
 - The list: each setting (Audit, Log, Password, View, Console) with its value, its default
 and where the value comes from: Set for the domain, or Default.

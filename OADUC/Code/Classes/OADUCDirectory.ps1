@@ -748,16 +748,22 @@ class OADUCDirectory {
         }
     }
 
-    # The configuration of HMAD for the domain: where it is, and its bytes ($null: none).
+    # The configuration of HMAD for the domain: where it is (the file read last), where it is
+    # written, and its bytes ($null: none). Directory.psd1 in SYSVOL\<domain>\HMAD, else the former
+    # Configuration.psd1 in SYSVOL\<domain>\OADUC.
     [string] GetConfigurationPath() {
-        return "SYSVOL\$($this.DomainName)\OADUC\Configuration.psd1 ($($this.Source))"
+        return $this.GetConfigurationTarget()
+    }
+
+    [string] GetConfigurationTarget() {
+        return "SYSVOL\$($this.DomainName)\HMAD\Directory.psd1 ($($this.Source))"
     }
 
     [byte[]] ReadConfigurationFile() {
         return $this.LoadConfigurationFile()
     }
 
-    # Writes the configuration of the domain; empty bytes remove it.
+    # Writes the configuration of the domain, always in the folder HMAD; empty bytes remove it.
     [void] WriteConfigurationFile([byte[]]$Bytes) {
         $this.AssertWritable()
         $this.SaveConfigurationFile($Bytes)
@@ -1265,9 +1271,19 @@ class OADUCLdapDirectory : OADUCDirectory {
         Invoke-OADUCAddOnBeforeChange -Directory $this
     }
 
-    # The configuration of the domain in the SYSVOL share of the domain controller.
+    # The configuration of the domain in the SYSVOL share of the domain controller: its file, and the
+    # one of HMAD until 1.0.0-preview4, read while the new one is not there (Move-HMADConfiguration).
+    hidden [string]$ConfigurationFile = 'HMAD\Directory.psd1'
+    hidden static [string]$FormerConfigurationFile = 'OADUC\Configuration.psd1'
+    # The file read last.
+    hidden [string]$ConfigurationRead = 'HMAD\Directory.psd1'
+
     [string] GetConfigurationPath() {
-        return "\\$($this.Server)\SYSVOL\$($this.DomainName)\OADUC\Configuration.psd1"
+        return "\\$($this.Server)\SYSVOL\$($this.DomainName)\$($this.ConfigurationRead)"
+    }
+
+    [string] GetConfigurationTarget() {
+        return "\\$($this.Server)\SYSVOL\$($this.DomainName)\$($this.ConfigurationFile)"
     }
 
     # The containers of the advanced view, read from the domain controller.
@@ -1387,16 +1403,36 @@ class OADUCLdapDirectory : OADUCDirectory {
     }
 
     hidden [byte[]] LoadConfigurationFile() {
-        return Read-OADUCSysvolItem -Directory $this -Share 'SYSVOL' -Path "$($this.DomainName)\OADUC\Configuration.psd1"
+        foreach ($File in $this.ConfigurationFile, [OADUCLdapDirectory]::FormerConfigurationFile) {
+            # Before the read: a file that cannot be read is an error, which names it. Only a file that
+            # is not there, or holds nothing, lets the former one be read.
+            $this.ConfigurationRead = $File
+            $Bytes = Read-OADUCSysvolItem -Directory $this -Share 'SYSVOL' -Path "$($this.DomainName)\$File"
+            if ($Bytes) { return $Bytes }
+        }
+        $this.ConfigurationRead = $this.ConfigurationFile
+        return $null
     }
 
     hidden [void] SaveConfigurationFile([byte[]]$Bytes) {
-        if ($Bytes -and $Bytes.Length) {
-            Write-OADUCSysvolItem -Directory $this -Share 'SYSVOL' -Base $this.DomainName -Path 'OADUC\Configuration.psd1' -Bytes $Bytes
-        } else {
-            Remove-OADUCSysvolItem -Directory $this -Share 'SYSVOL' -Path "$($this.DomainName)\OADUC\Configuration.psd1"
+        $Removed = -not ($Bytes -and $Bytes.Length)
+        if ($Removed -and $this.HasFormerConfiguration()) {
+            # Without a new file, the former one would be read again: one that sets nothing replaces it.
+            $Bytes = [System.Text.Encoding]::UTF8.GetBytes("# No setting: every one has its default.`r`n@{}`r`n")
         }
-        Write-OADUCAuditEntry -Directory $this -Action 'SaveConfiguration' -Target $this.GetConfigurationPath() -Details @{ Removed = -not ($Bytes -and $Bytes.Length) }
+        if ($Bytes -and $Bytes.Length) {
+            Write-OADUCSysvolItem -Directory $this -Share 'SYSVOL' -Base $this.DomainName -Path $this.ConfigurationFile -Bytes $Bytes
+        } else {
+            Remove-OADUCSysvolItem -Directory $this -Share 'SYSVOL' -Path "$($this.DomainName)\$($this.ConfigurationFile)"
+        }
+        $this.ConfigurationRead = $this.ConfigurationFile
+        Write-OADUCAuditEntry -Directory $this -Action 'SaveConfiguration' -Target $this.GetConfigurationTarget() -Details @{ Removed = $Removed }
+    }
+
+    # The former file is there, or cannot be read: it may be.
+    hidden [bool] HasFormerConfiguration() {
+        try { return $null -ne (Read-OADUCSysvolItem -Directory $this -Share 'SYSVOL' -Path "$($this.DomainName)\$([OADUCLdapDirectory]::FormerConfigurationFile)") }
+        catch { return $true }
     }
 
     # The forms of the domain, beside its configuration.

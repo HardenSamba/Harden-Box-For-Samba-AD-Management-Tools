@@ -64,7 +64,7 @@ $(Get-PSGPOWindowResourceXaml)
                             <TextBlock Text='Browse the ADMX policies' VerticalAlignment='Center'/>
                         </StackPanel>
                     </Button>
-                    <Button Name='configurationButton' Height='36' ToolTip.Tip='Configuration of HMAD (Configuration.psd1)'>
+                    <Button Name='configurationButton' Height='36' ToolTip.Tip='Configuration of HMAD (GroupPolicy.psd1)'>
                         <StackPanel Orientation='Horizontal' Spacing='8'>
                             <PathIcon Data='{StaticResource Icon.settings}'/>
                             <TextBlock Text='Settings' VerticalAlignment='Center'/>

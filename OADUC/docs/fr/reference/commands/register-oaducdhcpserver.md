@@ -15,7 +15,7 @@ Register-OADUCDhcpServer [-Name] <string> -OmapiHost <string> -ConfigurationPath
 
 ## Description
 
-The server is written to the configuration of the domain (Dhcp.Servers of SYSVOL\<domain>\OADUC\Configuration.psd1), which only the administrators of the domain can write; registered again under its name, it is replaced. Its secrets are never written: the user name of the API of Kea and the name of the key of OMAPI are, the console asks the password or the secret, Get-OADUCDhcpServer takes them (-KeaCredential, -OmapiKey). The DHCP servers of Windows are those authorized in the domain (Add-OADUCDhcpAuthorizedServer).
+The server is written to the configuration of the domain (Dhcp.Servers of SYSVOL\<domain>\HMAD\Directory.psd1), which only the administrators of the domain can write; registered again under its name, it is replaced. Its secrets are never written: the user name of the API of Kea and the name of the key of OMAPI are, the console asks the password or the secret, Get-OADUCDhcpServer takes them (-KeaCredential, -OmapiKey). The DHCP servers of Windows are those authorized in the domain (Add-OADUCDhcpAuthorizedServer).
 
 ## Paramètres
 

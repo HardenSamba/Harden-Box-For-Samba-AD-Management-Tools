@@ -4,7 +4,7 @@ function Get-OADUCDelegationRole {
         The roles of the delegation of control of the domain: tasks and permissions under a name.
     .DESCRIPTION
         The roles the configuration of the domain defines (Delegation.Roles of
-        SYSVOL\<domain>\OADUC\Configuration.psd1, the same for every console of the domain): for
+        SYSVOL\<domain>\HMAD\Directory.psd1, the same for every console of the domain): for
         each one its name, its description, its tasks (those of Get-OADUCDelegationTask) and its
         own permissions. Grant-OADUCDelegation -Role gives one to users or groups on containers;
         Get-OADUCRoleAssignment says who holds which role where.

@@ -1,7 +1,7 @@
 #Requires -Modules @{ ModuleName = 'Pester'; ModuleVersion = '5.5.0' }
 
 # Configuration of HMAD (Get-PSGPOConfiguration): the defaults of the module, the
-# configuration of the domain over them (SYSVOL\<domain>\PSGPOTools\Configuration.psd1, here in a
+# configuration of the domain over them (SYSVOL\<domain>\HMAD\GroupPolicy.psd1, here in a
 # directory in memory), and what they set for a new GPO.
 BeforeDiscovery {
     $ModuleManifest = Join-Path $PSScriptRoot '..' '..' 'HMAD' 'HMAD.psd1'
@@ -44,7 +44,7 @@ InModuleScope -ModuleName HMAD {
             $Domain = Set-DomainConfiguration "@{ NewGpo = @{ Status = 'ComputerOnly'; SecurityFilteringGroups = @{ Create = `$true; ApplyPrefix = 'GPO-A-'; Scope = 'DomainLocal' } } }"
             $Read = Get-PSGPOConfiguration
             $Read.DomainFileExists | Should -BeTrue
-            $Read.DomainPath | Should -BeLike 'SYSVOL\corp.contoso.com\PSGPOTools\Configuration.psd1*'
+            $Read.DomainPath | Should -BeLike 'SYSVOL\corp.contoso.com\HMAD\GroupPolicy.psd1*'
 
             $Read.Configuration.NewGpo.Status | Should -Be 'ComputerOnly'
             $Read.Configuration.NewGpo.DefaultName | Should -Be 'New Group Policy Object'
@@ -63,10 +63,10 @@ InModuleScope -ModuleName HMAD {
             @{ Case = 'has a prefix a group name cannot hold'; Content = "@{ NewGpo = @{ SecurityFilteringGroups = @{ DenyPrefix = 'DENY:' } } }"; Message = '*DenyPrefix must not be empty, nor hold*' }
             @{ Case = 'shows what is not managed with a text'; Content = "@{ View = @{ ShowUnmanaged = 'no' } }"; Message = '*View.ShowUnmanaged must be $true or $false*' }
             @{ Case = 'runs code'; Content = "@{ NewGpo = @{ DefaultName = (Get-Date) } }"; Message = ' it is not PowerShell data: Cannot generate a PowerShell object for a ScriptBlock evaluating dynamic expressions*' }
-            @{ Case = 'is not PowerShell data'; Content = "@{ NewGpo = "; Message = " it is not PowerShell data: The file 'Configuration.psd1' could not be parsed*" }
+            @{ Case = 'is not PowerShell data'; Content = "@{ NewGpo = "; Message = " it is not PowerShell data: The file 'GroupPolicy.psd1' could not be parsed*" }
         ) {
             $Output = @(Set-DomainConfiguration $Content 3>&1)
-            "$($Output | Where-Object { $_ -is [System.Management.Automation.WarningRecord] })" | Should -BeLike "The configuration of the domain SYSVOL\corp.contoso.com\PSGPOTools\Configuration.psd1*is not used:$Message"
+            "$($Output | Where-Object { $_ -is [System.Management.Automation.WarningRecord] })" | Should -BeLike "The configuration of the domain SYSVOL\corp.contoso.com\HMAD\GroupPolicy.psd1*is not used:$Message"
             (Get-PSGPOConfiguration).Problem | Should -Not -BeNullOrEmpty
             (Get-PSGPOConfigurationData).NewGpo.SecurityFilteringGroups.Scope | Should -Be 'Global' -Because 'the defaults apply'
         }
@@ -221,16 +221,17 @@ InModuleScope -ModuleName HMAD {
 
         It 'Reads and writes the configuration in the SYSVOL share of the domain controller' {
             $Directory = [GPOToolsLdapDirectory]::new('contoso.com', 'DC=contoso,DC=com', 'dc1.contoso.com', 'Samba AD')
-            $Directory.GetConfigurationPath() | Should -Be '\\dc1.contoso.com\SYSVOL\contoso.com\PSGPOTools\Configuration.psd1'
+            $Directory.GetConfigurationPath() | Should -Be '\\dc1.contoso.com\SYSVOL\contoso.com\HMAD\GroupPolicy.psd1'
             Mock Read-PSGPOSysvolItem { , [byte[]](64, 123, 125) }
             Mock Write-PSGPOSysvolItem { }
             Mock Remove-PSGPOSysvolItem { }
             [System.Text.Encoding]::ASCII.GetString($Directory.ReadConfigurationFile()) | Should -Be '@{}'
-            Should -Invoke Read-PSGPOSysvolItem -Times 1 -Exactly -ParameterFilter { $Share -eq 'SYSVOL' -and $Path -eq 'contoso.com\PSGPOTools\Configuration.psd1' }
+            Should -Invoke Read-PSGPOSysvolItem -Times 1 -Exactly -ParameterFilter { $Share -eq 'SYSVOL' -and $Path -eq 'contoso.com\HMAD\GroupPolicy.psd1' }
             $Directory.WriteConfigurationFile([byte[]](1, 2))
-            Should -Invoke Write-PSGPOSysvolItem -Times 1 -Exactly -ParameterFilter { $Share -eq 'SYSVOL' -and $Base -eq 'contoso.com' -and $Path -eq 'PSGPOTools\Configuration.psd1' }
+            Should -Invoke Write-PSGPOSysvolItem -Times 1 -Exactly -ParameterFilter { $Share -eq 'SYSVOL' -and $Base -eq 'contoso.com' -and $Path -eq 'HMAD\GroupPolicy.psd1' }
+            Mock Read-PSGPOSysvolItem { }
             $Directory.WriteConfigurationFile($null)
-            Should -Invoke Remove-PSGPOSysvolItem -Times 1 -Exactly -ParameterFilter { $Path -eq 'contoso.com\PSGPOTools\Configuration.psd1' }
+            Should -Invoke Remove-PSGPOSysvolItem -Times 1 -Exactly -ParameterFilter { $Path -eq 'contoso.com\HMAD\GroupPolicy.psd1' }
 
             Mock Write-PSGPOSysvolItem { throw 'smbclient //dc1/SYSVOL failed: NT_STATUS_ACCESS_DENIED' }
             $Directory.Account = 'CONTOSO\tech1'

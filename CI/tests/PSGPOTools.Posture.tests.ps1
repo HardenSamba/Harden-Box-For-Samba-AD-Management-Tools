@@ -272,6 +272,26 @@ InModuleScope -ModuleName HMAD {
                 (Get-TestFinding 'ConfigurationFolder').Detail | Should -BeLike 'A group of every account. It can change the configuration of HMAD*'
             }
 
+            It 'Checks the folder HMAD, and the former folders of the configuration while they are there, which Group Policy Creator Owners must not change either' {
+                # Only Policies is theirs, by default.
+                $Admin = New-TestAce 'S-1-5-32-544' 0x001F01FF 0x03
+                foreach ($Name in 'HMAD', 'PSGPOTools', 'OADUC') {
+                    $script:TestPosture.Folders["hardenbox.labo\$Name"] = New-TestDescriptor 'S-1-5-32-544' @($Admin; New-TestAce "$D-520" 0x001301BF 0x03)
+                }
+                $script:Result = Get-PSGPOPostureData -Directory $Directory
+                $Forms = Get-TestFinding 'FormsFolder'
+                $Forms.Target | Should -BeLike '\\*\SYSVOL\hardenbox.labo\HMAD'
+                $Forms.Severity | Should -Be 'High'
+                $Forms.Detail | Should -BeLike 'It can change the configuration of HMAD (*) and its forms*'
+                @(Get-TestFinding 'ConfigurationFolder' | ForEach-Object { $_.Target -replace '^.*\\' } | Sort-Object) | Should -Be @('OADUC', 'PSGPOTools')
+                Get-TestFinding 'PoliciesFolder' | Should -BeNullOrEmpty -Because 'the domain gives Group Policy Creator Owners its rights on Policies'
+
+                # Without the former folders, nothing is said of them.
+                foreach ($Name in 'PSGPOTools', 'OADUC') { $script:TestPosture.Folders.Remove("hardenbox.labo\$Name") }
+                $script:Result = Get-PSGPOPostureData -Directory $Directory
+                Get-TestFinding 'ConfigurationFolder' | Should -BeNullOrEmpty
+            }
+
             It 'Says when there is no central store while the creators create folders, or when a folder cannot be read' {
                 $script:TestPosture.Folders.Remove('hardenbox.labo\Policies\PolicyDefinitions')
                 $script:TestPosture.Folders['hardenbox.labo\PSGPOTools'] = 'NT_STATUS_ACCESS_DENIED'

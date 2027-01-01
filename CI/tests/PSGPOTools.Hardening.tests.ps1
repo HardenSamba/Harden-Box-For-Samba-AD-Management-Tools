@@ -298,6 +298,7 @@ InModuleScope -ModuleName HMAD {
 
         It 'Neither reads nor writes a GPO whose gPCFileSysPath is another folder: <Path>' -ForEach @(
             # The configuration of the console, another GPO, another share, another server.
+            @{ Path = '\\contoso.com\SysVol\contoso.com\HMAD' }
             @{ Path = '\\contoso.com\SysVol\contoso.com\PSGPOTools' }
             @{ Path = '\\contoso.com\SysVol\contoso.com\Policies\{31B2F340-016D-11D2-945F-00C04FB984F9}' }
             @{ Path = '\\contoso.com\SysVol\contoso.com\Policies\{6AC1786C-016F-11D2-945F-00C04FB984F9}\..\..\PSGPOTools' }

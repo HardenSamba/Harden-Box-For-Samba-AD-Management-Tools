@@ -2,7 +2,7 @@
     Window of the configuration of HMAD (Get-PSGPOConfiguration), opened from the console:
     every setting with its value, its default and where the value comes from. A value is set
     (created or changed) for a setting, or removed (the default applies again); Save writes the
-    configuration of the domain (SYSVOL\<domain>\PSGPOTools\Configuration.psd1) with the values
+    configuration of the domain (SYSVOL\<domain>\HMAD\GroupPolicy.psd1) with the values
     set, once checked: only an administrator of the domain can. Without a domain that can be
     written (a sample directory), the configuration is shown, not saved. Only the settings of the
     module can be set: an unknown one would be refused when the configuration is read.

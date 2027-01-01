@@ -92,7 +92,7 @@ function Set-OADUCDelegationRole {
             if ($PSBoundParameters.ContainsKey('Permission')) { $changed.Permissions = [object[]]@($Permission) }
             $problems = @(Test-OADUCDelegationRoleData -Role @(ConvertTo-OADUCDelegationRoleData -Role $changed))
             if ($problems.Count) { throw ($problems -join ' ') }
-            if ($PSCmdlet.ShouldProcess($Directory.GetConfigurationPath(), "Change the role '$($role.Name)'")) {
+            if ($PSCmdlet.ShouldProcess($Directory.GetConfigurationTarget(), "Change the role '$($role.Name)'")) {
                 Save-OADUCDelegationRoleList -Directory $Directory -Role @(foreach ($each in $roles) { if ($each.Name -eq $role.Name) { $changed } else { $each } })
                 if ($PassThru) { Get-OADUCDelegationRoleByName -Name $changed.Name }
             }

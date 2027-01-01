@@ -28,10 +28,12 @@ gPOptions) somewhere; an account outside of the Tier 0 can link them to the doma
 the domain controllers OU or to a site (the domain controllers of the site apply them).
 - High, PoliciesFolder, CentralStore, ConfigurationFolder and FormsFolder: an account outside
 of the Tier 0 owns or can change the Policies folder of SYSVOL, the central store
-(Policies\PolicyDefinitions, the ADMX files every console reads), the configuration of
-HMAD (SYSVOL\<domain>\PSGPOTools) or its forms (SYSVOL\<domain>\HMAD, whose commands run in
-the session of each administrator). The creators of the workflow create folders in
-Policies, this folder only: expected. Medium: there is no central store while the
+(Policies\PolicyDefinitions, the ADMX files every console reads), or the configuration and
+the forms of HMAD (FormsFolder: SYSVOL\<domain>\HMAD; the commands of the forms run in the
+session of each administrator). ConfigurationFolder: the same for the folders of the
+configuration until 1.0.0-preview4 (SYSVOL\<domain>\PSGPOTools and OADUC), still read while
+the new files are not there (Move-HMADConfiguration). The creators of the workflow create
+folders in Policies, this folder only: expected. Medium: there is no central store while the
 creators create folders in Policies (one of them could create it), or a folder cannot
 be read.
 - High, Configuration and WorkflowRoles: a role of the workflow names no account of the
@@ -39,7 +41,7 @@ domain, or the roles overlap (Test-PSGPOWorkflowRole).
 - Low, Workflow, AuditLog and SystemLog: the approval workflow is off, there is no central
 audit log, nothing goes to the log of the system.
 
-The Tier 0 is Administrator, the domain controllers, SYSTEM, the groups the domain protects (AdminSDHolder: Domain Admins, Enterprise Admins, Schema Admins, Key Admins, Enterprise Key Admins, Administrators, Account, Server, Print and Backup Operators), the approvers of the workflow and the owner of the approved GPOs, and the accounts in their groups (nested ones included). Group Policy Creator Owners keeps the rights the domain gives it: its members are the finding.
+The Tier 0 is Administrator, the domain controllers, SYSTEM, the groups the domain protects (AdminSDHolder: Domain Admins, Enterprise Admins, Schema Admins, Key Admins, Enterprise Key Admins, Administrators, Account, Server, Print and Backup Operators), the approvers of the workflow and the owner of the approved GPOs, and the accounts in their groups (nested ones included). Group Policy Creator Owners keeps the rights the domain gives it on Policies: its members are the finding.
 
 It only reads the directory and SYSVOL: an account of no group can run it, as a group managed service account in a scheduled task (Linux: a keytab).
 

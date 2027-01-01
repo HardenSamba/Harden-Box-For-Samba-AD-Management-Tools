@@ -4,9 +4,10 @@ function Get-OADUCConfiguration {
         Shows the configuration of HMAD for the domain, and where it comes from.
     .DESCRIPTION
         The configuration is the Resources/Configuration.psd1 of the module (every setting with its
-        default, commented), with over it the configuration of the domain: Configuration.psd1 in
-        SYSVOL\<domain>\OADUC on the domain controller, which holds only the settings it
-        changes. It is the same for every console of the domain, and only the administrators of
+        default, commented), with over it the configuration of the domain: Directory.psd1 in
+        SYSVOL\<domain>\HMAD on the domain controller, which holds only the settings it changes
+        (while it is not there, the file of HMAD until 1.0.0-preview4,
+        SYSVOL\<domain>\OADUC\Configuration.psd1: Move-HMADConfiguration). It is the same for every console of the domain, and only the administrators of
         the domain can write it (SYSVOL: Authenticated Users read it); there is no configuration
         of the user. It is read as data, never run; one that cannot be read or holds a wrong value
         is reported and left out.

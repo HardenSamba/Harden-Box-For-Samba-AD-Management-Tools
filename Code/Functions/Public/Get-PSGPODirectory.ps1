@@ -11,7 +11,7 @@ function Get-PSGPODirectory {
         System.DirectoryServices.Protocols.
 
         The configuration of HMAD for the domain (Get-PSGPOConfiguration: SYSVOL\<domain>\
-        PSGPOTools\Configuration.psd1) is read with it, and used from then on.
+        HMAD\GroupPolicy.psd1) is read with it, and used from then on.
 
         As GPMC, the domain is read from its PDC emulator (the fSMORoleOwner of the domain), where
         the changes go, unless -Server gives another domain controller: a warning then says it,

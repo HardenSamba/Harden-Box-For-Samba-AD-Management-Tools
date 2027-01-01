@@ -1,7 +1,7 @@
 <#
     The roles of the delegation of control: what a helpdesk, a team or a service is given on the
     containers it manages, under a name, defined once for the domain in its configuration
-    (Delegation.Roles of SYSVOL\<domain>\OADUC\Configuration.psd1, for every console): tasks of the
+    (Delegation.Roles of SYSVOL\<domain>\HMAD\Directory.psd1, for every console): tasks of the
     Delegation of Control Wizard (Get-OADUCDelegationTask) and permissions of their own. A role is
     granted to an account on a container as its tasks are (Grant-OADUCDelegation -Role); which roles
     the containers give, and to whom, is read back from their entries: a role whose entries are all

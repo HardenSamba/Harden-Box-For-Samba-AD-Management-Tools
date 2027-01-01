@@ -4,7 +4,7 @@ function Save-OADUCAddOnConfiguration {
         Writes the settings of an add-on for the domain: AddOns.<name> of the configuration of the domain.
     .DESCRIPTION
         Writes the settings of an add-on of HMAD in the configuration of the domain of -Directory
-        (Configuration.psd1 in SYSVOL\<domain>\OADUC), in AddOns.<Name>: every console of the
+        (Directory.psd1 in SYSVOL\<domain>\HMAD), in AddOns.<Name>: every console of the
         domain reads them (Get-OADUCAddOnConfiguration). The other settings stay as the domain has
         them now, those of the other add-ons too: the configuration is read again first, as another
         console may have changed it.

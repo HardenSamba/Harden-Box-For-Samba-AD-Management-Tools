@@ -3389,7 +3389,7 @@ InModuleScope -ModuleName HMAD {
             Start-OADUCConfigurationConsole -Directory $Directory -OnShown {
                 param($Ui)
                 $Ui.Window.Title | Should -Be 'Configuration of the domain'
-                $Ui.pathTextBlock.Text | Should -BeLike 'For every console of the domain: SYSVOL\corp.contoso.com\OADUC\Configuration.psd1 (*).'
+                $Ui.pathTextBlock.Text | Should -BeLike 'For every console of the domain: SYSVOL\corp.contoso.com\HMAD\Directory.psd1 (*).'
                 @($Ui.saveButton.IsEnabled, $Ui.noSettingTextBlock.IsVisible, $Ui.settingPanel.IsVisible) | Should -Be @($true, $true, $false)
                 $Rows = @($Ui.settingsList.ItemsSource)
                 @($Rows.Key) | Should -Not -Contain 'Delegation.Roles' -Because 'the console Delegation defines the roles'
@@ -3440,7 +3440,7 @@ InModuleScope -ModuleName HMAD {
                 $Ui.statusTextBlock.Text | Should -Be 'Log.RetentionDays taken out of the configuration of the domain: its default applies. Not saved yet.'
                 $Ui.Config.Dirty | Should -BeTrue
                 Invoke-Click $Ui.saveButton
-                $Ui.statusTextBlock.Text | Should -BeLike 'Saved: SYSVOL\corp.contoso.com\OADUC\Configuration.psd1*'
+                $Ui.statusTextBlock.Text | Should -BeLike 'Saved: SYSVOL\corp.contoso.com\HMAD\Directory.psd1*'
                 $Ui.Config.Dirty | Should -BeFalse
                 $Ui.settingKeyTextBlock.Text | Should -Be 'Log.RetentionDays' -Because 'the setting stays selected'
             }

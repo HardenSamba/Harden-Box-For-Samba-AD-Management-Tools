@@ -809,7 +809,7 @@ InModuleScope -ModuleName HMAD {
                     $Settings = $Ui.Configuration.Ui
                     $Settings.Window.IsVisible | Should -BeTrue
                     $C = $Settings.Controls
-                    $C.pathTextBlock.Text | Should -BeLike 'Configuration of the domain corp.contoso.com, for every console of the domain: SYSVOL\corp.contoso.com\PSGPOTools\Configuration.psd1*(not created yet)*'
+                    $C.pathTextBlock.Text | Should -BeLike 'Configuration of the domain corp.contoso.com, for every console of the domain: SYSVOL\corp.contoso.com\HMAD\GroupPolicy.psd1*(not created yet)*'
                     $C.saveButton.IsEnabled | Should -BeTrue
                     $Rows = @($C.settingsList.ItemsSource)
                     $Rows.Count | Should -Be 31

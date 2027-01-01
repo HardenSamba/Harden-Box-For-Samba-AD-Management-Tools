@@ -1,6 +1,6 @@
 <#
     Private implementation of Show-OADUCConfiguration: the window of the configuration of HMAD for
-    a domain (SYSVOL\<domain>\OADUC\Configuration.psd1, read by every console of the domain). The
+    a domain (SYSVOL\<domain>\HMAD\Directory.psd1, read by every console of the domain). The
     list: each setting with its value, its default and where the value comes from (the domain, or
     the default of the module). The setting selected: its description, its value in a check box, a
     list or a text, the groups of a list of groups chosen in the domain (Add groups...); Set the

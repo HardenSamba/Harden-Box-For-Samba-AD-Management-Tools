@@ -4,7 +4,7 @@ function Show-OADUCConfiguration {
         Opens the window of the configuration of HMAD for the domain: its settings, changed and
         saved in SYSVOL, on Windows and Linux.
     .DESCRIPTION
-        The configuration of the domain (Configuration.psd1 in SYSVOL\<domain>\OADUC, read by every
+        The configuration of the domain (Directory.psd1 in SYSVOL\<domain>\HMAD, read by every
         console of the domain) in a window, as Get-OADUCConfiguration gives it:
 
         - The list: each setting (Audit, Log, Password, View, Console) with its value, its default

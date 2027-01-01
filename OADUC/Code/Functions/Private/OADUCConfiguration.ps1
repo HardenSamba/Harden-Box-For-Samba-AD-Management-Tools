@@ -1,8 +1,9 @@
 <#
     Configuration of HMAD: Resources/Configuration.psd1 of the module (every key, with its
     default), then the configuration of the domain, which only holds the keys it changes:
-    Configuration.psd1 in SYSVOL\<domain>\OADUC on the domain controller the console reads the
-    domain from (OADUCDirectory.ReadConfigurationFile). One configuration for every console of the
+    Directory.psd1 in SYSVOL\<domain>\HMAD on the domain controller the console reads the domain
+    from (OADUCDirectory.ReadConfigurationFile); while it is not there, the former file is read,
+    SYSVOL\<domain>\OADUC\Configuration.psd1 (Move-HMADConfiguration). One configuration for every console of the
     domain, written by its administrators: SYSVOL lets Authenticated Users read it and only the
     administrators write it, so a technician cannot give itself another one. There is no
     configuration of the user, and no local file says where the configuration is: the domain does.
@@ -59,11 +60,12 @@ function Use-OADUCDomainConfiguration {
     if ($Directory) {
         $state.Path = $Directory.GetConfigurationPath()
         try {
-            $bytes = $Directory.ReadConfigurationFile()
+            # The file really read: the new one or the former one, also when the read fails.
+            try { $bytes = $Directory.ReadConfigurationFile() } finally { $state.Path = $Directory.GetConfigurationPath() }
             if ($bytes) {
                 $state.Exists = $true
                 $defaults = Import-PowerShellDataFile -LiteralPath (Get-OADUCDefaultConfigurationPath)
-                $split = Split-OADUCUnknownSetting -Defaults $defaults -Override (ConvertFrom-OADUCConfigurationByte -Bytes $bytes)
+                $split = Split-OADUCUnknownSetting -Defaults $defaults -Override (ConvertFrom-OADUCConfigurationByte -Bytes $bytes -Name (Get-OADUCConfigurationFileName -Path $state.Path))
                 $state.Unknown = $split.Unknown
                 if ($split.Unknown.Count) {
                     Write-Warning "The configuration of the domain $($state.Path) has settings this console does not know, left out (a newer version of HMAD wrote them): $(@($split.Unknown.Keys | Sort-Object) -join ', ')."
@@ -89,11 +91,25 @@ function Use-OADUCDomainConfiguration {
     $script:OADUCConfigurationState = $state
 }
 
+# The name of the file of a configuration, from its path as shown (GetConfigurationPath).
+function Get-OADUCConfigurationFileName {
+    [CmdletBinding()]
+    [OutputType([string])]
+    param([AllowEmptyString()] [string]$Path)
+
+    $match = [regex]::Match($Path, '[^\\/]+\.psd1')
+    if ($match.Success) { $match.Value } else { 'Directory.psd1' }
+}
+
 # The keys of a configuration file, read as data from its bytes.
 function ConvertFrom-OADUCConfigurationByte {
     [CmdletBinding()]
     [OutputType([hashtable])]
-    param([Parameter(Mandatory)] [byte[]]$Bytes)
+    param(
+        [Parameter(Mandatory)] [byte[]]$Bytes,
+        # The file, for the messages.
+        [string]$Name = 'Directory.psd1'
+    )
 
     $local = Join-Path ([System.IO.Path]::GetTempPath()) "OADUC-$([guid]::NewGuid()).psd1"
     try {
@@ -101,7 +117,7 @@ function ConvertFrom-OADUCConfigurationByte {
         Import-PowerShellDataFile -LiteralPath $local -ErrorAction Stop
     } catch {
         # Not the temporary file in the message.
-        throw "it is not PowerShell data: $($_.Exception.Message.Replace($local, 'Configuration.psd1'))"
+        throw "it is not PowerShell data: $($_.Exception.Message.Replace($local, $Name))"
     } finally {
         # Even under -WhatIf (any command that reads the domain): a copy to read, not a change.
         Remove-Item -LiteralPath $local -Force -ErrorAction SilentlyContinue -WhatIf:$false
@@ -420,7 +436,8 @@ function Save-OADUCDomainConfiguration {
         $override = ConvertFrom-OADUCFlatConfiguration -Flat $all
         if ($AddOns.Count) { $override['AddOns'] = $AddOns }
     }
-    $path = $Directory.GetConfigurationPath()
+    # The folder HMAD, whatever the file read: the former one stays as it is.
+    $path = $Directory.GetConfigurationTarget()
     if (-not $PSCmdlet.ShouldProcess($path, 'Save the configuration of the domain')) { return }
     $by = if ($Directory.Account) { $Directory.Account } else { [Environment]::UserName }
     $text = "# Configuration of HMAD for the domain $($Directory.DomainName), for every console of the domain:`r`n" +
@@ -452,6 +469,10 @@ function Initialize-OADUCDomainConfiguration {
     Use-OADUCDomainConfiguration -Directory $Directory
     $state = $script:OADUCConfigurationState
     if ($state.Exists -or $state.Problem -or $Directory.IsReadOnly -or -not $Directory.IsDomainAdministrator) { return $false }
+    # Read again just before: another console may have created it, or moved the former one, since.
+    Use-OADUCDomainConfiguration -Directory $Directory -Force
+    $state = $script:OADUCConfigurationState
+    if ($state.Exists -or $state.Problem) { return $false }
     try {
         Save-OADUCDomainConfiguration -Directory $Directory -Values @{} -Confirm:$false
     } catch {
