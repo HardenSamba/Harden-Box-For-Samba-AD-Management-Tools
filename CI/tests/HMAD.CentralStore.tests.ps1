@@ -175,6 +175,7 @@ InModuleScope -ModuleName HMAD {
                         if ((& $Until) -or [DateTime]::UtcNow -gt $Deadline) { $Timer.Stop(); $Frame.Continue = $false }
                     }.GetNewClosure())
                 $Timer.Start()
+                Restore-HMADDispatcherTimer
                 [Avalonia.Threading.Dispatcher]::UIThread.PushFrame($Frame)
             }
             function Invoke-Click {

@@ -46,6 +46,7 @@ function Invoke-OADUCWindowLoop {
     $loop = @{ Window = $Window; KeepOpen = [bool]$KeepOpenOnError; Notifications = $null; Last = $null; LastTime = [datetime]::MinValue }
     $script:OADUCWindowLoops.Add($loop)
     try {
+        Restore-HMADDispatcherTimer
         [Avalonia.Threading.Dispatcher]::UIThread.MainLoop($cts.Token)
     } catch [System.OperationCanceledException] {
         Write-Verbose 'The window is closed.'

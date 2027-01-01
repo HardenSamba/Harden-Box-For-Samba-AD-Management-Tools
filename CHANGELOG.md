@@ -30,6 +30,7 @@ The operations of a domain controller of Windows were tested on Windows Server 2
 * The Settings tab, the HTML report, the history and the editors show the accounts of the domain by name, `CONTOSO\Admins-T1`: the groups of a GPO imported with a migration table were shown by their SID, as if they had not been imported. An account the domain does not have keeps its SID, and Domain Admins of another domain are no longer shown as those of this one. The search finds a GPO by the name of an account of its settings.
 * The Settings tab shows a long value, such as the groups of a user right, whole and below the name of its setting: it pushed the name out and was cut.
 * `Import-PSGPO -CreateIfNeeded` creates no GPO when its migration table stops the import.
+* A window opened from another one goes on by itself: on rare occasions, what moves without the user (the progress of an operation, the theme chosen in another window) waited there for the mouse to move. Avalonia forgot when to wake up, and HMAD tells it again.
 
 ## 1.0.0 - preview1
 

@@ -9,6 +9,9 @@ La fenêtre est en [Avalonia 11](https://avaloniaui.net/), hébergée par PowerS
 - l'application est démarrée une fois par session, et la fenêtre fait tourner sa propre boucle de
   messages (`Dispatcher.UIThread.MainLoop`) jusqu'à sa fermeture : l'appel bloque, comme une
   console modale ;
+- une boucle dans une autre (une fenêtre ouverte depuis une autre) commence par
+  `Restore-HMADDispatcherTimer` : Avalonia 11 peut y oublier l'échéance de ses minuteurs, et attendrait que
+  la souris bouge ;
 - les données des listes et des arbres sont de petites classes PowerShell (`AvaloniaTreeNode`,
   `AvaloniaHistoryNode`, `AvaloniaConfigurationRow`…) : Avalonia se lie à leurs propriétés.
 
