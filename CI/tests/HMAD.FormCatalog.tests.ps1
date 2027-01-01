@@ -108,6 +108,10 @@ InModuleScope -ModuleName HMAD {
             $Ui = Get-OADUCAvaloniaNamedControl -Root $Window -Xaml $Source
             $First = Initialize-HMADForm -Name $Form -Directory (New-TestDirectory -Form $Form -Fields (Get-TestChange -Form $Form -ReadOnly)) -Ui $Ui -Action $(if ((Get-HMADFormCatalog)[$Form].Mode -eq 'Edit') { 'Edit' } else { 'New' })
             Assert-TestLabel -Form $First -Name $Form
+            foreach ($Brush in 'ReadOnlyBrush', 'ReadOnlyBorderBrush') {
+                $Found = $null
+                [Avalonia.Controls.ResourceNodeExtensions]::TryFindResource($Window, $Brush, [Avalonia.Styling.ThemeVariant]::Dark, [ref]$Found) | Should -BeTrue -Because "the window of $Form has the colour of what is read only"
+            }
             foreach ($Field in $First.Fields.Values) { if ($Field.ReadOnly) { Test-HMADFormLocked -Field $Field | Should -BeTrue } }
             # Applied again to the same controls, as a panel that stays.
             Reset-HMADForm -Form $First

@@ -38,9 +38,11 @@ function Initialize-PSGPOManagerGpoFormView {
         # Their names for Forms.json, the same in every language.
         $newGpoTemplateComboBox.Tag = [string[]]@('Empty GPO'; $newGpo.Templates | ForEach-Object { $_.DisplayName }; $newGpo.Starters | ForEach-Object { "Starter GPO: $($_.DisplayName)" })
         $newGpoTemplateComboBox.SelectedIndex = 0
+        # What no default of Forms.json takes the place of.
+        $keep = [System.Collections.Generic.List[string]]::new()
         if ($StarterGpo) {
             $index = @($newGpo.Starters.Id).IndexOf($StarterGpo.Id)
-            if ($index -ge 0) { $newGpoTemplateComboBox.SelectedIndex = 1 + $newGpo.Templates.Count + $index }
+            if ($index -ge 0) { $newGpoTemplateComboBox.SelectedIndex = 1 + $newGpo.Templates.Count + $index; $keep.Add('template') }
         }
         $newGpoStatusComboBox.SelectedIndex = [array]::IndexOf(@('Enabled', 'ComputerOnly', 'UserOnly'), $configuration.Status)
         # A GPO of a creator waits for its approval: its security filtering is set then.
@@ -48,6 +50,7 @@ function Initialize-PSGPOManagerGpoFormView {
         $newGpoGroupsCheckBox.IsVisible = -not $creator
         $newGpoGroupsCheckBox.IsChecked = [bool]$newGpo.Groups.Create -and -not $creator
         $newGpoGroupsPanel.IsVisible = [bool]$newGpoGroupsCheckBox.IsChecked
+        if ($creator) { $keep.Add('createGroups') }
         if ($creator) { $newGpoTitleTextBlock.Text += Get-PSGPOText ': it waits for the approval of an approver, and applies to nobody until then' }
         # The groups go to the container of the configuration, else the users container, or to an OU.
         $configured = Resolve-PSGPOGroupContainer -Directory $Directory -Container $newGpo.Groups.Container
@@ -65,7 +68,7 @@ function Initialize-PSGPOManagerGpoFormView {
         $newGpoGroupsContainerComboBox.SelectedIndex = 0
         Update-NewGpoGroupText
         Show-DirectoryForm $newGpoPanel
-        $newGpo.Form = Initialize-HMADForm -Name 'NewGpo' -Directory $Directory -Ui $ui -Container $(if ($Som) { $Som.DistinguishedName }) -ErrorBlock $newGpoErrorTextBlock
+        $newGpo.Form = Initialize-HMADForm -Name 'NewGpo' -Directory $Directory -Ui $ui -Container $(if ($Som) { $Som.DistinguishedName }) -ErrorBlock $newGpoErrorTextBlock -Keep $keep
         [void]$newGpoNameTextBox.Focus()
         $newGpoNameTextBox.SelectAll()
     }
@@ -129,7 +132,8 @@ function Initialize-PSGPOManagerGpoFormView {
             }
         }
         $filtered = $true
-        if ($newGpoGroupsCheckBox.IsChecked) {
+        # A creator has no such box: the approval sets the groups.
+        if ($newGpoGroupsCheckBox.IsVisible -and $newGpoGroupsCheckBox.IsChecked) {
             try {
                 $container = "$($newGpoGroupsContainerComboBox.SelectedItem)"
                 $groups = $Directory.NewFilteringGroups($gpo, $container)
@@ -250,7 +254,8 @@ function Initialize-PSGPOManagerGpoFormView {
         Hide-DirectoryForm
         $directoryResultTextBlock.Text = ''
         Show-DirectoryForm $approveGpoPanel
-        $approveGpo.Form = Initialize-HMADForm -Name 'ApproveGpo' -Directory $Directory -Ui $ui -Action Action -DistinguishedName $gpo.DistinguishedName -ErrorBlock $approveGpoErrorTextBlock
+        $approveGpo.Form = Initialize-HMADForm -Name 'ApproveGpo' -Directory $Directory -Ui $ui -Action Action -DistinguishedName $gpo.DistinguishedName -ErrorBlock $approveGpoErrorTextBlock `
+            -Keep @(if ($existing.Apply -or $existing.Problem) { 'applyTo' }; if ($existing.Deny -or $existing.Problem) { 'denyTo' })
     }
 
     # The groups to create replace who applies it and who is denied it.
@@ -302,7 +307,8 @@ function Initialize-PSGPOManagerGpoFormView {
     # Import Settings... of a GPO, as GPMC: the settings of a backup of GPMC or of HMAD, of this
     # domain or another, with a migration table; the GPO backed up first in the folder of the History tab.
     # Accepted: the import whose accounts of another domain were shown, imported as they are if asked again.
-    $importGpo = @{ Gpo = $null; Sources = @(); Accepted = $null }
+    # Folder: the one whose backups are shown.
+    $importGpo = @{ Gpo = $null; Sources = @(); Folder = $null; Accepted = $null }
     function Open-ImportGpoForm {
         $gpo = Get-SelectedGpo
         if (-not $gpo) { return }
@@ -323,10 +329,11 @@ function Initialize-PSGPOManagerGpoFormView {
     # The backups of the folder typed, to choose the one to import.
     function Read-ImportSource {
         $importGpo.Sources = @()
+        $importGpo.Folder = "$($importGpoPathTextBox.Text)".Trim()
         $importGpo.Accepted = $null
         $importGpoErrorTextBlock.Text = ''
         try {
-            $importGpo.Sources = @(Get-PSGPOImportSource -Path "$($importGpoPathTextBox.Text)".Trim() 3>$null)
+            $importGpo.Sources = @(Get-PSGPOImportSource -Path $importGpo.Folder 3>$null)
         } catch {
             $importGpoErrorTextBlock.Text = $_.Exception.GetBaseException().Message
         }

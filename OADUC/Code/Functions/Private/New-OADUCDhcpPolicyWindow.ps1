@@ -166,7 +166,7 @@ function New-OADUCDhcpPolicyWindow {
     $ui.policyLeasePanel.IsEnabled = [bool]$ui.policyLeaseCheckBox.IsChecked
     $ui.policyLeaseCheckBox.add_IsCheckedChanged({
             param($control)
-            $shown = [Avalonia.Controls.TopLevel]::GetTopLevel($control).Tag
+            $shown = Get-OADUCWindowState -Control $control
             $shown.Ui.policyLeasePanel.IsEnabled = [bool]$shown.Ui.policyLeaseCheckBox.IsChecked
         })
 

@@ -148,9 +148,9 @@ function New-OADUCDhcpOptionWindow {
     $window.Title = if ($Option) { Get-OADUCText '{0} Properties' ('{0:000} {1}' -f $Option.OptionId, (Get-OADUCText $Option.Name)) } else { Get-OADUCText 'Configure Options' }
     $ui.optionTitleTextBlock.Text = $window.Title
     Update-OADUCDhcpOptionWindowList -State $state
-    $ui.optionVendorComboBox.add_SelectionChanged({ param($control) Update-OADUCDhcpOptionWindowList -State ([Avalonia.Controls.TopLevel]::GetTopLevel($control).Tag) })
-    $ui.optionUserComboBox.add_SelectionChanged({ param($control) Update-OADUCDhcpOptionWindowChoice -State ([Avalonia.Controls.TopLevel]::GetTopLevel($control).Tag) })
-    $ui.optionComboBox.add_SelectionChanged({ param($control) Update-OADUCDhcpOptionWindowChoice -State ([Avalonia.Controls.TopLevel]::GetTopLevel($control).Tag) })
+    $ui.optionVendorComboBox.add_SelectionChanged({ param($control) Update-OADUCDhcpOptionWindowList -State (Get-OADUCWindowState -Control $control) })
+    $ui.optionUserComboBox.add_SelectionChanged({ param($control) Update-OADUCDhcpOptionWindowChoice -State (Get-OADUCWindowState -Control $control) })
+    $ui.optionComboBox.add_SelectionChanged({ param($control) Update-OADUCDhcpOptionWindowChoice -State (Get-OADUCWindowState -Control $control) })
     if ($DhcpServer.IsReadOnly -or $DhcpServer.ReadOnlyParts -contains 'Options') {
         $ui.optionOkButton.IsEnabled = $false
         $ui.optionErrorTextBlock.Text = Get-OADUCText 'The options of {0} are read here, not changed ({1}).' $DhcpServer.Name $DhcpServer.Source

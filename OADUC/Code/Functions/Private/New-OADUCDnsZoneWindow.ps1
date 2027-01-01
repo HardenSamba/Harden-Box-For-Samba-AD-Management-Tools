@@ -235,16 +235,17 @@ function New-OADUCDnsZoneWindow {
             })
     }
     foreach ($box in $ui.zoneForwardRadio, $ui.zoneReverseRadio, $ui.zoneAgingCheckBox) {
-        $box.add_IsCheckedChanged({ param($control) Update-OADUCDnsZoneWindowState -State ([Avalonia.Controls.TopLevel]::GetTopLevel($control).Tag) })
+        $box.add_IsCheckedChanged({ param($control) Update-OADUCDnsZoneWindowState -State (Get-OADUCWindowState -Control $control) })
     }
     $ui.zoneNetworkTextBox.add_PropertyChanged({
             param($control, $e)
-            if ($e.Property -eq [Avalonia.Controls.TextBox]::TextProperty) { Update-OADUCDnsZoneWindowState -State ([Avalonia.Controls.TopLevel]::GetTopLevel($control).Tag) }
+            if ($e.Property -eq [Avalonia.Controls.TextBox]::TextProperty) { Update-OADUCDnsZoneWindowState -State (Get-OADUCWindowState -Control $control) }
         })
     $ui.zoneOkButton.Add_Click({ param($control) Invoke-OADUCDnsZoneWindowOk -State ([Avalonia.Controls.TopLevel]::GetTopLevel($control).Tag) })
     $ui.zoneCancelButton.Add_Click({ param($control) [Avalonia.Controls.TopLevel]::GetTopLevel($control).Close() })
     # The form as the domain wants it (Forms.json).
-    $state.Form = Initialize-HMADForm -Name 'DnsZone' -Directory $Directory -Ui $ui -Action $(if ($Zone) { 'Edit' } else { 'New' }) -Window $window -DistinguishedName $(if ($Zone) { $Zone.DistinguishedName }) -ErrorBlock $ui.zoneErrorTextBlock
+    $state.Form = Initialize-HMADForm -Name 'DnsZone' -Directory $Directory -Ui $ui -Action $(if ($Zone) { 'Edit' } else { 'New' }) -Window $window -DistinguishedName $(if ($Zone) { $Zone.DistinguishedName }) -ErrorBlock $ui.zoneErrorTextBlock `
+        -Keep @(if ($Reverse) { 'direction' })
     $window
 }
 

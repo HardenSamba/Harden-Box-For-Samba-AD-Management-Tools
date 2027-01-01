@@ -101,6 +101,10 @@ English.
 | `recalculate` | `true`, `false` | whether a change of this field runs the commands of the others again |
 | `page` | a name | the page of an attribute added to the properties |
 
+A default does not take the place of what you chose to open the form: the name and the addresses of the lease
+of **Add to Reservation**, the Starter GPO of **New GPO from Starter GPO**, the type of **New Host**, the groups
+a GPO to approve has already.
+
 ## Commands
 
 `list`, `default`, `visible` and `readOnly` take a command:

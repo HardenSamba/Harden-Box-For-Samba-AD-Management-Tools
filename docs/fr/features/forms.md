@@ -101,6 +101,10 @@ anglais.
 | `recalculate` | `true`, `false` | si une modification de ce champ relance les commandes des autres |
 | `page` | un nom | la page d'un attribut ajouté aux propriétés |
 
+Une valeur par défaut ne remplace pas ce que vous avez choisi pour ouvrir le formulaire : le nom et les adresses du
+bail d'**Ajouter à la réservation**, l'objet GPO Starter de **Nouvel objet GPO à partir de l'objet GPO Starter**, le type
+de **Nouvel hôte**, les groupes qu'un GPO à approuver a déjà.
+
 ## Les commandes
 
 `list`, `default`, `visible` et `readOnly` acceptent une commande :

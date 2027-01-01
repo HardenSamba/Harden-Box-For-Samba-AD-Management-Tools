@@ -144,7 +144,7 @@ function New-OADUCDhcpScopeWindow {
     foreach ($box in $ui.scopeStartTextBox, $ui.scopeLengthUpDown) {
         $box.add_PropertyChanged({
                 param($control, $e)
-                if ($e.Property.Name -in 'Text', 'Value') { Update-OADUCDhcpScopeWindowNetwork -State ([Avalonia.Controls.TopLevel]::GetTopLevel($control).Tag) }
+                if ($e.Property.Name -in 'Text', 'Value') { Update-OADUCDhcpScopeWindowNetwork -State (Get-OADUCWindowState -Control $control) }
             })
     }
     $ui.scopeOkButton.Add_Click({ param($control) Invoke-OADUCDhcpScopeWindowOk -State ([Avalonia.Controls.TopLevel]::GetTopLevel($control).Tag) })

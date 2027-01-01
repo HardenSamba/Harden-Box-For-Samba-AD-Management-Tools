@@ -129,7 +129,7 @@ function New-OADUCDhcpDefinitionWindow {
         $ui.definitionTypeComboBox.SelectedIndex = [array]::IndexOf($script:OADUCDhcpDefinitionType, 'String')
     }
     Update-OADUCDhcpDefinitionWindowType -State $state
-    $ui.definitionTypeComboBox.add_SelectionChanged({ param($control) Update-OADUCDhcpDefinitionWindowType -State ([Avalonia.Controls.TopLevel]::GetTopLevel($control).Tag) })
+    $ui.definitionTypeComboBox.add_SelectionChanged({ param($control) Update-OADUCDhcpDefinitionWindowType -State (Get-OADUCWindowState -Control $control) })
     if ($DhcpServer.IsReadOnly -or $DhcpServer.ReadOnlyParts -contains 'OptionDefinitions') {
         $ui.definitionOkButton.IsEnabled = $false
         $ui.definitionErrorTextBlock.Text = Get-OADUCText 'The option definitions of {0} are read here, not changed ({1}).' $DhcpServer.Name $DhcpServer.Source

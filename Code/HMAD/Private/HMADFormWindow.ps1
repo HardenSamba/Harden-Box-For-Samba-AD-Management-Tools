@@ -678,7 +678,8 @@ function Select-HMADFormItem {
 }
 
 # Shows the values of a list, and the one the field has among them. In a new object, a value
-# that is not in the list is forgotten; an object that exists keeps its own, shown with the others.
+# that is not in the list is forgotten; an object that exists, or what the window was opened from, keeps
+# its own, shown with the others.
 function Set-HMADFormItem {
     [CmdletBinding()]
     [Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSUseShouldProcessForStateChangingFunctions', '', Justification = 'A list of a window.')]
@@ -687,14 +688,14 @@ function Set-HMADFormItem {
     $Field.Items = [hashtable[]]@($Item)
     $Field.Loaded = $true
     # A value typed or chosen that the list does not have any more: the one of the command again.
-    if ($Field.Typed -and $Field.Computed -and $Field.Form.Action -ne 'Edit' -and "$(Get-HMADFormValue -Field $Field)" -notin @(Select-HMADFormItem -Field $Field -Item $Field.Items | ForEach-Object { $_.Value })) {
+    if ($Field.Typed -and $Field.Computed -and -not $Field.Kept -and "$(Get-HMADFormValue -Field $Field)" -notin @(Select-HMADFormItem -Field $Field -Item $Field.Items | ForEach-Object { $_.Value })) {
         $Field.Typed = $false
         if ("$($Field.Computed.Value)") { $Field.Default = $Field.Computed.Value }
     }
     # The value of a command that the field still has: the list must have it too, now and the next time.
     if ($null -eq $Field.Default -and $Field.Computed -and "$($Field.Computed.Value)" -and "$(Get-HMADFormValue -Field $Field)" -eq "$($Field.Computed.Value)") { $Field.Default = $Field.Computed.Value }
     # The default, once: the list that has it may be read after the form is shown.
-    if ($null -ne $Field.Default -and $Field.Form.Action -ne 'Edit') {
+    if ($null -ne $Field.Default -and -not $Field.Kept) {
         $default = @(Select-HMADFormItem -Field $Field -Item $Field.Items | Where-Object { $_.Value -eq "$($Field.Default)" })[0]
         $rule = $Field.Rules['default']
         $list = $Field.Rules['list']
@@ -737,7 +738,7 @@ function Update-HMADFormList {
         for ($i = 0; $i -lt $items.Count; $i++) { if ($items[$i].Value -ceq $value) { $index = $i; break } }
         if ($index -lt 0) { for ($i = 0; $i -lt $items.Count; $i++) { if ($items[$i].Value -eq $value) { $index = $i; break } } }
         if ($index -lt 0 -and $value) {
-            if ($Field.Form.Action -ne 'Edit') {
+            if (-not $Field.Kept) {
                 # A choice of the window always has a value: the first one of the list.
                 $first = if ($Field.Kind -eq 'Choice' -and $items.Count) { $items[0] }
                 $null = Set-HMADFormValue -Field $Field -Value $(if ($first) { $first.Value } else { '' })
@@ -915,7 +916,8 @@ function Reset-HMADForm {
 # window made from a model instead (by field: Control, Label, Kind, Edit). $Panel: where the
 # attributes added go. $ErrorBlock: the text where the window says its errors. Gives the state of the
 # form, $null when it is as HMAD makes it. A panel that stays is put back as it was before its
-# controls are filled again (Reset-HMADForm).
+# controls are filled again (Reset-HMADForm). $Keep: the fields the window has filled from what the user
+# chose to open it (the lease, the Starter GPO, the type of the record): no default takes their place.
 function Initialize-HMADForm {
     [CmdletBinding()]
     [OutputType([hashtable])]
@@ -930,7 +932,8 @@ function Initialize-HMADForm {
         [string]$Container,
         [string]$DistinguishedName,
         [AllowNull()] $Panel,
-        [AllowNull()] $ErrorBlock
+        [AllowNull()] $ErrorBlock,
+        [AllowEmptyCollection()] [string[]]$Keep = @()
     )
 
     $state = Get-HMADFormState -Directory $Directory
@@ -973,6 +976,8 @@ function Initialize-HMADForm {
             Change = $Change; Caption = ''; Visible = $true; Required = $false; Default = $null; List = $null; Items = $null; Loaded = $false; IsAdded = $false; Schema = $null
             ReadOnly = $false; Recalculate = $null; Rules = [ordered]@{}; Start = $null; Computed = $null; Filled = $null; Typed = $false; Own = ''; Given = $null; Attached = @(foreach ($button in $Spec.With) { if ($Ui[$button]) { $Ui[$button] } })
             With = @($Given.With | Where-Object { $_ }); IsFixed = [bool]$Given.IsFixed; FixedValue = $Given.Value
+            # It has its value: the one of the object, or of what the window was opened from.
+            Kept = $Action -eq 'Edit' -or $Spec.Name -in $Keep
         }
         if ($Change) {
             $field.Caption = Select-HMADFormLabel -Label $Change.Label
@@ -982,10 +987,10 @@ function Initialize-HMADForm {
             $field.ReadOnly = $Change.ReadOnly -and -not $field.IsFixed
             $field.Recalculate = $Change.Recalculate
             if ($Change.List -and -not $field.IsFixed -and $field.Kind -ne 'Values' -and ($allowed -or -not $Change.List.Command)) { $field.List = $Change.List }
-            if ($Action -ne 'Edit') { $field.Default = $Change.Default }
+            if (-not $field.Kept) { $field.Default = $Change.Default }
             if ($allowed) {
                 foreach ($type in 'visible', 'readOnly', 'default') {
-                    if (-not $Change.Rules.Contains($type) -or ($field.IsFixed -and $type -ne 'visible') -or ($type -eq 'default' -and $Action -eq 'Edit')) { continue }
+                    if (-not $Change.Rules.Contains($type) -or ($field.IsFixed -and $type -ne 'visible') -or ($type -eq 'default' -and $field.Kept)) { continue }
                     $field.Rules[$type] = New-HMADFormRule -Field $field -Type $type -Source $Change.Rules[$type]
                 }
                 if ($field.List -and $field.List.Command) { $field.Rules['list'] = New-HMADFormRule -Field $field -Type list -Source $field.List }
@@ -1128,10 +1133,10 @@ function Initialize-HMADFormField {
             $value = $Field.Spec.Values[$i]
             $item = @($items | Where-Object { $_.Value -eq $value })[0]
             # What the object has stays, shown with the others.
-            $Field.Buttons[$i].IsVisible = [bool]$item -or ($Field.Form.Action -eq 'Edit' -and $Field.Buttons[$i].IsChecked)
+            $Field.Buttons[$i].IsVisible = [bool]$item -or ($Field.Kept -and $Field.Buttons[$i].IsChecked)
             if ($item -and $item.Label -cne $item.Value) { $Field.Buttons[$i].Content = $item.Label }
         }
-        if ($Field.Form.Action -eq 'New' -and (Get-HMADFormValue -Field $Field) -notin @($items.Value)) { $null = Set-HMADFormValue -Field $Field -Value $items[0].Value }
+        if ($Field.Form.Action -eq 'New' -and -not $Field.Kept -and (Get-HMADFormValue -Field $Field) -notin @($items.Value)) { $null = Set-HMADFormValue -Field $Field -Value $items[0].Value }
         return
     }
     Add-HMADFormBox -Field $Field

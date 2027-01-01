@@ -223,7 +223,7 @@ function New-OADUCPasswordPolicyEditorWindow {
     # A value is entered only for a setting enforced, as in the Administrative Center.
     foreach ($box in $ui.editorEnforceLengthCheckBox, $ui.editorEnforceHistoryCheckBox, $ui.editorEnforceMinAgeCheckBox, $ui.editorEnforceMaxAgeCheckBox,
         $ui.editorEnforceLockoutCheckBox, $ui.editorLockForDurationRadio, $ui.editorLockUntilUnlockRadio) {
-        $box.add_IsCheckedChanged({ param($control) Update-OADUCPasswordPolicyEditorEnabled -State ([Avalonia.Controls.TopLevel]::GetTopLevel($control).Tag) })
+        $box.add_IsCheckedChanged({ param($control) Update-OADUCPasswordPolicyEditorEnabled -State (Get-OADUCWindowState -Control $control) })
     }
     $ui.editorSubjectSearchButton.Add_Click({ param($control) Invoke-OADUCPasswordPolicyEditorSearch -State ([Avalonia.Controls.TopLevel]::GetTopLevel($control).Tag) })
     $ui.editorSubjectSearchTextBox.add_KeyDown({

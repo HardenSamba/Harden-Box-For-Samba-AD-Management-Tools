@@ -114,7 +114,8 @@ function New-OADUCDhcpReservationWindow {
     $ui.reservationCancelButton.Add_Click({ param($control) [Avalonia.Controls.TopLevel]::GetTopLevel($control).Close() })
     $window.add_Opened({ param($opened) $null = $opened.Tag.Ui.reservationNameTextBox.Focus() })
     # The form as the domain wants it (Forms.json).
-    $state.Form = Initialize-HMADForm -Name 'DhcpReservation' -Directory $server.Directory -Ui $ui -Action $(if ($Reservation) { 'Edit' } else { 'New' }) -Window $window -ErrorBlock $ui.reservationErrorTextBlock
+    $state.Form = Initialize-HMADForm -Name 'DhcpReservation' -Directory $server.Directory -Ui $ui -Action $(if ($Reservation) { 'Edit' } else { 'New' }) -Window $window -ErrorBlock $ui.reservationErrorTextBlock `
+        -Keep @(if ($Lease -and -not $Reservation) { if ($ui.reservationNameTextBox.Text) { 'name' }; 'address'; 'macAddress' })
     $window
 }
 
