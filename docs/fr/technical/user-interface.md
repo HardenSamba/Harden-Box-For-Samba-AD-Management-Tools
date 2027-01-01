@@ -33,6 +33,12 @@ l'annuaire dans une seule fenêtre, avec le code qu'elles ont dans leur propre f
 - Une page est construite la première fois que son outil est choisi, puis gardée : un outil reste comme
   il a été laissé. Une page qui ne peut pas s'ouvrir dit pourquoi, avec **Réessayer** ; les autres
   continuent. Une autre langue reconstruit les pages.
+- Une fenêtre fermée quitte la mémoire avec ses pages et leurs workers : rien de la session ne les
+  retient donc. La liste des fenêtres qui suivent le thème n'a que celles qui sont ouvertes ; le module
+  d'une page est créé par `[psmoduleinfo]::new($true)`, car un module de `New-Module` resterait un module
+  imbriqué de HMAD jusqu'à la fin de la session ; les propriétés de script des types
+  (`HMADGpoType.ps1`) sont des blocs hors du module, car PowerShell garde les types d'un runspace
+  fermé. Il reste le code qu'Avalonia compile à chaque lecture d'un XAML.
 
 ## Le runtime
 

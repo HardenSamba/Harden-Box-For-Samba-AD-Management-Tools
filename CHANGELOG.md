@@ -1,5 +1,11 @@
 # HMAD Release History
 
+## Unreleased
+
+### Fixed
+
+* A window of HMAD that is closed leaves the memory with its pages: each one kept 6 to 43 MB of it until PowerShell ended. A few MB can stay each time, such as the code Avalonia compiles to show it.
+
 ## 1.0.0 - preview2
 
 To update the preview 1, delete its folder `HMAD` first, then extract the archive or install the Debian package ([updates](https://hardensamba.github.io/Harden-Box-For-Samba-AD-Management-Tools/en/getting-started/installation/#update-hmad)): both have the version 1.0.0 for PowerShell, which would load the first one it finds.

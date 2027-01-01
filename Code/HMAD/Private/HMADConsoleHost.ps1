@@ -36,7 +36,9 @@ function Open-HMADConsole {
     foreach ($function in Get-ChildItem -Path 'function:') {
         if ($function.ModuleName -eq $MyInvocation.MyCommand.ModuleName) { $functions[$function.Name] = $function.ScriptBlock }
     }
-    $page.Module = New-Module -Name "HMAD.Page.$($page.Name)" -ScriptBlock { }
+    # Not New-Module: a module it makes here is a nested module of HMAD until the end of the session,
+    # which would keep each window closed in memory, with its pages.
+    $page.Module = [psmoduleinfo]::new($true)
     foreach ($key in @($functions.Keys)) {
         # The code of a console: its variables are those of the module of the page.
         if ($key -match '^(Start|Initialize)-(PSGPO|OADUC)\w*(Window|Console|View)$') { $functions[$key] = $page.Module.NewBoundScriptBlock($functions[$key]) }
