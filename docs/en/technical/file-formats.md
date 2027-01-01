@@ -69,7 +69,7 @@ for the computer and `{40B66650-4972-11D1-A7CA-0000F87571E3}` for the user.
 reports of GPMC), in the namespace `https://jm2k69.github.io/PSGPOTools/schemas/gpo-report/1`:
 
 ```xml
-<GpoReports generated="..." generatedBy="HMAD 1.0.0-preview2">
+<GpoReports generated="..." generatedBy="HMAD 1.0.0-preview3">
   <Gpo id="{...}" name="T1 - Servers - Proxy" domain="contoso.com">
     <Details owner="..." status="Enabled" approval="Pending" computerVersion="3" userVersion="0"/>
     <Links><Link name="Servers" container="OU=Servers,..." enabled="true" enforced="false" order="1"/></Links>
