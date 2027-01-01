@@ -39,6 +39,7 @@ function New-PSGPOPasswordPolicyEditorWindow {
     $T = ${function:Get-PSGPOText}
     $TestPolicy = ${function:Test-PSGPOPasswordPolicy}
     $AccountRow = ${function:ConvertTo-PSGPOPasswordAccountRow}
+    $FormProblem = ${function:Get-HMADFormProblem}
 
     $isNew = -not $Policy
     $source = if ($Policy) { $Policy } else { [GPOToolsPasswordPolicy]::NewDefault() }
@@ -166,6 +167,8 @@ function New-PSGPOPasswordPolicyEditorWindow {
     }.GetNewClosure())
 
     $Controls.okButton.Add_Click({
+        $problem = & $FormProblem -Form $State.Form
+        if ($problem) { $Controls.errorTextBlock.Text = $problem; return }
         $changed = & $BuildPolicy
         $problems = @(& $TestPolicy -Policy $changed -Localized)
         if ($problems.Count) { $Controls.errorTextBlock.Text = $problems -join ' '; return }
@@ -180,6 +183,8 @@ function New-PSGPOPasswordPolicyEditorWindow {
     }.GetNewClosure())
     $Controls.cancelButton.Add_Click({ $Window.Close() }.GetNewClosure())
 
+    # The form as the domain wants it (Forms.json).
+    $State.Form = Initialize-HMADForm -Name 'GpoPasswordSettings' -Directory $Store.Directory -Ui $Controls -Action $(if ($isNew) { 'New' } else { 'Edit' }) -Window $Window -ErrorBlock $Controls.errorTextBlock
     @{ Window = $Window; Controls = $Controls; State = $State }
 }
 
@@ -193,6 +198,21 @@ function Get-PSGPOPasswordPolicyEditorXaml {
 <Window xmlns='https://github.com/avaloniaui'
         xmlns:x='http://schemas.microsoft.com/winfx/2006/xaml'
         Title='Password Settings' Width='1000' Height='760' MinWidth='760' MinHeight='560' WindowStartupLocation='CenterOwner'>
+    <Window.Resources>
+        <ResourceDictionary>
+            <!-- The colour of a field read only (Forms.json), as in the console -->
+            <ResourceDictionary.ThemeDictionaries>
+                <ResourceDictionary x:Key='Light'>
+                    <SolidColorBrush x:Key='ReadOnlyBrush'>#FFF4CE</SolidColorBrush>
+                    <SolidColorBrush x:Key='ReadOnlyBorderBrush'>#E0B400</SolidColorBrush>
+                </ResourceDictionary>
+                <ResourceDictionary x:Key='Dark'>
+                    <SolidColorBrush x:Key='ReadOnlyBrush'>#433519</SolidColorBrush>
+                    <SolidColorBrush x:Key='ReadOnlyBorderBrush'>#8A6D00</SolidColorBrush>
+                </ResourceDictionary>
+            </ResourceDictionary.ThemeDictionaries>
+        </ResourceDictionary>
+    </Window.Resources>
     <Grid RowDefinitions='Auto,*,Auto' Margin='20'>
         <StackPanel Grid.Row='0' Spacing='2'>
             <TextBlock Name='titleTextBlock' FontSize='20' FontWeight='SemiBold'/>

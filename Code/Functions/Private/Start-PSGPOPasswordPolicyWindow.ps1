@@ -179,6 +179,8 @@ function Start-PSGPOPasswordPolicyWindow {
         $selected = if ($ui.policiesList.SelectedItem) { $ui.policiesList.SelectedItem.Policy.DistinguishedName }
         try {
             $Store.Refresh()
+            # The forms of the domain too (Forms.json).
+            if ($Store.Directory) { $null = $script:HMADFormStateTable.Remove($Store.Directory) }
         } catch {
             Show-PolicyResult -Text (Get-PSGPOText 'The domain is not read again: {0}' $_.Exception.GetBaseException().Message) -Problem
             return

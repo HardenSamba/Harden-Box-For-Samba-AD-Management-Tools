@@ -62,6 +62,13 @@ DNS. Elle est facultative, et HMAD n'écrit rien de lui-même. **Copier la comma
 lancer dans une autre fenêtre PowerShell, **Plus tard** ferme le bandeau jusqu'au prochain démarrage, et
 **Ne plus recommander** le ferme pour de bon pour ce domaine.
 
+## Les formulaires
+
+Les champs des formulaires peuvent être ceux du domaine : d'autres libellés, des champs obligatoires, en lecture seule ou
+masqués, des attributs ajoutés, des listes et des valeurs calculées par une commande PowerShell. Un fichier de SYSVOL
+le dit à chaque HMAD : voir [Formulaires du domaine](forms.md). `-FormPath` essaie d'abord un fichier de cet
+ordinateur, et `-FormCommand` dit si les commandes des formulaires s'exécutent.
+
 ## Langue et thème
 
 - **La liste des langues** (English, Français) change la langue de tous les outils. La fenêtre est

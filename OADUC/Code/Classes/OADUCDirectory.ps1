@@ -763,6 +763,22 @@ class OADUCDirectory {
         $this.SaveConfigurationFile($Bytes)
     }
 
+    # The forms of HMAD as the domain changes them (Forms.json, HMADForm.ps1): where they are, and
+    # their bytes ($null: none).
+    [string] GetFormPath() {
+        return "SYSVOL\$($this.DomainName)\HMAD\Forms.json ($($this.Source))"
+    }
+
+    [byte[]] ReadFormFile() {
+        return $this.LoadFormFile()
+    }
+
+    # Writes the forms of the domain; empty bytes remove them.
+    [void] WriteFormFile([byte[]]$Bytes) {
+        $this.AssertWritable()
+        $this.SaveFormFile($Bytes)
+    }
+
     # An account (a user, a computer) by its distinguished name, its account name (DOMAIN\name,
     # name@domain too) or its name; an error when the domain has none, or several.
     [OADUCObject] FindAccount([string]$Identity) {
@@ -808,30 +824,47 @@ class OADUCDirectory {
     # name and its attributes); a user gets $Password (to change at its next logon: $MustChange)
     # and is enabled when it has one and $Object.IsDisabled is not set. The object made.
     [OADUCObject] NewObject([string]$Container, [OADUCObject]$Object, [securestring]$Password, [bool]$MustChange) {
+        return $this.NewObject($Container, $Object, $Password, $MustChange, $null)
+    }
+
+    # The same with other attributes of the object (by name, each with its values), written with it in
+    # one change: a form can have any attribute (HMADForm.ps1).
+    [OADUCObject] NewObject([string]$Container, [OADUCObject]$Object, [securestring]$Password, [bool]$MustChange, [System.Collections.IDictionary]$Attributes) {
         if ([string]::IsNullOrWhiteSpace($Container)) { throw 'The container is required.' }
+        $Other = Resolve-OADUCNewAttribute -Directory $this -Object $Object -Attributes $Attributes
         $Problems = @(Test-OADUCNewObject -Object $Object)
         if ($Problems.Count) { throw ($Problems -join ' ') }
         $this.AssertWritable()
         $Object.DistinguishedName = 'CN={0},{1}' -f [OADUCDirectory]::EscapeRdnValue($Object.Name.Trim()), $Container
-        return $this.SaveNewObject($Object, $Password, $MustChange)
+        return $this.SaveNewObject($Object, $Password, $MustChange, $Other)
     }
 
     # Makes an organizational unit below a container of the tree, protected from accidental
     # deletion when asked (as dsa.msc does by default); added to the tree.
     [OADUCContainer] NewOrganizationalUnit([string]$Parent, [string]$Name, [string]$Description, [bool]$Protected) {
+        return $this.NewOrganizationalUnit($Parent, $Name, $Description, $Protected, $null)
+    }
+
+    # The same with other attributes of the organizational unit, as NewObject.
+    [OADUCContainer] NewOrganizationalUnit([string]$Parent, [string]$Name, [string]$Description, [bool]$Protected, [System.Collections.IDictionary]$Attributes) {
         $ParentContainer = $this.FindContainer($Parent)
         if (-not $ParentContainer) { throw "The container $Parent is not in the tree of $($this.DomainName)." }
         if ([string]::IsNullOrWhiteSpace($Name)) { throw 'The name is required.' }
         if ($Name.Trim().Length -gt 64) { throw "The name '$Name' has more than 64 characters." }
+        $Other = Resolve-OADUCNewAttribute -Directory $this -Attributes $Attributes
+        # The description is a property of the organizational unit: with the others, it replaces it.
+        if ($Other.Contains('description')) { $Description = "$(@($Other['description'])[0])"; $Other.Remove('description') }
         $this.AssertWritable()
         $DistinguishedName = 'OU={0},{1}' -f [OADUCDirectory]::EscapeRdnValue($Name.Trim()), $ParentContainer.DistinguishedName
         foreach ($Child in $ParentContainer.Children) {
             if ([string]::Equals($Child.DistinguishedName, $DistinguishedName, [System.StringComparison]::OrdinalIgnoreCase)) { throw "An object named '$Name' already exists in $($ParentContainer.DistinguishedName)." }
         }
-        $this.SaveNewOrganizationalUnit($DistinguishedName, $Name.Trim(), $Description, $Protected)
+        $this.SaveNewOrganizationalUnit($DistinguishedName, $Name.Trim(), $Description, $Protected, $Other)
         $Unit = $this.AddContainer($ParentContainer, $Name.Trim(), $DistinguishedName, [OADUCContainerKind]::OrganizationalUnit)
         $Unit.Description = $Description
         $Unit.IsProtected = $Protected
+        # In memory, the attributes are those the directory has; over LDAP, they are read there.
+        if ($Other.Count) { Set-OADUCMemoryNewAttribute -Item $Unit -Attributes $Other }
         $ParentContainer.Children.Sort([System.Comparison[OADUCContainer]] { param($a, $b) [string]::Compare($a.Name, $b.Name, $true) })
         return $Unit
     }
@@ -954,6 +987,11 @@ class OADUCDirectory {
     hidden [byte[]]$ConfigurationBytes
     hidden [byte[]] LoadConfigurationFile() { return $this.ConfigurationBytes }
 
+    # The forms of the domain kept in memory.
+    hidden [byte[]]$FormBytes
+    hidden [byte[]] LoadFormFile() { return $this.FormBytes }
+    hidden [void] SaveFormFile([byte[]]$Bytes) { $this.FormBytes = if ($Bytes -and $Bytes.Length) { $Bytes } else { $null } }
+
     # The attributes of an object in memory, from its properties (a sample, the tests): those a
     # domain controller would give for them; its members from the memberOf of the other objects.
     hidden [System.Collections.Generic.Dictionary[string, object[]]] LoadAttributes([string]$DistinguishedName) {
@@ -1061,10 +1099,10 @@ class OADUCDirectory {
     hidden [void] SavePassword([OADUCObject]$Account, [securestring]$Password, [bool]$MustChange, [bool]$Unlock) {
         Assert-OADUCMemoryPassword -Directory $this -Account $Account -Password $Password
     }
-    hidden [OADUCObject] SaveNewObject([OADUCObject]$Object, [securestring]$Password, [bool]$MustChange) {
-        return Add-OADUCMemoryObject -Directory $this -Object $Object -Password $Password -MustChange $MustChange
+    hidden [OADUCObject] SaveNewObject([OADUCObject]$Object, [securestring]$Password, [bool]$MustChange, [System.Collections.IDictionary]$Attributes) {
+        return Add-OADUCMemoryObject -Directory $this -Object $Object -Password $Password -MustChange $MustChange -Attributes $Attributes
     }
-    hidden [void] SaveNewOrganizationalUnit([string]$DistinguishedName, [string]$Name, [string]$Description, [bool]$Protected) {}
+    hidden [void] SaveNewOrganizationalUnit([string]$DistinguishedName, [string]$Name, [string]$Description, [bool]$Protected, [System.Collections.IDictionary]$Attributes) {}
     # The objects in memory by DN, account name, user principal name or name.
     hidden [OADUCObject[]] LoadObjectsByIdentity([string]$Identity) {
         $Found = [System.Collections.Generic.List[OADUCObject]]::new()
@@ -1270,11 +1308,11 @@ class OADUCLdapDirectory : OADUCDirectory {
     hidden [void] SavePassword([OADUCObject]$Account, [securestring]$Password, [bool]$MustChange, [bool]$Unlock) {
         Write-OADUCLdapAccountPassword -Directory $this -Account $Account -Password $Password -MustChange $MustChange -Unlock $Unlock
     }
-    hidden [OADUCObject] SaveNewObject([OADUCObject]$Object, [securestring]$Password, [bool]$MustChange) {
-        return New-OADUCLdapObject -Directory $this -Object $Object -Password $Password -MustChange $MustChange
+    hidden [OADUCObject] SaveNewObject([OADUCObject]$Object, [securestring]$Password, [bool]$MustChange, [System.Collections.IDictionary]$Attributes) {
+        return New-OADUCLdapObject -Directory $this -Object $Object -Password $Password -MustChange $MustChange -Attributes $Attributes
     }
-    hidden [void] SaveNewOrganizationalUnit([string]$DistinguishedName, [string]$Name, [string]$Description, [bool]$Protected) {
-        New-OADUCLdapOrganizationalUnit -Directory $this -DistinguishedName $DistinguishedName -Name $Name -Description $Description -Protected $Protected
+    hidden [void] SaveNewOrganizationalUnit([string]$DistinguishedName, [string]$Name, [string]$Description, [bool]$Protected, [System.Collections.IDictionary]$Attributes) {
+        New-OADUCLdapOrganizationalUnit -Directory $this -DistinguishedName $DistinguishedName -Name $Name -Description $Description -Protected $Protected -Attributes $Attributes
     }
     hidden [OADUCObject[]] LoadObjectsByIdentity([string]$Identity) {
         return [OADUCObject[]]@(Find-OADUCLdapObjectByIdentity -Directory $this -Identity $Identity)
@@ -1359,5 +1397,24 @@ class OADUCLdapDirectory : OADUCDirectory {
             Remove-OADUCSysvolItem -Directory $this -Share 'SYSVOL' -Path "$($this.DomainName)\OADUC\Configuration.psd1"
         }
         Write-OADUCAuditEntry -Directory $this -Action 'SaveConfiguration' -Target $this.GetConfigurationPath() -Details @{ Removed = -not ($Bytes -and $Bytes.Length) }
+    }
+
+    # The forms of the domain, beside its configuration.
+    [string] GetFormPath() {
+        return "\\$($this.Server)\SYSVOL\$($this.DomainName)\HMAD\Forms.json"
+    }
+
+    hidden [byte[]] LoadFormFile() {
+        # A form waits for it the first time: not the two minutes a policy may take.
+        return Read-OADUCSysvolItem -Directory $this -Share 'SYSVOL' -Path "$($this.DomainName)\HMAD\Forms.json" -TimeoutSeconds 15
+    }
+
+    hidden [void] SaveFormFile([byte[]]$Bytes) {
+        if ($Bytes -and $Bytes.Length) {
+            Write-OADUCSysvolItem -Directory $this -Share 'SYSVOL' -Base $this.DomainName -Path 'HMAD\Forms.json' -Bytes $Bytes
+        } else {
+            Remove-OADUCSysvolItem -Directory $this -Share 'SYSVOL' -Path "$($this.DomainName)\HMAD\Forms.json"
+        }
+        Write-OADUCAuditEntry -Directory $this -Action 'SaveForms' -Target $this.GetFormPath() -Details @{ Removed = -not ($Bytes -and $Bytes.Length) }
     }
 }

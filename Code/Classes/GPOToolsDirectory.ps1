@@ -462,6 +462,17 @@ class GPOToolsDirectory {
         return "SYSVOL\$($this.DomainName)\PSGPOTools\Configuration.psd1 ($($this.Source))"
     }
 
+    # The forms of HMAD as the domain changes them (Get-HMADForm): Forms.json in SYSVOL\<domain>\HMAD;
+    # its bytes, $null when the domain has none. Import-HMADForm writes it.
+    [byte[]] ReadFormFile() {
+        return $this.LoadFormFile()
+    }
+
+    # Where the forms of the domain are, as shown to the user.
+    [string] GetFormPath() {
+        return "SYSVOL\$($this.DomainName)\HMAD\Forms.json ($($this.Source))"
+    }
+
     # The Default Domain Policy and the Default Domain Controllers Policy: never deleted.
     static [guid[]] $DefaultGpoIds = @([guid]'31B2F340-016D-11D2-945F-00C04FB984F9', [guid]'6AC1786C-016F-11D2-945F-00C04FB984F9')
 
@@ -1191,6 +1202,10 @@ class GPOToolsDirectory {
         return $Created
     }
 
+    # The forms of the domain kept in memory.
+    hidden [byte[]]$FormBytes
+    hidden [byte[]] LoadFormFile() { return $this.FormBytes }
+
     # The configuration of the domain kept in memory.
     hidden [byte[]]$ConfigurationBytes
     hidden [byte[]] LoadConfigurationFile() { return $this.ConfigurationBytes }
@@ -1435,6 +1450,16 @@ class GPOToolsLdapDirectory : GPOToolsDirectory {
         $Created = New-PSGPODomainFilteringGroup -Directory $this -Gpo $Gpo -Container $Container -NoFiltering
         Write-PSGPOAuditEntry -Directory $this -Action 'NewFilteringGroups' -Target $Container -Gpo $Gpo -Details @{ Groups = @($Created | ForEach-Object { $_.DistinguishedName }) }
         return $Created
+    }
+
+    # The forms of the domain in the SYSVOL share of the domain controller.
+    [string] GetFormPath() {
+        return "\\$($this.Server)\SYSVOL\$($this.DomainName)\HMAD\Forms.json"
+    }
+
+    hidden [byte[]] LoadFormFile() {
+        # A form waits for it the first time: not the two minutes a policy may take.
+        return Read-PSGPOSysvolItem -Directory $this -Share 'SYSVOL' -Path "$($this.DomainName)\HMAD\Forms.json" -TimeoutSeconds 15
     }
 
     # The configuration of the domain in the SYSVOL share of the domain controller.

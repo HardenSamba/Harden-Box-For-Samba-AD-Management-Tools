@@ -51,7 +51,10 @@ function New-OADUCDhcpFieldWindow {
         [string]$Icon = 'info',
         [Parameter(Mandatory)] [ValidateCount(1, 2)] [hashtable[]]$Field,
         [Parameter(Mandatory)] [scriptblock]$OnAccept,
-        [object]$Context
+        [object]$Context,
+        # The form of Forms.json it is (DhcpExclusion...), and the directory that has it
+        [string]$FormName,
+        [AllowNull()] [OADUCDirectory]$Directory
     )
 
     $xaml = Get-OADUCDhcpFieldWindowXaml
@@ -84,6 +87,8 @@ function New-OADUCDhcpFieldWindow {
             $null = $box.Focus()
             $box.SelectAll()
         })
+    # The form as the domain wants it (Forms.json).
+    if ($FormName) { $state.Form = Initialize-HMADForm -Name $FormName -Directory $Directory -Ui $ui -Window $window -ErrorBlock $ui.fieldErrorTextBlock }
     $window
 }
 
@@ -94,6 +99,8 @@ function Invoke-OADUCDhcpFieldWindowOk {
 
     $ui = $State.Ui
     $ui.fieldErrorTextBlock.Text = ''
+    $problem = Get-HMADFormProblem -Form $State.Form
+    if ($problem) { $ui.fieldErrorTextBlock.Text = $problem; return }
     $boxes = @($ui.fieldFirstTextBox, $ui.fieldSecondTextBox)
     $values = for ($index = 0; $index -lt $State.Field.Count; $index++) {
         $text = "$($boxes[$index].Text)"

@@ -7,7 +7,7 @@ _L'aide de la commande, telle que `Get-Help Start-HMAD -Full` la donne (en angla
 ## Syntaxe
 
 ```powershell
-Start-HMAD [[-View] <string>] [[-Server] <string>] [[-Credential] <pscredential>] [[-Language] <string>] [-UseSsl] [<CommonParameters>]
+Start-HMAD [[-View] <string>] [[-Server] <string>] [[-Credential] <pscredential>] [[-Language] <string>] [[-FormPath] <string>] [[-FormCommand] <string>] [-UseSsl] [<CommonParameters>]
 ```
 
 ## Description
@@ -19,6 +19,8 @@ The language and the theme are chosen in the header, for every tool, and kept fo
 When the domain has no central store, the Group Policy tool offers to create it and to download the ADMX files of Microsoft and of the products chosen.
 
 When the DNS partitions of the domain have no domain of reference for their permissions, which Samba leaves out when it makes a domain, a banner recommends Repair-OADUCDnsPartition to an account that may write it. It is optional: HMAD writes nothing by itself, and the banner can be closed for now (Later) or for good (Do not recommend again).
+
+The forms are those of the domain when it changes them (Forms.json in SYSVOL\<domain>\HMAD, Import-HMADForm): the fields, their labels, those required, read only or hidden, the lists of values. Forms.json can have commands of PowerShell, which run with the account of this session.
 
 Start-HGPM and Start-OADUC are aliases of this command: Start-HGPM opens the window on the Group Policy tool, Start-OADUC on the users and computers. Each tool still has its own command, which opens it in a window of its own (Show-GPOManagerAvalonia, Show-OADUCUsersAndComputers, Show-OADUCDnsManager...).
 
@@ -66,6 +68,22 @@ Language of the interface: en-US or fr-FR; by default the one chosen last in the
 |---|---|---|---|---|
 | `String` | Non | 4 | Aucune | Non |
 
+### -FormPath
+
+A Forms.json of this computer, used instead of the one of the domain: to try it before Import-HMADForm. It is read again when it changes: close a form and open it again.
+
+| Type | Obligatoire | Position | Valeur par défaut | Accepte le pipeline |
+|---|---|---|---|---|
+| `String` | Non | 5 | Aucune | Non |
+
+### -FormCommand
+
+Whether the commands of Forms.json run: Auto (by default: only those of the domain of this computer or of the account of the session, and those of -FormPath), Always (those of the domain of -Server too, which you trust) or Never (the forms are used without what their commands give).
+
+| Type | Obligatoire | Position | Valeur par défaut | Accepte le pipeline |
+|---|---|---|---|---|
+| `String` | Non | 6 | `Auto` | Non |
+
 ## Exemples
 
 ### Exemple 1
@@ -87,6 +105,14 @@ Opens it on the users and computers of a domain the computer is not in.
 ### Exemple 3
 
 ```powershell
+Start-HMAD -View Users -FormPath ./Forms.json
+```
+
+Tries the forms of a file before the domain has them.
+
+### Exemple 4
+
+```powershell
 Start-OADUC
 ```
 
@@ -94,5 +120,6 @@ The same window, on the users and computers.
 
 ## Voir aussi
 
+- [Get-HMADForm](get-hmadform.md)
 - [Show-GPOManagerAvalonia](show-gpomanageravalonia.md)
 - [Toutes les commandes](../commands.md)

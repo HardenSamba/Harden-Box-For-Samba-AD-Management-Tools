@@ -109,6 +109,8 @@ function New-OADUCResetPasswordWindow {
         })
     $ui.resetCancelButton.Add_Click({ param($control) [Avalonia.Controls.TopLevel]::GetTopLevel($control).Close() })
     $ui.resetOkButton.Add_Click({ param($control) Invoke-OADUCResetPasswordOk -State ([Avalonia.Controls.TopLevel]::GetTopLevel($control).Tag) })
+    # The form as the domain wants it (Forms.json).
+    $reset.Tag.Form = Initialize-HMADForm -Name 'ResetPassword' -Directory $Directory -Ui $ui -Action Action -Window $reset -DistinguishedName $Account.DistinguishedName -ErrorBlock $ui.resetErrorTextBlock
     $reset
 }
 
@@ -153,6 +155,8 @@ function Invoke-OADUCResetPasswordOk {
 
     $ui = $State.Ui
     $ui.resetErrorTextBlock.IsVisible = $false
+    $problem = Get-HMADFormProblem -Form $State.Form
+    if ($problem) { $ui.resetErrorTextBlock.Text = $problem; $ui.resetErrorTextBlock.IsVisible = $true; return }
     $text = "$($ui.resetPasswordTextBox.Text)"
     $problem = if (-not $text) { Get-OADUCText 'Type the new password, or generate one.' }
     elseif ($text -cne "$($ui.resetConfirmTextBox.Text)") { Get-OADUCText 'The passwords do not match.' }

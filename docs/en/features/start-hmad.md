@@ -59,6 +59,13 @@ It is optional, and HMAD writes nothing by itself. **Copy the command** takes it
 PowerShell window, **Later** closes the banner until the next start, and **Do not recommend again** closes
 it for good for this domain.
 
+## The forms
+
+The fields of the forms can be those of the domain: other labels, required, read only or hidden fields,
+attributes added, lists and values calculated by a PowerShell command. One file of SYSVOL says it for every
+HMAD: see [Forms of the domain](forms.md). `-FormPath` tries a file of this computer first, and
+`-FormCommand` says whether the commands of the forms run.
+
 ## Language and theme
 
 - **The list of languages** (English, Français) changes the language of every tool. The window is

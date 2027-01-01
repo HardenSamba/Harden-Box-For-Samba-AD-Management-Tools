@@ -333,7 +333,7 @@ function Start-OADUCDirectoryEditorWindow {
         param([string]$DistinguishedName)
         Show-EditorStatus -Text ''
         $name = [OADUCDirectory]::GetRdnValue($DistinguishedName)
-        $action = New-OADUCObjectActionWindow -Kind Rename -Icon 'rename' -Title (Get-OADUCText 'Rename') -Name $name -Message (Get-OADUCText 'The new name of {0}:' $name) -Context @{ DistinguishedName = $DistinguishedName } -OnAccept {
+        $action = New-OADUCObjectActionWindow -Kind Rename -Icon 'rename' -Title (Get-OADUCText 'Rename') -Name $name -Message (Get-OADUCText 'The new name of {0}:' $name) -Directory $editor.Directory -FormName 'RenameObject' -DistinguishedName $DistinguishedName -Context @{ DistinguishedName = $DistinguishedName } -OnAccept {
             param($Answer, $Context)
             $new = Rename-OADUCDirectoryEditorEntry -Directory $editor.Directory -DistinguishedName $Context.DistinguishedName -NewName $Answer
             Update-EditorAfterChange -DistinguishedName (Get-EditorShownAfter -Old $Context.DistinguishedName -New $new) -Text (Get-OADUCText 'Renamed: {0}.' $Answer)

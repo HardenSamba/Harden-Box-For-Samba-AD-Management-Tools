@@ -74,7 +74,10 @@ function New-OADUCObjectActionWindow {
         [bool]$OptionChecked,
         [Parameter(Mandatory)] [scriptblock]$OnAccept,
         # Given to $OnAccept after the answer: what it acts on (it is no closure)
-        [object]$Context
+        [object]$Context,
+        # A rename of Forms.json (RenameObject): the object renamed
+        [string]$FormName,
+        [string]$DistinguishedName
     )
 
     $xaml = Get-OADUCObjectActionWindowXaml
@@ -123,6 +126,8 @@ function New-OADUCObjectActionWindow {
                 $box.SelectAll()
             })
     }
+    # The form as the domain wants it (Forms.json).
+    if ($FormName) { $state.Form = Initialize-HMADForm -Name $FormName -Directory $Directory -Ui $ui -Action Edit -Window $window -DistinguishedName $DistinguishedName -ErrorBlock $ui.actionErrorTextBlock }
     $window
 }
 
@@ -133,6 +138,8 @@ function Invoke-OADUCObjectActionOk {
 
     $ui = $State.Ui
     $ui.actionErrorTextBlock.IsVisible = $false
+    $problem = Get-HMADFormProblem -Form $State.Form
+    if ($problem) { $ui.actionErrorTextBlock.Text = $problem; $ui.actionErrorTextBlock.IsVisible = $true; return }
     $answer = switch ($State.Kind) {
         'Confirm' { if ($ui.actionOptionCheckBox.IsVisible) { [pscustomobject]@{ Confirmed = $true; Option = [bool]$ui.actionOptionCheckBox.IsChecked } } else { $true } }
         'Rename' { "$($ui.actionNameTextBox.Text)".Trim() }

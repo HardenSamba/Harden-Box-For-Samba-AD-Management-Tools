@@ -126,7 +126,7 @@ function New-OADUCDnsRecordWindow {
     $ui.recordTypeComboBox.SelectedIndex = [Math]::Max(0, $script:OADUCDnsWritableType.IndexOf($state.Type))
     $ui.recordTypeComboBox.add_SelectionChanged({
             param($control)
-            $current = [Avalonia.Controls.TopLevel]::GetTopLevel($control).Tag
+            $current = Get-OADUCWindowState -Control $control
             if ($control.SelectedIndex -ge 0) { $current.Type = $script:OADUCDnsWritableType[$control.SelectedIndex]; Update-OADUCDnsRecordWindowType -State $current }
         })
 
@@ -169,7 +169,7 @@ function New-OADUCDnsRecordWindow {
     }
     $ui.recordNameTextBox.add_PropertyChanged({
             param($control, $e)
-            if ($e.Property -eq [Avalonia.Controls.TextBox]::TextProperty) { Update-OADUCDnsRecordWindowFqdn -State ([Avalonia.Controls.TopLevel]::GetTopLevel($control).Tag) }
+            if ($e.Property -eq [Avalonia.Controls.TextBox]::TextProperty) { Update-OADUCDnsRecordWindowFqdn -State (Get-OADUCWindowState -Control $control) }
         })
     $ui.recordOkButton.Add_Click({ param($control) Invoke-OADUCDnsRecordWindowOk -State ([Avalonia.Controls.TopLevel]::GetTopLevel($control).Tag) })
     $ui.recordCancelButton.Add_Click({ param($control) [Avalonia.Controls.TopLevel]::GetTopLevel($control).Close() })
@@ -178,6 +178,9 @@ function New-OADUCDnsRecordWindow {
             $box = if ($opened.Tag.Record) { $opened.Tag.Ui.recordDataTextBox } else { $opened.Tag.Ui.recordNameTextBox }
             $null = $box.Focus()
         })
+    # The form as the domain wants it (Forms.json).
+    $state.Form = Initialize-HMADForm -Name 'DnsRecord' -Directory $Directory -Ui $ui -Action $(if ($Record) { 'Edit' } else { 'New' }) -Window $window -Container $Zone.Name -DistinguishedName $(if ($Record) { $Record.NodeDistinguishedName }) -ErrorBlock $ui.recordErrorTextBlock `
+        -Keep @(if ($Type) { 'type' })
     $window
 }
 
@@ -248,6 +251,8 @@ function Invoke-OADUCDnsRecordWindowOk {
 
     $ui = $State.Ui
     $ui.recordErrorTextBlock.Text = ''
+    $problem = Get-HMADFormProblem -Form $State.Form
+    if ($problem) { $ui.recordErrorTextBlock.Text = $problem; return }
     $type = $State.Type
     $text = "$($ui.recordDataTextBox.Text)"
     $data = if ($type -eq 'TXT') { [string[]]@($text -split '\r?\n' | Where-Object { $_ }) } else { [string[]]@($text.Trim()) }

@@ -544,7 +544,7 @@ function Start-OADUCDhcpManagerWindow {
         param([OADUCDhcpScope]$Scope)
         $prefix = $Scope.ScopeId -replace '\.0$', '.'
         Show-DhcpEditor -Create {
-            New-OADUCDhcpFieldWindow -Title (Get-OADUCText 'Add Exclusion') -Icon 'delete' -Context $Scope `
+            New-OADUCDhcpFieldWindow -Title (Get-OADUCText 'Add Exclusion') -Icon 'delete' -Context $Scope -FormName 'DhcpExclusion' -Directory $dhcp.Directory `
                 -Message (Get-OADUCText 'The addresses of {0} the server does not give: from the start address to the end address (the same address for one).' (Get-OADUCDhcpScopeHeader -Scope $Scope)) `
                 -Field @(@{ Label = (Get-OADUCText 'Start IP address:'); Text = $prefix }, @{ Label = (Get-OADUCText 'End IP address:'); Text = $prefix }) `
                 -OnAccept {
@@ -580,7 +580,7 @@ function Start-OADUCDhcpManagerWindow {
     # Authorize a DHCP Server: its DNS name and its address, in the domain.
     function Open-DhcpAuthorizeWindow {
         Show-DhcpEditor -Create {
-            New-OADUCDhcpFieldWindow -Title (Get-OADUCText 'Authorize a DHCP Server') -Icon 'shield' -Context $dhcp.Directory `
+            New-OADUCDhcpFieldWindow -Title (Get-OADUCText 'Authorize a DHCP Server') -Icon 'shield' -Context $dhcp.Directory -FormName 'DhcpServer' -Directory $dhcp.Directory `
                 -Message (Get-OADUCText 'The DHCP servers of Windows give addresses in {0} once authorized in its Active Directory (CN=NetServices of the configuration of the forest).' $dhcp.Directory.DomainName) `
                 -Field @(@{ Label = (Get-OADUCText 'DNS name of the server:'); Watermark = 'dhcp1.contoso.com' }, @{ Label = (Get-OADUCText 'IP address:'); Watermark = '10.0.0.20' }) `
                 -OnAccept {

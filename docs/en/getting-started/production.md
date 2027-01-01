@@ -89,6 +89,8 @@ Before the technicians use it, as in the [lab](lab.md#3-the-console-as-a-technic
 ## Hardening the deployment
 
 - Only Tier 0 writes `SYSVOL\<domain>\PSGPOTools`: the configuration decides the roles.
+- Only Tier 0 writes `SYSVOL\<domain>\HMAD`: the commands of [the forms](../features/forms.md#security) run in
+  the session of each administrator.
 - Keep `Workflow.Creators` and `Workflow.Approvers` apart; never a group of every account.
 - Give the approvers, Domain Admins and the purgers no other use: they are Tier 0.
 - Plan with a gMSA or a dedicated account and its keytab (mode 600), never the password of a
@@ -106,6 +108,7 @@ Before the technicians use it, as in the [lab](lab.md#3-the-console-as-a-technic
 |---|---|
 | The workflow | **Settings**: `Workflow.Enabled` = `False`; then remove the rights `Initialize-PSGPOWorkflow -Apply` added: the right to create `groupPolicyContainer` objects on `CN=Policies,CN=System` and the right to create folders in `SYSVOL\<domain>\Policies`, for each group of creators (`dsacls` on Windows, `samba-tool dsacl` and `smbcacls` on Samba). While they are there, a console without the configuration creates no GPO ([fails closed](../technical/hardening.md#configuration-fails-closed)) |
 | The configuration of the domain | delete `SYSVOL\<domain>\PSGPOTools`, once the delegation is removed |
+| The forms of the domain | `Remove-HMADForm`, or delete `SYSVOL\<domain>\HMAD` |
 | The audit log and the backups | keep the shares as long as the company keeps its evidence, then delete them |
 | The log of the system | `Remove-EventLog -Source HGPM`, on each Windows workstation |
 | The module | delete its folder `HMAD` in the folder of modules; the data of each account: the folders `PSGPOTools`, `OADUC` and `HMAD` of `%LOCALAPPDATA%` and `%APPDATA%`, or of `~/.local/share`, `~/.config` and `~/.cache` |
