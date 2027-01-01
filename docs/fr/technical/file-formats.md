@@ -71,7 +71,7 @@ sont gardées. L'extension des scripts est `{42B5FAAE-6536-11D2-AE5A-0000F87571E
 rapports de GPMC), dans l'espace de noms `https://jm2k69.github.io/PSGPOTools/schemas/gpo-report/1` :
 
 ```xml
-<GpoReports generated="..." generatedBy="HMAD 1.0.0-preview1">
+<GpoReports generated="..." generatedBy="HMAD 1.0.0-preview2">
   <Gpo id="{...}" name="T1 - Servers - Proxy" domain="contoso.com">
     <Details owner="..." status="Enabled" approval="Pending" computerVersion="3" userVersion="0"/>
     <Links><Link name="Servers" container="OU=Servers,..." enabled="true" enforced="false" order="1"/></Links>

@@ -104,6 +104,18 @@ Describe 'Package of a release' {
         $Text | Should -Not -Match '(?m)^##? '
     }
 
+    It 'Is the version the documentation installs' {
+        foreach ($Folder in 'docs', (Join-Path 'OADUC' 'docs')) {
+            foreach ($Page in Get-ChildItem -Path (Join-Path $Root $Folder '*' 'getting-started' '*.md')) {
+                # The files of a release and its tag, not those written <version>.
+                foreach ($Name in [regex]::Matches((Get-Content -LiteralPath $Page.FullName -Raw), '(?:HMAD-|hmad_|--branch v|refs/tags/v)(\d+\.\d+\.\d+(?:-[a-z]+\d?)?)')) {
+                    $Name.Groups[1].Value | Should -BeExactly $Version -Because "$($Page.FullName) has $($Name.Value)"
+                }
+            }
+        }
+        Get-Content -LiteralPath (Join-Path $Root 'docs' 'en' 'getting-started' 'installation.md') -Raw | Should -BeLike "*HMAD-$Version.zip*"
+    }
+
     It 'Signs the scripts of the package, and the catalog of all its files, with the certificate given' -Skip:(-not $IsWindows) {
         # A self-signed code signing certificate, for the test only: not trusted, but signing.
         $Key = [System.Security.Cryptography.RSA]::Create(3072)

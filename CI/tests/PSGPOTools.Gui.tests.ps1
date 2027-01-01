@@ -64,6 +64,7 @@ InModuleScope -ModuleName HMAD {
                 }
             }.GetNewClosure())
             $Timer.Start()
+            Restore-HMADDispatcherTimer
             [Avalonia.Threading.Dispatcher]::UIThread.PushFrame($Frame)
         }
 

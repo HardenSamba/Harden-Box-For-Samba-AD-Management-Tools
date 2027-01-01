@@ -166,6 +166,6 @@ La documentation est construite et publiée sur GitHub Pages par `.github/workfl
 main ou par une release : celle-ci à la racine du site (`en/`, `fr/`), celle de l'annuaire (`OADUC/docs`) à côté
 (`directory/en/`, `directory/fr/`). Une page ou une configuration cassée le fait échouer. Il fait la page
 Historique des versions à partir de `CHANGELOG.md`, et met la version du module
-(`ModuleVersion` de son manifeste) et le commit à partir duquel le site est construit en pied de chaque
+(`ModuleVersion` et `Prerelease` de son manifeste) et le commit à partir duquel le site est construit en pied de chaque
 page. Il récupère tout l'historique de git : chaque page dit ses auteurs (`git-authors`, Zensical 0.1.5) et
 les dates de sa dernière modification et de sa création (`git-revision-date-localized`).

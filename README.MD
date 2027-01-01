@@ -25,7 +25,7 @@ sites. It is one PowerShell 7 module with one console, written with [Avalonia](h
 
 They work through LDAP and SMB, never through ADWS, so they work the same on Samba. Beside RSAT or the
 module SambaAD, give the module to choose (`HMAD\Get-GPO`, `GroupPolicy\Get-GPO`, `SambaAD\Get-ADUser`):
-[which one comes first](docs/en/getting-started/installation.md#beside-rsat).
+[which one comes first](https://hardensamba.github.io/Harden-Box-For-Samba-AD-Management-Tools/en/getting-started/installation/#beside-rsat).
 
 **One console.** `Start-HMAD` opens a window with a tool for each part of the domain:
 
@@ -47,14 +47,15 @@ own.
 
 PowerShell **7.4 or later**, on Windows or Linux.
 
-- **Debian and Ubuntu**: `sudo apt install hmad`, once [the APT repository of HMAD](docs/en/getting-started/installation.md#the-module)
+- **Debian and Ubuntu**: `sudo apt install hmad`, once [the APT repository of HMAD](https://hardensamba.github.io/Harden-Box-For-Samba-AD-Management-Tools/en/getting-started/installation/#the-module)
   is added.
 - **Windows**, and the other distributions of Linux: extract the archive of a
   [release](https://github.com/HardenSamba/Harden-Box-For-Samba-AD-Management-Tools/releases) in
-  [a folder of modules](docs/en/getting-started/installation.md#the-module).
+  [a folder of modules](https://hardensamba.github.io/Harden-Box-For-Samba-AD-Management-Tools/en/getting-started/installation/#the-module).
 
-Without internet, the releases have the archives and the Debian packages with everything in them. HMAD is not
-on the PowerShell Gallery yet.
+Without internet, the archives of each platform and the Debian packages have the Avalonia runtime; PowerShell and the
+libraries of the system are still needed ([offline installation](https://hardensamba.github.io/Harden-Box-For-Samba-AD-Management-Tools/en/getting-started/offline/)).
+HMAD is not on the PowerShell Gallery yet.
 
 Or build it from the repository:
 

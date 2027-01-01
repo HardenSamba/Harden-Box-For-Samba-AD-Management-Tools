@@ -8,6 +8,8 @@ The window is [Avalonia 11](https://avaloniaui.net/), hosted by PowerShell 7:
   (`AvaloniaRuntimeXamlLoader.Parse`): no compiled assembly of the module;
 - the application is started once per session, and the window runs its own dispatcher loop
   (`Dispatcher.UIThread.MainLoop`) until it is closed: the call blocks, as a modal console;
+- a loop inside another one (a window opened from another one) starts with `Restore-HMADDispatcherTimer`:
+  Avalonia 11 may forget there when its timers are due, and would wait for the mouse to move;
 - the data of the lists and trees are small PowerShell classes (`AvaloniaTreeNode`,
   `AvaloniaHistoryNode`, `AvaloniaConfigurationRow`...): Avalonia binds to their properties.
 

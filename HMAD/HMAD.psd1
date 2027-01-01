@@ -261,7 +261,7 @@ PrivateData = @{
         ReleaseNotes = 'https://github.com/HardenSamba/Harden-Box-For-Samba-AD-Management-Tools/blob/master/CHANGELOG.md'
 
         # Prerelease string of this module
-        Prerelease = 'preview1'
+        Prerelease = 'preview2'
 
         # Flag to indicate whether the module requires explicit user acceptance for install/update/save
         # RequireLicenseAcceptance = $false

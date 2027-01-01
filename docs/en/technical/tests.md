@@ -161,7 +161,7 @@ repository; with it, a site that cannot be signed is not published.
 The documentation is built and published on GitHub Pages by `.github/workflows/docs.yml`, started by hand
 or by a release: this one at the root of the site (`en/`, `fr/`), the one of the directory (`OADUC/docs`) beside it
 (`directory/en/`, `directory/fr/`). A page or a configuration broken fails it. It makes the Changelog
-page from `CHANGELOG.md`, and puts the version of the module (`ModuleVersion` of
-its manifest) and the commit the site is built from in the footer of every page. It fetches the whole
+page from `CHANGELOG.md`, and puts the version of the module (`ModuleVersion` and
+`Prerelease` of its manifest) and the commit the site is built from in the footer of every page. It fetches the whole
 history of git: each page says its authors (`git-authors`, Zensical 0.1.5) and the dates of its last
 change and of its creation (`git-revision-date-localized`).
