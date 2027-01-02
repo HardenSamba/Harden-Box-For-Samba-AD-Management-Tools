@@ -96,5 +96,20 @@ InModuleScope -ModuleName HMAD {
         It 'Gives a folder for each place' {
             foreach ($Kind in 'Config', 'Data', 'Install', 'Cache', 'Documents') { Get-HMADUserRoot -Kind $Kind | Should -Not -BeNullOrEmpty }
         }
+        It 'Gives the path of the logs to an account that has no place for its settings' {
+            # A service without HOME: XDG_DATA_HOME only.
+            $Data = Join-Path $TestDrive 'data'
+            Mock Get-HMADUserRoot { Join-Path '' '.config' } -ParameterFilter { $Kind -eq 'Config' }
+            Mock Get-HMADUserRoot { $Data } -ParameterFilter { $Kind -ne 'Config' }
+            [AppDomain]::CurrentDomain.SetData('HMAD.FolderTakeOver', $null)
+            try {
+                Get-OADUCLogPath | Should -Be (Join-Path $Data 'HMAD' 'Logs')
+                Get-PSGPOLogPath | Should -Be (Join-Path $Data 'HMAD' 'Logs')
+                # What the audit log asks for first, before each change is written.
+                { Read-OADUCAuditSpool; Read-PSGPOAuditSpool } | Should -Not -Throw
+            } finally {
+                [AppDomain]::CurrentDomain.SetData('HMAD.FolderTakeOver', $null)
+            }
+        }
     }
 }

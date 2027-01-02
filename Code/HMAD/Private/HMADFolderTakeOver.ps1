@@ -56,7 +56,8 @@ function Invoke-HMADFolderTakeOver {
             [AppDomain]::CurrentDomain.SetData('HMAD.FolderTakeOver', $done)
         }
         if ($done.ContainsKey($key)) { return }
-        $config = [System.IO.Path]::TrimEndingDirectorySeparator([System.IO.Path]::GetFullPath((Get-HMADUserRoot -Kind Config)))
+        # None for a service without a home folder.
+        $config = try { [System.IO.Path]::TrimEndingDirectorySeparator([System.IO.Path]::GetFullPath((Get-HMADUserRoot -Kind Config))) } catch { '' }
         # The settings last (Get-HMADUserPlace): what they name has its new place then.
         foreach ($place in Get-HMADUserPlace) {
             try { Move-HMADFormerPlace -Root $place -Setting:($place -eq $config) }

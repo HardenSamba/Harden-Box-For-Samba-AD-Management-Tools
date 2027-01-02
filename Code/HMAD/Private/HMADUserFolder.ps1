@@ -72,7 +72,8 @@ function Get-HMADUserPlace {
 
     $seen = [System.Collections.Generic.HashSet[string]]::new()
     foreach ($kind in 'Data', 'Install', 'Cache', 'Config') {
-        $root = Get-HMADUserRoot -Kind $kind
+        # A service without a home folder may have a place for its data only.
+        $root = try { Get-HMADUserRoot -Kind $kind } catch { $null }
         if (-not $root) { continue }
         $root = [System.IO.Path]::TrimEndingDirectorySeparator([System.IO.Path]::GetFullPath($root))
         if ($seen.Add($root)) { $root }
