@@ -7,7 +7,8 @@
 # the domain, or OU=HMAD Tests below the unit HMAD_TEST_OU gives (its distinguished name); and GPOs
 # named 'HMAD Tests *', linked to that unit and to a site made then deleted, HMAD-Tests-<process>.
 # The files of the folder HMAD of SYSVOL are written and deleted only in a domain that has none of them,
-# nor those of the former folders PSGPOTools and OADUC.
+# nor those of the former folders PSGPOTools and OADUC; a configuration without any setting, as HMAD
+# makes it, is put aside then put back.
 #   PSGPOTOOLS_TEST_LDAP_SERVER=dc.hardenbox.labo PSGPOTOOLS_TEST_LDAP_WRITE=1 HMAD_TEST_OU='OU=Lab,DC=hardenbox,DC=labo' \
 #       pwsh -File CI/Invoke-Tests.ps1 -Path CI/tests/HMAD.Ldap.tests.ps1
 BeforeDiscovery {
@@ -432,13 +433,28 @@ Describe 'The files of the folder HMAD of a domain controller' -Skip:(-not $Run)
         $Delete = { param($Path) InModuleScope HMAD -Parameters @{ Directory = $Directory; Path = "$Domain\$Path" } { Remove-OADUCSysvolItem -Directory $Directory -Share 'SYSVOL' -Path $Path } }
         $Text = { param($Path) $Bytes = & $Read $Path; if ($null -ne $Bytes) { [System.Text.Encoding]::UTF8.GetString($Bytes) } }
         $Files = 'HMAD\Forms.json', 'HMAD\GroupPolicy.psd1', 'HMAD\Directory.psd1', 'PSGPOTools\Configuration.psd1', 'OADUC\Configuration.psd1'
-        $There = @($Files | Where-Object { $null -ne (& $Read $_) })
+        $Aside = @{}
+        $There = @(foreach ($File in $Files) {
+                $Bytes = & $Read $File
+                if ($null -eq $Bytes) { continue }
+                if ($File -like '*.psd1' -and (InModuleScope HMAD -Parameters @{ Bytes = $Bytes } { Test-HMADEmptyConfiguration -Bytes $Bytes })) { $Aside[$File] = & $Text $File } else { $File }
+            })
+        if ($There -and $env:GITHUB_ACTIONS) { throw "These tests must run here, and the domain has files of its own: $($There -join ', ')" }
+        # From here the files are those of these tests: a domain not read to the end keeps its own.
+        $Ours = -not $There
+        if ($Ours) { foreach ($File in @($Aside.Keys)) { & $Delete $File } }
         $Form = Join-Path $TestDrive 'Forms.json'
         $NewForm = { param($Label) Set-Content -LiteralPath $Form -Encoding utf8 -Value (@{ version = 1; forms = @{ NewUser = @{ fields = @(@{ attribute = 'description'; label = @{ en = $Label } }) } } } | ConvertTo-Json -Depth 8) }
         $Former = "@{`n    Log = @{ RetentionDays = 31 }`n}`n"
     }
     BeforeEach { if ($There) { Set-ItResult -Skipped -Because "the domain has files of its own: $($There -join ', ')" } }
-    AfterAll { if (-not $There) { foreach ($File in $Files) { if ($null -ne (& $Read $File)) { & $Delete $File } } } }
+    AfterAll {
+        if ($Ours) {
+            foreach ($File in $Files) {
+                if ($Aside[$File]) { & $Write $File $Aside[$File] } elseif ($null -ne (& $Read $File)) { & $Delete $File }
+            }
+        }
+    }
 
     It 'Writes the forms on the PDC emulator, or on the domain controller asked for, reads them back and deletes them' {
         & $NewForm 'First'

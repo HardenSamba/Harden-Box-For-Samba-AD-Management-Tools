@@ -811,10 +811,11 @@ InModuleScope -ModuleName HMAD {
             }
             function Get-TestVariable { param($Page, [string]$Name) $Page.Module.SessionState.PSVariable.GetValue($Name) }
             function Select-TestLanguage { param($Ui, [string]$Name) $Ui.hmadLanguageComboBox.SelectedItem = @($Ui.hmadLanguageComboBox.Items | Where-Object Tag -EQ $Name)[0] }
-            # The window maximized on a screen of 1366x768, and its bar.
+            # The window maximized on a screen of 1366x768 or 1024x768, and its bar. No window is larger
+            # than the screen on Windows: 1024x768 on a runner of the CI, whatever is asked for here.
             function Set-TestLowScreen {
-                param($Ui, [hashtable]$Bar, [switch]$Open)
-                $Ui.Window.Width = 1366
+                param($Ui, [hashtable]$Bar, [int]$Width = 1366, [switch]$Open)
+                $Ui.Window.Width = $Width
                 $Ui.Window.Height = 698
                 $Bar.Ui.connectionPanel.IsVisible = [bool]$Open
                 Invoke-UiLoop -TimeoutMilliseconds 300
@@ -996,7 +997,9 @@ InModuleScope -ModuleName HMAD {
             }
         }
 
-        It 'Leaves its room to the Policy Analyzer on a low screen, the bar <State>' -ForEach @(@{ State = 'closed' }, @{ State = 'open' }) {
+        It 'Leaves its room to the Policy Analyzer on a low screen <Width> wide, the bar <State>' -ForEach @(
+            @{ Width = 1366; State = 'closed' }, @{ Width = 1366; State = 'open' }, @{ Width = 1024; State = 'closed' }, @{ Width = 1024; State = 'open' }
+        ) {
             $Folder = Join-Path $TestDrive 'sets'
             $null = New-Item -ItemType Directory -Path $Folder -Force
             foreach ($Number in 1..4) { Copy-Item (Join-Path $PSScriptRoot 'Fixtures' 'PolicyRules' 'gpo2policyrules.PolicyRules') (Join-Path $Folder "Set $Number.PolicyRules") }
@@ -1004,7 +1007,7 @@ InModuleScope -ModuleName HMAD {
                 param($Ui)
                 $Bar = Open-TestPage $Ui 'PolicyAnalyzer'
                 $Scope = $Ui.State.Page.Scope
-                Set-TestLowScreen $Ui $Bar -Open:($State -eq 'open')
+                Set-TestLowScreen $Ui $Bar -Width $Width -Open:($State -eq 'open')
                 $List = $Scope.Find('analyzerSetsList')
                 $Scope.Find('analyzerFolderTextBox').Text = $Folder
                 Invoke-Click $Scope.Find('analyzerFolderReadButton')
@@ -1021,7 +1024,9 @@ InModuleScope -ModuleName HMAD {
             }
         }
 
-        It 'Leaves its room to the WMI Filter Creator on a low screen, the bar <State>' -ForEach @(@{ State = 'closed' }, @{ State = 'open' }) {
+        It 'Leaves its room to the WMI Filter Creator on a low screen <Width> wide, the bar <State>' -ForEach @(
+            @{ Width = 1366; State = 'closed' }, @{ Width = 1366; State = 'open' }, @{ Width = 1024; State = 'closed' }, @{ Width = 1024; State = 'open' }
+        ) {
             Start-HMADWindow -View 'WmiFilter' -Language 'fr-FR' -OnShown {
                 param($Ui)
                 $Bar = Open-TestPage $Ui 'WmiFilter'
@@ -1029,7 +1034,7 @@ InModuleScope -ModuleName HMAD {
                 $List = $Scope.Find('templatesList')
                 # One that asks for two values.
                 $List.SelectedItem = @($List.ItemsSource | Where-Object { @($_.Template.Parameters).Count -gt 1 })[0]
-                Set-TestLowScreen $Ui $Bar -Open:($State -eq 'open')
+                Set-TestLowScreen $Ui $Bar -Width $Width -Open:($State -eq 'open')
                 $List.Bounds.Height | Should -BeGreaterThan 60 -Because 'a query is seen'
                 (Get-TestTop $List $Ui.Window) | Should -BeGreaterOrEqual (Get-TestBottom $Scope.Find('templateSearchTextBox') $Ui.Window)
                 (Get-TestTop $Scope.Find('templateBorder') $Ui.Window) | Should -BeGreaterOrEqual (Get-TestBottom $List $Ui.Window)

@@ -39,7 +39,7 @@ Update every console of the domain first, then run `Move-HMADConfiguration` once
 * The directory editor opens when its domain cannot be read.
 * A change that can be neither written to the audit log nor kept to be written later is a warning: the command failed, once the change was done. An account without a home folder (a service with `XDG_DATA_HOME` only) has its logs, and writes the audit log.
 * Group Policy Management: after **Refresh**, the domain is selected when the object selected is no longer in it, instead of the former object with its menu; a WMI filter stays selected.
-* Policy Analyzer and the WMI Filter Creator are usable on a low screen (1366x768): the lists keep their room, and the buttons of the forms stay visible.
+* Policy Analyzer and the WMI Filter Creator are usable on a low screen (1366x768, 1024x768): the lists keep their room, and the buttons of the forms stay visible.
 * When a command of `Forms.json` hides a field or makes it read only, the keyboard no longer stays in the box that is not shown, where what was typed went.
 * In French, the connection errors shown in the windows are translated, and the buttons **Enregistrer** and **Supprimer le lien** and some choices of the lists of a GPO and of a DNS zone are no longer cut. The French documentation names the nodes, the tabs and the buttons as the French interface does.
 * The documentation said to delete the folder `HMAD` of SYSVOL to remove the forms: it holds the configuration of the domain too. It also gave the settings of the approval workflow in an order the window refuses: `Workflow.Creators` comes before `Workflow.Enabled`.

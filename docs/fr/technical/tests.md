@@ -72,7 +72,8 @@ par les groupes, une modification faite entre-temps refusée, le PSO trouvé par
 d'ActiveDirectory (`HMAD.Ldap.tests.ps1`) écrivent dans des unités et des GPO nommées
 `HMAD Tests ...`, supprimées à la fin : à la racine du domaine, ou sous l'unité dont le nom distinctif
 est dans `HMAD_TEST_OU`. Ils écrivent et suppriment aussi les fichiers du dossier `HMAD` de SYSVOL,
-seulement dans un domaine qui n'en a aucun.
+seulement dans un domaine qui n'en a aucun ; une configuration sans aucun réglage, comme celle que HMAD
+crée, est mise de côté, puis remise.
 
 Avec aussi `PSGPOTOOLS_TEST_LAB_SCRIPTS=1` (Linux), ils lancent les scripts Linux du
 [labo](../getting-started/lab.md), `New-PSGPOTierLab.ps1` et `Grant-PSGPOTierDelegation.ps1`, deux fois

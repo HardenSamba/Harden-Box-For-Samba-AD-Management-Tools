@@ -44,7 +44,7 @@ function Start-PSGPOWmiFilterCreatorWindow {
     Set-PSGPOWindowIcon -Window $window
     $names = 'logoImage', 'newFilterButton', 'openFilterButton', 'themeToggleButton', 'themeToggleIcon', 'themeToggleText',
     'openPanel', 'openPathTextBox', 'openBrowseButton', 'openConfirmButton', 'openCancelButton', 'openErrorTextBlock',
-    'libraryTabControl', 'templatesGrid', 'templateSearchTextBox', 'templateCategoryComboBox', 'templatesList', 'templateBorder', 'templateEmptyTextBlock', 'templateNoteTextBlock',
+    'libraryBorder', 'libraryHeaderBorder', 'libraryTabControl', 'templatesGrid', 'templateSearchTextBox', 'templateCategoryComboBox', 'templatesList', 'templateBorder', 'templateEmptyTextBlock', 'templateNoteTextBlock',
     'templateParametersPanel', 'templateQueryTextBlock', 'templateErrorTextBlock', 'addTemplateButton',
     'builderClassComboBox', 'builderClassTextBlock', 'builderPropertyComboBox', 'builderOperatorComboBox', 'builderPropertyTextBlock',
     'builderValueTextBox', 'builderKnownValueComboBox', 'builderJoinComboBox', 'builderAddConditionButton', 'builderRemoveConditionButton',
@@ -299,6 +299,12 @@ function Start-PSGPOWmiFilterCreatorWindow {
     })
     $ui.templateCategoryComboBox.add_SelectionChanged({ Update-TemplateList })
     $ui.templatesList.add_SelectionChanged({ Show-Template })
+    # On a low screen the tabs take the room of the title of the library: on a narrow one they are on two
+    # lines. By the height of the card, which its title does not change.
+    $ui.libraryBorder.add_SizeChanged({
+        param($control, $e)
+        $ui.libraryHeaderBorder.IsVisible = $e.NewSize.Height -ge 400
+    })
     # On a low screen the selected query leaves the list its part of the room below the search box, and
     # scrolls; else the list has two queries or more, as the query its 320 at most.
     $ui.templatesGrid.add_SizeChanged({

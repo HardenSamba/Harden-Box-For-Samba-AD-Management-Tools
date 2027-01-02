@@ -10,7 +10,7 @@ BeforeDiscovery {
     $Run = @("$env:OADUC_TEST_REPLICATION_SERVERS" -split ',' | Where-Object { $_ }).Count -eq 2
 }
 
-Describe 'The domain controller asked for, of two' -Skip:(-not $Run) {
+Describe 'HMAD between two domain controllers' -Skip:(-not $Run) {
     BeforeAll {
         Get-Module HMAD | Remove-Module -Force
         Import-Module (Join-Path $PSScriptRoot '..' '..' 'HMAD' 'HMAD.psd1') -Force

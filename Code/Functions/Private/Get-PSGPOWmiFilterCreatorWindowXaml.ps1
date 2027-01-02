@@ -76,10 +76,11 @@ $(Get-PSGPOWindowResourceXaml)
         <Grid Grid.Row='2' ColumnDefinitions='5*,Auto,6*'>
 
             <!-- Library of queries: the ready-made ones and the builder -->
-            <Border Grid.Column='0' Background='{DynamicResource BackgroundBrush}' Margin='16,16,4,16' CornerRadius='8'
+            <Border Grid.Column='0' Name='libraryBorder' Background='{DynamicResource BackgroundBrush}' Margin='16,16,4,16' CornerRadius='8'
                     BorderThickness='1' BorderBrush='{DynamicResource BorderBrush}' BoxShadow='0 2 10 0 #1A000000'>
                 <Grid RowDefinitions='Auto,*'>
-                    <Border Grid.Row='0' Background='{DynamicResource HeaderBackgroundBrush}' Padding='16,12' CornerRadius='8,8,0,0'>
+                    <!-- Not in a low window (Start-PSGPOWmiFilterCreatorWindow) -->
+                    <Border Grid.Row='0' Name='libraryHeaderBorder' Background='{DynamicResource HeaderBackgroundBrush}' Padding='16,12' CornerRadius='8,8,0,0'>
                         <StackPanel>
                             <StackPanel Orientation='Horizontal' Spacing='8'>
                                 <PathIcon Data='{StaticResource Icon.library}' Foreground='{DynamicResource HeaderTextBrush}'/>

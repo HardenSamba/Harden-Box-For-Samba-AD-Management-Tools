@@ -70,8 +70,8 @@ renamed, applied directly and through the groups, a change made meanwhile refuse
 console finds compared with `msDS-ResultantPSO`; then they delete them. The commands named after
 GroupPolicy and ActiveDirectory (`HMAD.Ldap.tests.ps1`) write in units and GPOs named `HMAD Tests ...`,
 deleted at the end: at the root of the domain, or below the unit whose distinguished name is in
-`HMAD_TEST_OU`. They also write and delete the files of the folder `HMAD` of SYSVOL, in a domain that
-has none of them only.
+`HMAD_TEST_OU`. They also write and delete the files of the folder `HMAD` of SYSVOL, only in a domain
+that has none of them; a configuration without any setting, as HMAD makes it, is put aside, then put back.
 
 With `PSGPOTOOLS_TEST_LAB_SCRIPTS=1` too (Linux), they run the Linux scripts of the
 [lab](../getting-started/lab.md), `New-PSGPOTierLab.ps1` and `Grant-PSGPOTierDelegation.ps1`, twice
