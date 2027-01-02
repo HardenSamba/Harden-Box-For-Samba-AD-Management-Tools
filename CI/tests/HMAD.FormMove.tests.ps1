@@ -493,6 +493,19 @@ InModuleScope -ModuleName HMAD {
             $Page.Children[0].Text | Should -Be 'Direct reports'
         }
 
+        It 'Keeps the place of a page that a field leaves and another one joins, whatever their order in the file' {
+            $Make = {
+                param($Directory)
+                $Computer = @($Directory.FindObjects('DC=corp,DC=contoso,DC=com', '', @('Computer'), $false, 500))[0]
+                New-OADUCPropertiesWindow -Sheet (New-OADUCPropertySheet -Directory $Directory -DistinguishedName $Computer.DistinguishedName) -Directory $Directory
+            }
+            $Fields = '{ "attribute": "location", "tab": "General" }', '{ "attribute": "description", "tab": "Location" }'
+            foreach ($Each in ($Fields -join ', '), ($Fields[1, 0] -join ', ')) {
+                $Names = Get-TestTab (Show-TestForm -Form 'ComputerProperties' -Fields $Each -Make $Make)
+                $Names[0..4] | Should -Be @('General', 'Operating System', 'Member Of', 'Location', 'Managed By') -Because $Each
+            }
+        }
+
         It 'Moves the folder of a manager with its name' {
             $State = Show-TestForm -Form 'GroupProperties' -Fields '{ "attribute": "managedBy", "tab": "General" }' -Make {
                 param($Directory)
