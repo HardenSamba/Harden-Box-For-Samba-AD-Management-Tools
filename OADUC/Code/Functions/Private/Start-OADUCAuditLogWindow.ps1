@@ -66,7 +66,7 @@ function Start-OADUCAuditLogWindow {
     # The folder of the log: Audit.Path of the configuration of the domain, else the default one.
     function Get-AuditDefaultFolder {
         if ($audit.Directory) { Use-OADUCDomainConfiguration -Directory $audit.Directory }
-        Get-OADUCAuditPath
+        Get-OADUCAuditPath -Directory $audit.Directory
     }
 
     # What the subtitle says of the domain: who reads the log (the account of the directory, its
@@ -75,7 +75,7 @@ function Start-OADUCAuditLogWindow {
         $text = Get-OADUCText 'What the consoles and the commands changed in the domain - {0}' $audit.Directory.DomainName
         $account = if ($audit.Directory.Account) { $audit.Directory.Account } else { [Environment]::UserName }
         $text += ' - ' + (Get-OADUCText 'Connected as {0}' $account)
-        if ("$((Get-OADUCConfigurationData).Audit.Path)".Trim()) {
+        if ("$((Get-OADUCConfigurationData -Directory $audit.Directory).Audit.Path)".Trim()) {
             if ($audit.Directory.AuditTier) { $text += " ($(Get-OADUCAuditTierText -Tier $audit.Directory.AuditTier))" }
             return $text
         }
@@ -265,7 +265,7 @@ function Start-OADUCAuditLogWindow {
         $ui.auditGrid.IsVisible = $false
         [Avalonia.Threading.Dispatcher]::UIThread.Post([System.Action] {
                 $read = $audit.DomainParameters
-                if ($read.Server -or (Get-OADUCPlatform).DomainName) {
+                if ($read.Server -or $read.DomainName -or (Get-OADUCPlatform).DomainName) {
                     try {
                         $audit.Directory = Get-OADUCDirectory @read -ErrorAction Stop -WarningAction SilentlyContinue
                         $ui.auditFolderTextBox.Text = Get-AuditDefaultFolder

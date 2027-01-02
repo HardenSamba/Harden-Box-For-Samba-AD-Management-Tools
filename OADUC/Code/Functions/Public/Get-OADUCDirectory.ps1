@@ -29,6 +29,12 @@ function Get-OADUCDirectory {
         By default, the PDC emulator of the domain, found by the computer itself when it is a
         domain controller, else by a domain controller of the domain of the computer (Windows
         locates one); the domain controller found when the PDC emulator cannot be reached.
+    .PARAMETER DomainName
+        Domain to read, by its DNS name: one this computer may not be in. Its domain controllers are
+        found in the DNS (the SRV records _ldap._tcp.dc._msdcs.<domain>): the PDC emulator when it
+        answers, else the first one that does. With -Server, the domain is read from this domain
+        controller. Another domain than this one is never read: it is an error. An address is refused:
+        Kerberos and the certificates need names.
     .PARAMETER Credential
         Account to read the directory with, instead of the current identity.
     .PARAMETER UseSsl
@@ -43,6 +49,10 @@ function Get-OADUCDirectory {
         Get-OADUCDirectory -Server dc.hardenbox.labo
     .EXAMPLE
         Get-OADUCDirectory -Server dc.contoso.com -Credential (Get-Credential) -UseSsl
+    .EXAMPLE
+        Get-OADUCDirectory -DomainName fabrikam.com
+
+        Another domain, which the DNS servers of this computer know, with the account of the session.
     .LINK
         https://github.com/HardenSamba/Harden-Box-For-Samba-AD-Management-Tools/blob/master/OADUC/docs/en/reference/commands/get-oaducdirectory.md
     #>
@@ -56,11 +66,19 @@ function Get-OADUCDirectory {
         [switch]$UseSsl,
 
         [ValidateRange(1, 65535)]
-        [int]$Port
+        [int]$Port,
+
+        [string]$DomainName
     )
 
     # Without -Server: the PDC emulator of the domain, once a domain controller says which.
     $chosen = [bool]$Server
+    if ($DomainName) {
+        $DomainName = Resolve-HMADDnsName -Name $DomainName
+        # Without LDAP on this computer, nothing is looked for.
+        $null = Resolve-OADUCDomainServer -Server $DomainName
+        if (-not $Server) { $Server = Resolve-HMADDomainServer -DomainName $DomainName -Port $Port -UseSsl:$UseSsl -WithCredential:([bool]$Credential) }
+    }
     $Server = Resolve-OADUCDomainServer -Server $Server
 
     $connection = New-OADUCLdapConnection -Server $Server -Credential $Credential -UseSsl:$UseSsl -Port $Port
@@ -71,13 +89,21 @@ function Get-OADUCDirectory {
         $dnsHostName = Get-OADUCLdapValue $rootDse 'dnsHostName'
         if (-not $domainDN) { throw "$Server did not give its default naming context: is it a domain controller?" }
         $reached = if ($dnsHostName) { $dnsHostName } else { $Server }
+        if ($DomainName) { Assert-HMADDomainName -DomainName $DomainName -DistinguishedName $domainDN -Server $reached }
 
         # allowedChildClassesEffective: what the account may create there, for its rights.
         $domain = Invoke-OADUCLdapSearch -Connection $connection -SearchBase $domainDN -Scope Base -Attribute 'description', 'wellKnownObjects', 'allowedChildClassesEffective', 'fSMORoleOwner'
         if (-not $domain) { throw "The domain object $domainDN cannot be read: the account has no access to the directory (anonymous bind?)." }
         $pdc = Get-OADUCRoleOwner -Connection $connection -Entry $domain
         # Found by another domain controller: read from it (below).
-        if (-not $chosen -and $pdc -and -not [string]::Equals($pdc, $reached, [System.StringComparison]::OrdinalIgnoreCase)) { $retarget = $pdc }
+        if (-not $chosen -and $pdc -and -not [string]::Equals($pdc, $reached, [System.StringComparison]::OrdinalIgnoreCase)) {
+            $retarget = $pdc
+            # -DomainName tries the PDC emulator first: one that does not answer is not waited for again.
+            if ($DomainName -and -not (Select-HMADListeningServer -Name $pdc -Port $(if ($Port) { $Port } elseif ($UseSsl) { 636 } else { 389 }))) {
+                $retarget = $null
+                Write-Warning "The PDC emulator of the domain, $pdc, does not answer: the domain is read from $reached."
+            }
+        }
         if (-not $retarget) {
             # The containers the view shows: the OUs, the builtin domain, the containers not kept
             # for the advanced view.
@@ -117,7 +143,7 @@ function Get-OADUCDirectory {
     }
     if ($retarget) {
         $again = @{}
-        foreach ($name in 'Credential', 'UseSsl', 'Port') { if ($PSBoundParameters.ContainsKey($name)) { $again[$name] = $PSBoundParameters[$name] } }
+        foreach ($name in 'DomainName', 'Credential', 'UseSsl', 'Port') { if ($PSBoundParameters.ContainsKey($name)) { $again[$name] = $PSBoundParameters[$name] } }
         try {
             return Get-OADUCDirectory -Server $retarget @again
         } catch {
@@ -133,7 +159,7 @@ function Get-OADUCDirectory {
     # The configuration of HMAD for this domain, from its SYSVOL.
     Use-OADUCDomainConfiguration -Directory $directory
     # And the tier of the account in the central audit log.
-    if ("$((Get-OADUCConfigurationData).Audit.Path)".Trim()) {
+    if ("$((Get-OADUCConfigurationData -Directory $directory).Audit.Path)".Trim()) {
         $connection = New-OADUCDirectoryConnection -Directory $directory
         try { Update-OADUCAuditTier -Connection $connection -Directory $directory } finally { $connection.Dispose() }
     }

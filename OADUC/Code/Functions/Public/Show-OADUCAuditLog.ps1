@@ -31,6 +31,9 @@ function Show-OADUCAuditLog {
     .PARAMETER Server
         Domain controller to read the configuration of the domain from: its DNS name. By default, the
         domain of the computer.
+    .PARAMETER DomainName
+        Domain to open, by its DNS name: one this computer may not be in. Its domain controllers are found
+        in the DNS, the PDC emulator first (see Get-OADUCDirectory).
     .PARAMETER Credential
         Account to read the domain with, instead of the current identity (Kerberos).
     .PARAMETER UseSsl
@@ -67,12 +70,15 @@ function Show-OADUCAuditLog {
         [Parameter(ParameterSetName = 'Domain')]
         [switch]$UseSsl,
 
-        [string]$Language = [cultureinfo]::CurrentUICulture.Name
+        [string]$Language = [cultureinfo]::CurrentUICulture.Name,
+
+        [Parameter(ParameterSetName = 'Domain')]
+        [string]$DomainName
     )
 
     $Language = Set-OADUCLanguage -Language $Language
     $parameters = @{}
-    foreach ($name in 'Server', 'Credential', 'UseSsl') {
+    foreach ($name in 'Server', 'DomainName', 'Credential', 'UseSsl') {
         if ($PSBoundParameters.ContainsKey($name)) { $parameters[$name] = $PSBoundParameters[$name] }
     }
     $window = @{ DomainParameters = $parameters; Language = $Language }

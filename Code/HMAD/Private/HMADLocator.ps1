@@ -365,7 +365,7 @@ function Find-HMADDomainController {
         if ($name) { [pscustomobject]@{ PSTypeName = 'HMAD.DomainControllerName'; Name = $name; IsPdcEmulator = $false; Priority = 0; Weight = 0 } }
         return
     }
-    $pdc = @((Invoke-HMADDnsQuery -Name "_ldap._tcp.pdc._msdcs.$DomainName" -Server $answer.Server).Records | Sort-Object Priority, Name | ForEach-Object Name)[0]
+    $pdc = @((Invoke-HMADDnsQuery -Name "_ldap._tcp.pdc._msdcs.$DomainName" -Server $answer.Server).Records | Sort-Object Priority, Name | ForEach-Object { $_.Name })[0]
     $seen = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::OrdinalIgnoreCase)
     $records = @($answer.Records | Sort-Object Priority, @{ Expression = 'Weight'; Descending = $true }, Name)
     # One that only the record of the PDC emulator names is a domain controller too.
@@ -437,7 +437,7 @@ function Resolve-HMADDomainServer {
 
     $DomainName = Resolve-HMADDnsName -Name $DomainName
     if (-not $Port) { $Port = if ($UseSsl) { 636 } else { 389 } }
-    $found = @(Find-HMADDomainController -DomainName $DomainName -Port $Port -UseSsl:$UseSsl | ForEach-Object Name)
+    $found = @(Find-HMADDomainController -DomainName $DomainName -Port $Port -UseSsl:$UseSsl | ForEach-Object { $_.Name })
     if (-not $found.Count) {
         $hint = if ($DomainName.Contains('.')) { 'Check the name' } else { 'Give its DNS name (corp.contoso.com), not its short name (CORP)' }
         $servers = @(Get-HMADDnsServer | ForEach-Object { "$($_.Address)" }) -join ', '

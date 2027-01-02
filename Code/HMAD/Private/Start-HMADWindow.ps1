@@ -19,7 +19,7 @@ function Start-HMADWindow {
         # The tool shown first (Get-HMADTool: its name, or the name of one of its pages).
         [string]$View = 'Gpo',
 
-        # Server, Credential, UseSsl: given to the consoles.
+        # Server, DomainName, Credential, UseSsl: given to the consoles.
         [hashtable]$DomainParameters = @{},
 
         # Language of the interface; English by default, so that the tests do not depend on the
@@ -72,7 +72,8 @@ function Show-HMADWindow {
 
     # The domain: the one asked for, else the one of this computer.
     $hmadPlatform = Get-PSGPOPlatform
-    $hmadUi.hmadDomainTextBlock.Text = if ($DomainParameters.Server) { $DomainParameters.Server } elseif ($hmadPlatform.DomainName) { $hmadPlatform.DomainName } else { Get-PSGPOText 'No domain: the sample directory' }
+    $hmadDomain = Get-HMADConnectionName -DomainParameters $DomainParameters
+    $hmadUi.hmadDomainTextBlock.Text = if ($hmadDomain) { $hmadDomain } else { Get-PSGPOText 'No domain: the sample directory' }
     if ($hmadUi.hmadDomainTextBlock.Text) { $hmadWindow.Title = "HMAD - $($hmadUi.hmadDomainTextBlock.Text)" }
 
     # The navigation bar: an icon and a title per tool.
@@ -245,7 +246,7 @@ function Show-HMADWindow {
     # the one of the window; none with the sample directory.
     function Start-HMADDnsPartitionCheck {
         if ($hmad.DnsCheck) { return }
-        $hmad.DnsCheck = if ($DomainParameters.Server) { "$($DomainParameters.Server)" } else { "$($hmadPlatform.DomainName)" }
+        $hmad.DnsCheck = Get-HMADConnectionName -DomainParameters $DomainParameters
         if (-not $hmad.DnsCheck) { $hmad.DnsCheck = 'None'; return }
         # The window made again in another language: what it said before.
         if ($script:HMADDnsPartitionAdvice.ContainsKey($hmad.DnsCheck)) { Show-HMADDnsPartitionAdvice; return }

@@ -33,6 +33,12 @@ function Get-PSGPODirectory {
         By default, the PDC emulator of the domain, found by the computer itself when it is a
         domain controller, else by a domain controller of the domain of the computer (Windows
         locates one); the domain controller found when the PDC emulator cannot be reached.
+    .PARAMETER DomainName
+        Domain to read, by its DNS name: one this computer may not be in. Its domain controllers are
+        found in the DNS (the SRV records _ldap._tcp.dc._msdcs.<domain>): the PDC emulator when it
+        answers, else the first one that does. With -Server, the domain is read from this domain
+        controller. Another domain than this one is never read: it is an error. An address is refused:
+        Kerberos and the certificates need names.
     .PARAMETER Credential
         Account to read the directory with, instead of the current identity.
     .PARAMETER UseSsl
@@ -47,6 +53,10 @@ function Get-PSGPODirectory {
         Get-PSGPODirectory -Server dc.hardenbox.labo
     .EXAMPLE
         Get-PSGPODirectory -Server dc.contoso.com -Credential (Get-Credential) -UseSsl
+    .EXAMPLE
+        Get-PSGPODirectory -DomainName fabrikam.com
+
+        Another domain, which the DNS servers of this computer know, with the account of the session.
     .LINK
         https://github.com/HardenSamba/Harden-Box-For-Samba-AD-Management-Tools/blob/master/docs/en/reference/commands/get-psgpodirectory.md
     #>
@@ -60,11 +70,19 @@ function Get-PSGPODirectory {
         [switch]$UseSsl,
 
         [ValidateRange(1, 65535)]
-        [int]$Port
+        [int]$Port,
+
+        [string]$DomainName
     )
 
     # Without -Server, as GPMC: the PDC emulator of the domain, once a domain controller says which.
     $chosen = [bool]$Server
+    if ($DomainName) {
+        $DomainName = Resolve-HMADDnsName -Name $DomainName
+        # Without LDAP on this computer, nothing is looked for.
+        $null = Resolve-PSGPODomainServer -Server $DomainName
+        if (-not $Server) { $Server = Resolve-HMADDomainServer -DomainName $DomainName -Port $Port -UseSsl:$UseSsl -WithCredential:([bool]$Credential) }
+    }
     $Server = Resolve-PSGPODomainServer -Server $Server
 
     $connection = New-PSGPOLdapConnection -Server $Server -Credential $Credential -UseSsl:$UseSsl -Port $Port
@@ -75,13 +93,21 @@ function Get-PSGPODirectory {
         $dnsHostName = Get-PSGPOLdapValue $rootDse 'dnsHostName'
         if (-not $domainDN) { throw "$Server did not give its default naming context: is it a domain controller?" }
         $reached = if ($dnsHostName) { $dnsHostName } else { $Server }
+        if ($DomainName) { Assert-HMADDomainName -DomainName $DomainName -DistinguishedName $domainDN -Server $reached }
 
         # allowedAttributesEffective: the attributes the account may write, for its rights (RBAC).
         $domain = Invoke-PSGPOLdapSearch -Connection $connection -SearchBase $domainDN -Scope Base -Attribute 'gPLink', 'gPOptions', 'wellKnownObjects', 'allowedAttributesEffective', 'fSMORoleOwner'
         if (-not $domain) { throw "The domain object $domainDN cannot be read: the account has no access to the directory (anonymous bind?)." }
         $pdc = Get-PSGPOPdcEmulator -Connection $connection -DomainEntry $domain
         # Found by another domain controller: read from it (below).
-        if (-not $chosen -and $pdc -and -not [string]::Equals($pdc, $reached, [System.StringComparison]::OrdinalIgnoreCase)) { $retarget = $pdc }
+        if (-not $chosen -and $pdc -and -not [string]::Equals($pdc, $reached, [System.StringComparison]::OrdinalIgnoreCase)) {
+            $retarget = $pdc
+            # -DomainName tries the PDC emulator first: one that does not answer is not waited for again.
+            if ($DomainName -and -not (Select-HMADListeningServer -Name $pdc -Port $(if ($Port) { $Port } elseif ($UseSsl) { 636 } else { 389 }))) {
+                $retarget = $null
+                Write-Warning "The PDC emulator of the domain, $pdc, does not answer: the domain is read from $reached."
+            }
+        }
         if (-not $retarget) {
             $organizationalUnits = @(Invoke-PSGPOLdapSearch -Connection $connection -SearchBase $domainDN -Scope Subtree `
                     -Filter '(objectClass=organizationalUnit)' -Attribute 'name', 'ou', 'gPLink', 'gPOptions', 'allowedAttributesEffective')
@@ -128,7 +154,7 @@ function Get-PSGPODirectory {
     }
     if ($retarget) {
         $again = @{}
-        foreach ($name in 'Credential', 'UseSsl', 'Port') { if ($PSBoundParameters.ContainsKey($name)) { $again[$name] = $PSBoundParameters[$name] } }
+        foreach ($name in 'DomainName', 'Credential', 'UseSsl', 'Port') { if ($PSBoundParameters.ContainsKey($name)) { $again[$name] = $PSBoundParameters[$name] } }
         try {
             return Get-PSGPODirectory -Server $retarget @again
         } catch {
@@ -153,12 +179,12 @@ function Get-PSGPODirectory {
     # The configuration of HMAD for this domain, from its SYSVOL, and its approval workflow.
     Use-PSGPODomainConfiguration -Directory $directory
     # And the tier of the account in the central audit log and backups.
-    $workflow = (Get-PSGPOWorkflowSetting).Enabled
+    $workflow = (Get-PSGPOWorkflowSetting -Directory $directory).Enabled
     # Without a configuration of the domain it can use, the workflow may be unknown: checked for
     # the accounts that are not administrators (Get-PSGPOUnknownWorkflowProblem).
-    $state = $script:PSGPOConfigurationState
+    $state = Get-PSGPOConfigurationState -Directory $directory
     if (-not $directory.IsDomainAdministrator -and ($state.Problem -or -not $state.Exists)) { $workflow = $true }
-    $configuration = Get-PSGPOConfigurationData
+    $configuration = Get-PSGPOConfigurationData -Directory $directory
     $central = [bool]("$($configuration.Audit.Path)".Trim() -or "$($configuration.Backup.Path)".Trim())
     if ($workflow -or $central) {
         $connection = New-PSGPODirectoryConnection -Directory $directory

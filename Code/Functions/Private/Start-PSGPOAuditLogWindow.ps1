@@ -107,7 +107,7 @@ function Start-PSGPOAuditLogWindow {
     # The folder of the log: Audit.Path of the configuration of the domain, else the default one.
     function Get-AuditDefaultFolder {
         if ($audit.Directory) { Use-PSGPODomainConfiguration -Directory $audit.Directory }
-        Get-PSGPOAuditPath
+        Get-PSGPOAuditPath -Directory $audit.Directory
     }
 
     # What the subtitle says of the domain: who reads the log (the account of the directory, its
@@ -116,7 +116,7 @@ function Start-PSGPOAuditLogWindow {
         $text = Get-PSGPOText 'What the consoles and the commands changed in the domain - {0}' $audit.Directory.DomainName
         $account = if ($audit.Directory.Account) { $audit.Directory.Account } else { [Environment]::UserName }
         $text += ' - ' + (Get-PSGPOText 'Connected as {0}' $account)
-        if ("$((Get-PSGPOConfigurationData).Audit.Path)".Trim()) {
+        if ("$((Get-PSGPOConfigurationData -Directory $audit.Directory).Audit.Path)".Trim()) {
             if ($audit.Directory.AuditTier) { $text += " ($(Get-PSGPOAuditTierText -Tier $audit.Directory.AuditTier))" }
             return $text
         }
@@ -328,7 +328,7 @@ function Start-PSGPOAuditLogWindow {
         $ui.auditGrid.IsVisible = $false
         [Avalonia.Threading.Dispatcher]::UIThread.Post([System.Action] {
                 $read = $audit.DomainParameters
-                if ($read.Server -or (Get-PSGPOPlatform).DomainName) {
+                if ($read.Server -or $read.DomainName -or (Get-PSGPOPlatform).DomainName) {
                     try {
                         $audit.Directory = Get-PSGPODirectory @read -ErrorAction Stop -WarningAction SilentlyContinue
                         $ui.auditFolderTextBox.Text = Get-AuditDefaultFolder

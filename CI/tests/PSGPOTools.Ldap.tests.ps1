@@ -356,6 +356,40 @@ InModuleScope -ModuleName HMAD {
             @($Warnings | Where-Object { "$_" -like 'The PDC emulator*' }) | Should -BeLike 'The PDC emulator of the domain, dc1.hardenbox.labo, cannot be read (*unavailable*): the domain is read from dc2.hardenbox.labo.'
         }
 
+        It 'Reads the domain of -DomainName from the domain controller the DNS gives, without another wait for a PDC emulator that does not answer' {
+            Mock Resolve-HMADDomainServer { $script:Found = @{ DomainName = $DomainName; UseSsl = [bool]$UseSsl; WithCredential = [bool]$WithCredential }; 'dc2.hardenbox.labo' }
+            Mock Select-HMADListeningServer { $script:Probed = "${Name}:$Port"; $Name[0] }
+            $Read = Get-PSGPODirectory -DomainName 'hardenbox.labo.' 3>$null
+            $script:Found.DomainName | Should -Be 'hardenbox.labo'
+            $script:Found.WithCredential | Should -BeFalse
+            $script:Probed | Should -Be 'dc1.hardenbox.labo:389'
+            $Read.Server | Should -Be 'dc1.hardenbox.labo' -Because 'the directory says which one is the PDC emulator'
+
+            Mock Select-HMADListeningServer { }
+            $script:Connected.Clear()
+            $Read = Get-PSGPODirectory -DomainName 'hardenbox.labo' -WarningVariable Warnings 3>$null
+            $Read.Server | Should -Be 'dc2.hardenbox.labo'
+            $Read.PdcEmulator | Should -Be 'dc1.hardenbox.labo'
+            @($script:Connected) | Should -Be 'dc2.hardenbox.labo'
+            @($Warnings | Where-Object { "$_" -like 'The PDC emulator*' }) | Should -Be 'The PDC emulator of the domain, dc1.hardenbox.labo, does not answer: the domain is read from dc2.hardenbox.labo.'
+
+            $Secret = [pscredential]::new('HARDENBOX\admin', [securestring]::new())
+            $null = Get-PSGPODirectory -DomainName 'hardenbox.labo' -Credential $Secret -UseSsl 3>$null
+            $script:Found.WithCredential | Should -BeTrue -Because 'a password only goes to a name of this domain'
+            $script:Found.UseSsl | Should -BeTrue
+        }
+
+        It 'Never reads another domain than the one of -DomainName' {
+            Mock Resolve-HMADDomainServer { 'dc2.hardenbox.labo' }
+            { Get-PSGPODirectory -DomainName 'contoso.com' } | Should -Throw -ExpectedMessage 'dc2.hardenbox.labo is a domain controller of hardenbox.labo, not of contoso.com*'
+            { Get-PSGPODirectory -DomainName 'contoso.com' -Server 'dc2.hardenbox.labo' } | Should -Throw -ExpectedMessage 'dc2.hardenbox.labo is a domain controller of hardenbox.labo, not of contoso.com*'
+            Should -Invoke Resolve-HMADDomainServer -Times 1 -Exactly -Because '-Server says where to read'
+            (Get-PSGPODirectory -DomainName 'HARDENBOX.labo' -Server 'dc2.hardenbox.labo' 3>$null).Server | Should -Be 'dc2.hardenbox.labo'
+            $script:Connected.Clear()
+            { Get-PSGPODirectory -DomainName '10.0.0.51' } | Should -Throw -ExpectedMessage "'10.0.0.51' is an address*"
+            $script:Connected.Count | Should -Be 0
+        }
+
         It 'Reads a domain whose PDC emulator is not known from the domain controller found' {
             $Set.Domain.Attributes.Remove('fsmoroleowner')
             $Read = Get-PSGPODirectory 3>$null

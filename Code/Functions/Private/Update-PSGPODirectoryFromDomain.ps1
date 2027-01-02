@@ -1,19 +1,18 @@
 # Reads the domain of a directory again, from the same domain controller or from -Server (Change
-# Domain Controller... of GPMC), with the same account and transport (-Credential, LDAPS, port):
-# a new directory, the one given unchanged (the console reads it in the background).
+# Domain Controller... of GPMC), or another domain (-DomainName), with the same account and transport
+# (-Credential, LDAPS, port): a new directory, the one given unchanged (the console reads it in the
+# background).
 function Read-PSGPODirectoryFromDomain {
     [CmdletBinding()]
     [OutputType([GPOToolsLdapDirectory])]
     param(
         [Parameter(Mandatory)] [GPOToolsLdapDirectory]$Directory,
-        [string]$Server
+        [string]$Server,
+        [string]$DomainName
     )
 
-    $read = @{ Server = $(if ($Server) { $Server } else { $Directory.Server }); ErrorAction = 'Stop'; WarningAction = 'SilentlyContinue' }
-    if ($Directory.Credential) { $read.Credential = $Directory.Credential }
-    if ($Directory.UseSsl) { $read.UseSsl = $true }
-    if ($Directory.Port) { $read.Port = $Directory.Port }
-    Get-PSGPODirectory @read
+    $read = Get-HMADConnectionParameter -Directory $Directory -Server $Server -DomainName $DomainName
+    Get-PSGPODirectory @read -ErrorAction Stop -WarningAction SilentlyContinue
 }
 
 # Reads the domain of a directory again (Read-PSGPODirectoryFromDomain), or takes the directory

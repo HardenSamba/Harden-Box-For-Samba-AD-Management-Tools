@@ -32,6 +32,9 @@ function Show-WmiFilterCreatorAvalonia {
     .PARAMETER Server
         Domain controller to create the filters in: its DNS name. By default, the domain of the
         computer.
+    .PARAMETER DomainName
+        Domain to open, by its DNS name: one this computer may not be in. Its domain controllers are found
+        in the DNS, the PDC emulator first (see Get-PSGPODirectory).
     .PARAMETER Credential
         Account to create the filters with, instead of the current identity (Kerberos).
     .PARAMETER UseSsl
@@ -62,7 +65,8 @@ function Show-WmiFilterCreatorAvalonia {
         [string]$Server,
         [pscredential]$Credential,
         [switch]$UseSsl,
-        [string]$Language = [cultureinfo]::CurrentUICulture.Name
+        [string]$Language = [cultureinfo]::CurrentUICulture.Name,
+        [string]$DomainName
     )
 
     $Language = Set-PSGPOLanguage -Language $Language
@@ -72,6 +76,6 @@ function Show-WmiFilterCreatorAvalonia {
         $filter = @(ConvertFrom-PSGPOWmiFilterMof -Bytes ([System.IO.File]::ReadAllBytes($full)))[0]
     }
     $domainParameters = @{}
-    foreach ($name in 'Server', 'Credential', 'UseSsl') { if ($PSBoundParameters.ContainsKey($name)) { $domainParameters[$name] = $PSBoundParameters[$name] } }
+    foreach ($name in 'Server', 'DomainName', 'Credential', 'UseSsl') { if ($PSBoundParameters.ContainsKey($name)) { $domainParameters[$name] = $PSBoundParameters[$name] } }
     Open-HMADConsole -Name 'Start-PSGPOWmiFilterCreatorWindow' -Parameter @{ Filter = $filter; DomainParameters = $domainParameters; Language = $Language }
 }

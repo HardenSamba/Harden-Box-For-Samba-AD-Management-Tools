@@ -112,7 +112,7 @@ function Start-PSGPOWmiFilterCreatorWindow {
         $queriesReady = $rows.Count -gt 0 -and -not $invalid
         $ui.testButton.IsEnabled = $IsWindows -and $queriesReady -and -not $test.PowerShell
         $ui.exportButton.IsEnabled = -not $problems.Count
-        $ui.createInDomainButton.IsEnabled = -not $problems.Count -and ($domain.Directory -or $domain.Parameters.Server -or (Get-PSGPOPlatform).DomainName)
+        $ui.createInDomainButton.IsEnabled = -not $problems.Count -and ($domain.Directory -or $domain.Parameters.Server -or $domain.Parameters.DomainName -or (Get-PSGPOPlatform).DomainName)
         $ui.removeQueryButton.IsEnabled = $null -ne $ui.queriesList.SelectedItem
         if ($state.ExportPathAuto) {
             $state.Updating = $true
@@ -621,7 +621,7 @@ function Start-PSGPOWmiFilterCreatorWindow {
 
     # ---- Domain ------------------------------------------------------------------------------
     function Update-DomainHint {
-        $name = if ($domain.Directory) { $domain.Directory.DomainName } elseif ($domain.Parameters.Server) { $domain.Parameters.Server } else { (Get-PSGPOPlatform).DomainName }
+        $name = if ($domain.Directory) { $domain.Directory.DomainName } else { Get-HMADConnectionName -DomainParameters $domain.Parameters }
         $ui.domainHintTextBlock.Text = if ($name) { Get-PSGPOText 'Creates the filter in {0}, with the rights of the account, as New... on WMI Filters.' $name }
         else { Get-PSGPOText 'No domain discovered: give -Server to Show-WmiFilterCreatorAvalonia to create the filter in a domain, or export it.' }
     }

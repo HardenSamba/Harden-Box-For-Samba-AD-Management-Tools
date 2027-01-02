@@ -11,14 +11,17 @@ function Show-OADUCDnsManager {
         the name of a zone says its type, to which DNS servers it is replicated, its dynamic updates
         and the aging of its records.
 
-        Refresh (F5) reads the domain again. When the computer is in no domain and no -Server is
-        given, the sample domain of HMAD is shown, as a demonstration.
+        Refresh (F5) reads the domain again. When the computer is in no domain and neither -Server
+        nor -DomainName is given, the sample domain of HMAD is shown, as a demonstration.
 
         Hosted on Avalonia UI under PowerShell 7.4+, as Start-HMAD; the call blocks until the
         window is closed.
     .PARAMETER Server
         Domain controller to read the domain from: its DNS name. By default, the domain of the
         computer.
+    .PARAMETER DomainName
+        Domain to open, by its DNS name: one this computer may not be in. Its domain controllers are found
+        in the DNS, the PDC emulator first (see Get-OADUCDirectory).
     .PARAMETER Credential
         Account to read the domain with, instead of the current identity (Kerberos).
     .PARAMETER UseSsl
@@ -61,17 +64,20 @@ function Show-OADUCDnsManager {
 
         [string]$Zone,
 
-        [string]$Language = [cultureinfo]::CurrentUICulture.Name
+        [string]$Language = [cultureinfo]::CurrentUICulture.Name,
+
+        [Parameter(ParameterSetName = 'Domain')]
+        [string]$DomainName
     )
 
     $Language = Set-OADUCLanguage -Language $Language
     $parameters = @{}
-    foreach ($name in 'Server', 'Credential', 'UseSsl') { if ($PSBoundParameters.ContainsKey($name)) { $parameters[$name] = $PSBoundParameters[$name] } }
+    foreach ($name in 'Server', 'DomainName', 'Credential', 'UseSsl') { if ($PSBoundParameters.ContainsKey($name)) { $parameters[$name] = $PSBoundParameters[$name] } }
     $window = @{ Language = $Language; DomainParameters = $parameters }
     if ($Zone) { $window.Zone = $Zone }
     if ($Directory) {
         $window.Directory = $Directory
-    } elseif ($Server -or (Get-OADUCPlatform).DomainName) {
+    } elseif ($Server -or $DomainName -or (Get-OADUCPlatform).DomainName) {
         try {
             $window.Directory = Get-OADUCDirectory @parameters -ErrorAction Stop
         } catch {

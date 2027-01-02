@@ -67,7 +67,7 @@ function Initialize-PSGPOPolicyAnalyzerView {
         if ($analyzer.Directory) { return $analyzer.Directory }
         $read = @{}
         if ($analyzer.DomainParameters) { $read = $analyzer.DomainParameters }
-        if (-not $read.Server -and -not (Get-PSGPOPlatform).DomainName) {
+        if (-not $read.Server -and -not $read.DomainName -and -not (Get-PSGPOPlatform).DomainName) {
             $analyzerGposErrorTextBlock.Text = Get-PSGPOText 'No domain: this computer is not in a domain, and no domain controller was given (-Server).'
             return
         }
@@ -300,7 +300,7 @@ function Initialize-PSGPOPolicyAnalyzerView {
                 # The backups of HMAD at first: the central ones for Tier 0 (Backup.Path), else those
                 # of the account; nothing when the share is not reached (not mounted on Linux).
                 $analyzerFilePathTextBox.Text = try {
-                    if (Test-PSGPOBackupAllowed -Directory $analyzer.Directory) { Get-PSGPODefaultBackupPath } else { Get-PSGPOLocalBackupPath }
+                    if (Test-PSGPOBackupAllowed -Directory $analyzer.Directory) { Get-PSGPODefaultBackupPath -Directory $analyzer.Directory } else { Get-PSGPOLocalBackupPath }
                 } catch { '' }
                 $analyzerFileConfirmButton.Content = Get-PSGPOText 'Add'
             }
