@@ -201,14 +201,14 @@ selected, and the list says it under it; a refusal is said there too, and in the
 
 ### New { #new }
 
-**New** opens the window New Object, as the wizards of Active Directory Users and Computers on one
-page, for the container right-clicked:
+**New** opens the window New Object, as the wizards of Active Directory Users and Computers but in one
+window, for the container right-clicked:
 
 - **a user**: its first name and its last name; its full name, its logon name and its
-  pre-Windows 2000 name follow from them until they are typed. Its password is typed twice, or
-  **generated**: at least as long as the password policy of the domain asks, without the names of
-  the account, **Copy** and **Show the password** to keep it. The account is enabled when it has a
-  password; *User must change password at next logon*, *Password never expires*, *Account is
+  pre-Windows 2000 name follow from them until they are typed. On the tab **Account**, its password is
+  typed twice, or **generated**: at least as long as the password policy of the domain asks, without the
+  names of the account, **Copy** and **Show the password** to keep it. The account is enabled when it has
+  a password; under it, *User must change password at next logon*, *Password never expires*, *Account is
   disabled*.
 - **a group**: its name, its pre-Windows 2000 name, its scope (Domain Local, Global, Universal) and
   its type (Security, Distribution).
