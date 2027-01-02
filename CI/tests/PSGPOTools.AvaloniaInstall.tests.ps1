@@ -70,7 +70,7 @@ InModuleScope -ModuleName HMAD {
         It 'Looks for the runtime in the module, then in the data folder of the user' {
             $Folders = @(Get-PSGPOAvaloniaFolder -Rid linux-x64)
             $Folders[0] | Should -Be (Join-Path $PSScriptRoot '..' '..' 'HMAD' 'Avalonia' 'bin' 'linux-x64' | ForEach-Object { [System.IO.Path]::GetFullPath($_) })
-            $Folders[1] | Should -BeLike "*PSGPOTools*Avalonia*11.2.3*linux-x64"
+            $Folders[1] | Should -BeLike "*HMAD?Avalonia?11.2.3?linux-x64"
             $Empty = Join-Path $TestDrive 'empty'
             $Full = Join-Path $TestDrive 'full'
             $null = New-Item -ItemType Directory -Path $Empty, $Full -Force

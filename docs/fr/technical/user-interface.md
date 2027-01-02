@@ -104,10 +104,35 @@ ligne où elle s'est produite). La même erreur répétée dans les 5 secondes n
 Les tests de l'interface ouvrent les fenêtres sans elle : une erreur y arrête la boucle et fait
 échouer le test.
 
+## La barre de la connexion { #la-barre-de-la-connexion }
+
+`New-HMADConsoleWindow` met la même barre au-dessus du contenu de chaque console, seule ou dans la fenêtre de
+`Start-HMAD` (`Code/HMAD/Private/HMADConnectionBar.ps1`). Elle reste cachée tant que la console n'a pas dit comment elle
+change de domaine, avec `Register-HMADConsoleConnection` et une table :
+
+| Clé | Ce que c'est |
+|---|---|
+| `Directory` | un bloc : l'annuaire que la console a maintenant, `$null` quand elle n'en a pas |
+| `Change` | un bloc qui prend les paramètres de `Get-OADUCDirectory` ou de `Get-PSGPODirectory`, lit le domaine, puis le montre ; il lève une erreur, sans avoir rien changé, quand il ne peut pas |
+| `Busy` | un bloc : pourquoi le domaine ne peut pas changer maintenant (une opération, une modification non enregistrée), ou rien |
+| `Lazy` | la console ne lit son domaine que quand quelque chose en a besoin |
+| `Async` | `Change` lit dans le worker de la console, qui appelle `Complete-HMADConnectionChange` à la fin |
+| `Note` | un texte affiché sous les champs |
+
+- La console est changée sur place, pas rouverte : `Change` met le nouvel annuaire à la place de l'ancien, et relit tout ce
+  qui en dépend. Ce qui ne dépend pas du domaine reste.
+- Le DNS, la liste des contrôleurs de domaine et une première lecture du domaine tournent dans un worker de la barre, créé
+  quand elle s'ouvre et supprimé quand elle se ferme. Un mauvais nom ou un contrôleur de domaine qui ne répond pas ne fige
+  pas la fenêtre. La console lit ensuite le domaine comme le fait F5.
+- La barre refuse d'elle-même tant qu'une fenêtre ouverte depuis la console est ouverte. Dans la fenêtre de `Start-HMAD`,
+  toutes les fenêtres ont le même propriétaire : chacune compte pour l'outil qui était affiché quand elle s'est ouverte.
+- La configuration d'un domaine va avec son annuaire. Celle de l'outil affiché est celle qui sert au code qui n'a pas
+  d'annuaire.
+
 ## Les opérations longues en arrière-plan { #les-operations-longues-en-arriere-plan }
 
-La console GPO lit et écrit des choses qui prennent des secondes ou des minutes : Actualiser (F5)
-et Changer de contrôleur de domaine..., Détecter maintenant (onglet État), Sauvegarder et Tout
+La console GPO lit et écrit des choses qui prennent des secondes ou des minutes : Actualiser (F5),
+un changement de domaine ou de contrôleur de domaine, Détecter maintenant (onglet État), Sauvegarder et Tout
 sauvegarder (onglet Historique), Enregistrer le rapport.... Elles tournent dans un worker de la
 console : un runspace à lui, ouvert au démarrage de la console, où HMAD est importé une fois
 (quelques secondes sous Windows, où le module est analysé ; la première opération l'attend). La
@@ -118,7 +143,7 @@ attendent (aucune autre modification ne commence entre-temps), et **Annuler** ar
 Le bloc d'une opération tourne dans la portée du module, dans le worker : il trouve les fonctions de
 HMAD, et ce dont il a besoin de la fenêtre lui est passé en arguments. Les objets de HMAD vont au
 worker et en reviennent tels quels, ses classes étant les mêmes types dans les deux runspaces ; le
-worker reçoit la langue et la configuration du domaine de la fenêtre au début de l'opération, et les
+worker reçoit la langue de la fenêtre et la configuration du domaine où il travaille au début de l'opération, et les
 fichiers ADMX chargés sont des membres statiques, déjà partagés (`PSGPOWindowOperation.ps1`,
 `Initialize-PSGPOManagerOperationView`). Les tests de l'interface exécutent plutôt les opérations
 sur le fil de la fenêtre, où sont leurs mocks ; le worker a ses propres tests (un résultat, une

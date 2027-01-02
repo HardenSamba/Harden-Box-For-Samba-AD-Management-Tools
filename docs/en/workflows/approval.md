@@ -25,20 +25,21 @@ sequenceDiagram
 
 In the console, as a domain administrator (the **Settings** button is greyed for the other
 accounts), **Settings** opens the configuration of the domain, in
-`SYSVOL\<domain>\PSGPOTools\Configuration.psd1`, the same for every console of the domain:
+`SYSVOL\<domain>\HMAD\GroupPolicy.psd1`, the same for every console of the domain:
 
-1. In **Setting**, choose `Workflow.Enabled`; in **Value**, `True`; **Set the value**.
-2. In **Setting**, choose `Workflow.Creators`; in **Value**, the groups of the creators, separated
+1. In **Setting**, choose `Workflow.Creators`; in **Value**, the groups of the creators, separated
    by commas: those of the scripts of the [lab](../getting-started/lab.md), `GPO-Tier1-Admins, GPO-Tier2-Admins`;
    **Set the value**.
+2. In **Setting**, choose `Workflow.Enabled`; in **Value**, `True`; **Set the value**. It comes second: the workflow
+   is refused without creators.
 3. Keep `Workflow.Approvers` and `Workflow.ApprovedOwner` (`Domain Admins`) or set your Tier 0
    groups, then **Save**.
 
 The settings of the domain show **Set for the domain**, the others **Default**.
 
-![Workflow.Enabled set to True in the Settings window](../assets/screenshots/27-settings-workflow-enabled.png)
-
 ![Workflow.Creators with the groups of the creators](../assets/screenshots/28-settings-workflow-creators.png)
+
+![Workflow.Enabled set to True in the Settings window](../assets/screenshots/27-settings-workflow-enabled.png)
 
 The configuration file then holds:
 

@@ -320,10 +320,7 @@ function Initialize-PSGPOManagerCentralStoreView {
         $admxMissingFolderButton.IsVisible = -not $centralStoreMenuItem.IsEnabled
     }
 
-    # Those who can write in SYSVOL: the administrators of the domain.
-    $centralStoreMenuItem.IsEnabled = $Directory -is [GPOToolsLdapDirectory] -and -not $Directory.IsReadOnly -and $Directory.IsDomainAdministrator
     $centralStoreMenuItem.Add_Click({ Open-CentralStoreWindow })
     $admxMissingButton.Add_Click({ Open-CentralStoreWindow })
     $admxMissingFolderButton.Add_Click({ Select-CentralStoreFolder })
-    Update-AdmxMissingBanner
 }

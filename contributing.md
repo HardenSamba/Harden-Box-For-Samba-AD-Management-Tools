@@ -119,6 +119,9 @@ An administrator of the repository gives the keys, before the tag:
   its page of the documentation; after a change of a help, `./CI/03_Build.ps1; ./CI/Update-CommandReference.ps1`
   (`./OADUC/CI/Update-CommandReference.ps1` for `*-OADUC*`) writes the pages of the commands again (a test
   checks they are those of the help).
+- After a change of a form (a field, a tab, a label in `Code/HMAD/Private/HMADFormCatalog.ps1`, or its text in French),
+  `./CI/03_Build.ps1; ./CI/Update-DefaultForm.ps1` writes `HMAD/Resources/Forms.default.json` again, the `Forms.json` of
+  every form as it is (a test checks that it is theirs, and that it changes nothing in any window).
 
 - The repository keeps no file of Microsoft: never commit ADMX files (`sources/` is ignored).
   For a new package of Microsoft (Administrative Templates (.admx) for Windows 11), download it,

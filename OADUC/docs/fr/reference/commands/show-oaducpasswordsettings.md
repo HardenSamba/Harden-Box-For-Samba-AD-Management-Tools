@@ -7,7 +7,7 @@ _L'aide de la commande, telle que `Get-Help Show-OADUCPasswordSettings -Full` la
 ## Syntaxe
 
 ```powershell
-Show-OADUCPasswordSettings [-Server <string>] [-Credential <pscredential>] [-UseSsl] [-View <string>] [-Identity <string>] [-Language <string>] [<CommonParameters>]
+Show-OADUCPasswordSettings [-Server <string>] [-Credential <pscredential>] [-UseSsl] [-View <string>] [-Identity <string>] [-Language <string>] [-DomainName <string>] [<CommonParameters>]
 Show-OADUCPasswordSettings -Directory <OADUCDirectory> [-View <string>] [-Identity <string>] [-Language <string>] [<CommonParameters>]
 ```
 
@@ -28,7 +28,7 @@ order of priority, how it reaches the account (directly, through which groups), 
 that applies and why the others do not; for a user, the domain controller has the last
 word (msDS-ResultantPSO).
 
-Refresh (F5) reads the domain again. Each change is written to the domain controller the domain is read from, then to the audit log; an add-on may refuse it. Windows and Samba AD (4.9 and later) domains alike; by default, only the administrators of the domain read and change the PSOs. When the computer is in no domain and no -Server is given, the sample domain of HMAD is shown, as a demonstration: its changes stay in memory.
+Refresh (F5) reads the domain again. Each change is written to the domain controller the domain is read from, then to the audit log; an add-on may refuse it. Windows and Samba AD (4.9 and later) domains alike; by default, only the administrators of the domain read and change the PSOs. When the computer is in no domain and neither -Server nor -DomainName is given, the sample domain of HMAD is shown, as a demonstration: its changes stay in memory.
 
 Hosted on Avalonia UI under PowerShell 7.4+, as Start-HMAD; the call blocks until the window is closed.
 
@@ -89,6 +89,14 @@ Language of the interface: en-US, or a language of Resources/Strings (fr-FR); by
 | Type | Obligatoire | Position | Valeur par défaut | Accepte le pipeline |
 |---|---|---|---|---|
 | `String` | Non | Nommé | `[cultureinfo]::CurrentUICulture.Name` | Non |
+
+### -DomainName
+
+Domain to open, by its DNS name: one this computer may not be in. Its domain controllers are found in the DNS, the PDC emulator first (see Get-OADUCDirectory).
+
+| Type | Obligatoire | Position | Valeur par défaut | Accepte le pipeline |
+|---|---|---|---|---|
+| `String` | Non | Nommé | Aucune | Non |
 
 ## Exemples
 

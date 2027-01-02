@@ -62,8 +62,8 @@ function Invoke-PSGPOAuditRetention {
         $Directory = Get-PSGPODirectory @read -ErrorAction Stop -WarningAction SilentlyContinue
     }
     if ($Directory) { Use-PSGPODomainConfiguration -Directory $Directory }
-    if (-not $Path) { $Path = Get-PSGPOAuditPath }
-    if (-not $PSBoundParameters.ContainsKey('RetentionMonths')) { $RetentionMonths = [int]"$((Get-PSGPOConfigurationData).Audit.RetentionMonths)" }
+    if (-not $Path) { $Path = Get-PSGPOAuditPath -Directory $Directory }
+    if (-not $PSBoundParameters.ContainsKey('RetentionMonths')) { $RetentionMonths = [int]"$((Get-PSGPOConfigurationData -Directory $Directory).Audit.RetentionMonths)" }
     if ($RetentionMonths -le 0) { Write-Verbose 'Audit.RetentionMonths is 0: everything is kept.'; return }
     Add-Type -AssemblyName System.IO.Compression, System.IO.Compression.ZipFile
 

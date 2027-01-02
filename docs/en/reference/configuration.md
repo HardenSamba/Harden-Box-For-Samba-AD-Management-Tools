@@ -57,12 +57,13 @@ A label has at most 64 characters, without comma, tab or line break; the two lab
 
 | Setting | Default | |
 |---|---|---|
-| `Console.MinimumVersion` | empty | version of HMAD a console needs at least (`1.0.0`, which stops the consoles of HGPM too): an older console does not use the configuration, and the accounts that are not administrators of the domain create no GPO with it ([hardening](../technical/hardening.md#configuration-fails-closed)); empty: every version |
+| `Console.MinimumVersion` | empty | version of HMAD a console needs at least (`1.0.0`): an older console that reads it does not use it, and the accounts that are not administrators of the domain create no GPO with it ([hardening](../technical/hardening.md#configuration-fails-closed)); empty: every version |
 
 A setting a console does not know (a newer version of HMAD added it) is left out with a warning,
 the others are used, and the console keeps it when it saves the configuration. Update every console
 first, then set `Console.MinimumVersion`: the consoles of HGPM older than 0.1.14 do not know it, and
-leave out the whole configuration.
+leave out the whole configuration. HGPM and HMAD until 1.0.0-preview4 do not read this file at all: they
+have the one of their former folder, or none ([update](../getting-started/installation.md#update-from-older)).
 
 ## View
 
@@ -100,7 +101,7 @@ AddOns = @{
 ## Example
 
 ```powershell
-# \\dc.hardenbox.labo\SYSVOL\hardenbox.labo\PSGPOTools\Configuration.psd1
+# \\dc.hardenbox.labo\SYSVOL\hardenbox.labo\HMAD\GroupPolicy.psd1
 @{
     NewGpo = @{
         Status = 'ComputerOnly'

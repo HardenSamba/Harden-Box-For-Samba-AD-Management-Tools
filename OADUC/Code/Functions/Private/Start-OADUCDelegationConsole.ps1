@@ -72,7 +72,7 @@ function Start-OADUCDelegationConsole {
         $rbac.ReadError = $null
         if (-not $rbac.Directory) { $rbac.ReadError = $rbac.DirectoryError; return }
         try {
-            $rbac.Roles = @(Get-OADUCDelegationRoleList)
+            $rbac.Roles = @(Get-OADUCDelegationRoleList -Directory $rbac.Directory)
             $rbac.Entries = @(Read-OADUCDelegationReport -Directory $rbac.Directory)
         } catch {
             $rbac.ReadError = $_.Exception.GetBaseException().Message
@@ -224,7 +224,7 @@ function Start-OADUCDelegationConsole {
         try {
             Use-OADUCDomainConfiguration -Directory $rbac.Directory -Force -WarningAction SilentlyContinue
             $added = @(Get-OADUCMissingDelegationRolePreset -Directory $rbac.Directory)
-            if ($added.Count) { Save-OADUCDelegationRoleList -Directory $rbac.Directory -Role (@(Get-OADUCDelegationRoleList) + $added) }
+            if ($added.Count) { Save-OADUCDelegationRoleList -Directory $rbac.Directory -Role (@(Get-OADUCDelegationRoleList -Directory $rbac.Directory) + $added) }
         } catch {
             Write-OADUCLogEntry -Level Error -Source 'Delegation' -Message 'The predefined roles are not added.' -ErrorRecord $_
             Show-RbacStatus -Text (Get-OADUCText 'The predefined roles are not added: {0}' $_.Exception.GetBaseException().Message) -Problem
@@ -241,7 +241,7 @@ function Start-OADUCDelegationConsole {
             -Message (Get-OADUCText "Delete the role '{0}' of the domain? The containers it was given on keep their entries." $Role.Name) -OnAccept {
                 param($Answer, $Context)
                 Use-OADUCDomainConfiguration -Directory $rbac.Directory -Force -WarningAction SilentlyContinue
-                Save-OADUCDelegationRoleList -Directory $rbac.Directory -Role @(Get-OADUCDelegationRoleList | Where-Object { $_.Name -ne $Context.Name })
+                Save-OADUCDelegationRoleList -Directory $rbac.Directory -Role @(Get-OADUCDelegationRoleList -Directory $rbac.Directory | Where-Object { $_.Name -ne $Context.Name })
                 Update-RbacAll -Text (Get-OADUCText '{0} deleted.' $Context.Name)
             }
         $rbac.ActionWindow = $action
@@ -328,18 +328,13 @@ function Start-OADUCDelegationConsole {
 
     # Refresh (F5): the domain read again from its domain controller (its configuration with it), then
     # its roles and what its containers delegate.
+    # -Connection: another domain, or another domain controller (the bar of the connection), in place of
+    # the one shown; it throws, and nothing changed, when it cannot be read.
     function Invoke-RbacRefresh {
+        param([hashtable]$Connection)
         $directory = $rbac.Directory
-        if (-not $directory -or $directory -is [OADUCLdapDirectory]) {
-            $read = @{}
-            if ($directory) {
-                $read.Server = $directory.Server
-                if ($directory.Credential) { $read.Credential = $directory.Credential }
-                if ($directory.UseSsl) { $read.UseSsl = $true }
-                if ($directory.Port) { $read.Port = $directory.Port }
-            } else {
-                foreach ($name in $rbac.DomainParameters.Keys) { $read[$name] = $rbac.DomainParameters[$name] }
-            }
+        if ($Connection -or -not $directory -or $directory -is [OADUCLdapDirectory]) {
+            $read = if ($Connection) { $Connection } else { Get-HMADConnectionParameter -Directory $directory -DomainParameters $rbac.DomainParameters }
             try {
                 $rbac.Directory = Get-OADUCDirectory @read -ErrorAction Stop -WarningAction SilentlyContinue
                 $rbac.DirectoryError = $null
@@ -347,15 +342,20 @@ function Start-OADUCDelegationConsole {
             } catch {
                 $message = $_.Exception.GetBaseException().Message
                 Write-OADUCLogEntry -Level Error -Source 'Delegation' -Message 'The domain cannot be read again.' -ErrorRecord $_
+                if ($Connection) { throw }
                 if (-not $directory) { $rbac.DirectoryError = $message; Update-RbacAll; return }
                 Show-RbacStatus -Text (Get-OADUCText 'The domain could not be read again: {0}' $message) -Problem
                 return
+            }
+            if ($Connection) {
+                $rbac.DomainParameters = $Connection
             }
         }
         Update-RbacAll
         if (-not $rbac.ReadError) {
             Show-RbacStatus -Text (Get-OADUCText 'The domain is read again from {0}, at {1}.' $(if ($rbac.Directory -is [OADUCLdapDirectory]) { $rbac.Directory.Server } else { $rbac.Directory.Source }) (Get-Date).ToString('T'))
         }
+        Update-HMADConnectionBar -Bar $connectionBar
     }
 
     # Theme: the one of the session, the same in every window (OADUCTheme.ps1).
@@ -394,6 +394,11 @@ function Start-OADUCDelegationConsole {
 
     Update-RbacAll
     Show-RbacView $StartView
+    # The bar of the connection: another domain, or another domain controller, in place of this one.
+    $connectionBar = Register-HMADConsoleConnection -Window $rbacWindow -DomainParameters $rbac.DomainParameters -Inline:([bool]$OnShown) -Contract @{
+        Directory = { $rbac.Directory }
+        Change    = { param($Parameters) Invoke-RbacRefresh -Connection $Parameters }
+    }
     Show-OADUCWindow -Window $rbacWindow
 
     $onShownState = @{ Error = $null }

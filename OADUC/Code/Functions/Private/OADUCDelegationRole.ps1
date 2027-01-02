@@ -1,7 +1,7 @@
 <#
     The roles of the delegation of control: what a helpdesk, a team or a service is given on the
     containers it manages, under a name, defined once for the domain in its configuration
-    (Delegation.Roles of SYSVOL\<domain>\OADUC\Configuration.psd1, for every console): tasks of the
+    (Delegation.Roles of SYSVOL\<domain>\HMAD\Directory.psd1, for every console): tasks of the
     Delegation of Control Wizard (Get-OADUCDelegationTask) and permissions of their own. A role is
     granted to an account on a container as its tasks are (Grant-OADUCDelegation -Role); which roles
     the containers give, and to whom, is read back from their entries: a role whose entries are all
@@ -41,13 +41,13 @@ function Test-OADUCDelegationRoleData {
     }
 }
 
-# The roles of the configuration of the domain in use (Use-OADUCDomainConfiguration).
+# The roles of the configuration of the domain of $Directory (of the one in use without a directory).
 function Get-OADUCDelegationRoleList {
     [CmdletBinding()]
     [OutputType([OADUCDelegationRole])]
-    param()
+    param([AllowNull()] [OADUCDirectory]$Directory)
 
-    foreach ($each in @((Get-OADUCConfigurationData).Delegation.Roles | Where-Object { $_ -is [System.Collections.IDictionary] })) {
+    foreach ($each in @((Get-OADUCConfigurationData -Directory $Directory).Delegation.Roles | Where-Object { $_ -is [System.Collections.IDictionary] })) {
         [OADUCDelegationRole]@{
             Name = "$($each['Name'])".Trim(); Description = "$($each['Description'])"
             Tasks = [string[]]@($each['Tasks'] | Where-Object { $_ } | ForEach-Object { "$_" })
@@ -60,9 +60,9 @@ function Get-OADUCDelegationRoleList {
 function Get-OADUCDelegationRoleByName {
     [CmdletBinding()]
     [OutputType([OADUCDelegationRole])]
-    param([Parameter(Mandatory)] [string]$Name)
+    param([Parameter(Mandatory)] [string]$Name, [AllowNull()] [OADUCDirectory]$Directory)
 
-    $roles = @(Get-OADUCDelegationRoleList)
+    $roles = @(Get-OADUCDelegationRoleList -Directory $Directory)
     $found = @($roles | Where-Object { [string]::Equals($_.Name, $Name.Trim(), [System.StringComparison]::OrdinalIgnoreCase) })
     if ($found.Count) { return $found[0] }
     throw "No role '$Name' in the configuration of the domain$(if ($roles.Count) { ": $(@($roles.Name) -join ', ')" } else { ' (Delegation.Roles is empty)' })."
@@ -137,7 +137,7 @@ function Get-OADUCMissingDelegationRolePreset {
     [OutputType([OADUCDelegationRole])]
     param([Parameter(Mandatory)] [OADUCDirectory]$Directory)
 
-    $names = [System.Collections.Generic.HashSet[string]]::new([string[]]@(Get-OADUCDelegationRoleList | ForEach-Object { $_.Name }), [System.StringComparer]::OrdinalIgnoreCase)
+    $names = [System.Collections.Generic.HashSet[string]]::new([string[]]@(Get-OADUCDelegationRoleList -Directory $Directory | ForEach-Object { $_.Name }), [System.StringComparer]::OrdinalIgnoreCase)
     Get-OADUCDelegationRolePreset -Directory $Directory | Where-Object { -not $names.Contains($_.Name) }
 }
 
@@ -170,7 +170,7 @@ function Save-OADUCDelegationRoleList {
     )
 
     Use-OADUCDomainConfiguration -Directory $Directory
-    $state = $script:OADUCConfigurationState
+    $state = Get-OADUCConfigurationState -Directory $Directory
     if ($state.Problem) { throw "The configuration of the domain cannot be read, its roles are not saved: $($state.Problem)" }
     $override = @{}
     foreach ($key in $state.Override.Keys) { if ($key -ne 'AddOns') { $override[$key] = $state.Override[$key] } }

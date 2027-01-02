@@ -36,7 +36,7 @@ InModuleScope -ModuleName HMAD {
             $Entries[0].ObjectName | Should -Be 'alice'
             $Entries[0].Details.Enabled | Should -BeFalse
             $Entries[1].Action | Should -Be 'SaveConfiguration'
-            $Entries[1].Target | Should -Be '\\dc1.contoso.com\SYSVOL\contoso.com\OADUC\Configuration.psd1'
+            $Entries[1].Target | Should -Be '\\dc1.contoso.com\SYSVOL\contoso.com\HMAD\Directory.psd1'
             $Entries[1].Details.Removed | Should -BeFalse
             $Entries[1].Account | Should -Be 'CONTOSO\admin1'
             $Entries[1].Server | Should -Be 'dc1.contoso.com'

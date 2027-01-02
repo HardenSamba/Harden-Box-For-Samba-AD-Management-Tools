@@ -7,7 +7,7 @@ _The help of the command, as `Get-Help Show-OADUCSitesAndServices -Full` gives i
 ## Syntax
 
 ```powershell
-Show-OADUCSitesAndServices [-Server <string>] [-Credential <pscredential>] [-UseSsl] [-Site <string>] [-Language <string>] [<CommonParameters>]
+Show-OADUCSitesAndServices [-Server <string>] [-Credential <pscredential>] [-UseSsl] [-Site <string>] [-Language <string>] [-DomainName <string>] [<CommonParameters>]
 Show-OADUCSitesAndServices -Directory <OADUCDirectory> [-Site <string>] [-Language <string>] [<CommonParameters>]
 ```
 
@@ -15,7 +15,7 @@ Show-OADUCSitesAndServices -Directory <OADUCDirectory> [-Site <string>] [-Langua
 
 The topology of the replication of the forest, read over LDAP from CN=Sites of its configuration partition for Windows and Samba AD forests alike: the tree (Sites, its Inter-Site Transports IP and SMTP, its Subnets, each site, its Servers, each server and its NTDS Settings) and the list of the node selected (the sites, the site links and bridges of a transport with their sites, cost and interval, the subnets and their site, the servers of a site, the connections of a domain controller with the server they replicate from and their schedule; a double-click on a folder, a site, a transport or a server opens it). The schedules are in UTC, as the directory keeps them.
 
-Refresh (F5) reads the forest again. When the computer is in no domain and no -Server is given, the sample domain of HMAD is shown, as a demonstration.
+Refresh (F5) reads the forest again. When the computer is in no domain and neither -Server nor -DomainName is given, the sample domain of HMAD is shown, as a demonstration.
 
 Hosted on Avalonia UI under PowerShell 7.4+, as Start-HMAD; the call blocks until the window is closed.
 
@@ -68,6 +68,14 @@ Language of the interface: en-US, or a language of Resources/Strings (fr-FR); by
 | Type | Required | Position | Default value | Accepts pipeline input |
 |---|---|---|---|---|
 | `String` | No | Named | `[cultureinfo]::CurrentUICulture.Name` | No |
+
+### -DomainName
+
+Domain to open, by its DNS name: one this computer may not be in. Its domain controllers are found in the DNS, the PDC emulator first (see Get-OADUCDirectory).
+
+| Type | Required | Position | Default value | Accepts pipeline input |
+|---|---|---|---|---|
+| `String` | No | Named | None | No |
 
 ## Examples
 

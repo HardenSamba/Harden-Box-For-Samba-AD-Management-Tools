@@ -95,7 +95,7 @@ function Grant-OADUCDelegation {
             if ($Role.Count -and (Get-OADUCDelegationTarget -DistinguishedName $item.DistinguishedName) -ne 'Directory') { throw "The roles of the domain are delegated on its containers, not on $($item.Name): give its tasks (-Task)." }
             foreach ($name in $Task) { Assert-OADUCDelegationTaskTarget -Task $name -Item $item }
             $sids = [System.Collections.Generic.List[string]]::new()
-            foreach ($definition in @(foreach ($each in $Role) { Get-OADUCDelegationRoleByName -Name $each })) {
+            foreach ($definition in @(foreach ($each in $Role) { Get-OADUCDelegationRoleByName -Name $each -Directory $Directory })) {
                 if (-not $Principal) { throw "The role $($definition.Name) is delegated to accounts: give -Principal." }
                 foreach ($account in $Principal) {
                     $sid = Resolve-OADUCPrincipalSid -Directory $Directory -Principal $account
@@ -120,7 +120,7 @@ function Grant-OADUCDelegation {
             }
             if ($PassThru -and $sids.Count) {
                 @(Find-OADUCDelegation -Directory $Directory -DistinguishedName $item.DistinguishedName | Where-Object { $sids -contains $_.Sid -and $Task -contains $_.Task })
-                if ($Role.Count) { @(Find-OADUCRoleAssignment -Directory $Directory -Container @($item) -Role @(foreach ($each in $Role) { Get-OADUCDelegationRoleByName -Name $each }) | Where-Object { $sids -contains $_.Sid }) }
+                if ($Role.Count) { @(Find-OADUCRoleAssignment -Directory $Directory -Container @($item) -Role @(foreach ($each in $Role) { Get-OADUCDelegationRoleByName -Name $each -Directory $Directory }) | Where-Object { $sids -contains $_.Sid }) }
             }
         } catch {
             $PSCmdlet.WriteError([System.Management.Automation.ErrorRecord]::new([System.InvalidOperationException]::new($_.Exception.GetBaseException().Message, $_.Exception), 'OADUCGrantDelegation', 'WriteError', $Identity))

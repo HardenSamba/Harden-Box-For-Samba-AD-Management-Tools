@@ -1,7 +1,7 @@
 #Requires -Modules @{ ModuleName = 'Pester'; ModuleVersion = '5.5.0' }
 
 # Configuration of HMAD (Get-OADUCConfiguration): the defaults of the module, the configuration of
-# the domain over them (SYSVOL\<domain>\OADUC\Configuration.psd1, here in a directory in memory),
+# the domain over them (SYSVOL\<domain>\HMAD\Directory.psd1, here in a directory in memory),
 # checked, and the settings of the add-ons kept as they are.
 BeforeDiscovery {
     $ModuleManifest = Join-Path $PSScriptRoot '..' '..' '..' 'HMAD' 'HMAD.psd1'
@@ -42,7 +42,7 @@ InModuleScope -ModuleName HMAD {
             $Domain = Set-DomainConfiguration "@{ Log = @{ Level = 'Verbose' }; Audit = @{ Path = '\\files\ad-audit'; Tiers = @{ Tier1 = 'Tier1-Admins' } } }"
             $Read = Get-OADUCConfiguration
             $Read.DomainFileExists | Should -BeTrue
-            $Read.DomainPath | Should -BeLike 'SYSVOL\corp.contoso.com\OADUC\Configuration.psd1*'
+            $Read.DomainPath | Should -BeLike 'SYSVOL\corp.contoso.com\HMAD\Directory.psd1*'
             $Read.Configuration.Log.Level | Should -Be 'Verbose'
             $Read.Configuration.Log.RetentionDays | Should -Be 30
             $Read.Configuration.Audit.Path | Should -Be '\\files\ad-audit'
@@ -63,10 +63,10 @@ InModuleScope -ModuleName HMAD {
             @{ Case = 'generates passphrases of too few words'; Content = "@{ Password = @{ Words = 2 } }"; Message = '*Password.Words must be a number from 3 to 20*' }
             @{ Case = 'says the symbols with a text'; Content = "@{ Password = @{ Symbols = 'yes' } }"; Message = '*Password.Symbols must be $true or $false*' }
             @{ Case = 'runs code'; Content = "@{ Log = @{ Level = (Get-Date) } }"; Message = ' it is not PowerShell data: Cannot generate a PowerShell object for a ScriptBlock evaluating dynamic expressions*' }
-            @{ Case = 'is not PowerShell data'; Content = "@{ Log = "; Message = " it is not PowerShell data: The file 'Configuration.psd1' could not be parsed*" }
+            @{ Case = 'is not PowerShell data'; Content = "@{ Log = "; Message = " it is not PowerShell data: The file 'Directory.psd1' could not be parsed*" }
         ) {
             $Output = @(Set-DomainConfiguration $Content 3>&1)
-            "$($Output | Where-Object { $_ -is [System.Management.Automation.WarningRecord] })" | Should -BeLike "The configuration of the domain SYSVOL\corp.contoso.com\OADUC\Configuration.psd1*is not used:$Message"
+            "$($Output | Where-Object { $_ -is [System.Management.Automation.WarningRecord] })" | Should -BeLike "The configuration of the domain SYSVOL\corp.contoso.com\HMAD\Directory.psd1*is not used:$Message"
             (Get-OADUCConfiguration).Problem | Should -Not -BeNullOrEmpty
             (Get-OADUCConfigurationData).Log.Level | Should -Be 'Warning' -Because 'the defaults apply'
         }
@@ -285,19 +285,20 @@ InModuleScope -ModuleName HMAD {
 
         It 'Reads and writes the configuration in the SYSVOL share of the domain controller' {
             $Directory = [OADUCLdapDirectory]::new('contoso.com', 'DC=contoso,DC=com', 'dc1.contoso.com', 'Samba AD')
-            $Directory.GetConfigurationPath() | Should -Be '\\dc1.contoso.com\SYSVOL\contoso.com\OADUC\Configuration.psd1'
+            $Directory.GetConfigurationPath() | Should -Be '\\dc1.contoso.com\SYSVOL\contoso.com\HMAD\Directory.psd1'
             Mock Read-OADUCSysvolItem { , [byte[]](64, 123, 125) }
             Mock Write-OADUCSysvolItem { }
             Mock Remove-OADUCSysvolItem { }
             Mock Invoke-OADUCAddOnBeforeChange { }
             Mock Write-OADUCAuditEntry { }
             [System.Text.Encoding]::ASCII.GetString($Directory.ReadConfigurationFile()) | Should -Be '@{}'
-            Should -Invoke Read-OADUCSysvolItem -Times 1 -Exactly -ParameterFilter { $Share -eq 'SYSVOL' -and $Path -eq 'contoso.com\OADUC\Configuration.psd1' }
+            Should -Invoke Read-OADUCSysvolItem -Times 1 -Exactly -ParameterFilter { $Share -eq 'SYSVOL' -and $Path -eq 'contoso.com\HMAD\Directory.psd1' }
             $Directory.WriteConfigurationFile([byte[]](1, 2))
-            Should -Invoke Write-OADUCSysvolItem -Times 1 -Exactly -ParameterFilter { $Share -eq 'SYSVOL' -and $Base -eq 'contoso.com' -and $Path -eq 'OADUC\Configuration.psd1' }
-            Should -Invoke Write-OADUCAuditEntry -Times 1 -Exactly -ParameterFilter { $Action -eq 'SaveConfiguration' -and $Target -eq '\\dc1.contoso.com\SYSVOL\contoso.com\OADUC\Configuration.psd1' }
+            Should -Invoke Write-OADUCSysvolItem -Times 1 -Exactly -ParameterFilter { $Share -eq 'SYSVOL' -and $Base -eq 'contoso.com' -and $Path -eq 'HMAD\Directory.psd1' }
+            Should -Invoke Write-OADUCAuditEntry -Times 1 -Exactly -ParameterFilter { $Action -eq 'SaveConfiguration' -and $Target -eq '\\dc1.contoso.com\SYSVOL\contoso.com\HMAD\Directory.psd1' }
+            Mock Read-OADUCSysvolItem { }
             $Directory.WriteConfigurationFile($null)
-            Should -Invoke Remove-OADUCSysvolItem -Times 1 -Exactly -ParameterFilter { $Path -eq 'contoso.com\OADUC\Configuration.psd1' }
+            Should -Invoke Remove-OADUCSysvolItem -Times 1 -Exactly -ParameterFilter { $Path -eq 'contoso.com\HMAD\Directory.psd1' }
 
             Mock Write-OADUCSysvolItem { throw 'smbclient //dc1/SYSVOL failed: NT_STATUS_ACCESS_DENIED' }
             $Directory.Account = 'CONTOSO\tech1'

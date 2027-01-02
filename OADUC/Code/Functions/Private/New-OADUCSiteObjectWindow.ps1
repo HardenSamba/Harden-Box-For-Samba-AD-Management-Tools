@@ -32,11 +32,11 @@ $(Get-OADUCWindowResourceXaml)
                 <TextBlock Name='siteObjectSubtitleTextBlock' FontSize='12' TextWrapping='Wrap' Foreground='{DynamicResource SecondaryTextBrush}'/>
             </StackPanel>
         </Grid>
-        <TabControl Name='siteObjectTabs'>
-            <TabItem Name='siteObjectGeneralTab' Header='General'>
+        <TabControl Name='siteObjectTabs' Classes='form'>
+            <TabItem Name='siteObjectGeneralTab' Header='General' Tag='General'>
                 <Grid Name='siteObjectFieldGrid' ColumnDefinitions='Auto,*' Margin='0,8,0,0'/>
             </TabItem>
-            <TabItem Name='siteObjectSecurityTab' Header='Security'>
+            <TabItem Name='siteObjectSecurityTab' Header='Security' Tag='Security'>
                 <StackPanel Name='siteObjectSecurityPanel' Spacing='8' Margin='0,8,0,0'/>
             </TabItem>
         </TabControl>
@@ -175,6 +175,7 @@ function New-OADUCSiteObjectWindow {
     Set-OADUCWindowIcon -Window $window
     Register-OADUCThemeWindow -Window $window
     $ui = Get-OADUCAvaloniaNamedControl -Root $window -Xaml $xaml
+    Initialize-HMADFormTab -Tabs $ui.siteObjectTabs -SameHeight
     $new = $null -eq $Item
     $icon = switch ($Kind) {
         'Site' { 'location' } 'Subnet' { 'globe' } 'SiteLink' { 'link' } 'SiteLinkBridge' { 'organization' } 'Transport' { 'arrow-sync' }
@@ -219,7 +220,7 @@ function New-OADUCSiteObjectWindow {
 
     # Its Security page: the permissions of the object, read when the page is first shown.
     $dn = if ($new -or $Kind -eq 'MoveServer') { '' } elseif ($Kind -eq 'SiteSettings') { $Item.SiteSettingsDistinguishedName } elseif ($Kind -eq 'NtdsSettings') { $Item.NtdsSettingsDistinguishedName } else { $Item.DistinguishedName }
-    $ui.siteObjectSecurityTab.IsVisible = [bool]$dn
+    Set-HMADFormTabVisible -Tab $ui.siteObjectSecurityTab -Visible ([bool]$dn)
     if ($dn) { Add-OADUCDnsSecurityPage -State $state -Name $ui.siteObjectTitleTextBlock.Text -DistinguishedName $dn -Tabs $ui.siteObjectTabs -Tab $ui.siteObjectSecurityTab -Panel $ui.siteObjectSecurityPanel -ErrorText $ui.siteObjectErrorTextBlock }
     if ($Directory.IsReadOnly) {
         $ui.siteObjectOkButton.IsEnabled = $false
@@ -468,6 +469,10 @@ function Invoke-OADUCSiteObjectWindowOk {
         }
     } catch {
         $ui.siteObjectErrorTextBlock.Text = Get-OADUCText 'Not saved: {0}' $_.Exception.GetBaseException().Message
+        # What a new object cannot do without: its source, its name.
+        if ($null -eq $State.Item -and $setting) {
+            foreach ($key in 'FromServer', 'Name') { if ($State.Controls[$key] -and $setting.ContainsKey($key) -and -not $setting[$key]) { Show-HMADFormControl -Control $State.Controls[$key]; break } }
+        }
         Write-OADUCLogEntry -Level Error -Source 'Sites' -Message "$($State.Window.Title): not saved." -ErrorRecord $_
         return
     }

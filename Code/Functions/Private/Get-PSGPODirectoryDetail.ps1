@@ -30,7 +30,7 @@ function Get-PSGPODirectoryDetail {
     $Date = { param($Value) if ($Value) { ([datetime]$Value).ToLocalTime().ToString('g') } else { Get-PSGPOText 'unknown date' } }
     $YesNo = { param($Value) if ($Value) { Get-PSGPOText 'Yes' } else { Get-PSGPOText 'No' } }
     # What the account does not manage is shown, greyed (View.ShowUnmanaged), or hidden.
-    $ShowUnmanaged = Test-PSGPOUnmanagedShown
+    $ShowUnmanaged = Test-PSGPOUnmanagedShown -Directory $Directory
 
     # A row of the details: its label in the language of the interface, but a name (-Name).
     function New-Row {

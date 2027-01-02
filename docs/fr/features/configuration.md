@@ -4,7 +4,7 @@ La configuration des stratégies de groupe dans HMAD est **celle du domaine**, l
 consoles du domaine :
 
 ```text
-\\<contrôleur de domaine>\SYSVOL\<domaine>\PSGPOTools\Configuration.psd1
+\\<contrôleur de domaine>\SYSVOL\<domaine>\HMAD\GroupPolicy.psd1
 ```
 
 - Seuls les **administrateurs du domaine** peuvent l'écrire : SYSVOL laisse Authenticated Users la
@@ -13,16 +13,19 @@ consoles du domaine :
 - Il n'y a **pas de configuration par utilisateur**, et aucun fichier local ne dit où elle se
   trouve : la console la lit sur le contrôleur de domaine depuis lequel elle lit le domaine.
 - **Elle est créée au premier démarrage de la console par un administrateur du domaine**, vide :
-  chaque réglage a sa valeur par défaut. Elle ne contient ensuite que les réglages qu'elle change ;
-  les autres gardent la valeur par défaut du module (`Resources/Configuration.psd1`, chaque réglage
-  commenté).
+  chaque réglage a sa valeur par défaut. Elle n'est créée que sur l'émulateur PDC : sur un autre contrôleur
+  de domaine, celle du domaine n'est peut-être pas encore copiée. Elle ne contient ensuite que les réglages
+  qu'elle change ; les autres gardent la valeur par défaut du module (`Resources/Configuration.psd1`, chaque
+  réglage commenté).
 - La console reconnaît un administrateur du domaine à ses groupes (tokenGroups) : Admins du
   domaine ou Administrateurs de l'entreprise, trouvés par leur SID quel que soit leur nom dans la
   langue du contrôleur de domaine, ou Administrateurs.
 - Elle est lue comme des données (`Import-PowerShellDataFile`), jamais exécutée. Un fichier
   illisible ou qui contient une valeur fausse est signalé, et les valeurs par défaut s'appliquent.
+- Jusqu'à 1.0.0-preview4, c'était `SYSVOL\<domaine>\PSGPOTools\Configuration.psd1`, toujours lu tant que le
+  nouveau fichier n'est pas là : [`Move-HMADConfiguration`](../getting-started/installation.md#update-from-older) le déplace.
 
-Les outils de l'annuaire ont leur propre configuration (`SYSVOL\<domaine>\OADUC`), lue et modifiée dans
+Les outils de l'annuaire ont leur propre configuration, `Directory.psd1` dans le même dossier, lue et modifiée dans
 l'outil **Configuration** de [Start-HMAD](start-hmad.md) : voir
 [ses réglages](https://hardensamba.github.io/Harden-Box-For-Samba-AD-Management-Tools/directory/fr/reference/configuration/).
 
@@ -38,7 +41,7 @@ l'outil **Configuration** de [Start-HMAD](start-hmad.md) : voir
 
 Chaque réglage est décrit dans [la référence de la configuration](../reference/configuration.md).
 
-## La fenêtre Settings
+## La fenêtre Paramètres
 
 **Paramètres** dans la barre d'outils liste chaque réglage avec sa valeur, sa valeur par défaut et
 l'origine de la valeur. Choisissez un réglage, donnez sa valeur, **Définir la valeur**, ou
@@ -55,12 +58,12 @@ valeur, **Échap** efface la recherche, **Ctrl+F** y revient.
 **Paramètres** est réservé aux administrateurs du domaine : il est grisé pour tout autre compte (son
 info-bulle dit pourquoi), sans domaine, et pour un annuaire qu'on ne peut pas écrire.
 
-![La fenêtre Settings](../assets/screenshots/09-configuration-window.fr.png)
+![La fenêtre Paramètres](../assets/screenshots/09-configuration-window.fr.png)
 
 
 ## Quand elle est lue
 
-Avec le domaine (`Get-PSGPODirectory`), à l'ouverture de la fenêtre ou de la fenêtre Settings, et
+Avec le domaine (`Get-PSGPODirectory`), à l'ouverture de la fenêtre ou de la fenêtre Paramètres, et
 par chaque commande à laquelle on donne un annuaire. `Get-PSGPOConfiguration` montre d'où elle
 vient :
 

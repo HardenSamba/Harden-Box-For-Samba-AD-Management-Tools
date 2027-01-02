@@ -5,7 +5,7 @@ function Register-OADUCDhcpServer {
         lists it.
     .DESCRIPTION
         The server is written to the configuration of the domain (Dhcp.Servers of
-        SYSVOL\<domain>\OADUC\Configuration.psd1), which only the administrators of the domain can
+        SYSVOL\<domain>\HMAD\Directory.psd1), which only the administrators of the domain can
         write; registered again under its name, it is replaced. Its secrets are never written: the
         user name of the API of Kea and the name of the key of OMAPI are, the console asks the
         password or the secret, Get-OADUCDhcpServer takes them (-KeaCredential, -OmapiKey). The DHCP
@@ -109,12 +109,12 @@ function Register-OADUCDhcpServer {
         $problems = @(Test-OADUCDhcpServerData -Server @($entry))
         if ($problems.Count) { throw ($problems -join ' ') }
         $entries = [System.Collections.Generic.List[object]]::new()
-        foreach ($each in @((Get-OADUCConfigurationData).Dhcp.Servers)) {
+        foreach ($each in @((Get-OADUCConfigurationData -Directory $Directory).Dhcp.Servers)) {
             if ($each -is [System.Collections.IDictionary] -and "$($each['Name'])".Trim() -eq $entry.Name) { continue }
             if ($null -ne $each) { $entries.Add($each) }
         }
         $entries.Add($entry)
-        if (-not $PSCmdlet.ShouldProcess($Directory.GetConfigurationPath(), "Register the DHCP server $($entry.Name) ($($entry.Kind))")) { return }
+        if (-not $PSCmdlet.ShouldProcess($Directory.GetConfigurationTarget(), "Register the DHCP server $($entry.Name) ($($entry.Kind))")) { return }
         Save-OADUCDhcpServerEntry -Directory $Directory -Entry $entries.ToArray()
     } catch {
         $PSCmdlet.ThrowTerminatingError([System.Management.Automation.ErrorRecord]::new([System.InvalidOperationException]::new($_.Exception.GetBaseException().Message, $_.Exception), 'OADUCRegisterDhcpServer', 'WriteError', $Name))

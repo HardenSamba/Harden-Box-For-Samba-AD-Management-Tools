@@ -1,17 +1,21 @@
 <#
     Configuration of HMAD: Resources/Configuration.psd1 of the module (every key, with its
     default), then the configuration of the domain, which only holds the keys it changes:
-    Configuration.psd1 in SYSVOL\<domain>\OADUC on the domain controller the console reads the
-    domain from (OADUCDirectory.ReadConfigurationFile). One configuration for every console of the
-    domain, written by its administrators: SYSVOL lets Authenticated Users read it and only the
-    administrators write it, so a technician cannot give itself another one. There is no
+    Directory.psd1 in SYSVOL\<domain>\HMAD on the domain controller the console reads the domain
+    from (OADUCDirectory.ReadConfigurationFile); while it is not there, the former file is read,
+    SYSVOL\<domain>\OADUC\Configuration.psd1 (Move-HMADConfiguration). One configuration for every
+    console of the domain, written by its administrators: SYSVOL lets Authenticated Users read it and
+    only the administrators write it, so a technician cannot give itself another one. There is no
     configuration of the user, and no local file says where the configuration is: the domain does.
 
     Both files are read as data (Import-PowerShellDataFile), never run. A configuration of the
     domain that cannot be read, holds a wrong value or needs a newer console (Console.
     MinimumVersion) is reported and left out: the defaults apply. A setting this console does not
     know (a newer console wrote it) is left out with a warning, the others are used, and it is kept
-    when the configuration is saved again. The configuration in use is the one of the last
+    when the configuration is saved again.
+
+    Each directory read has its own (Get-OADUCConfigurationState -Directory): one session can work on
+    several domains. The one in use, for the code that has no directory, is the one of the last
     directory read (Get-OADUCDirectory, or a command given -Directory); without one, the defaults.
 #>
 
@@ -29,24 +33,44 @@ function Get-OADUCDefaultConfigurationPath {
 # Problem (why it is not used).
 $script:OADUCConfigurationState = @{ Directory = $null; Path = $null; Exists = $false; Override = @{}; Unknown = @{}; Problem = $null }
 
-# The configuration of the domain in use, and the same set in another runspace of the module (the
-# worker of a console, OADUCWindowOperation.ps1): the window and its worker use one configuration.
+# The one of each directory read, for a session that works on several domains (two tools of HMAD, two
+# directories of a script): a change made with a directory is checked with the configuration of its
+# domain, and written to the audit log of its domain, whichever was read last. Freed with the
+# directory.
+$script:OADUCConfigurationStateTable = [System.Runtime.CompilerServices.ConditionalWeakTable[object, hashtable]]::new()
+
+# The configuration of the domain of $Directory; without one, the one in use.
 function Get-OADUCConfigurationState {
     [CmdletBinding()]
     [OutputType([hashtable])]
-    param()
+    param([AllowNull()] [OADUCDirectory]$Directory)
 
-    $script:OADUCConfigurationState
+    $state = $script:OADUCConfigurationState
+    if (-not $Directory -or [object]::ReferenceEquals($state.Directory, $Directory)) { return $state }
+    $own = $null
+    if ($script:OADUCConfigurationStateTable.TryGetValue($Directory, [ref]$own)) { return $own }
+    # Never the one of another domain. The one in use without a directory is of none: the defaults.
+    if ($state.Directory) { Read-OADUCDomainConfiguration -Directory $Directory } else { $state }
 }
+
+# Puts a configuration in use, or gives it to $Directory, which then does not read it: in the worker of
+# a console (OADUCWindowOperation.ps1), which has the configuration of its window, and for another
+# object of the same domain.
 function Set-OADUCConfigurationState {
     [CmdletBinding()]
-    param([Parameter(Mandatory)] [hashtable]$State)
+    param(
+        [Parameter(Mandatory)] [hashtable]$State,
+        [AllowNull()] [OADUCDirectory]$Directory
+    )
 
-    $script:OADUCConfigurationState = $State
+    if (-not $Directory) { $script:OADUCConfigurationState = $State; return }
+    $own = $State.Clone()
+    $own.Directory = $Directory
+    $script:OADUCConfigurationStateTable.AddOrUpdate($Directory, $own)
 }
 
-# Reads the configuration of the domain of $Directory, used from now on; nothing again for the
-# same directory unless -Force. Without a directory: the defaults of the module.
+# Puts the configuration of the domain of $Directory in use, from now on: read the first time for a
+# directory, and again with -Force. Without a directory: the defaults of the module.
 function Use-OADUCDomainConfiguration {
     [CmdletBinding()]
     param(
@@ -54,16 +78,30 @@ function Use-OADUCDomainConfiguration {
         [switch]$Force
     )
 
-    if (-not $Force -and $Directory -and [object]::ReferenceEquals($script:OADUCConfigurationState.Directory, $Directory)) { return }
+    if (-not $Force -and $Directory) {
+        if ([object]::ReferenceEquals($script:OADUCConfigurationState.Directory, $Directory)) { return }
+        $own = $null
+        if ($script:OADUCConfigurationStateTable.TryGetValue($Directory, [ref]$own)) { $script:OADUCConfigurationState = $own; return }
+    }
+    $script:OADUCConfigurationState = Read-OADUCDomainConfiguration -Directory $Directory
+}
+
+# Reads the configuration of the domain of $Directory, kept for it, whether it is put in use or not.
+function Read-OADUCDomainConfiguration {
+    [CmdletBinding()]
+    [OutputType([hashtable])]
+    param([AllowNull()] [OADUCDirectory]$Directory)
+
     $state = @{ Directory = $Directory; Path = $null; Exists = $false; Override = @{}; Unknown = @{}; Problem = $null }
     if ($Directory) {
         $state.Path = $Directory.GetConfigurationPath()
         try {
-            $bytes = $Directory.ReadConfigurationFile()
+            # The file really read: the new one or the former one, also when the read fails.
+            try { $bytes = $Directory.ReadConfigurationFile() } finally { $state.Path = $Directory.GetConfigurationPath() }
             if ($bytes) {
                 $state.Exists = $true
                 $defaults = Import-PowerShellDataFile -LiteralPath (Get-OADUCDefaultConfigurationPath)
-                $split = Split-OADUCUnknownSetting -Defaults $defaults -Override (ConvertFrom-OADUCConfigurationByte -Bytes $bytes)
+                $split = Split-OADUCUnknownSetting -Defaults $defaults -Override (ConvertFrom-OADUCConfigurationByte -Bytes $bytes -Name (Get-OADUCConfigurationFileName -Path $state.Path))
                 $state.Unknown = $split.Unknown
                 if ($split.Unknown.Count) {
                     Write-Warning "The configuration of the domain $($state.Path) has settings this console does not know, left out (a newer version of HMAD wrote them): $(@($split.Unknown.Keys | Sort-Object) -join ', ')."
@@ -85,15 +123,40 @@ function Use-OADUCDomainConfiguration {
             $state.Problem = $_.Exception.Message
             Write-Warning "The configuration of the domain $($state.Path) is not used: $($state.Problem)"
         }
+        # The other objects of the same domain, on the same domain controller (the pages of one window,
+        # each with its own), have what was just read: changed in one page, changed for all. Not what
+        # this one could not read, with another account for example: they keep what they have.
+        if ($Directory -is [OADUCLdapDirectory] -and -not $state.Problem) {
+            foreach ($other in @($script:OADUCConfigurationStateTable)) {
+                if (-not [string]::Equals($other.Key.Server, $Directory.Server, [System.StringComparison]::OrdinalIgnoreCase)) { continue }
+                if (-not [string]::Equals($other.Key.DomainName, $Directory.DomainName, [System.StringComparison]::OrdinalIgnoreCase)) { continue }
+                foreach ($key in 'Path', 'Exists', 'Override', 'Unknown', 'Problem') { $other.Value[$key] = $state[$key] }
+            }
+        }
+        $script:OADUCConfigurationStateTable.AddOrUpdate($Directory, $state)
     }
-    $script:OADUCConfigurationState = $state
+    $state
+}
+
+# The name of the file of a configuration, from its path as shown (GetConfigurationPath).
+function Get-OADUCConfigurationFileName {
+    [CmdletBinding()]
+    [OutputType([string])]
+    param([AllowEmptyString()] [string]$Path)
+
+    $match = [regex]::Match($Path, '[^\\/]+\.psd1')
+    if ($match.Success) { $match.Value } else { 'Directory.psd1' }
 }
 
 # The keys of a configuration file, read as data from its bytes.
 function ConvertFrom-OADUCConfigurationByte {
     [CmdletBinding()]
     [OutputType([hashtable])]
-    param([Parameter(Mandatory)] [byte[]]$Bytes)
+    param(
+        [Parameter(Mandatory)] [byte[]]$Bytes,
+        # The file, for the messages.
+        [string]$Name = 'Directory.psd1'
+    )
 
     $local = Join-Path ([System.IO.Path]::GetTempPath()) "OADUC-$([guid]::NewGuid()).psd1"
     try {
@@ -101,7 +164,7 @@ function ConvertFrom-OADUCConfigurationByte {
         Import-PowerShellDataFile -LiteralPath $local -ErrorAction Stop
     } catch {
         # Not the temporary file in the message.
-        throw "it is not PowerShell data: $($_.Exception.Message.Replace($local, 'Configuration.psd1'))"
+        throw "it is not PowerShell data: $($_.Exception.Message.Replace($local, $Name))"
     } finally {
         # Even under -WhatIf (any command that reads the domain): a copy to read, not a change.
         Remove-Item -LiteralPath $local -Force -ErrorAction SilentlyContinue -WhatIf:$false
@@ -217,13 +280,14 @@ function Test-OADUCConfiguration {
     }
 }
 
-# The configuration in use: the defaults, with the configuration of the domain over them.
+# The defaults, with the configuration of the domain of $Directory over them (the one in use without a
+# directory). The code that has a directory gives it: another domain may be in use.
 function Get-OADUCConfigurationData {
     [CmdletBinding()]
     [OutputType([hashtable])]
-    param()
+    param([AllowNull()] [OADUCDirectory]$Directory)
 
-    Merge-OADUCConfiguration -Base (Import-PowerShellDataFile -LiteralPath (Get-OADUCDefaultConfigurationPath)) -Override $script:OADUCConfigurationState.Override
+    Merge-OADUCConfiguration -Base (Import-PowerShellDataFile -LiteralPath (Get-OADUCDefaultConfigurationPath)) -Override (Get-OADUCConfigurationState -Directory $Directory).Override
 }
 
 # The console shows what the account does not manage, greyed (View.ShowUnmanaged), or only what it
@@ -231,9 +295,9 @@ function Get-OADUCConfigurationData {
 function Test-OADUCUnmanagedShown {
     [CmdletBinding()]
     [OutputType([bool])]
-    param()
+    param([AllowNull()] [OADUCDirectory]$Directory)
 
-    [bool](Get-OADUCConfigurationData).View.ShowUnmanaged
+    [bool](Get-OADUCConfigurationData -Directory $Directory).View.ShowUnmanaged
 }
 
 # Whether the configuration of the domain shows the account of $Directory only what it manages: an
@@ -245,7 +309,7 @@ function Test-OADUCUnmanagedHidden {
     param([AllowNull()] [OADUCDirectory]$Directory)
 
     if (-not $Directory -or $null -eq $Directory.ManagerSids) { return $false }
-    $configuration = Get-OADUCConfigurationData
+    $configuration = Get-OADUCConfigurationData -Directory $Directory
     if (-not $configuration.View.ShowUnmanaged) { return $true }
     $groups = @("$($configuration.View.HideUnmanagedFor)" -split ',' | ForEach-Object { $_.Trim() } | Where-Object { $_ })
     foreach ($group in $groups) {
@@ -271,8 +335,10 @@ $script:OADUCConfigurationGroupSetting = @('Audit.Purgers', 'Audit.Readers', 'Au
 function Get-OADUCConfigurationSetting {
     [CmdletBinding()]
     param(
-        # The values the domain sets, by key; those of the configuration in use when not given.
-        [hashtable]$Override
+        # The values the domain sets, by key; those of the configuration of $Directory (the one in use
+        # without a directory) when not given.
+        [hashtable]$Override,
+        [AllowNull()] [OADUCDirectory]$Directory
     )
 
     $paths = @{ Default = Get-OADUCDefaultConfigurationPath }
@@ -293,7 +359,7 @@ function Get-OADUCConfigurationSetting {
         if (-not $text) { $pending.Clear() }
     }
 
-    if (-not $PSBoundParameters.ContainsKey('Override')) { $Override = ConvertTo-OADUCFlatConfiguration -Data $script:OADUCConfigurationState.Override }
+    if (-not $PSBoundParameters.ContainsKey('Override')) { $Override = ConvertTo-OADUCFlatConfiguration -Data (Get-OADUCConfigurationState -Directory $Directory).Override }
     $defaults = ConvertTo-OADUCFlatConfiguration -Data (Import-PowerShellDataFile -LiteralPath $paths.Default)
     foreach ($key in @($defaults.Keys | Sort-Object)) {
         $default = $defaults[$key]
@@ -406,7 +472,7 @@ function Save-OADUCDomainConfiguration {
     # What is kept as it is (the settings of the add-ons, those of a newer console) is that of this
     # domain: the module may have read another directory since.
     if (-not [object]::ReferenceEquals($script:OADUCConfigurationState.Directory, $Directory)) { Use-OADUCDomainConfiguration -Directory $Directory -Force -WarningAction SilentlyContinue }
-    $state = $script:OADUCConfigurationState
+    $state = Get-OADUCConfigurationState -Directory $Directory
     if (-not $PSBoundParameters.ContainsKey('AddOns')) { $AddOns = if ($state.Override.AddOns -is [hashtable]) { $state.Override.AddOns } else { @{} } }
     $override = ConvertFrom-OADUCFlatConfiguration -Flat $Values
     if ($AddOns.Count) { $override['AddOns'] = $AddOns }
@@ -420,7 +486,8 @@ function Save-OADUCDomainConfiguration {
         $override = ConvertFrom-OADUCFlatConfiguration -Flat $all
         if ($AddOns.Count) { $override['AddOns'] = $AddOns }
     }
-    $path = $Directory.GetConfigurationPath()
+    # The folder HMAD, whatever the file read: the former one stays as it is.
+    $path = $Directory.GetConfigurationTarget()
     if (-not $PSCmdlet.ShouldProcess($path, 'Save the configuration of the domain')) { return }
     $by = if ($Directory.Account) { $Directory.Account } else { [Environment]::UserName }
     $text = "# Configuration of HMAD for the domain $($Directory.DomainName), for every console of the domain:`r`n" +
@@ -450,8 +517,18 @@ function Initialize-OADUCDomainConfiguration {
     param([Parameter(Mandatory)] [OADUCDirectory]$Directory)
 
     Use-OADUCDomainConfiguration -Directory $Directory
-    $state = $script:OADUCConfigurationState
+    $state = Get-OADUCConfigurationState -Directory $Directory
     if ($state.Exists -or $state.Problem -or $Directory.IsReadOnly -or -not $Directory.IsDomainAdministrator) { return $false }
+    # Read again just before: another console may have created it, or moved the former one, since.
+    Use-OADUCDomainConfiguration -Directory $Directory -Force
+    $state = Get-OADUCConfigurationState -Directory $Directory
+    if ($state.Exists -or $state.Problem) { return $false }
+    # On the PDC emulator only: on another one, the configuration of the domain may not be copied yet, and an
+    # empty one would be read in place of a former one once it is (Samba does not replicate SYSVOL).
+    if ($Directory -is [OADUCLdapDirectory] -and -not $Directory.IsPdcEmulator()) {
+        Write-Verbose "No configuration in $($state.Path): an empty one is created on the PDC emulator only."
+        return $false
+    }
     try {
         Save-OADUCDomainConfiguration -Directory $Directory -Values @{} -Confirm:$false
     } catch {

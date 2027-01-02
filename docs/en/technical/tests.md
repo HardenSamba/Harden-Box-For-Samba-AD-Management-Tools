@@ -36,8 +36,16 @@ Invoke-Pester -Configuration $Config
 | `HMAD.Module.tests.ps1` | one module: its public functions, no function nor class defined twice, its license and its credits, the section of `CHANGELOG.md` for its version |
 | `HMAD.Gui.tests.ps1` | the real window of `Start-HMAD`: each tool in it with its own variables, left as it was, a tool that cannot open, the theme and the language of every tool, About |
 | `HMAD.CentralStore.tests.ps1` | the central store: when the console proposes it, its window, a product that fails, the menu of the domain |
+| `HMAD.Configuration.tests.ps1`, `HMAD.MoveConfiguration.tests.ps1` | the configurations of the domain in the folder HMAD of SYSVOL: read there, else in the former folders, a file that cannot be read, `Move-HMADConfiguration` |
+| `HMAD.ConfigurationState.tests.ps1` | two domains in one session: each directory keeps its own configuration, freed with it, in the workers too |
+| `HMAD.Locator.tests.ps1` | the domain controllers of a domain from its DNS name, against DNS and TCP servers the tests make on this computer: a truncated answer, a wrong one, a loop in the names, no answer, the priorities, the PDC emulator first |
+| `HMAD.Connection.tests.ps1` | `-DomainName` of the consoles and the commands: the domain read is the one asked for, with the same account |
+| `HMAD.ConnectionBar.tests.ps1` | the bar of the connection in every console: another domain, another domain controller, from the sample directory and after a reading that failed, what it refuses, its worker, the memory; in the window of `Start-HMAD`, two tools on two domains |
+| `HMAD.FormTarget.tests.ps1` | the domain controller `Import-HMADForm`, `Remove-HMADForm` and `Export-HMADForm` work on: the PDC emulator, or the one of `-Server`, nothing written when it does not answer |
+| `HMAD.UserFolder.tests.ps1`, `HMAD.FolderTakeOver.tests.ps1` | the folders of the user: no test in those of the person who runs them, the former folders taken over (both there, no right to write, several consoles at once, the variables) |
 | `HMAD.LdapReferral.tests.ps1` | a domain controller that refers a change to another one: an error and nothing in the audit log, for each kind of change; no request that writes sent without `Send-HMADLdapChange` |
-| `HMAD.Ldap.tests.ps1` | the commands named after the modules GroupPolicy and ActiveDirectory, called as the scripts written for these modules call them, against a domain controller only |
+| `HMAD.Ldap.tests.ps1` | the commands named after the modules GroupPolicy and ActiveDirectory, called as the scripts written for these modules call them, and the files of the folder `HMAD` of SYSVOL, against a domain controller only |
+| `HMAD.TwoControllers.tests.ps1` | which domain controller HMAD works on, and which one gets the forms and the configuration, between two domain controllers only (`CI/Start-SambaReplicationLab.sh`) |
 | `HMAD.Release.tests.ps1` | the build reproducible, the package of a release (SHA256SUMS, signature, catalog), the rules of the workflows |
 | `PSGPOTools.Public.tests.ps1` | the commands exported |
 | `PSGPOTools.Update.tests.ps1` | the versions of HMAD and `Test-PSGPOUpdate` (the releases of GitHub mocked) |
@@ -62,7 +70,9 @@ renamed, applied directly and through the groups, a change made meanwhile refuse
 console finds compared with `msDS-ResultantPSO`; then they delete them. The commands named after
 GroupPolicy and ActiveDirectory (`HMAD.Ldap.tests.ps1`) write in units and GPOs named `HMAD Tests ...`,
 deleted at the end: at the root of the domain, or below the unit whose distinguished name is in
-`HMAD_TEST_OU`.
+`HMAD_TEST_OU`. They also write and delete the files of the folder `HMAD` of SYSVOL, only in a domain
+that has none of them; a configuration without any setting, as HMAD makes it, is put aside, then put back.
+And only on the PDC emulator, where these commands write without `-Server`.
 
 With `PSGPOTOOLS_TEST_LAB_SCRIPTS=1` too (Linux), they run the Linux scripts of the
 [lab](../getting-started/lab.md), `New-PSGPOTierLab.ps1` and `Grant-PSGPOTierDelegation.ps1`, twice
@@ -96,7 +106,7 @@ failed, skipped, not run) to the summary of its job on GitHub (`GITHUB_STEP_SUMM
 
 ## CI
 
-`.github/workflows/ci.yml` runs seven jobs on each push to `master` and `main`, and on each pull request
+`.github/workflows/ci.yml` runs eight jobs on each push to `master` and `main`, and on each pull request
 (with the rights to read the repository only; the actions pinned to a commit, Pester, PSScriptAnalyzer
 and the site generator to a version):
 
@@ -105,8 +115,8 @@ and the site generator to a version):
 | `build` | builds the module once (`CI/03_Build.ps1`), checks its manifest is the one of the repository, and gives it to the other jobs (the artifact `module`): they test this one, and the release publishes it |
 | `test` | builds the module again on Windows and checks it is the same bytes (the build is reproducible), PSScriptAnalyzer on `Code/` and `OADUC/Code/` (`PSScriptAnalyzerSettings.psd1`: no error, no warning), then every test on `windows-latest`, a run for each suite; the windows must run (`-RequireRun`) |
 | `test-linux` | every test on `ubuntu-latest` (Avalonia on Xvfb), a run for each suite; the windows must run |
-| `test-samba` | the tests that write to a domain, against a Samba AD DC provisioned on the runner (`CI.TEST`, Ubuntu 24.04 and 26.04), with a Kerberos ticket of its administrator; the reading of the domain, the scripts of the lab, the approval, the changes, the password policies, the tests of the directory and the commands named after GroupPolicy and ActiveDirectory must run |
-| `test-replication` | `OADUC.Replication.tests.ps1` between two Samba AD domain controllers on the runner (Ubuntu 26.04), each in network and mount namespaces of its own |
+| `test-samba` | the tests that write to a domain, against a Samba AD DC provisioned on the runner (`CI.TEST`, Ubuntu 24.04 and 26.04), with a Kerberos ticket of its administrator; the reading of the domain, the scripts of the lab, the approval, the changes, the password policies, the tests of the directory and the commands named after GroupPolicy and ActiveDirectory, with the files of the folder `HMAD` of SYSVOL, must run |
+| `test-replication` | `OADUC.Replication.tests.ps1` and `HMAD.TwoControllers.tests.ps1` between two Samba AD domain controllers on the runner (Ubuntu 26.04), each in network and mount namespaces of its own |
 | `test-windows-dns` | `OADUC.DnsServer.tests.ps1` on the DNS server of Windows installed on the runner, which is not a domain controller: a zone moved between the partitions, or put in Active Directory, is not tested there |
 | `test-dhcp` | the tests of the DHCP servers of the directory, against Kea and ISC dhcpd installed on the runner (Ubuntu 24.04); both must run |
 | `test-debian` | the Debian packages (`CI/06_Debian.ps1`) and their APT repository, signed with a key of the job (`CI/07_AptRepository.ps1`); then, in a new container of Debian 12 and 13 and of Ubuntu 24.04 and 26.04, `CI/Test-DebianPackage.sh`: `apt` refuses an index that was changed, installs HMAD, the command `hmad` opens the window, a purge leaves nothing |

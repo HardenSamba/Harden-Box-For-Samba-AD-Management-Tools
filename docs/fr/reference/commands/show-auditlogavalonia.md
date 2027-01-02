@@ -7,7 +7,7 @@ _L'aide de la commande, telle que `Get-Help Show-AuditLogAvalonia -Full` la donn
 ## Syntaxe
 
 ```powershell
-Show-AuditLogAvalonia [-Path <string>] [-Server <string>] [-Credential <pscredential>] [-UseSsl] [-Language <string>] [<CommonParameters>]
+Show-AuditLogAvalonia [-Path <string>] [-Server <string>] [-Credential <pscredential>] [-UseSsl] [-Language <string>] [-DomainName <string>] [<CommonParameters>]
 Show-AuditLogAvalonia -Directory <GPOToolsDirectory> [-Path <string>] [-Language <string>] [<CommonParameters>]
 ```
 
@@ -74,6 +74,14 @@ Language of the interface: en-US, or a language of Resources/Strings (fr-FR); by
 | Type | Obligatoire | Position | Valeur par défaut | Accepte le pipeline |
 |---|---|---|---|---|
 | `String` | Non | Nommé | `[cultureinfo]::CurrentUICulture.Name` | Non |
+
+### -DomainName
+
+Domain to open, by its DNS name: one this computer may not be in. Its domain controllers are found in the DNS, the PDC emulator first (see Get-PSGPODirectory).
+
+| Type | Obligatoire | Position | Valeur par défaut | Accepte le pipeline |
+|---|---|---|---|---|
+| `String` | Non | Nommé | Aucune | Non |
 
 ## Exemples
 

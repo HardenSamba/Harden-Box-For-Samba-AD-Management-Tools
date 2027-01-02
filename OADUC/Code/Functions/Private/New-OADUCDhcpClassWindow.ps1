@@ -30,6 +30,9 @@ $(Get-OADUCWindowResourceXaml)
                 <TextBlock Name='classServerTextBlock' FontSize='12' TextWrapping='Wrap' Foreground='{DynamicResource SecondaryTextBrush}'/>
             </StackPanel>
         </Grid>
+        <TabControl Name='classTabs' Classes='form'>
+        <TabItem Name='classGeneralTab' Header='General' Tag='General'>
+        <StackPanel Spacing='8' Margin='0,8,0,0'>
         <Grid ColumnDefinitions='*,12,*'>
             <StackPanel Grid.Column='0' Spacing='4'>
                 <TextBlock Text='Display name:'/>
@@ -53,6 +56,9 @@ $(Get-OADUCWindowResourceXaml)
             </StackPanel>
         </Grid>
         <TextBlock Name='classHexTextBlock' FontSize='12' TextWrapping='Wrap' Foreground='{DynamicResource SecondaryTextBrush}'/>
+        </StackPanel>
+        </TabItem>
+        </TabControl>
         <TextBlock Name='classErrorTextBlock' TextWrapping='Wrap' Foreground='#C42B1C'/>
         <StackPanel Orientation='Horizontal' HorizontalAlignment='Right' Spacing='8' Margin='0,8,0,0'>
             <Button Name='classOkButton' Content='OK' MinWidth='96' HorizontalContentAlignment='Center' IsDefault='True'/>
@@ -78,6 +84,7 @@ function New-OADUCDhcpClassWindow {
     Set-OADUCWindowIcon -Window $window
     Register-OADUCThemeWindow -Window $window
     $ui = Get-OADUCAvaloniaNamedControl -Root $window -Xaml $xaml
+    Initialize-HMADFormTab -Tabs $ui.classTabs -SameHeight
 
     $state = @{ Window = $window; Ui = $ui; DhcpServer = $DhcpServer; Class = $Class; OnSaved = $OnSaved; Saved = $null }
     $window.Tag = $state
@@ -105,7 +112,7 @@ function New-OADUCDhcpClassWindow {
     }
     $ui.classOkButton.Add_Click({ param($control) Invoke-OADUCDhcpClassWindowOk -State ([Avalonia.Controls.TopLevel]::GetTopLevel($control).Tag) })
     $ui.classCancelButton.Add_Click({ param($control) [Avalonia.Controls.TopLevel]::GetTopLevel($control).Close() })
-    $window.add_Opened({ param($opened) $null = $opened.Tag.Ui.classNameTextBox.Focus() })
+    $window.add_Opened({ param($opened) Show-HMADFormStart -Control $opened.Tag.Ui.classNameTextBox })
     # The form as the domain wants it (Forms.json).
     $state.Form = Initialize-HMADForm -Name 'DhcpClass' -Directory $DhcpServer.Directory -Ui $ui -Action $(if ($Class) { 'Edit' } else { 'New' }) -Window $window -ErrorBlock $ui.classErrorTextBlock
     $window
@@ -124,17 +131,20 @@ function Invoke-OADUCDhcpClassWindowOk {
     $data = "$($ui.classDataTextBox.Text)".Trim()
     $common = @{ Description = "$($ui.classDescriptionTextBox.Text)".Trim(); PassThru = $true; ErrorAction = 'Stop'; Confirm = $false }
     if ($ui.classFormatComboBox.SelectedIndex -eq 1) { $common.DataHex = $data } else { $common.Data = $data }
+    # The field a check is about, shown when it refuses it.
+    $wrong = $null
     try {
-        if (-not $data) { throw (Get-OADUCText 'Give what the clients of the class send.') }
+        if (-not $data) { $wrong = $ui.classDataTextBox; throw (Get-OADUCText 'Give what the clients of the class send.') }
         if ($State.Class) {
             $State.Saved = Set-OADUCDhcpClass -Class $State.Class @common
         } else {
-            if (-not $name) { throw (Get-OADUCText 'The name of the class is required.') }
+            if (-not $name) { $wrong = $ui.classNameTextBox; throw (Get-OADUCText 'The name of the class is required.') }
             $type = if ($ui.classTypeComboBox.SelectedIndex -eq 1) { 'Vendor' } else { 'User' }
             $State.Saved = Add-OADUCDhcpClass -DhcpServer $State.DhcpServer -Name $name -Type $type @common
         }
     } catch {
         $ui.classErrorTextBlock.Text = Get-OADUCText 'Not saved: {0}' $_.Exception.GetBaseException().Message
+        Show-HMADFormControl -Control $wrong
         Write-OADUCLogEntry -Level Error -Source 'DHCP' -Message "The class $name of $($State.DhcpServer.Name) is not saved." -ErrorRecord $_
         return
     }

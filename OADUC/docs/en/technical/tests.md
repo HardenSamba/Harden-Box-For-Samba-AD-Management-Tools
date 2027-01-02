@@ -66,6 +66,8 @@ variables `PSGPOTOOLS_*` for the Group Policy):
 | `OADUC_NO_ADDON=1` | no add-on installed is loaded: `OADUC.AddOn.tests.ps1` has its own |
 | `OADUC_LOG_PATH`, `OADUC_SKIP_SYSTEM_LOG=1` | the errors the tests make on purpose go to a technical log of their own, not to the log of the system |
 | `OADUC_SETTINGS_PATH` | the settings of the tests, not those of the user |
+| `OADUC_DATA_PATH` | the data of the tests (the local audit log), not those of the user |
+| `HMAD_USER_PATH` | a folder that stands for all the folders of the user (settings, data, cache, documents): a test without the variables above neither reads nor moves those of the person who runs it |
 
 The GUI tests need the Avalonia runtime: `./HMAD/Avalonia/Get-AvaloniaBinaries.ps1` installs it
 in the module. Without it they are skipped, with a warning.

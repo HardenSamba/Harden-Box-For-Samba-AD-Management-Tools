@@ -27,6 +27,9 @@ InModuleScope -ModuleName HMAD {
                 'Number', 'Boolean', 'Accounts', 'Audit', 'Text', 'Choice', 'MultiText', 'Bitmask', 'RegistryValue') {
                 [void]$Keys.Add($Key)
             }
+            # Why LDAP is not available.
+            $Platform = Get-Content -Raw -LiteralPath (Join-Path $PSScriptRoot '..' '..' 'Code' 'Functions' 'Private' 'Get-PSGPOPlatform.ps1')
+            [void]$Keys.Add([regex]::Match($Platform, "(?m)^    '(The OpenLDAP client library .+)'").Groups[1].Value)
         }
         AfterAll { $null = Set-PSGPOLanguage -Language 'en-US' }
 
@@ -49,9 +52,33 @@ InModuleScope -ModuleName HMAD {
 
         It 'Parses the windows once translated in <Language>' -ForEach $Languages {
             $null = Set-PSGPOLanguage -Language $Language
-            foreach ($Xaml in (Get-PSGPOManagerWindowXaml), (Get-PSGPOPasswordPolicyWindowXaml), (Get-PSGPOPasswordPolicyEditorXaml), (Get-HMADWindowXaml), (Get-PSGPOWmiFilterCreatorWindowXaml), (Get-PSGPOPolicyAnalyzerWindowXaml), (Get-PSGPOAuditLogWindowXaml)) {
+            foreach ($Xaml in (Get-PSGPOManagerWindowXaml), (Get-PSGPOPasswordPolicyWindowXaml), (Get-PSGPOPasswordPolicyEditorXaml), (Get-HMADWindowXaml), (Get-HMADConnectionBarXaml), (Get-PSGPOWmiFilterCreatorWindowXaml), (Get-PSGPOPolicyAnalyzerWindowXaml), (Get-PSGPOAuditLogWindowXaml)) {
                 { [xml](ConvertTo-PSGPOLocalizedXaml -Xaml $Xaml) } | Should -Not -Throw
             }
+        }
+    }
+
+    Describe 'The documentation in French' {
+        It 'Names a node, a tab, a button or a menu of the console as its French interface does' {
+            $Root = Join-Path $PSScriptRoot '..' '..'
+            $English = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::OrdinalIgnoreCase)
+            $French = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::OrdinalIgnoreCase)
+            foreach ($File in (Get-ChildItem (Join-Path $Root 'HMAD' 'Resources' 'Strings') -Filter 'fr-FR.psd1' -Recurse)) {
+                $Texts = Import-PowerShellDataFile -LiteralPath $File.FullName -SkipLimitCheck
+                foreach ($Key in $Texts.Keys) { [void]$English.Add($Key); [void]$French.Add($Texts[$Key]) }
+            }
+            # The commands have their help in English.
+            $Pages = Get-ChildItem (Join-Path $Root 'docs' 'fr') -Filter '*.md' -Recurse | Where-Object { $_.Directory.Name -ne 'commands' }
+            $Pages.Count | Should -BeGreaterThan 30
+            $Found = foreach ($Page in $Pages) {
+                $Text = (Get-Content -LiteralPath $Page.FullName -Raw) -replace '(?s)```.*?```'
+                foreach ($Match in [regex]::Matches($Text, '\*\*([^*]+)\*\*')) {
+                    $Name = $Match.Groups[1].Value -replace '\s+', ' '
+                    if ($English.Contains($Name) -and -not $French.Contains($Name)) { "$($Page.Name): $Name" }
+                }
+            }
+            # A value of -Loopback, and a button of the Policy Analyzer of Microsoft.
+            $Found | Where-Object { $_ -notin 'modeling-results.md: Replace', 'policy-analyzer.md: Compare to Effective State' } | Should -BeNullOrEmpty
         }
     }
 

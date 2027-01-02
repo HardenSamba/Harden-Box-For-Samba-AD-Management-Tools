@@ -7,7 +7,7 @@ pinned Avalonia runtime. `Resources/` is the folder `HMAD/OADUC/Resources/` of t
 ## The configuration of the domain
 
 A PowerShell data file (`.psd1`) in the SYSVOL of the domain:
-`\\<domain controller>\SYSVOL\<domain>\OADUC\Configuration.psd1`. It holds only the keys it
+`\\<domain controller>\SYSVOL\<domain>\HMAD\Directory.psd1`. It holds only the keys it
 changes; `Resources/Configuration.psd1` of the module has every key, with its default and the
 comment that describes it ([configuration reference](../reference/configuration.md)).
 
@@ -52,18 +52,20 @@ gives the values in use.
 
 ## The settings of the user
 
-Two files `settings.json`, in the folder of the configuration of the user (`%APPDATA%` on Windows,
-`~/.config` on Linux), one per part of HMAD. Each is a JSON object, UTF-8:
+One file, `settings.json`, for the whole of HMAD, in the folder `HMAD` of the configuration of the user
+(`%APPDATA%\HMAD` on Windows, `~/.config/HMAD` on Linux). It is a JSON object, UTF-8:
 
-| File | Key | What |
+| Read by | Key | What |
 |---|---|---|
-| `PSGPOTools/settings.json` | `Theme` | `Dark` or `Light`: the theme chosen with the **Dark mode** / **Light mode** button of any window of HMAD; without it, the theme of the system |
-| `PSGPOTools/settings.json` | `Language` | the language chosen in the header of `Start-HMAD`, which starts on it next time |
-| `OADUC/settings.json` | `ManagedOnly` | `true` or `false`: the button **What I manage** of the console of the users and computers |
+| every window | `Theme` | `Dark` or `Light`: the theme chosen with the **Dark mode** / **Light mode** button of any window of HMAD; without it, the theme of the system |
+| `Start-HMAD` | `Language` | the language chosen in the header of `Start-HMAD`, which starts on it next time |
+| the users and computers | `ManagedOnly` | `true` or `false`: the button **What I manage** of the console of the users and computers |
 
-A file that cannot be read is as no file. The settings are the user's own: those of the domain
-are in its configuration. `PSGPOTOOLS_SETTINGS_PATH` and `OADUC_SETTINGS_PATH` give other files (the
-tests set them).
+The Group Policy part keeps its own keys there too (the folder of the ADMX files, the one of the
+backups...). A change keeps every other key. A file that is not valid JSON is as no file; one that
+cannot be opened is not written over. The settings are the user's own: those of the domain are in its configuration.
+`PSGPOTOOLS_SETTINGS_PATH` gives another file for the Group Policy part, `Theme` and `Language`,
+`OADUC_SETTINGS_PATH` for `ManagedOnly` (the tests set them).
 
 ## The audit log
 
@@ -73,7 +75,7 @@ One JSON line per change, appended only, UTF-8, each line ending with a line fee
 |---|---|
 | the central log (`Audit.Path`) | `<tier>\<domain>-<yyyy-MM>-<account>-<computer>-oaduc.jsonl` |
 | the changes imported (`Import-OADUCAuditLog`) | `<tier>\<domain>-<yyyy-MM>-<account>-<computer>-oaduc-imported.jsonl` |
-| without `Audit.Path` | `Audit/<domain>-<yyyy-MM>.jsonl` in the data folder of the user |
+| without `Audit.Path` | `Audit/<domain>-<yyyy-MM>-oaduc.jsonl` in the folder `HMAD` of the data of the user |
 
 The month is the one of the change, in UTC. In a name, each character other than a letter, a
 digit, `.`, `-` or `_` is written `_` (`HARDENBOX\tiers1` is `HARDENBOX_tiers1`). `<tier>` is
@@ -99,7 +101,7 @@ A line, shown here on several lines (in the file it is one line):
   "AccountSid": "S-1-5-21-1004336348-1177238915-682003330-500",
   "Computer": "ADMIN01",
   "Action": "SaveConfiguration",
-  "Target": "\\\\dc.hardenbox.labo\\SYSVOL\\hardenbox.labo\\OADUC\\Configuration.psd1",
+  "Target": "\\\\dc.hardenbox.labo\\SYSVOL\\hardenbox.labo\\HMAD\\Directory.psd1",
   "ObjectClass": null,
   "ObjectName": null,
   "Tier": "Tier0",
@@ -132,7 +134,7 @@ one write. The reader checks each line with the previous one, the folder and the
 file: *Verified*, *Altered*, *Not chained*, *Tier differs*, *Owner differs*
 ([audit log](../features/audit-log.md)).
 
-A change that cannot be written to the log waits in `audit-waiting.jsonl`, in the folder of the
+A change that cannot be written to the log waits in `oaduc-audit-waiting.jsonl`, in the folder of the
 technical log: one JSON line per change, with `Folder` (the folder of the log), `Name` (its file)
 and `Line` (the line, not chained yet). The lines that wait are written first, with the next change.
 
@@ -147,7 +149,7 @@ The retention (`Invoke-OADUCAuditRetention`) puts the files of an old month in
 
 | | |
 |---|---|
-| Where | `%LOCALAPPDATA%\OADUC\Logs` (Windows), `~/.local/share/OADUC/Logs` (Linux, `$XDG_DATA_HOME/OADUC/Logs` when it is set) |
+| Where | `%LOCALAPPDATA%\HMAD\Logs` (Windows), `~/.local/share/HMAD/Logs` (Linux, `$XDG_DATA_HOME/HMAD/Logs` when it is set) |
 | Files | `oaduc-<yyyy-MM-dd>.log`, the day in UTC; UTF-8, LF |
 | What | `Log.Level`: `Error`, `Warning` (by default), `Information` (the commands that fail), `Verbose` (every command) |
 | How long | `Log.RetentionDays` days (30): the first time the console writes there, it deletes the files older than that; 0 keeps them |

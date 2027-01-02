@@ -344,7 +344,7 @@ jobs:
 
       - name: Test the commands named after GroupPolicy and ActiveDirectory against the domain
         if: always()
-        run: pwsh -NoProfile -Command "./CI/Invoke-Tests.ps1 -NoBuild -Path ./CI/tests/HMAD.Ldap.tests.ps1 -OutputPath TestResults-samba-hmad.xml -RequireRun 'The commands of GroupPolicy against a domain controller', 'The commands of ActiveDirectory against a domain controller'"
+        run: pwsh -NoProfile -Command "./CI/Invoke-Tests.ps1 -NoBuild -Path ./CI/tests/HMAD.Ldap.tests.ps1 -OutputPath TestResults-samba-hmad.xml -RequireRun 'The commands of GroupPolicy against a domain controller', 'The commands of ActiveDirectory against a domain controller', 'The files of the folder HMAD of a domain controller'"
 
       - name: Upload test results
         if: always()
@@ -356,6 +356,7 @@ jobs:
   test-replication:
     # The replication forced, one object replicated and a DNS zone moved between its partitions,
     # between two domain controllers of Samba AD on the runner, each in namespaces of its own.
+    # And which of the two the consoles, the forms and the configuration of the domain go to.
     needs: build
     runs-on: ubuntu-26.04
     timeout-minutes: 20
@@ -392,7 +393,7 @@ jobs:
           set -e
           cd "$GITHUB_WORKSPACE"
           echo "$CI_ADMIN_PASSWORD" | kinit administrator@REPL.TEST
-          pwsh -NoProfile -File ./CI/Invoke-Tests.ps1 -NoBuild -Path ./OADUC/CI/tests/OADUC.Replication.tests.ps1 -OutputPath TestResults-replication.xml -RequireRun 'Replication between two domain controllers'
+          pwsh -NoProfile -Command "./CI/Invoke-Tests.ps1 -NoBuild -Path ./OADUC/CI/tests/OADUC.Replication.tests.ps1, ./CI/tests/HMAD.TwoControllers.tests.ps1 -OutputPath TestResults-replication.xml -RequireRun 'Replication between two domain controllers', 'HMAD between two domain controllers'"
           TEST
           sudo nsenter -t "$(cat "$RUNNER_TEMP/repl/dc1/pid")" -n -m -u \
             sudo -u "$USER" env "PATH=$PATH" "HOME=$HOME" "GITHUB_WORKSPACE=$GITHUB_WORKSPACE" "CI_ADMIN_PASSWORD=$CI_ADMIN_PASSWORD" \

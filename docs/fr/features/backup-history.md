@@ -1,10 +1,10 @@
 # Sauvegardes et historique
 
 HMAD garde l'historique de chaque GPO sous forme de sauvegardes, dans un dossier de votre
-choix (par défaut `PSGPOTools Backups` dans vos documents). L'onglet **History** d'une GPO les
-montre en frise.
+choix (par défaut `HMAD Backups` dans vos documents, ou `PSGPOTools Backups`, son nom jusqu'à
+1.0.0-preview4, quand il est là). L'onglet **Historique** d'une GPO les montre en frise.
 
-![L'onglet History](../assets/screenshots/04-history.fr.png)
+![L'onglet Historique](../assets/screenshots/04-history.fr.png)
 
 ## Les sauvegardes
 
@@ -22,7 +22,7 @@ montre en frise.
 - Ce ne sont pas des sauvegardes GPMC : les commandes `Restore-GPO` et `Import-GPO` de Microsoft ne
   les lisent pas, celles de HMAD les lisent.
 
-**Back up now** (une GPO) et **Back up all GPOs** (celles que vous voyez) prennent le commentaire
+**Sauvegarder** (une GPO) et **Sauvegarder tous les GPO** (ceux que vous voyez) prennent le commentaire
 saisi au-dessus de la frise. La même chose en ligne de commande, pour une tâche planifiée :
 
 ```powershell
@@ -33,11 +33,11 @@ Backup-PSGPO -Path /srv/gpo-backups -Comment 'CHG-1024 : signature SMB'
 
 La plus ancienne d'abord, comme la branche d'un graphe git. Chaque nœud est une sauvegarde, avec
 sa date, ses versions (`ordinateur 3, utilisateur 0`) et ce qui a changé depuis le nœud précédent
-(`+ajoutés ~modifiés -retirés`) ; **Now** est la GPO telle qu'elle est, quand elle a changé depuis
-sa dernière sauvegarde. Sélectionnez un nœud pour voir ses changements paramètre par paramètre,
+(`+ajoutés ~modifiés -retirés`) ; **Maintenant** est la GPO telle qu'elle est, quand elle a changé
+depuis sa dernière sauvegarde. Sélectionnez un nœud pour voir ses changements paramètre par paramètre,
 avec la valeur avant (barrée) et après.
 
-Les changements sont ceux de l'onglet Settings : les stratégies par chemin de catégorie, les
+Les changements sont ceux de l'onglet Paramètres : les stratégies par chemin de catégorie, les
 paramètres de sécurité, les éléments de préférences (par leur `uid`), les autres fichiers par leur
 empreinte, et le nom, le statut, le filtrage de sécurité et les liens de la GPO. Les comptes sont
 comparés par SID : un groupe renommé n'est pas un changement, et les Admins du domaine d'un autre
@@ -50,7 +50,7 @@ Compare-PSGPOBackup -ReferenceBackup $Backups[1] -DifferenceBackup $Backups[0]
 
 ## Restaurer
 
-**Restore this version...** remet la GPO comme la sauvegarde la contient, comme `Restore-GPO` de
+**Restaurer cette version...** remet la GPO comme la sauvegarde la contient, comme `Restore-GPO` de
 GPMC :
 
 1. Les fichiers de la sauvegarde sont vérifiés par leur SHA-256 : un fichier manquant ou modifié
@@ -81,7 +81,7 @@ Les notes d'une sauvegarde sont rangées à côté d'elle, dans `notes.json` ; s
 fichiers ne changent jamais, si bien qu'une restauration les vérifie toujours. Sélectionnez un nœud
 pour les modifier : son commentaire, ses étiquettes, et deux cases :
 
-- **Approved version** : l'étiquette des versions approuvées (`Backup.ApprovedLabel` de la
+- **Version Approved** : l'étiquette des versions approuvées (`Backup.ApprovedLabel` de la
   configuration, `Approved` par défaut) ;
 - **Template** : l'étiquette des modèles de nouvelles GPO (`Backup.TemplateLabel`, `Template`).
 
@@ -102,7 +102,7 @@ dans la console, avec GPMC, `samba-tool`, un script, quel que soit l'auteur du c
 | État | |
 |---|---|
 | `InSync` | la GPO est sa version approuvée |
-| `Drifted` | elle a changé depuis : **Show the changes** les liste |
+| `Drifted` | elle a changé depuis : **Voir les modifications** les liste |
 | `NotApproved` | aucune sauvegarde ne porte encore l'étiquette approuvée |
 
 ```powershell
@@ -175,11 +175,19 @@ les sauvegardes sont gardées.
 
 ### 3. Les sauvegardes des consoles, copiées dedans
 
+Les sauvegardes d'un compte sont dans ses documents, dans `HMAD Backups` ou dans `PSGPOTools Backups`, le nom
+jusqu'à 1.0.0-preview4 :
+
 ```powershell
 $central = '\\fichiers.contoso.com\gpo-backups'               # Linux : là où il est monté
-Get-ChildItem "$HOME\Documents\PSGPOTools Backups" -Directory -Exclude Audit |
+$documents = [Environment]::GetFolderPath('MyDocuments')
+if (-not $documents) { $documents = $HOME }                   # Linux, un compte sans dossier Documents
+Get-Item "$documents/HMAD Backups", "$documents/PSGPOTools Backups" -ErrorAction Ignore |
+    Get-ChildItem -Directory -Exclude Audit |
     Copy-Item -Destination $central -Recurse
 ```
+
+Quand un autre dossier des sauvegardes a été choisi dans l'onglet **Historique**, donnez-le à `Get-Item`.
 
 ## Journal d'audit
 

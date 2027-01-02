@@ -147,7 +147,7 @@ InModuleScope -ModuleName HMAD {
             $Expires = [datetime]::new(2026, 12, 18, 7, 45, 10, [DateTimeKind]::Utc)
             $Computer = @{ objectClass = @('top', 'person', 'organizationalPerson', 'user', 'computer'); name = 'PAR-WS-001'; userAccountControl = '4096' }
             $Pages = @(New-OADUCPropertyPage -Attributes (New-TestAttribute ($Computer + @{ 'msLAPS-PasswordExpirationTime' = "$($Expires.ToFileTimeUtc())"; 'ms-Mcs-AdmPwdExpirationTime' = '0' })) -DomainName 'corp.contoso.com')
-            @($Pages.Name) | Should -Be @('General', 'Operating System', 'Member Of', 'Location', 'Managed By', 'LAPS', 'Object', 'Attributes')
+            @($Pages.Name) | Should -Be @('General', 'Operating System', 'Member Of', 'Location', 'Managed By', 'Object', 'LAPS', 'Attributes')
             (Get-TestField $Pages 'LAPS' 'Type').Value | Should -Be 'Windows LAPS'
             (Get-TestField $Pages 'LAPS' 'Current LAPS password expiration').Value | Should -Be (& $Time '2026-12-18 07:45:10')
             @((Get-TestPage $Pages 'LAPS').Fields.Label) | Should -Not -Contain 'LAPS password' -Because 'the password is read when it is asked for, by the window'
@@ -177,7 +177,7 @@ InModuleScope -ModuleName HMAD {
             (Get-TestField $Unit 'General' 'City').Value | Should -Be 'Paris'
             # What a container or the domain delegates, not the builtin domain.
             @((New-OADUCPropertyPage -Attributes (New-TestAttribute @{ objectClass = @('top', 'container') }) -DomainName 'corp.contoso.com').Name) | Should -Be @('General', 'Object', 'Delegation', 'Attributes')
-            @((New-OADUCPropertyPage -Attributes (New-TestAttribute @{ objectClass = @('top', 'domain', 'domainDNS') }) -DomainName 'corp.contoso.com' -Advanced).Name) | Should -Be @('General', 'Object', 'Delegation', 'Security', 'Attributes')
+            @((New-OADUCPropertyPage -Attributes (New-TestAttribute @{ objectClass = @('top', 'domain', 'domainDNS') }) -DomainName 'corp.contoso.com' -Advanced).Name) | Should -Be @('General', 'Object', 'Security', 'Delegation', 'Attributes')
             @((New-OADUCPropertyPage -Attributes (New-TestAttribute @{ objectClass = @('top', 'builtinDomain') }) -DomainName 'corp.contoso.com').Name) | Should -Be @('General', 'Object', 'Attributes')
             $Other = @(New-OADUCPropertyPage -Attributes (New-TestAttribute @{ objectClass = @('top', 'printQueue'); description = 'Floor 2' }) -DomainName 'corp.contoso.com')
             @($Other.Name) | Should -Be @('General', 'Object', 'Attributes')

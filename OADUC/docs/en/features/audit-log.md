@@ -65,7 +65,7 @@ from the console or its commands:
 The folder is `Audit.Path` of the [configuration of the domain](../reference/configuration.md): the
 window reads the domain once shown (`-Server`, else the domain of the computer). Without a domain,
 or when the configuration sets no folder, it is the folder `Audit` of the data of the account
-(`%LOCALAPPDATA%\OADUC\Audit` on Windows, `~/.local/share/OADUC/Audit` on Linux), which only its
+(`%LOCALAPPDATA%\HMAD\Audit` on Windows, `~/.local/share/HMAD/Audit` on Linux), which only its
 consoles write: the subtitle of the window says so. **Browse...** and **Refresh** read another
 folder, or the same one again.
 
@@ -132,7 +132,7 @@ New-SmbShare -Name ad-audit -Path D:\Shares\ad-audit -FullAccess 'BUILTIN\Admini
 
 ### 2. The roles, in the configuration of the domain
 
-In `Configuration.psd1` of the domain, the settings it changes only:
+In `Directory.psd1`, the configuration of the domain, the settings it changes only:
 
 ```powershell
 @{
@@ -147,7 +147,7 @@ In `Configuration.psd1` of the domain, the settings it changes only:
 ```
 
 The groups are names of groups of the domain, separated by commas. The file is
-`SYSVOL\<domain>\OADUC\Configuration.psd1` on the PDC emulator, where the consoles read it (Samba
+`SYSVOL\<domain>\HMAD\Directory.psd1` on the PDC emulator, where the consoles read it (Samba
 does not copy SYSVOL between domain controllers). An administrator of the domain writes it with the
 tool **Configuration** of `Start-HMAD` (`Show-OADUCConfiguration`,
 [its window](../reference/configuration.md#configuration-window)), or puts the file there by hand, as
@@ -157,9 +157,9 @@ configuration is left out (a wrong value: the defaults apply).
 === "Windows"
 
     ```powershell
-    $path = (Get-OADUCConfiguration -Directory (Get-OADUCDirectory)).DomainPath   # \\<PDC>\SYSVOL\<domain>\OADUC\Configuration.psd1
+    $path = (Get-OADUCConfiguration -Directory (Get-OADUCDirectory)).DomainPath   # \\<PDC>\SYSVOL\<domain>\HMAD\Directory.psd1
     New-Item -ItemType Directory -Path (Split-Path $path) -Force | Out-Null
-    Copy-Item .\Configuration.psd1 $path
+    Copy-Item .\Directory.psd1 $path
     ```
 
 === "Linux"
@@ -167,7 +167,7 @@ configuration is left out (a wrong value: the defaults apply).
     With the Kerberos ticket of an administrator of the domain:
 
     ```bash
-    smbclient //dc.hardenbox.labo/sysvol --use-kerberos=required -c 'mkdir hardenbox.labo\OADUC; put Configuration.psd1 hardenbox.labo\OADUC\Configuration.psd1'
+    smbclient //dc.hardenbox.labo/sysvol --use-kerberos=required -c 'mkdir hardenbox.labo\HMAD; put Directory.psd1 hardenbox.labo\HMAD\Directory.psd1'
     ```
 
 ### 3. The folders and their permissions
@@ -191,11 +191,12 @@ the log (*Share of the audit log prepared*).
 
 ### 4. The logs of the consoles, moved into it
 
-The changes the consoles wrote before, in the folder `Audit` of the data of their account:
+The changes the consoles wrote before, in the folder `Audit` of the data of their account. An account that
+used HMAD until 1.0.0-preview4 or OADUC opens `Start-HMAD` once before: it moves the former folder there.
 
 ```powershell
-Import-OADUCAuditLog -Path "$env:LOCALAPPDATA\OADUC\Audit" -WhatIf      # Windows
-Import-OADUCAuditLog -Path ~/.local/share/OADUC/Audit -Remove           # Linux
+Import-OADUCAuditLog -Path "$env:LOCALAPPDATA\HMAD\Audit" -WhatIf      # Windows
+Import-OADUCAuditLog -Path ~/.local/share/HMAD/Audit -Remove           # Linux
 ```
 
 Each change goes to a file of its account, computer and month, in the folder of the tier of its
@@ -221,8 +222,8 @@ on. Both can be on the same share: their folders are the same (`Tier0`, `Tier1`,
   `Archive\audit-<yyyy-MM>.zip`. Each follows the `Audit.RetentionMonths` of its own
   configuration: plan both.
 - The **permissions** come from the configuration of each: the directory has its own
-  (`SYSVOL\<domain>\OADUC\Configuration.psd1`), the Group Policy too
-  (`SYSVOL\<domain>\PSGPOTools\Configuration.psd1`). `Initialize-OADUCAuditShare` adds its permissions
+  (`SYSVOL\<domain>\HMAD\Directory.psd1`), the Group Policy too
+  (`SYSVOL\<domain>\HMAD\GroupPolicy.psd1`). `Initialize-OADUCAuditShare` adds its permissions
   to those of the folders already there, and `Initialize-PSGPOAuditShare` does the same: the
   approvers of the GPOs keep writing in `Tier0`, whichever runs last, and the same entry is not
   doubled.
@@ -247,7 +248,7 @@ The log is evidence: a technician must not change what it did, nor write in the 
   otherwise), or to the account that imported it. A line without `Seq` is *Not chained*: it is
   not checked.
 - **Nothing lost**: the change goes to the [log of the system](#system-log) first, then to the
-  share. A share that cannot be reached keeps the change in `audit-waiting.jsonl`, in the folder of
+  share. A share that cannot be reached keeps the change in `oaduc-audit-waiting.jsonl`, in the folder of
   the [technical log](#technical-log), written with the next change (a warning says how many
   wait).
 - **A file of its name someone else made** (a technician of the same tier can create a file in its
@@ -384,7 +385,7 @@ not of the domain:
 
 | | |
 |---|---|
-| Where | `%LOCALAPPDATA%\OADUC\Logs` (Windows), `~/.local/share/OADUC/Logs` (Linux) |
+| Where | `%LOCALAPPDATA%\HMAD\Logs` (Windows), `~/.local/share/HMAD/Logs` (Linux) |
 | Files | `oaduc-<yyyy-MM-dd>.log`, an entry per line, its details indented below it |
 | What | `Log.Level`: `Error`, `Warning` (by default), `Information` (the commands that fail), `Verbose` (every command) |
 | How long | `Log.RetentionDays` days (30), deleted when a console first writes there |

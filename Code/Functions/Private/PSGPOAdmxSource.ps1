@@ -248,6 +248,8 @@ function Get-PSGPOAdmxCandidate {
     }
     # Those of Install-PSGPOAdmx in the data folder of the user.
     $paths.Add(@(Get-PSGPOAdmxInstallFolder)[-1])
+    # Those of a former folder they could not be taken out of.
+    foreach ($former in Get-HMADFormerPath -Kind Install -Path 'PolicyDefinitions') { $paths.Add($former) }
     Select-PSGPOAdmxFolder -Path $paths
 }
 
@@ -303,34 +305,24 @@ function Get-PSGPOAdmxStartSource {
     $source
 }
 
-# Settings of the user kept between sessions: <config>/PSGPOTools/settings.json (~/.config on
-# Linux, %APPDATA% on Windows). Unreadable settings are as no settings.
+# Settings of the user kept between sessions: <config>/HMAD/settings.json (~/.config on Linux,
+# %APPDATA% on Windows), the file of the AD editor too (HMADUserSetting.ps1). Unreadable settings are
+# as no settings.
 function Get-PSGPOUserSettingPath {
     [CmdletBinding()]
     [OutputType([string])]
     param()
 
     if ($env:PSGPOTOOLS_SETTINGS_PATH) { return $env:PSGPOTOOLS_SETTINGS_PATH }
-    $config = [Environment]::GetFolderPath([Environment+SpecialFolder]::ApplicationData)
-    if (-not $config) { $config = Join-Path $HOME '.config' }
-    Join-Path $config 'PSGPOTools' 'settings.json'
+    Join-Path (Get-HMADUserFolder -Kind Config) 'settings.json'
 }
 
 function Get-PSGPOUserSetting {
     [CmdletBinding()]
     param()
 
-    $path = Get-PSGPOUserSettingPath
-    $settings = @{}
-    if (Test-Path -LiteralPath $path -PathType Leaf) {
-        try {
-            $read = Get-Content -LiteralPath $path -Raw -ErrorAction Stop | ConvertFrom-Json -AsHashtable -ErrorAction Stop
-            if ($read -is [hashtable]) { $settings = $read }
-        } catch {
-            Write-Verbose "Settings $path ignored: $($_.Exception.Message)"
-        }
-    }
-    $settings
+    # The former file while it could not be taken over; a file of a variable has none.
+    Get-HMADSetting -Path (Get-PSGPOUserSettingPath) -FormerPath $(if (-not $env:PSGPOTOOLS_SETTINGS_PATH) { Get-HMADFormerPath -Kind Config -Path 'settings.json' -Name 'PSGPOTools' })
 }
 
 function Set-PSGPOUserSetting {
@@ -338,13 +330,6 @@ function Set-PSGPOUserSetting {
     param([Parameter(Mandatory)] [hashtable]$Values)
 
     $path = Get-PSGPOUserSettingPath
-    $settings = Get-PSGPOUserSetting
-    foreach ($name in $Values.Keys) { $settings[$name] = $Values[$name] }
     if (-not $PSCmdlet.ShouldProcess($path, 'Save the settings')) { return }
-    try {
-        $null = New-Item -ItemType Directory -Path (Split-Path -Parent $path) -Force -ErrorAction Stop
-        $settings | ConvertTo-Json | Set-Content -LiteralPath $path -Encoding utf8 -ErrorAction Stop
-    } catch {
-        Write-Verbose "Settings not saved in ${path}: $($_.Exception.Message)"
-    }
+    Set-HMADSetting -Path $path -Values $Values -Shared:(-not $env:PSGPOTOOLS_SETTINGS_PATH)
 }

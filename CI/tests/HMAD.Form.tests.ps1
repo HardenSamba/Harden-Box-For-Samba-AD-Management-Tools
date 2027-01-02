@@ -111,7 +111,15 @@ InModuleScope -ModuleName HMAD {
             @{ Name = 'a default for a new connection, which has no such field'; Form = 'SiteConnection'; Fields = '{ "field": "description", "default": "x" }'; Like = '*has no default: only the properties*' }
             @{ Name = 'the precedence of a password settings object, hidden'; Form = 'PasswordSettings'; Fields = '{ "field": "precedence", "visible": false }'; Like = '*cannot do without it*' }
             @{ Name = 'the name of a scope, read only'; Form = 'DhcpScope'; Fields = '{ "field": "name", "readOnly": true }'; Like = '*cannot do without it*' }
-            @{ Name = 'a page in a new object'; Form = 'NewUser'; Fields = '{ "attribute": "mail", "page": "General" }'; Like = "*'page'*" }
+            @{ Name = 'a tab that is not a text'; Form = 'NewUser'; Fields = '{ "attribute": "mail", "tab": 2 }'; Like = "*The field 'mail' of NewUser has a 'tab' that is not the name of a tab*" }
+            @{ Name = 'a tab without a name'; Form = 'NewUser'; Fields = '{ "attribute": "mail", "tab": " " }'; Like = "*'tab' that is not the name of a tab*" }
+            @{ Name = 'a tab and a page that are not the same'; Form = 'UserProperties'; Fields = '{ "attribute": "mail", "tab": "Address", "page": "Organization" }'; Like = "*the 'tab' 'Address' and the 'page' 'Organization'*" }
+            @{ Name = 'the tab of the permissions'; Form = 'UserProperties'; Fields = '{ "attribute": "mail", "tab": "security" }'; Like = "*cannot go to the tab*'tabs' can only order it and name it*" }
+            @{ Name = 'the tab of the attributes, by the name the window gives it'; Form = 'UserProperties'; Fields = '{ "attribute": "mail", "tab": "Attribute Editor" }'; Like = "*cannot go to the tab 'Attribute Editor'*" }
+            @{ Name = 'the same tab, by the older name of the key'; Form = 'UserProperties'; Fields = '{ "attribute": "mail", "page": "Attribute Editor" }'; Like = "*cannot go to the tab 'Attribute Editor'*" }
+            @{ Name = 'the tab of the members'; Form = 'GroupProperties'; Fields = '{ "attribute": "mail", "tab": "Members" }'; Like = "*cannot go to the tab 'Members'*" }
+            @{ Name = 'the tab of the permissions of a zone'; Form = 'DnsZone'; Fields = '{ "field": "aging", "tab": "Security" }'; Like = "*cannot go to the tab 'Security'*" }
+            @{ Name = 'a tab made with a name HMAD keeps'; Form = 'OrganizationalUnitProperties'; Fields = '{ "attribute": "l", "tab": "LAPS" }'; Like = "*cannot go to a tab 'LAPS'*" }
             @{ Name = 'an attribute in a form without one'; Form = 'NewGpo'; Fields = '{ "attribute": "description" }'; Like = '*description*' }
             @{ Name = 'a dependsOn of nothing'; Form = 'NewUser'; Fields = '{ "attribute": "l", "list": { "command": "1", "dependsOn": [ "ghost" ] } }'; Like = '*ghost*' }
             @{ Name = 'an attribute the system keeps'; Form = 'NewUser'; Fields = '{ "attribute": "memberOf" }'; Like = '*memberOf*' }
@@ -123,6 +131,86 @@ InModuleScope -ModuleName HMAD {
             (Read-TestField -Form 'NewUser' -Fields '{ "field": "sAMAccountName", "visible": false }, { "field": "cn", "readOnly": true }').Count | Should -Be 2
             (Read-TestField -Form 'NewUser' -Fields '{ "attribute": "l", "list": { "command": "$Request.co" } }, { "attribute": "co", "list": { "command": "$Request.l" } }').Count | Should -Be 2
             (Read-TestField -Form 'ResetPassword' -Fields '{ "field": "mustChangePassword", "default": false, "readOnly": true }').mustChangePassword.Default | Should -BeFalse
+        }
+
+        It 'Reads the tab of a field, whatever its case, and nothing for the one it is on already' {
+            $Fields = Read-TestField -Form 'UserProperties' -Fields '{ "attribute": "telephoneNumber", "tab": "telephones" }, { "attribute": "mail", "tab": "Cloud" }, { "attribute": "l", "tab": "address" }, { "attribute": "employeeID", "tab": "General" }, { "attribute": "info", "page": "cloud" }, { "attribute": "pager", "tab": "Address", "page": "address" }'
+            $Fields.telephoneNumber.Tab | Should -BeExactly 'Telephones'
+            $Fields.mail.Tab | Should -BeExactly 'Cloud'
+            $Fields.l.Tab | Should -BeNullOrEmpty
+            $Fields.employeeID.Tab | Should -BeNullOrEmpty
+            $Fields.info.Tab | Should -BeExactly 'Cloud'
+            $Fields.pager.Tab | Should -BeExactly 'Address'
+            (Read-TestField -Form 'NewUser' -Fields '{ "attribute": "mail", "page": "General" }').mail.Tab | Should -BeNullOrEmpty
+            (Read-TestField -Form 'NewUser' -Fields '{ "attribute": "mail", "page": "account" }').mail.Tab | Should -BeExactly 'Account'
+            (Read-TestField -Form 'NewGpo' -Fields '{ "field": "status", "tab": "State" }').status.Tab | Should -BeExactly 'State'
+        }
+
+        It 'Reads the tabs of a form: their order, their names, and a form that has only them' {
+            $Read = ConvertFrom-HMADFormJson -Json '{ "version": 1, "forms": { "UserProperties": { "tabs": [ { "tab": "account" }, { "tab": "Attribute Editor", "label": "Everything" }, { "tab": "General", "label": { "en": "Person", "fr": "Personne" } } ] } } }'
+            $Read.Problems.Values | Should -BeNullOrEmpty
+            $Tabs = $Read.Forms['UserProperties'].Tabs
+            $Tabs.Keys | Should -BeExactly @('Account', 'Attributes', 'General')
+            $Tabs['Account'].Label | Should -BeNullOrEmpty
+            Select-HMADFormLabel -Label $Tabs['Attributes'].Label | Should -Be 'Everything'
+            $Tabs['General'].Label.fr | Should -Be 'Personne'
+            $Read.Forms['UserProperties'].Fields.Count | Should -Be 0
+        }
+
+        It 'Refuses <Name>' -ForEach @(
+            @{ Name = 'tabs that are not an array'; Form = 'NewUser'; Json = '"tabs": { "tab": "General" }'; Like = "'tabs' of NewUser must be an array*" }
+            @{ Name = 'a tab that is only a text'; Form = 'NewUser'; Json = '"tabs": [ "General" ]'; Like = '*A tab of NewUser*' }
+            @{ Name = 'a tab without a name'; Form = 'NewUser'; Json = '"tabs": [ { "label": "x" } ]'; Like = '*A tab of NewUser has no name*' }
+            @{ Name = 'a tab twice'; Form = 'NewUser'; Json = '"tabs": [ { "tab": "General" }, { "tab": "general" } ]'; Like = "*'general' is twice in the tabs of NewUser*" }
+            @{ Name = 'a key it does not know in a tab'; Form = 'NewUser'; Json = '"tabs": [ { "tab": "General", "name": "x" } ]'; Like = "*'name'*" }
+            @{ Name = 'a tab the form does not have'; Form = 'NewUser'; Json = '"tabs": [ { "tab": "Generl" } ]'; Like = "NewUser has no tab 'Generl': it has General, Account. A field that says*" }
+            @{ Name = 'a tab no field makes, with those the fields make'; Form = 'NewUser'; Json = '"tabs": [ { "tab": "Work" } ], "fields": [ { "attribute": "l", "tab": "Site" } ]'; Like = "NewUser has no tab 'Work': it has General, Account, Site.*" }
+            @{ Name = 'a label that is empty'; Form = 'NewUser'; Json = '"tabs": [ { "tab": "General", "label": "" } ]'; Like = "*label of the tab 'General' of NewUser*" }
+            @{ Name = 'a form without fields nor tabs'; Form = 'NewUser'; Json = ''; Like = '*has no fields*' }
+        ) {
+            $Read = ConvertFrom-HMADFormJson -Json "{ `"version`": 1, `"forms`": { `"$Form`": { $Json } } }"
+            $Read.Forms.Count | Should -Be 0
+            $Read.Problems[$Form] | Should -BeLike $Like
+        }
+
+        It 'Gives the tabs in the order of the window: those of the file first, one a field makes before those that have no field' {
+            $Of = {
+                param([string]$Name, [string]$Json)
+                $Read = ConvertFrom-HMADFormJson -Json "{ `"version`": 1, `"forms`": { `"$Name`": { $Json } } }"
+                if ($Read.Problems.Count) { throw $Read.Problems[0] }
+                Get-HMADFormTabOrder -Form (Get-HMADFormCatalog)[$Name] -Layout $Read.Forms[$Name] | Write-Output
+            }
+            & $Of 'NewUser' '"fields": [ { "attribute": "l", "tab": "Site" } ]' | Should -Be @('General', 'Account', 'Site')
+            & $Of 'NewUser' '"tabs": [ { "tab": "Site" }, { "tab": "Account" } ], "fields": [ { "attribute": "l", "tab": "Site" } ]' | Should -Be @('Site', 'Account', 'General')
+            (& $Of 'GroupProperties' '"fields": [ { "attribute": "l", "tab": "Site" } ]')[0..2] | Should -Be @('General', 'Site', 'Members')
+            & $Of 'DnsZone' '"fields": [ { "field": "aging", "tab": "Aging" } ]' | Select-Object -Last 3 | Should -Be @('Aging', 'Name Servers', 'Security')
+            & $Of 'RenameGpo' '"fields": [ { "field": "name", "tab": "Name" } ]' | Should -Be @('General', 'Name')
+        }
+
+        It 'Changes nothing of a form where the file says what HMAD does, in <Language>' -ForEach @(@{ Language = 'en-US' }, @{ Language = 'fr-FR' }) {
+            $Effect = {
+                param([string]$Name, [string]$Json)
+                $Read = ConvertFrom-HMADFormJson -Json "{ `"version`": 1, `"forms`": { `"$Name`": { $Json } } }"
+                if ($Read.Problems.Count) { throw $Read.Problems[0] }
+                Invoke-HMADFormLanguage -Language $Language -Command { Select-HMADFormChange -Form (Get-HMADFormCatalog)[$Name] -Layout $Read.Forms[$Name] }
+            }
+            # The label of HMAD, by language or its English one alone, with its colon or its star; its tab; its order.
+            & $Effect 'NewUser' '"fields": [ { "field": "givenName", "label": { "en": "First name", "fr": "Prénom" }, "tab": "General", "visible": true, "readOnly": false, "required": false }, { "field": "sn", "label": "Last name:" } ]' | Should -BeNullOrEmpty
+            & $Effect 'NewUser' '"tabs": [ { "tab": "General", "label": { "en": "General", "fr": "Général" } }, { "tab": "Account" } ]' | Should -BeNullOrEmpty
+            & $Effect 'NewUser' '"tabs": [ { "tab": "General", "label": "General" } ], "fields": []' | Should -BeNullOrEmpty
+            # What is effective stays, the rest is left out.
+            $Left = & $Effect 'NewUser' '"fields": [ { "field": "givenName", "label": "First name" }, { "field": "sn", "label": "Family name" }, { "field": "userPrincipalName", "required": true }, { "field": "cn", "recalculate": true } ]'
+            $Left.Fields.Keys | Should -Be @('sn', 'userPrincipalName', 'cn')
+            (& $Effect 'NewUser' '"fields": [ { "field": "givenName", "tab": "Account" } ]').Fields.Count | Should -Be 1
+            (& $Effect 'NewUser' '"tabs": [ { "tab": "Account" } ]').Tabs.Keys | Should -Be 'Account'
+            (& $Effect 'NewUser' '"tabs": [ { "tab": "Account", "label": "Logon" } ]').Tabs['Account'].Label | Should -Not -BeNullOrEmpty
+        }
+
+        It 'Says a label of the other language is one: the English one of HMAD for the French window, when the file gives both' {
+            $Read = ConvertFrom-HMADFormJson -Json '{ "version": 1, "forms": { "NewUser": { "fields": [ { "field": "givenName", "label": { "en": "First name", "fr": "First name" } } ] } } }'
+            $Of = { param([string]$Language) Invoke-HMADFormLanguage -Language $Language -Command { Select-HMADFormChange -Form (Get-HMADFormCatalog)['NewUser'] -Layout $Read.Forms['NewUser'] } }
+            & $Of 'en-US' | Should -BeNullOrEmpty
+            (& $Of 'fr-FR').Fields.Count | Should -Be 1
         }
 
         It 'Leaves out the form that is wrong only' {
@@ -163,6 +251,14 @@ InModuleScope -ModuleName HMAD {
             $Schema.properties.Keys | Sort-Object | Should -Be ($script:HMADFormKey.File | Sort-Object)
             $Schema.definitions.field.properties.Keys | Sort-Object | Should -Be ($script:HMADFormKey.Field | Sort-Object)
             $Schema.definitions.command.properties.Keys | Sort-Object | Should -Be ($script:HMADFormKey.Command | Sort-Object)
+            $Schema.definitions.tab.properties.Keys | Sort-Object | Should -Be ($script:HMADFormKey.Tab | Sort-Object)
+            $Schema.properties.forms.additionalProperties.properties.Keys | Sort-Object | Should -Be ($script:HMADFormKey.Form | Sort-Object)
+        }
+
+        It 'Says in the documentation that a console of the preview 4 does not read the tabs: <_>' -ForEach @('en', 'fr') {
+            $Page = Get-Content -LiteralPath (Join-Path $PSScriptRoot '..' '..' 'docs' $_ 'features' 'forms.md') -Raw
+            # A paragraph.
+            $Page | Should -Match '1\.0\.0-preview4(?:(?!\r?\n\r?\n)[\s\S])*`tabs`'
         }
 
         It 'Accepts the example of the documentation: <_>' -ForEach @('en', 'fr') {
@@ -201,6 +297,34 @@ InModuleScope -ModuleName HMAD {
             { Get-HMADForm -Name Nothing -ErrorAction Stop } | Should -Throw '*Nothing*'
         }
 
+        It 'Get-HMADForm gives the tab of each field and the tabs of each form, as the file wants them' {
+            $User = Get-HMADForm -Name NewUser
+            $User.Tabs.Name | Should -Be @('General', 'Account')
+            ($User.Fields | Where-Object Name -EQ 'password').Tab | Should -Be 'Account'
+            ($User.Fields | Where-Object Name -EQ 'givenName').Tab | Should -Be 'General'
+            $Group = Get-HMADForm -Name GroupProperties
+            ($Group.Tabs | Where-Object Name -EQ 'Members').HasFields | Should -BeFalse
+            ($Group.Tabs | Where-Object Name -EQ 'Attributes').Label | Should -Be 'Attribute Editor'
+            (Get-HMADForm -Name RenameGpo).Tabs | Should -BeNullOrEmpty
+            (Get-HMADForm -Name RenameGpo).Fields[0].Tab | Should -BeNullOrEmpty
+
+            $File = Join-Path $TestDrive 'Tabs.json'
+            '{ "version": 1, "forms": { "NewUser": { "tabs": [ { "tab": "Account", "label": "Logon" } ], "fields": [ { "field": "givenName", "tab": "Work" }, { "attribute": "l", "tab": "Work" }, { "attribute": "c" } ] },
+                "NewGroup": { "fields": [ { "field": "cn", "label": "Group name", "tab": "General" } ] }, "RenameGpo": { "fields": [ { "field": "name", "tab": "Name" } ] } } }' | Set-Content -LiteralPath $File
+            $User = Get-HMADForm -Name NewUser -Path $File
+            $User.IsChanged | Should -BeTrue
+            $User.Tabs.Name | Should -Be @('Account', 'General', 'Work')
+            $User.Tabs.Label | Should -Be @('Logon', 'General', 'Work')
+            $User.Tabs.IsAdded | Should -Be @($false, $false, $true)
+            ($User.Fields | Where-Object Name -EQ 'givenName').Tab | Should -Be 'Work'
+            ($User.Fields | Where-Object Name -EQ 'givenName').Change.Tab | Should -Be 'Work'
+            ($User.Fields | Where-Object Name -EQ 'l').Tab | Should -Be 'Work'
+            ($User.Fields | Where-Object Name -EQ 'c').Tab | Should -Be 'General'
+            # What the file says is what HMAD does.
+            (Get-HMADForm -Name NewGroup -Path $File).IsChanged | Should -BeFalse
+            (Get-HMADForm -Name RenameGpo -Path $File).Tabs.Name | Should -Be @('General', 'Name')
+        }
+
         It 'Test-HMADForm says what is wrong, with the attributes of the forest' {
             (Test-HMADForm -Path $script:FormFile).IsValid | Should -BeTrue
             $Wrong = Join-Path $TestDrive 'Wrong.json'
@@ -220,6 +344,31 @@ InModuleScope -ModuleName HMAD {
             @($Results | Where-Object { -not $_.IsValid } | ForEach-Object { "$($_.Name): $($_.Problem)" }) | Should -BeNullOrEmpty
             { Export-HMADForm -Name NewUser -Path $Path } | Should -Throw '*-Force*'
             (Get-Content -LiteralPath $Path -Raw) | Should -BeLike '*"fr": "Prénom"*'
+        }
+
+        It 'Export-HMADForm writes the tabs of a form, and its fields as they are: nothing of it changes a form' {
+            $Path = Join-Path $TestDrive 'Default.json'
+            $null = Export-HMADForm -Path $Path
+            $Changed = @(Get-HMADForm -Path $Path | Where-Object { $_.IsChanged -or $_.Problem })
+            $Changed.Name | Should -BeNullOrEmpty
+            $File = Get-Content -LiteralPath $Path -Raw | ConvertFrom-Json -AsHashtable
+            $File.forms.Keys | Should -Be @((Get-HMADFormCatalog).Keys)
+            foreach ($Form in (Get-HMADFormCatalog).Values) {
+                $Written = $File.forms[$Form.Name]
+                @($Written.tabs | ForEach-Object { $_.tab } | Where-Object { $_ }) | Should -Be @($Form.Tabs | ForEach-Object { $_.Name }) -Because $Form.Name
+                $Written.fields.Count | Should -Be $Form.Fields.Count -Because $Form.Name
+            }
+            $User = $File.forms.NewUser
+            $User.tabs[1].label.fr | Should -Be 'Compte'
+            $First = $User.fields | Where-Object { $_.field -eq 'givenName' -or $_.attribute -eq 'givenName' }
+            $First.tab | Should -Be 'General'
+            $First.label.fr | Should -Be 'Prénom'
+            $First.visible | Should -BeTrue
+            $First.readOnly | Should -BeFalse
+            $First.required | Should -BeFalse
+            # The window requires it itself: the file does not say that it does not.
+            $Group = $File.forms.NewGroup.fields | Where-Object { $_.field -eq 'cn' -or $_.attribute -eq 'cn' }
+            $Group.ContainsKey('required') | Should -BeFalse
         }
 
         It 'Import-HMADForm gives the file to the domain, Export-HMADForm saves it, Remove-HMADForm removes it' {

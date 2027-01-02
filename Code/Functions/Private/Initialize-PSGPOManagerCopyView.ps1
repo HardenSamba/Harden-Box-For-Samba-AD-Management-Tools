@@ -31,7 +31,7 @@ function Initialize-PSGPOManagerCopyView {
         $gpoCopyErrorTextBlock.Text = ''
         Show-DirectoryForm $gpoCopyPanel
         $gpoCopy.Form = Initialize-HMADForm -Name 'CopyGpo' -Directory $Directory -Ui $ui -DistinguishedName $gpo.DistinguishedName -ErrorBlock $gpoCopyErrorTextBlock -Keep @(if ($creator) { 'permissions' })
-        $null = $gpoCopyNameTextBox.Focus()
+        Show-HMADFormStart -Control $gpoCopyNameTextBox
         $gpoCopyNameTextBox.SelectAll()
     }
 

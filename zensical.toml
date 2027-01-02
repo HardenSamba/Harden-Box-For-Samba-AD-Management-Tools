@@ -183,6 +183,7 @@ nav = [
       "reference/commands/invoke-psgpoupdate.md",
       "reference/commands/move-addirectoryserver.md",
       "reference/commands/move-adobject.md",
+      "reference/commands/move-hmadconfiguration.md",
       "reference/commands/new-adcomputer.md",
       "reference/commands/new-adfinegrainedpasswordpolicy.md",
       "reference/commands/new-adgroup.md",

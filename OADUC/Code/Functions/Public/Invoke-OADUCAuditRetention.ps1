@@ -62,8 +62,8 @@ function Invoke-OADUCAuditRetention {
         $Directory = Get-OADUCDirectory @read -ErrorAction Stop -WarningAction SilentlyContinue
     }
     if ($Directory) { Use-OADUCDomainConfiguration -Directory $Directory }
-    if (-not $Path) { $Path = Get-OADUCAuditPath }
-    if (-not $PSBoundParameters.ContainsKey('RetentionMonths')) { $RetentionMonths = [int]"$((Get-OADUCConfigurationData).Audit.RetentionMonths)" }
+    if (-not $Path) { $Path = Get-OADUCAuditPath -Directory $Directory }
+    if (-not $PSBoundParameters.ContainsKey('RetentionMonths')) { $RetentionMonths = [int]"$((Get-OADUCConfigurationData -Directory $Directory).Audit.RetentionMonths)" }
     if ($RetentionMonths -le 0) { Write-Verbose 'Audit.RetentionMonths is 0: everything is kept.'; return }
     Add-Type -AssemblyName System.IO.Compression, System.IO.Compression.ZipFile
 

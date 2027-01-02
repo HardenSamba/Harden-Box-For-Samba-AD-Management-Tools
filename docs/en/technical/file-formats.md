@@ -91,7 +91,7 @@ browser; `-ReportType Object` gives `PSGPOTools.GpoReport` objects with the same
 `GPOToolsPreferenceFile`: the XML of a preference type, read and written with `System.Xml`.
 `Resources/Preferences.json` describes the 21 types ([MS-GPPREF] 1.9, 2.2.1): their file, the
 client-side extension and its tool, the elements and their CLSIDs, the attributes of their
-`Properties` and their kinds.
+`Properties`, their kinds and the tab they are on in the form of the item (`Tab`, General without it).
 
 ```xml
 <RegistrySettings clsid="{A3CCFC41-DFDB-43a5-8D26-0FE8B954DA51}">

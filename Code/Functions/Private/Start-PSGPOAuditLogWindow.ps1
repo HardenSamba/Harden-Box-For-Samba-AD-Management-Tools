@@ -107,7 +107,7 @@ function Start-PSGPOAuditLogWindow {
     # The folder of the log: Audit.Path of the configuration of the domain, else the default one.
     function Get-AuditDefaultFolder {
         if ($audit.Directory) { Use-PSGPODomainConfiguration -Directory $audit.Directory }
-        Get-PSGPOAuditPath
+        Get-PSGPOAuditPath -Directory $audit.Directory
     }
 
     # What the subtitle says of the domain: who reads the log (the account of the directory, its
@@ -116,7 +116,7 @@ function Start-PSGPOAuditLogWindow {
         $text = Get-PSGPOText 'What the consoles and the commands changed in the domain - {0}' $audit.Directory.DomainName
         $account = if ($audit.Directory.Account) { $audit.Directory.Account } else { [Environment]::UserName }
         $text += ' - ' + (Get-PSGPOText 'Connected as {0}' $account)
-        if ("$((Get-PSGPOConfigurationData).Audit.Path)".Trim()) {
+        if ("$((Get-PSGPOConfigurationData -Directory $audit.Directory).Audit.Path)".Trim()) {
             if ($audit.Directory.AuditTier) { $text += " ($(Get-PSGPOAuditTierText -Tier $audit.Directory.AuditTier))" }
             return $text
         }
@@ -313,6 +313,42 @@ function Start-PSGPOAuditLogWindow {
             Start-AuditPicker -Mode Save -Title (Get-PSGPOText 'Export to CSV...') -FileName $name -Done { param($Chosen) Export-AuditShown -File $Chosen }
         })
 
+    # The domain read, then its log: the folder of its configuration. -Connection: another domain, or
+    # another domain controller (the bar of the connection), in place of the one shown; it throws, and
+    # nothing changed, when it cannot be read.
+    function Read-AuditDomain {
+        param([hashtable]$Connection)
+        $read = if ($Connection) { $Connection } else { $audit.DomainParameters }
+        if ($read.Server -or $read.DomainName -or (Get-PSGPOPlatform).DomainName) {
+            try {
+                $audit.Directory = Get-PSGPODirectory @read -ErrorAction Stop -WarningAction SilentlyContinue
+                $ui.auditFolderTextBox.Text = Get-AuditDefaultFolder
+                $ui.subtitleTextBlock.Text = Get-AuditDomainText
+            } catch {
+                if ($Connection) { throw }
+                $ui.subtitleTextBlock.Text = Get-PSGPOText 'The domain could not be read ({0}): the folder Audit of your backups.' $_.Exception.GetBaseException().Message
+            }
+        } else {
+            $ui.subtitleTextBlock.Text = Get-PSGPOText 'No domain: the folder Audit of your backups.'
+        }
+        if ($Connection) { $audit.DomainParameters = $Connection }
+        $ui.auditFolderTextBox.Text = Get-AuditDefaultFolder
+        Read-AuditLog
+        # Read, or not: no longer a domain that is only named.
+        if ($connectionBar) { $connectionBar.Contract.Lazy = $false }
+        Update-HMADConnectionBar -Bar $connectionBar
+    }
+
+    # The bar of the connection: another domain, or another domain controller, in place of this one. None
+    # for the folder given: it is of no domain.
+    $connectionBar = if (-not $Path) {
+        Register-HMADConsoleConnection -Window $window -DomainParameters $audit.DomainParameters -Inline:([bool]$OnShown) -Contract @{
+            Directory = { $audit.Directory }
+            Change    = { param($Parameters) Read-AuditDomain -Connection $Parameters }
+            Lazy      = -not $Directory
+        }
+    }
+
     # The folder at start: the one given, else the one of the configuration of the domain, read once
     # the window is shown.
     if ($Path) {
@@ -326,22 +362,7 @@ function Start-PSGPOAuditLogWindow {
     } else {
         $ui.auditEmptyTextBlock.Text = Get-PSGPOText 'Reading the configuration of the domain...'
         $ui.auditGrid.IsVisible = $false
-        [Avalonia.Threading.Dispatcher]::UIThread.Post([System.Action] {
-                $read = $audit.DomainParameters
-                if ($read.Server -or (Get-PSGPOPlatform).DomainName) {
-                    try {
-                        $audit.Directory = Get-PSGPODirectory @read -ErrorAction Stop -WarningAction SilentlyContinue
-                        $ui.auditFolderTextBox.Text = Get-AuditDefaultFolder
-                        $ui.subtitleTextBlock.Text = Get-AuditDomainText
-                    } catch {
-                        $ui.subtitleTextBlock.Text = Get-PSGPOText 'The domain could not be read ({0}): the folder Audit of your backups.' $_.Exception.GetBaseException().Message
-                    }
-                } else {
-                    $ui.subtitleTextBlock.Text = Get-PSGPOText 'No domain: the folder Audit of your backups.'
-                }
-                $ui.auditFolderTextBox.Text = Get-AuditDefaultFolder
-                Read-AuditLog
-            }, [Avalonia.Threading.DispatcherPriority]::Background)
+        [Avalonia.Threading.Dispatcher]::UIThread.Post([System.Action] { Read-AuditDomain }, [Avalonia.Threading.DispatcherPriority]::Background)
     }
 
     Show-PSGPOWindow -Window $window

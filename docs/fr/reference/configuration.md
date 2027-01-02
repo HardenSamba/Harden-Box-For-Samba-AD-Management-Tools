@@ -11,7 +11,7 @@ Ce que la fenêtre propose pour une nouvelle GPO.
 |---|---|---|
 | `NewGpo.DefaultName` | `New Group Policy Object` | nom proposé |
 | `NewGpo.Status` | `Enabled` | `Enabled`, `ComputerOnly` (paramètres utilisateur désactivés), `UserOnly` (paramètres ordinateur désactivés) |
-| `NewGpo.SecurityFilteringGroups.Create` | `$false` | *Create the security filtering groups* coché à l'ouverture du formulaire |
+| `NewGpo.SecurityFilteringGroups.Create` | `$false` | *Créer les groupes de filtrage de sécurité* coché à l'ouverture du formulaire |
 | `NewGpo.SecurityFilteringGroups.Container` | vide | où créer les groupes : un nom distinctif, ou un chemin sous le domaine (`OU=GPO,OU=Groups`) ; vide : le conteneur des utilisateurs |
 | `NewGpo.SecurityFilteringGroups.ApplyPrefix` | `APPLY_` | préfixe du groupe dont seuls les membres appliquent la GPO |
 | `NewGpo.SecurityFilteringGroups.DenyPrefix` | `DENY_` | préfixe du groupe dont les membres ne l'appliquent jamais |
@@ -58,12 +58,14 @@ Une étiquette fait au plus 64 caractères, sans virgule, tabulation ni saut de 
 
 | Réglage | Par défaut | |
 |---|---|---|
-| `Console.MinimumVersion` | vide | version de HMAD dont une console a besoin au minimum (`1.0.0`, qui arrête aussi les consoles de HGPM) : une console plus ancienne n'utilise pas la configuration, et les comptes qui ne sont pas administrateurs du domaine n'y créent aucune GPO ([durcissement](../technical/hardening.md#configuration-fails-closed)) ; vide : toutes les versions |
+| `Console.MinimumVersion` | vide | version de HMAD dont une console a besoin au minimum (`1.0.0`) : une console plus ancienne qui la lit ne l'utilise pas, et les comptes qui ne sont pas administrateurs du domaine n'y créent aucune GPO ([durcissement](../technical/hardening.md#configuration-fails-closed)) ; vide : toutes les versions |
 
 Un réglage qu'une console ne connaît pas (ajouté par une version plus récente de HMAD) est ignoré
 avec un avertissement, les autres sont utilisés, et la console le garde quand elle enregistre la
 configuration. Mettez d'abord toutes les consoles à jour, puis réglez `Console.MinimumVersion` : les
-consoles de HGPM antérieures à 0.1.14 ne le connaissent pas, et ignorent toute la configuration.
+consoles de HGPM antérieures à 0.1.14 ne le connaissent pas, et ignorent toute la configuration. HGPM et
+HMAD jusqu'à 1.0.0-preview4 ne lisent pas du tout ce fichier : ils ont celui de leur ancien dossier, ou
+aucun ([mise à jour](../getting-started/installation.md#update-from-older)).
 
 ## View
 
@@ -102,7 +104,7 @@ AddOns = @{
 ## Exemple
 
 ```powershell
-# \\dc.hardenbox.labo\SYSVOL\hardenbox.labo\PSGPOTools\Configuration.psd1
+# \\dc.hardenbox.labo\SYSVOL\hardenbox.labo\HMAD\GroupPolicy.psd1
 @{
     NewGpo = @{
         Status = 'ComputerOnly'

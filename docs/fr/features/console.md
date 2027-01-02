@@ -4,20 +4,20 @@ La console des stratégies de groupe est le premier outil de [Start-HMAD](start-
 groupe**, page **Gestion de stratégie de groupe**. `Show-GPOManagerAvalonia` l'ouvre dans sa propre
 fenêtre, avec plus de paramètres. Elle a trois vues, qu'on choisit depuis sa barre d'outils.
 
-## Group Policy Management
+## Gestion de stratégie de groupe
 
 La vue sur laquelle elle s'ouvre, comme GPMC :
 
-![La vue Group Policy Management](../assets/screenshots/01-console-domain.fr.png)
+![La vue Gestion de stratégie de groupe](../assets/screenshots/01-console-domain.fr.png)
 
 - **Le domaine et ses OU**, triées par nom, chacune avec ses liens de GPO par ordre de lien
   (l'ordre 1 d'abord, la plus haute priorité). Une OU qui bloque l'héritage le dit, et a sa propre
   icône. Un lien dit quand il est **appliqué** (enforced) ou **désactivé**.
-- **Group Policy Objects** : toutes les GPO du domaine que votre compte peut voir.
-- **WMI Filters** : les filtres WMI du domaine ([filtres WMI](gpo-management.md#les-filtres-wmi)).
-- **Starter GPOs** : les objets GPO Starter du domaine, lus quand le nœud est sélectionné
+- **Objets de stratégie de groupe** : toutes les GPO du domaine que votre compte peut voir.
+- **Filtres WMI** : les filtres WMI du domaine ([filtres WMI](gpo-management.md#les-filtres-wmi)).
+- **Objets GPO Starter** : ceux du domaine, lus quand le nœud est sélectionné
   ([objets GPO Starter](gpo-management.md#les-objets-gpo-starter)).
-- **Deleted GPOs** : les GPO supprimées du domaine qui ont une sauvegarde, pour les restaurer
+- **GPO supprimés** : ceux du domaine qui ont une sauvegarde, pour les restaurer
   ([corbeille](gpo-management.md#la-corbeille)).
 - **Sites**, à côté du domaine : les sites de la forêt et leurs liens, en lecture seule
   ([sites](gpo-management.md#les-sites-de-la-foret)).
@@ -36,7 +36,7 @@ Les détails d'un nœud dépendent de ce qu'il est :
 
 Une GPO a aussi deux onglets :
 
-- **Settings** : ses paramètres configurés, comme le rapport de GPMC : les scripts, les paramètres
+- **Paramètres** : ses paramètres configurés, comme le rapport de GPMC : les scripts, les paramètres
   de sécurité, les stratégies par chemin de catégorie, les préférences, les valeurs de registre
   qu'aucun ADMX n'explique. Les comptes des attributions de droits et des groupes restreints sont
   montrés par leur nom (`CONTOSO\Admins-T1`) ; un compte que le domaine n'a pas, supprimé ou d'un
@@ -49,9 +49,9 @@ Une GPO a aussi deux onglets :
   rapport de la GPO en page HTML ou en document XML, selon le type choisi dans la boîte de
   dialogue, dans la langue de l'interface, comme GPMC en enregistre un (`Get-PSGPOReport`) ; un
   add-on peut donner d'autres types ([add-ons](../technical/add-ons.md)).
-- **History** : ses sauvegardes en frise ([sauvegardes et historique](backup-history.md)).
+- **Historique** : ses sauvegardes en frise ([sauvegardes et historique](backup-history.md)).
 
-![L'onglet Settings](../assets/screenshots/03-gpo-settings.fr.png)
+![L'onglet Paramètres](../assets/screenshots/03-gpo-settings.fr.png)
 
 Une GPO du Tier 1 en attente, avec un script de démarrage, et la Redirection de dossiers, que la
 console n'interprète pas :
@@ -68,14 +68,14 @@ déplié et sélectionné. Sinon la console lit le domaine une fois ; une GPO mo
 lecture n'est pas écrasée ([éditeur de stratégies](policy-editor.md)) : rafraîchissez, puis refaites
 la modification.
 
-Comme GPMC, le domaine est lu depuis son émulateur PDC, où vont les modifications. **Changer de
-contrôleur de domaine...** (clic droit sur le domaine) liste les contrôleurs du domaine, l'émulateur
-PDC d'abord, et relit le domaine depuis celui choisi ; la barre d'état dit quand ce n'est pas
-l'émulateur PDC. Les détails d'une GPO montrent ses versions dans l'annuaire et dans SYSVOL
+Comme GPMC, le domaine est lu depuis son émulateur PDC, où vont les modifications. **Modifier...**, en
+haut, choisit un autre domaine ou un autre contrôleur de domaine
+([comment](start-hmad.md#change-the-domain)) ; **Changer de contrôleur de domaine...** (clic droit sur
+le domaine) ouvre la même barre. La barre d'état dit quand le contrôleur de domaine n'est pas l'émulateur
+PDC. Après un changement de domaine, les fichiers ADMX sont ceux du magasin central du nouveau domaine
+quand il en a un, sauf si `-PolicyDefinitions` a donné un dossier. Les détails d'une GPO montrent ses versions dans l'annuaire et dans SYSVOL
 (*Version utilisateur : 2 (AD), 2 (SYSVOL)*), et disent quand elles diffèrent : les ordinateurs
 appliquent SYSVOL ([durcissement](../technical/hardening.md#domain-controller)).
-
-![Changer de contrôleur de domaine...](../assets/screenshots/83-change-dc.fr.png){ width="640" }
 
 **Magasin central (ADMX)...**, dans le même menu, crée le magasin central du domaine, ou y ajoute les
 fichiers ADMX d'autres produits et d'autres langues. La console le propose d'elle-même quand le domaine
@@ -95,13 +95,13 @@ la même chose en PowerShell ([durcissement](../technical/hardening.md#health)).
 
 ## Éditeur de stratégies
 
-**Edit** (clic droit, ou double clic sur une GPO) ouvre la GPO dans
+**Modifier...** (clic droit, ou double clic sur une GPO) ouvre la GPO dans
 l'[éditeur de stratégies](policy-editor.md) : les modèles d'administration, les paramètres de
 sécurité et les préférences, lus dans la GPO et enregistrés dedans.
 
 ## Navigateur ADMX
 
-**Browse the ADMX policies** montre les stratégies des fichiers ADMX chargés, sans GPO : chercher
+**Parcourir les stratégies ADMX** montre celles des fichiers ADMX chargés, sans GPO : chercher
 une stratégie par son nom, lire son explication et la valeur de registre qu'elle pose, copier son
 nom, son chemin de registre ou la commande `Get-ItemProperty` qui la lit.
 
@@ -145,7 +145,9 @@ en anglais. Les noms des paramètres de sécurité, des préférences et les des
 configuration viennent de `Resources/Strings/Catalogs/<langue>.psd1`, avec les noms de l'éditeur de
 stratégie de groupe français ; les onglets Paramètres et Historique montrent leurs rapports dans la
 même langue. Les commandes, leurs messages et leurs erreurs restent en anglais, comme ceux de
-PowerShell, ainsi que leurs rapports (`Compare-PSGPOBackup`, `Get-PSGPODrift`).
+PowerShell, ainsi que leurs rapports (`Compare-PSGPOBackup`, `Get-PSGPODrift`). Une exception : une fois
+une console affichée en français, les erreurs de connexion des commandes de la même session PowerShell
+sont en français aussi.
 
 ```powershell
 Show-GPOManagerAvalonia -Language fr-FR

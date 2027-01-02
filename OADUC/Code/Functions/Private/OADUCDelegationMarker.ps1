@@ -119,7 +119,7 @@ function Get-OADUCDelegationEntryAce {
     param([Parameter(Mandatory)] [OADUCDirectory]$Directory, [Parameter(Mandatory)] [object]$Entry)
 
     switch ($Entry.Kind) {
-        'Role' { Get-OADUCDelegationRoleAce -Directory $Directory -Role (Get-OADUCDelegationRoleByName -Name $Entry.Name) -Sid $Entry.Sid }
+        'Role' { Get-OADUCDelegationRoleAce -Directory $Directory -Role (Get-OADUCDelegationRoleByName -Name $Entry.Name -Directory $Directory) -Sid $Entry.Sid }
         'Other' { $Entry.Aces }
         default { Get-OADUCDelegationAce -Directory $Directory -Task $Entry.Name -Sid $Entry.Sid }
     }

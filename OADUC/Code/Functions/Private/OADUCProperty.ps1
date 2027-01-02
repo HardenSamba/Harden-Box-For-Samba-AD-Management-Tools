@@ -240,6 +240,7 @@ function New-OADUCPropertyPage {
     }
 
     $control = & $number 'userAccountControl'
+    $laps = $null
     switch ($kind) {
         'User' {
             & $person
@@ -308,14 +309,13 @@ function New-OADUCPropertyPage {
             $location
             & $managedBy
             # LAPS, when the computer has a password of Windows LAPS (first) or of legacy LAPS: its
-            # expiration; the password is read by the window when it is asked for.
+            # expiration; the password is read by the window when it is asked for. After Security, below.
             $windowsLaps = $Attributes.ContainsKey('msLAPS-PasswordExpirationTime')
             if ($windowsLaps -or $Attributes.ContainsKey('ms-Mcs-AdmPwdExpirationTime')) {
                 $laps = & $page 'LAPS'
                 & $field $laps 'Type' (Get-OADUCText $(if ($windowsLaps) { 'Windows LAPS' } else { 'Legacy Microsoft LAPS' }))
                 $expires = Format-OADUCAttributeTime (& $text $(if ($windowsLaps) { 'msLAPS-PasswordExpirationTime' } else { 'ms-Mcs-AdmPwdExpirationTime' }))
                 & $field $laps 'Current LAPS password expiration' $(if ($expires) { $expires } else { Get-OADUCText 'None' })
-                $laps
             }
         }
         'OrganizationalUnit' {
@@ -332,11 +332,12 @@ function New-OADUCPropertyPage {
         }
     }
     & $object
+    # Who may do what on it: read by the window when the page is shown (OADUCPropertiesSecurity.ps1).
+    if ($Advanced) { & $page 'Security' }
+    if ($laps) { $laps }
     # What an organizational unit, a container or the domain delegates and to whom: read by the
     # window when the page is shown (OADUCPropertiesDelegation.ps1); not the builtin domain.
     if ($classes -contains 'organizationalUnit' -or $classes -contains 'container' -or $classes -contains 'domainDNS') { & $page 'Delegation' }
-    # Who may do what on it: read by the window when the page is shown (OADUCPropertiesSecurity.ps1).
-    if ($Advanced) { & $page 'Security' }
     # Every attribute that has a value, as the Attribute Editor shows it; not the lists of the
     # attributes it may have, which only say what can be changed.
     $editor = & $page 'Attributes'

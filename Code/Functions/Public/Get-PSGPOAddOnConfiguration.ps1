@@ -37,7 +37,7 @@ function Get-PSGPOAddOnConfiguration {
     )
 
     if ($Directory) { Use-PSGPODomainConfiguration -Directory $Directory }
-    $addOns = (Get-PSGPOConfigurationData).AddOns
+    $addOns = (Get-PSGPOConfigurationData -Directory $Directory).AddOns
     # A copy, its tables and lists too: a change of the caller is not a change of the
     # configuration in use.
     if ($addOns -is [hashtable] -and $addOns[$Name] -is [hashtable]) { return (Copy-PSGPOAddOnSetting -Value $addOns[$Name]) }

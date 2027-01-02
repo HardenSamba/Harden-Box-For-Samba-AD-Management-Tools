@@ -49,11 +49,11 @@ says what was tested, on Samba AD and on Active Directory. In short:
   permissions of a GPO, gives it and its SYSVOL folder to Tier 0, and reports the permissions a
   creator added. A GPO whose `gPCFileSysPath` is not its folder is refused. While a GPO waits, its
   creator owns it: what an owner may do in the domain is a known limit.
-- **The central configuration** (`SYSVOL\<domain>\PSGPOTools\Configuration.psd1`) is read as data,
+- **The central configuration** (`SYSVOL\<domain>\HMAD\GroupPolicy.psd1`) is read as data,
   never run. Whoever can write it decides the roles of the workflow: give that right to Tier 0
   only. A configuration that cannot be used, or is missing while the domain delegates the creation
   of GPOs, stops the creation of GPOs (it fails closed). The one of the directory
-  (`SYSVOL\<domain>\OADUC\Configuration.psd1`) is read the same way, and written by the same accounts only.
+  (`SYSVOL\<domain>\HMAD\Directory.psd1`) is read the same way, and written by the same accounts only.
 - **The forms of the domain** (`SYSVOL\<domain>\HMAD\Forms.json`) can hold PowerShell commands, which run in the
   session of each administrator who opens a form. Give the right to write this folder to Tier 0 only, as for
   a logon script. HMAD runs those of the domain of the computer, or of the account of the session, only

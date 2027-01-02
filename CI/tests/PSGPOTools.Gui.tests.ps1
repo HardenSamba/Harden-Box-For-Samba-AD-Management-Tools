@@ -366,6 +366,12 @@ InModuleScope -ModuleName HMAD {
             . (Join-Path $PSScriptRoot 'Fixtures' 'LdapDirectory.ps1')
 
             # Node of the domain tree at a path of headers, from the domain.
+            # The controls of the form of a preference item, those of all its tabs.
+            function Get-PreferenceControl {
+                param($Ui)
+                foreach ($Tab in $Ui.preferencesFormHost.Content.Items) { $Tab.Content.Children }
+            }
+
             function Get-DomainNode {
                 param($Ui, [string[]]$Path)
                 $Node = @($Ui.domainTreeView.ItemsSource)[0]
@@ -809,7 +815,7 @@ InModuleScope -ModuleName HMAD {
                     $Settings = $Ui.Configuration.Ui
                     $Settings.Window.IsVisible | Should -BeTrue
                     $C = $Settings.Controls
-                    $C.pathTextBlock.Text | Should -BeLike 'Configuration of the domain corp.contoso.com, for every console of the domain: SYSVOL\corp.contoso.com\PSGPOTools\Configuration.psd1*(not created yet)*'
+                    $C.pathTextBlock.Text | Should -BeLike 'Configuration of the domain corp.contoso.com, for every console of the domain: SYSVOL\corp.contoso.com\HMAD\GroupPolicy.psd1*(not created yet)*'
                     $C.saveButton.IsEnabled | Should -BeTrue
                     $Rows = @($C.settingsList.ItemsSource)
                     $Rows.Count | Should -Be 31
@@ -1208,7 +1214,7 @@ InModuleScope -ModuleName HMAD {
                 Invoke-Click $Ui.preferencesNewButton
                 $Ui.preferencesFormBorder.IsVisible | Should -BeTrue
                 $Ui.preferencesFormTitleTextBlock.Text | Should -Be 'New Registry Item'
-                $Controls = $Ui.preferencesFormHost.Content.Children
+                $Controls = Get-PreferenceControl $Ui
                 $Text = { param($Label) $Index = [array]::IndexOf(@($Controls | ForEach-Object { "$($_.Text)" }), $Label); $Controls[$Index + 1] }
                 (& $Text 'Key path *').Text = 'SOFTWARE\Contoso'
                 (& $Text 'Value name (empty: the key only)').Text = 'Mode'
@@ -1228,12 +1234,12 @@ InModuleScope -ModuleName HMAD {
 
                 # Edit, then a second item moved before it, then delete.
                 Invoke-Click $Ui.preferencesEditButton
-                $Controls = $Ui.preferencesFormHost.Content.Children
+                $Controls = Get-PreferenceControl $Ui
                 (& $Text 'Value data').Text = 'off'
                 Invoke-Click $Ui.preferencesSaveButton
                 @($Ui.preferencesList.ItemsSource)[0].Summary | Should -BeLike '*Value data: off*'
                 Invoke-Click $Ui.preferencesNewButton
-                $Controls = $Ui.preferencesFormHost.Content.Children
+                $Controls = Get-PreferenceControl $Ui
                 (& $Text 'Key path *').Text = 'SOFTWARE\Contoso\Agent'
                 (& $Text 'Value name (empty: the key only)').Text = ''
                 Invoke-Click $Ui.preferencesSaveButton
@@ -1287,7 +1293,7 @@ InModuleScope -ModuleName HMAD {
                 $Ui.preferencesList.SelectedItem = $Row
                 $Ui.preferencesEditButton.IsEnabled | Should -BeTrue
                 Invoke-Click $Ui.preferencesEditButton
-                $Controls = @($Ui.preferencesFormHost.Content.Children)
+                $Controls = Get-PreferenceControl $Ui
                 # The warning of the password, and the task definition as XML.
                 @($Controls | Where-Object { "$($_.Text)" -like 'A password is stored*' }).Count | Should -Be 1
                 $Box = $Controls | Where-Object { $_ -is [Avalonia.Controls.TextBox] -and "$($_.Text)" -like '<Task*' }
@@ -2480,35 +2486,42 @@ InModuleScope -ModuleName HMAD {
             }
         }
 
-        It 'Changes the domain controller from the context menu of the domain, as GPMC' {
+        It 'Changes the domain controller from the context menu of the domain, as GPMC: in the bar of the connection' {
             $Ldap = New-TestLdapDirectory
             $Ldap.PdcEmulator = 'dc.hardenbox.labo'
-            Mock Get-PSGPODomainController { 'dc.hardenbox.labo', 'dc2.hardenbox.labo' }
-            Mock Read-PSGPODirectoryFromDomain { $Directory }
-            Mock Update-PSGPODirectoryFromDomain { $Directory.Server = $Server }
+            Mock Get-OADUCDomainController { 'dc.hardenbox.labo', 'dc2.hardenbox.labo' }
+            Mock Use-PSGPODomainConfiguration { }
+            Mock Get-PSGPODirectory {
+                $Read = New-TestLdapDirectory
+                $Read.Server = $PesterBoundParameters.Server
+                $Read.PdcEmulator = 'dc.hardenbox.labo'
+                $Read
+            }
             Start-PSGPOManagerWindow -Directory $Ldap -OnShown {
                 param($Ui)
+                $Bar = Get-HMADConnectionBar -Window $Ui.Window
                 $Ui.domainTreeView.SelectedItem = @($Ui.domainTreeView.ItemsSource)[0]
                 $Ui.changeDcMenuItem.IsVisible | Should -BeTrue
+                $Bar.Ui.connectionPanel.IsVisible | Should -BeFalse
                 Invoke-Click $Ui.changeDcMenuItem
-                $Ui.changeDcPanel.IsVisible | Should -BeTrue
-                $Ui.changeDcTitleTextBlock.Text | Should -Be 'Domain controller of hardenbox.labo: dc.hardenbox.labo now'
-                @($Ui.changeDcList.ItemsSource) | Should -Be @('dc.hardenbox.labo (PDC emulator, current)', 'dc2.hardenbox.labo')
-                $Ui.changeDcConfirmButton.IsEnabled | Should -BeFalse
-                $Ui.changeDcList.SelectedIndex = 0
-                $Ui.changeDcConfirmButton.IsEnabled | Should -BeFalse -Because 'the domain is read from it now'
-                $Ui.changeDcList.SelectedIndex = 1
-                $Ui.changeDcConfirmButton.IsEnabled | Should -BeTrue
-                Invoke-Click $Ui.changeDcConfirmButton
-                $Ui.changeDcPanel.IsVisible | Should -BeFalse
+                $Bar.Ui.connectionPanel.IsVisible | Should -BeTrue
+                $Bar.Ui.connectionTextBlock.Text | Should -Be 'hardenbox.labo - dc.hardenbox.labo (PDC emulator)'
+                $Bar.Ui.connectionDomainTextBox.Text | Should -Be 'hardenbox.labo'
+                $Bar.Ui.connectionNoteTextBlock.Text | Should -BeLike 'GPMC changes the GPOs on the PDC emulator*'
+                Invoke-UiLoop -Until { @($Bar.Servers).Count }
+                @($Bar.Ui.connectionServerComboBox.ItemsSource) | Should -Be @('PDC emulator (automatic)', 'dc.hardenbox.labo (PDC emulator, current)', 'dc2.hardenbox.labo', 'Another one, by its name')
+                $Bar.Ui.connectionServerComboBox.SelectedIndex = 2
+                Invoke-Click $Bar.Ui.connectionConnectButton
                 Invoke-UiLoop -Until { $Ui.directoryResultTextBlock.Text -like 'The domain is read from*' }
                 $Ui.directoryResultTextBlock.Text | Should -BeLike 'The domain is read from dc2.hardenbox.labo, at *'
+                $Bar.Ui.connectionPanel.IsVisible | Should -BeFalse
+                $Bar.Ui.connectionTextBlock.Text | Should -Be 'hardenbox.labo - dc2.hardenbox.labo'
                 @($Ui.statusBarList.ItemsSource.Text) | Should -Contain 'DC dc2.hardenbox.labo (Samba AD, not the PDC emulator (dc.hardenbox.labo))'
                 # The domain only.
                 $Ui.domainTreeView.SelectedItem = Get-DomainNode $Ui 'Lyon'
                 $Ui.changeDcMenuItem.IsVisible | Should -BeFalse
             }
-            Should -Invoke Update-PSGPODirectoryFromDomain -Times 1 -Exactly -ParameterFilter { $Server -eq 'dc2.hardenbox.labo' }
+            Should -Invoke Get-PSGPODirectory -Times 1 -Exactly -ParameterFilter { $Server -eq 'dc2.hardenbox.labo' -and $DomainName -eq 'hardenbox.labo' }
         }
 
         It 'Shows the status of the domain on Detect Now, as the Status tab of GPMC' {
@@ -3024,7 +3037,7 @@ InModuleScope -ModuleName HMAD {
                     param($n) $n.Tag -is [GPOToolsPreferenceNode] -and $n.Tag.Scope -eq 'Machine' -and $n.Tag.Extension.Name -eq 'Registry'
                 }
                 Invoke-Click $Ui.preferencesNewButton
-                $Controls = $Ui.preferencesFormHost.Content.Children
+                $Controls = Get-PreferenceControl $Ui
                 $After = { param($Label) $Controls[[array]::IndexOf(@($Controls | ForEach-Object { "$($_.Text)" }), $Label) + 1] }
                 $Key = & $After 'Key path *'
                 $Key | Should -BeOfType [Avalonia.Controls.AutoCompleteBox]
@@ -3051,14 +3064,14 @@ InModuleScope -ModuleName HMAD {
                 }
                 $Ui.preferencesNewTypeComboBox.SelectedIndex = [array]::IndexOf(@($Ui.preferencesNewTypeComboBox.ItemsSource), 'Local Group')
                 Invoke-Click $Ui.preferencesNewButton
-                $Controls = $Ui.preferencesFormHost.Content.Children
+                $Controls = Get-PreferenceControl $Ui
                 $Group = & $After 'Group name *'
                 $Rows = & $Type $Group 'remote desk'
                 @($Rows.Value) | Should -Be @('Remote Desktop Users (built-in)')
                 $Group.SelectedItem = $Rows[0]
                 $Group.Text | Should -Be 'Remote Desktop Users (built-in)'
                 (& $After 'Group SID (built-in groups)').Text | Should -Be 'S-1-5-32-555'
-                $Members = $Ui.preferencesFormHost.Content.Children | Where-Object { $_ -is [Avalonia.Controls.Grid] } | Select-Object -First 1
+                $Members = Get-PreferenceControl $Ui | Where-Object { $_ -is [Avalonia.Controls.Grid] } | Select-Object -First 1
                 $Picker = $Members.Children[0]
                 $Rows = & $Type $Picker 'authenticated'
                 $Picker.SelectedItem = $Rows[0]
@@ -3479,7 +3492,10 @@ InModuleScope -ModuleName HMAD {
                 $Ui.Window.UpdateLayout()
                 $Ui.statusBar.IsVisible | Should -BeTrue
                 $Ui.statusBar.Bounds.Height | Should -BeGreaterThan 15
-                $Ui.statusBar.Bounds.Bottom | Should -BeGreaterThan ($Ui.Window.Bounds.Height - 2)
+                # In the window, not in the content below the bar of the connection.
+                $Bottom = [Avalonia.VisualExtensions]::TranslatePoint($Ui.statusBar, [Avalonia.Point]::new(0, $Ui.statusBar.Bounds.Height), $Ui.Window)
+                $Bottom.Y | Should -BeGreaterThan ($Ui.Window.Bounds.Height - 2)
+                $Bottom.Y | Should -BeLessOrEqual $Ui.Window.Bounds.Height
                 $Ui.statusBar.Bounds.Top | Should -BeGreaterOrEqual $Ui.managementView.Bounds.Bottom
                 $Icons = @([Avalonia.VisualTree.VisualExtensions]::GetVisualDescendants($Ui.statusBarList) | Where-Object { $_ -is [Avalonia.Controls.PathIcon] })
                 $Icons.Count | Should -Be 5
@@ -3656,7 +3672,7 @@ InModuleScope -ModuleName HMAD {
                 param($Ui)
                 Invoke-Click $Ui.analyzerAddGposButton
                 $Ui.analyzerGposPanel.IsVisible | Should -BeTrue
-                $Ui.analyzerGposErrorTextBlock.Text | Should -Be 'No domain: this computer is not in a domain, and no domain controller was given (-Server).'
+                $Ui.analyzerGposErrorTextBlock.Text | Should -Be 'No domain: this computer is not in a domain. Choose one with Change..., at the top.'
                 @($Ui.analyzerGposList.ItemsSource).Count | Should -Be 0
             }
             Mock Get-PSGPODirectory { Import-PSGPODirectory -Path $SamplePath }
@@ -4565,6 +4581,35 @@ InModuleScope -ModuleName HMAD {
             $State.Ticks | Should -BeGreaterThan 20 -Because 'the window answers meanwhile'
         }
 
+        It 'Gives the worker the configuration of the domain it works on, not the one in use in the window' {
+            $State = @{ Result = $null; Failed = $null; Ticks = 0; Window = $null }
+            $Saved = Get-PSGPOConfigurationState
+            $First = [GPOToolsLdapDirectory]::new('contoso.com', 'DC=contoso,DC=com', 'dc1.contoso.com', 'Samba AD')
+            $Second = [GPOToolsLdapDirectory]::new('fabrikam.com', 'DC=fabrikam,DC=com', 'dc1.fabrikam.com', 'Samba AD')
+            try {
+                foreach ($Each in $First, $Second) {
+                    Set-PSGPOConfigurationState -Directory $Each -State @{ Directory = $null; Path = 'x'; Exists = $true; Override = @{ Audit = @{ Path = "/srv/$($Each.DomainName)" } }; Unknown = @{}; Problem = $null }
+                }
+                # The page of the second domain is the one shown.
+                Use-PSGPODomainConfiguration -Directory $Second
+                Invoke-TestOperationWindow -State $State -Start {
+                    Start-PSGPOWindowOperation -Worker $Worker -ArgumentList $First, $Second -ScriptBlock {
+                        param($One, $Two)
+                        Get-PSGPOAuditPath -Directory $One
+                        Get-PSGPOAuditPath -Directory $Two
+                        Get-PSGPOAuditPath
+                        # A clone: what the worker changes is not changed in the window.
+                        (Get-PSGPOConfigurationState -Directory $One).Problem = 'Changed by the worker'
+                    } -Done { param($Result) $State.Result = $Result; $State.Window.Close() } -Failed { param($ErrorRecord) $State.Failed = $ErrorRecord; $State.Window.Close() }
+                }
+                (Get-PSGPOConfigurationState -Directory $First).Problem | Should -BeNullOrEmpty
+            } finally {
+                Set-PSGPOConfigurationState -State $Saved
+            }
+            $State.Failed | Should -BeNullOrEmpty
+            $State.Result | Should -Be @('/srv/contoso.com', '/srv/fabrikam.com', '/srv/contoso.com')
+        }
+
         It 'Gives the error of the operation' {
             $State = @{ Result = $null; Failed = $null; Ticks = 0; Window = $null }
             Invoke-TestOperationWindow -State $State -Start {
@@ -4600,6 +4645,32 @@ InModuleScope -ModuleName HMAD {
             $State.Failed | Should -BeNullOrEmpty
             ($State.Ended - $State.StoppedAt).TotalSeconds | Should -BeLessThan 10 -Because 'Start-Sleep is stopped, not waited for'
             $Worker.Operation | Should -BeNullOrEmpty -Because 'the worker can run the next one'
+        }
+
+        It 'Gives back what the operation after a cancelled one returns' {
+            $State = @{ Results = [System.Collections.Generic.List[string]]::new(); Failed = $null; Ticks = 0; Window = $null; Left = 2 }
+            Invoke-TestOperationWindow -State $State -Start {
+                # Each one started by the end of the one before, as a console does.
+                $State.Next = {
+                    Start-PSGPOWindowOperation -Worker $Worker -ScriptBlock { 'given' } -Done {
+                        param($Result)
+                        $State.Results.Add("$Result")
+                        $State.Left--
+                        if ($State.Left) { & $State.Next } else { $State.Window.Close() }
+                    } -Failed { param($ErrorRecord) $State.Failed = $ErrorRecord; $State.Window.Close() }
+                }
+                Start-PSGPOWindowOperation -Worker $Worker -ScriptBlock { Start-Sleep -Seconds 120 } -Done { } -Failed { param($ErrorRecord) $State.Failed = $ErrorRecord; $State.Window.Close() } -Cancelled { & $State.Next }
+                $State.Stopper = [Avalonia.Threading.DispatcherTimer]::new()
+                $State.Stopper.Interval = [TimeSpan]::FromMilliseconds(200)
+                $State.Stopper.Add_Tick({
+                        if (-not $Worker.Operation -or -not $Worker.Operation.Started) { return }
+                        $State.Stopper.Stop()
+                        Stop-PSGPOWindowOperation -Worker $Worker
+                    })
+                $State.Stopper.Start()
+            }
+            $State.Failed | Should -BeNullOrEmpty
+            $State.Results | Should -Be @('given', 'given')
         }
     }
 }

@@ -70,9 +70,7 @@ function Get-OADUCUpdateCheckPath {
     [OutputType([string])]
     param()
 
-    $data = [Environment]::GetFolderPath([Environment+SpecialFolder]::LocalApplicationData)
-    if (-not $data) { $data = Join-Path $HOME '.local' 'share' }
-    Join-Path $data 'HMAD' 'UpdateCheck.json'
+    Join-Path (Get-HMADUserRoot -Kind Install) 'HMAD' 'UpdateCheck.json'
 }
 
 # The versions of HMAD released (a few seconds at most: the import does not wait for a slow network).

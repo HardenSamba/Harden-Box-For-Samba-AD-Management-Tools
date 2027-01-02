@@ -170,8 +170,8 @@ function Get-PSGPOPostureData {
                 Detail = $Detail
             })
     }
-    $setting = Get-PSGPOWorkflowSetting
-    $configuration = Get-PSGPOConfigurationData
+    $setting = Get-PSGPOWorkflowSetting -Directory $Directory
+    $configuration = Get-PSGPOConfigurationData -Directory $Directory
     $domainDN = $Directory.Domain.DistinguishedName
     $policies = "CN=Policies,CN=System,$domainDN"
     $masks = [System.DirectoryServices.Protocols.SecurityMasks]'Owner,Dacl'
@@ -345,8 +345,10 @@ function Get-PSGPOPostureData {
         $folders = @(
             @{ Check = 'PoliciesFolder'; Path = "$($Directory.DomainName)\Policies"; Why = 'the folders of the GPOs, which the computers apply' }
             @{ Check = 'CentralStore'; Path = "$($Directory.DomainName)\Policies\PolicyDefinitions"; Why = 'the central store, the ADMX files every console reads' }
-            @{ Check = 'ConfigurationFolder'; Path = "$($Directory.DomainName)\PSGPOTools"; Why = 'the configuration of HMAD: its workflow, its roles' }
-            @{ Check = 'FormsFolder'; Path = "$($Directory.DomainName)\HMAD"; Why = 'the forms of HMAD, whose commands run in the session of each administrator who opens one' }
+            @{ Check = 'FormsFolder'; Path = "$($Directory.DomainName)\HMAD"; Why = 'the configuration of HMAD (its workflow, its roles) and its forms, whose commands run in the session of each administrator who opens one' }
+            # The folders of the configuration until 1.0.0-preview4: still read while the new files are not there.
+            @{ Check = 'ConfigurationFolder'; Path = "$($Directory.DomainName)\PSGPOTools"; Why = 'the configuration of HMAD in its former folder: its workflow, its roles' }
+            @{ Check = 'ConfigurationFolder'; Path = "$($Directory.DomainName)\OADUC"; Why = 'the configuration of HMAD in its former folder: its roles, its DHCP servers' }
         )
         foreach ($folder in $folders) {
             $target = "\\$($Directory.Server)\SYSVOL\$($folder.Path)"
@@ -367,8 +369,10 @@ function Get-PSGPOPostureData {
                 & $add 'High' $folder.Check $target $acl.Owner "It owns $($folder.Why): it can change them, and their permissions."
                 [void]$reported.Add($acl.Owner)
             }
+            # Group Policy Creator Owners has its rights on Policies from the domain: nowhere else.
+            $inPolicies = $folder.Check -in 'PoliciesFolder', 'CentralStore'
             foreach ($ace in @($acl.Dacl)) {
-                if ($reported.Contains($ace.Sid) -or $ace.Sid -eq [GPOToolsSecurityDescriptor]::CreatorOwner -or $ace.Sid -eq "$domainSid-520") { continue }
+                if ($reported.Contains($ace.Sid) -or $ace.Sid -eq [GPOToolsSecurityDescriptor]::CreatorOwner -or ($inPolicies -and $ace.Sid -eq "$domainSid-520")) { continue }
                 if (-not (Test-PSGPOAceGrant -Ace $ace -Mask $script:PSGPOFileWriteMask)) { continue }
                 # The creators of the workflow create folders in Policies, this folder only.
                 $onlyFolders = ($ace.Mask -band $script:PSGPOFileWriteMask) -eq 0x4 -and -not ($ace.Flags -band ([GPOToolsAce]::ObjectInherit -bor [GPOToolsAce]::ContainerInherit))

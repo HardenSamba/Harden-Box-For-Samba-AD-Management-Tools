@@ -122,7 +122,7 @@ function New-OADUCObjectActionWindow {
         $window.add_Opened({
                 param($opened)
                 $box = $opened.Tag.Ui.actionNameTextBox
-                $null = $box.Focus()
+                Show-HMADFormStart -Control $box
                 $box.SelectAll()
             })
     }

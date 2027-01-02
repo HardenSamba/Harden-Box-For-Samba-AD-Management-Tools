@@ -16,6 +16,8 @@ function Initialize-PSGPOManagerStarterGpoView {
     # Gpos: the GPOs of the form, by index; Delete: the Starter GPO of the deletion form.
     $starterGpos = @{ List = $null; Problem = $null; Loading = $false; SelectId = $null; Result = $null; ResultProblem = $false; Gpos = @(); Delete = $null }
 
+    Initialize-HMADFormTab -Tabs $starterGpoTabs -SameHeight
+
     # Reads the Starter GPOs in the background, then the tree again: the Starter GPO of SelectId
     # selected, else the Starter GPOs node; what a change did said under the details.
     function Update-StarterGpoList {
@@ -73,18 +75,20 @@ function Initialize-PSGPOManagerStarterGpoView {
         $starterGpoSourceComboBox.Tag = [string[]]@('None'; $starterGpos.Gpos | ForEach-Object { $_.DisplayName })
         $starterGpoSourceComboBox.SelectedIndex = 0
         $starterGpoErrorTextBlock.Text = ''
+        Select-HMADFormFirstTab -Tabs $starterGpoTabs
         Show-DirectoryForm $starterGpoPanel
         $starterGpos.Form = Initialize-HMADForm -Name 'NewStarterGpo' -Directory $Directory -Ui $ui -ErrorBlock $starterGpoErrorTextBlock
-        $null = $starterGpoNameTextBox.Focus()
+        Show-HMADFormStart -Control $starterGpoNameTextBox
     }
 
     function Submit-StarterGpo {
         $problem = Get-HMADFormProblem -Form $starterGpos.Form
         if ($problem) { $starterGpoErrorTextBlock.Text = $problem; return }
         $name = "$($starterGpoNameTextBox.Text)".Trim()
-        if (-not $name) { $starterGpoErrorTextBlock.Text = Get-PSGPOText 'The name of the Starter GPO is required.'; return }
+        if (-not $name) { $starterGpoErrorTextBlock.Text = Get-PSGPOText 'The name of the Starter GPO is required.'; Show-HMADFormControl -Control $starterGpoNameTextBox; return }
         if (@($starterGpos.List | Where-Object { [string]::Equals($_.DisplayName, $name, [System.StringComparison]::OrdinalIgnoreCase) }).Count) {
             $starterGpoErrorTextBlock.Text = Get-PSGPOText "A Starter GPO named '{0}' already exists in {1}." $name $Directory.DomainName
+            Show-HMADFormControl -Control $starterGpoNameTextBox
             return
         }
         $starterGpoErrorTextBlock.Text = ''

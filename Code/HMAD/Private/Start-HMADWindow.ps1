@@ -2,11 +2,16 @@
     Private implementation of Start-HMAD: the one window of HMAD. A navigation bar gives its tools
     (Get-HMADTool); each one opens in the window the first time it is chosen, with the console its
     own command opens (Open-HMADConsole), and stays as it was left when another one is chosen: the
-    selection, a search, what is typed and not saved. The header has the domain, the language and
-    the theme, for every tool; the status bar is the one of the tool shown.
+    selection, a search, what is typed and not saved. The header has the language and the theme, for
+    every tool; the status bar is the one of the tool shown.
+
+    Each tool has its own connection, changed in its page (HMADConnectionBar.ps1); one opened later
+    starts on the connection of the tool shown then. The header, the title, the configuration in use
+    and the advice on the DNS partitions are those of the domain of the tool shown.
 
     A tool that cannot open says why in its page, with Retry; the others go on. Another language
-    makes the window again, on the same tool: the texts of a console are those of when it opened.
+    makes the window again, on the same tool and its connection: the texts of a console are those of
+    when it opened.
 
     -OnShown exists for the GUI tests, as for the other windows: the scriptblock receives a
     hashtable of the named controls, of the state and of the functions, runs inside the loop once
@@ -19,7 +24,7 @@ function Start-HMADWindow {
         # The tool shown first (Get-HMADTool: its name, or the name of one of its pages).
         [string]$View = 'Gpo',
 
-        # Server, Credential, UseSsl: given to the consoles.
+        # Server, DomainName, Credential, UseSsl: given to the consoles.
         [hashtable]$DomainParameters = @{},
 
         # Language of the interface; English by default, so that the tests do not depend on the
@@ -36,14 +41,14 @@ function Start-HMADWindow {
     $script:HMADDnsPartitionAdvice.Clear()
     $script:HMADDnsPartitionLater.Clear()
 
-    $next = @{ View = $View; Language = $Language }
+    $next = @{ View = $View; Language = $Language; DomainParameters = $DomainParameters }
     while ($next) {
-        $next = Show-HMADWindow -View $next.View -Language $next.Language -DomainParameters $DomainParameters -OnShown $OnShown
+        $next = Show-HMADWindow -View $next.View -Language $next.Language -DomainParameters $next.DomainParameters -OnShown $OnShown
     }
 }
 
-# The window, until it is closed. Returns what to show next: $null, or the tool and the language
-# when the language is changed.
+# The window, until it is closed. Returns what to show next: $null, or the tool, its connection and
+# the language when the language is changed.
 function Show-HMADWindow {
     [CmdletBinding()]
     [OutputType([hashtable])]
@@ -62,18 +67,44 @@ function Show-HMADWindow {
     # Pages: the pages opened, by name; Page: the one shown; Next: what to show once closed.
     $hmad = @{
         Tools = @(Get-HMADTool); Pages = @{}; Page = $null; LastPage = @{}; Next = $null; Navigating = $false; KeySent = $false; Opening = $null
-        Language = $Language; StatusItems = @(); DnsCheck = $null; DnsWorker = $null; DnsCopy = $null
+        Language = $Language; StatusItems = @(); DnsCheck = $null; DnsChecked = @{}; DnsReading = $null; DnsWorker = $null; DnsCopy = $null
     }
-    $script:HMADHost = @{ Window = $hmadWindow; Building = $null; State = $hmad }
+    $script:HMADHost = @{
+        Window = $hmadWindow; Building = $null; State = $hmad; Inline = [bool]$OnShown
+        Windows = [System.Runtime.CompilerServices.ConditionalWeakTable[object, object]]::new()
+        ConnectionChanged = { param($Page) if ([object]::ReferenceEquals($hmad.Page, $Page)) { Update-HMADHeader } }
+    }
 
     # The theme of HMAD, the same in every window (PSGPOTheme.ps1).
     Register-PSGPOThemeWindow -Window $hmadWindow -ToggleText $hmadUi.hmadThemeText -ToggleIcon $hmadUi.hmadThemeIcon
     $hmadUi.hmadThemeButton.Add_Click({ Switch-PSGPOTheme })
 
-    # The domain: the one asked for, else the one of this computer.
     $hmadPlatform = Get-PSGPOPlatform
-    $hmadUi.hmadDomainTextBlock.Text = if ($DomainParameters.Server) { $DomainParameters.Server } elseif ($hmadPlatform.DomainName) { $hmadPlatform.DomainName } else { Get-PSGPOText 'No domain: the sample directory' }
-    if ($hmadUi.hmadDomainTextBlock.Text) { $hmadWindow.Title = "HMAD - $($hmadUi.hmadDomainTextBlock.Text)" }
+
+    # The domain and the domain controller of the tool shown, in the header and in the title. Before
+    # it is open, and when it did not open, the one it was to read.
+    function Update-HMADHeader {
+        $bar = if ($hmad.Page) { Get-HMADConnectionBar -Window $hmadWindow -Page $hmad.Page }
+        $state = if ($bar -and $bar.Contract) { Get-HMADConnectionState -Bar $bar }
+        if (-not $state) {
+            $name = Get-HMADConnectionName -DomainParameters $(if ($hmad.Page) { $hmad.Page.DomainParameters } else { $DomainParameters })
+            $state = @{ Kind = $(if ($name) { 'Name' } else { 'Sample' }); DomainName = $name }
+        }
+        $hmadUi.hmadDomainTextBlock.Text = Format-HMADConnection -State $state
+        [Avalonia.Controls.ToolTip]::SetTip($hmadUi.hmadDomainTextBlock, $hmadUi.hmadDomainTextBlock.Text)
+        $hmadWindow.Title = "HMAD - $($hmadUi.hmadDomainTextBlock.Text)"
+        if ($hmad.Page -and $hmad.Page.State -eq 'Open') {
+            # The code that has no directory uses the configuration of the domain shown.
+            Use-HMADShownConfiguration
+            Start-HMADDnsPartitionCheck -State $state
+        } else { $hmadUi.hmadDnsBanner.IsVisible = $false }
+    }
+    # The parameters a tool is connected with, for another one to open on the same domain.
+    function Get-HMADPageConnection {
+        param([hashtable]$Entry)
+        $bar = Get-HMADConnectionBar -Window $hmadWindow -Page $Entry
+        if ($bar -and $bar.Contract) { $bar.Parameters.Clone() } else { $Entry.DomainParameters }
+    }
 
     # The navigation bar: an icon and a title per tool.
     foreach ($tool in $hmad.Tools) {
@@ -96,11 +127,11 @@ function Show-HMADWindow {
         $null = $hmadUi.hmadToolList.Items.Add($item)
     }
 
-    # The status bar of the page shown, else the last one with the version of HMAD.
+    # The status bar of the page shown; that of the window when it has none (the version of HMAD), and
+    # not the one of another tool, which may be on another domain.
     function Update-HMADStatus {
         $list = if ($hmad.Page -and $hmad.Page.Scope) { $hmad.Page.Scope.Find('statusBarList') }
-        if ($list -and @($list.ItemsSource).Count) { $hmad.StatusItems = @($list.ItemsSource) }
-        $hmadUi.hmadStatusList.ItemsSource = @($hmad.StatusItems)
+        $hmadUi.hmadStatusList.ItemsSource = @(if ($list -and @($list.ItemsSource).Count) { $list.ItemsSource } else { $hmad.StatusItems })
     }
 
     # The tool of a page and the page, from the name of a tool (the page seen last) or of a page.
@@ -124,15 +155,19 @@ function Show-HMADWindow {
         if ($script:HMADHost.Building -or $hmad.Opening) { return }
         $found = Find-HMADPage -Name $Name
         $entry = $hmad.Pages[$found.Page.Name]
+        # The windows opened by the tool shown until now are its own.
+        Register-HMADPageWindow
+        $connection = if ($hmad.Page) { Get-HMADPageConnection -Entry $hmad.Page } else { $DomainParameters }
         if (-not $entry) {
             $container = [Avalonia.Controls.Border]::new()
             # It gets the keys of its console when nothing in it has them.
             $container.Focusable = $true
             $container.FocusAdorner = $null
-            $entry = @{ Name = $found.Page.Name; Tool = $found.Tool; Page = $found.Page; Container = $container; Scope = $null; Module = $null; State = 'New'; Error = $null }
+            $entry = @{ Name = $found.Page.Name; Tool = $found.Tool; Page = $found.Page; Container = $container; Scope = $null; Module = $null; State = 'New'; Error = $null; DomainParameters = $connection }
             $hmad.Pages[$entry.Name] = $entry
             $hmadUi.hmadPageHost.Children.Add($container)
         }
+        if ($entry.State -eq 'New') { $entry.DomainParameters = $connection }
         $hmad.Page = $entry
         $hmad.LastPage[$found.Tool.Name] = $entry.Name
         foreach ($other in $hmad.Pages.Values) { $other.Container.IsVisible = [object]::ReferenceEquals($other, $entry) }
@@ -153,6 +188,7 @@ function Show-HMADWindow {
             }
         }
         if ($entry.State -eq 'New') { Open-HMADPageConsole -Entry $entry } else { $null = $entry.Container.Focus() }
+        Update-HMADHeader
         Update-HMADStatus
     }
 
@@ -185,14 +221,26 @@ function Show-HMADWindow {
             $button.Tag = $Entry
             $button.Add_Click({ param($control) Open-HMADPageConsole -Entry $control.Tag })
             $panel.Children.Add($button)
+            # Or on another domain, when the one it has is why: the bar its console would have.
+            $line = New-HMADConnectionBar -Window $hmadWindow -Page $Entry
+            $panel.Children.Add($line)
+            $panel.Tag = $line.Tag
         }
         $Entry.Container.Child = $panel
+        if (-not $Retry) { return }
+        $null = Register-HMADConsoleConnection -Window $hmadWindow -Page $Entry -DomainParameters $Entry.DomainParameters -Contract @{
+            Directory = { }
+            Change    = { param($Parameters, $Bar) $Bar.Page.DomainParameters = $Bar.Asked; Open-HMADPageConsole -Entry $Bar.Page }
+            Busy      = { if ($hmad.Opening -or -not [object]::ReferenceEquals($hmad.Page, $Bar.Page)) { Get-PSGPOText 'Another tool is open now: come back to this one first.' } }
+            Lazy      = $true
+        }
     }
 
     # Opens the console of a page. Posted, so that the page says what it waits for meanwhile.
     function Open-HMADPageConsole {
         param([Parameter(Mandatory)] [hashtable]$Entry)
         $Entry.State = 'Opening'
+        Stop-HMADConnectionBar -Bar (Get-HMADConnectionBar -Window $hmadWindow -Page $Entry)
         Set-HMADPageText -Entry $Entry -Text (Get-PSGPOText 'Reading the domain...')
         $hmadUi.hmadToolList.IsEnabled = $false
         $hmadUi.hmadPageBar.IsEnabled = $false
@@ -203,7 +251,7 @@ function Show-HMADWindow {
                 try {
                     $command = Get-Command -Name $opening.Page.Command
                     $parameters = @{ Language = $hmad.Language }
-                    foreach ($name in $DomainParameters.Keys) { if ($command.Parameters.ContainsKey($name)) { $parameters[$name] = $DomainParameters[$name] } }
+                    foreach ($name in $opening.DomainParameters.Keys) { if ($command.Parameters.ContainsKey($name)) { $parameters[$name] = $opening.DomainParameters[$name] } }
                     # What the command says at the console is not for the terminal of the window: it is
                     # for its page when it opens nothing (no ADMX file, a domain that cannot be read).
                     $warnings = @()
@@ -234,37 +282,46 @@ function Show-HMADWindow {
                     $hmadUi.hmadToolList.IsEnabled = $true
                     $hmadUi.hmadPageBar.IsEnabled = $true
                 }
+                Update-HMADHeader
                 Update-HMADStatus
                 $null = $opening.Container.Focus()
-                if ($opening.State -eq 'Open') { Start-HMADDnsPartitionCheck }
             }, [Avalonia.Threading.DispatcherPriority]::Background)
     }
 
-    # The DNS partitions without a domain of reference (HMADDnsPartition.ps1): read once, in the
-    # background, when the first tool is open, and nothing is said when they cannot be. The domain is
-    # the one of the window; none with the sample directory.
+    # The DNS partitions without a domain of reference (HMADDnsPartition.ps1) of the domain of the tool
+    # shown: read once for each domain, in the background, and nothing is said when they cannot be.
+    # None with the sample directory, nor with a description read from a file.
     function Start-HMADDnsPartitionCheck {
-        if ($hmad.DnsCheck) { return }
-        $hmad.DnsCheck = if ($DomainParameters.Server) { "$($DomainParameters.Server)" } else { "$($hmadPlatform.DomainName)" }
-        if (-not $hmad.DnsCheck) { $hmad.DnsCheck = 'None'; return }
+        param([Parameter(Mandatory)] [hashtable]$State)
+        $hmad.DnsCheck = if ($State.Kind -in 'Domain', 'Name', 'Failed') { $State.DomainName } else { 'None' }
+        Show-HMADDnsPartitionAdvice
         # The window made again in another language: what it said before.
-        if ($script:HMADDnsPartitionAdvice.ContainsKey($hmad.DnsCheck)) { Show-HMADDnsPartitionAdvice; return }
+        if ($hmad.DnsCheck -eq 'None' -or $hmad.DnsChecked.ContainsKey($hmad.DnsCheck) -or $script:HMADDnsPartitionAdvice.ContainsKey($hmad.DnsCheck)) { return }
+        # One reading at a time: the domain shown then, once it is done.
+        if ($hmad.DnsReading) { return }
+        $hmad.DnsReading = $hmad.DnsCheck
+        $hmad.DnsChecked[$hmad.DnsCheck] = $true
         if (-not $OnShown) { $hmad.DnsWorker = New-PSGPOWindowWorker }
-        Start-PSGPOWindowOperation -Worker $hmad.DnsWorker -Language $hmad.Language -ArgumentList $DomainParameters -ScriptBlock {
+        Start-PSGPOWindowOperation -Worker $hmad.DnsWorker -Language $hmad.Language -ArgumentList (Get-HMADPageConnection -Entry $hmad.Page) -ScriptBlock {
             param([hashtable]$DomainParameters)
             Get-HMADDnsPartitionAdvice -DomainParameters $DomainParameters
         } -Done {
             param($Result)
-            $script:HMADDnsPartitionAdvice[$hmad.DnsCheck] = @($Result)[0]
+            $advice = @($Result)[0]
+            # A domain asked by the name of a domain controller: known by its own name too.
+            foreach ($name in @($hmad.DnsReading, $advice.DomainName | Where-Object { $_ })) { $script:HMADDnsPartitionAdvice[$name] = $advice }
             Stop-HMADDnsPartitionCheck
-            Show-HMADDnsPartitionAdvice
+            Update-HMADHeader
         } -Failed {
             param($Problem)
+            $asked = $hmad.DnsReading
             Stop-HMADDnsPartitionCheck
-            Write-PSGPOLogEntry -Level Warning -Source 'DNS' -Message "The DNS partitions of $($hmad.DnsCheck) were not checked: $($Problem.Exception.GetBaseException().Message)"
+            Write-PSGPOLogEntry -Level Warning -Source 'DNS' -Message "The DNS partitions of $asked were not checked: $($Problem.Exception.GetBaseException().Message)"
+            Update-HMADHeader
         }
     }
     function Stop-HMADDnsPartitionCheck {
+        $hmad.DnsReading = $null
         if (-not $hmad.DnsWorker) { return }
         # Not Remove-PSGPOWindowWorker: it waits for a domain controller that does not answer.
         Remove-OADUCWindowWorker -Worker $hmad.DnsWorker
@@ -272,13 +329,15 @@ function Show-HMADWindow {
     }
     function Show-HMADDnsPartitionAdvice {
         $advice = $script:HMADDnsPartitionAdvice[$hmad.DnsCheck]
-        if (-not $advice -or $script:HMADDnsPartitionLater.Contains($hmad.DnsCheck)) { return }
+        $hmadUi.hmadDnsBanner.IsVisible = $advice -and -not $script:HMADDnsPartitionLater.Contains($advice.DomainName)
+        if (-not $hmadUi.hmadDnsBanner.IsVisible) { return }
         $hmadUi.hmadDnsTextBlock.Text = Get-PSGPOText 'The DNS partitions of {0} ({1}) have no domain of reference for their permissions (msDS-SDReferenceDomain): Samba leaves it out when it makes a domain. A domain controller of Windows then refuses new DNS names there. An enterprise administrator runs this command once, in another PowerShell window:' $advice.DomainName ($advice.Partitions -join ', ')
+        if ($hmadUi.hmadDnsCommandTextBlock.Text -eq $advice.Command) { return }
         $hmadUi.hmadDnsCommandTextBlock.Text = $advice.Command
-        $hmadUi.hmadDnsBanner.IsVisible = $true
+        $hmadUi.hmadDnsCopyButton.Content = Get-PSGPOText 'Copy the command'
     }
     function Hide-HMADDnsPartitionAdvice {
-        [void]$script:HMADDnsPartitionLater.Add($hmad.DnsCheck)
+        [void]$script:HMADDnsPartitionLater.Add($script:HMADDnsPartitionAdvice[$hmad.DnsCheck].DomainName)
         $hmadUi.hmadDnsBanner.IsVisible = $false
     }
     $hmadUi.hmadDnsCopyButton.Add_Click({
@@ -355,10 +414,14 @@ function Show-HMADWindow {
         param([string]$Name)
         try { Set-PSGPOUserSetting -Values @{ Language = $Name } -Confirm:$false } catch { Write-Verbose "Language not saved: $($_.Exception.Message)" }
     }
-    # The window again, in the language chosen, on the tool shown.
+    # The window again, in the language chosen, on the tool shown and its connection.
     function Switch-HMADLanguage {
         $chosen = "$($hmadUi.hmadLanguageComboBox.SelectedItem.Tag)"
-        $hmad.Next = @{ Language = $chosen; View = $(if ($hmad.Page) { $hmad.Page.Name } else { $hmad.Tools[0].Name }) }
+        $hmad.Next = @{
+            Language = $chosen
+            View = $(if ($hmad.Page) { $hmad.Page.Name } else { $hmad.Tools[0].Name })
+            DomainParameters = $(if ($hmad.Page) { Get-HMADPageConnection -Entry $hmad.Page } else { $DomainParameters })
+        }
         $hmadWindow.Close()
         # A tool that waits (the central store being written, changes not saved) keeps it open.
         if ($hmadWindow.IsVisible) { Restore-HMADLanguage; return }
@@ -404,7 +467,8 @@ function Show-HMADWindow {
         })
 
     # The version of HMAD first: the consoles add the domain once they are open.
-    $hmad.StatusItems = @(Get-PSGPOStatusBarItem -Platform $hmadPlatform | Select-Object -First 3) + @(Get-PSGPOVersionStatusItem)
+    # Without Select-Object: a binding of Avalonia does not see the properties of the PSObject it gives.
+    $hmad.StatusItems = @(Get-PSGPOStatusBarItem -Platform $hmadPlatform)[0..2] + @(Get-PSGPOVersionStatusItem)
 
     try {
         Show-PSGPOWindow -Window $hmadWindow
@@ -421,6 +485,7 @@ function Show-HMADWindow {
         Invoke-PSGPOWindowLoop -Window $hmadWindow -KeepOpenOnError:(-not $OnShown)
         if ($onShownState.Error) { throw $onShownState.Error }
     } finally {
+        foreach ($entry in $hmad.Pages.Values) { Stop-HMADConnectionBar -Bar (Get-HMADConnectionBar -Window $hmadWindow -Page $entry) }
         $script:HMADHost = $null
         Stop-HMADDnsPartitionCheck
     }

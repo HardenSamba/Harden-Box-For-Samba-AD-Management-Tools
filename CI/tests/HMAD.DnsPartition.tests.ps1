@@ -33,6 +33,12 @@ InModuleScope -ModuleName HMAD {
             $Errors.Count | Should -Be 0
         }
 
+        It 'Gives the domain controller read for a domain given by its name, which the command does not take' {
+            Mock Get-OADUCDirectory { $Directory = [OADUCDirectory]::new($DomainName); $Directory.DnsPartitions = $script:Partitions; $Directory | Add-Member -NotePropertyName Server -NotePropertyValue "dc1.$DomainName" -PassThru }
+            $Advice = Get-HMADDnsPartitionAdvice -DomainParameters @{ DomainName = 'hardenbox.labo' }
+            $Advice.Command | Should -Be 'Repair-OADUCDnsPartition -Server dc1.hardenbox.labo'
+        }
+
         It 'Recommends nothing when the setting is there, or to an account that may not write it' {
             foreach ($Each in $script:Partitions) { $Each.CanWrite = $false }
             Get-HMADDnsPartitionAdvice | Should -BeNullOrEmpty

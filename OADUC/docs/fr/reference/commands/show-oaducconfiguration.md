@@ -7,13 +7,13 @@ _L'aide de la commande, telle que `Get-Help Show-OADUCConfiguration -Full` la do
 ## Syntaxe
 
 ```powershell
-Show-OADUCConfiguration [-Server <string>] [-Credential <pscredential>] [-UseSsl] [-Language <string>] [<CommonParameters>]
+Show-OADUCConfiguration [-Server <string>] [-Credential <pscredential>] [-UseSsl] [-Language <string>] [-DomainName <string>] [<CommonParameters>]
 Show-OADUCConfiguration -Directory <OADUCDirectory> [-Language <string>] [<CommonParameters>]
 ```
 
 ## Description
 
-The configuration of the domain (Configuration.psd1 in SYSVOL\<domain>\OADUC, read by every console of the domain) in a window, as Get-OADUCConfiguration gives it:
+The configuration of the domain (Directory.psd1 in SYSVOL\<domain>\HMAD, read by every console of the domain) in a window, as Get-OADUCConfiguration gives it:
 
 - The list: each setting (Audit, Log, Password, View, Console) with its value, its default
 and where the value comes from: Set for the domain, or Default.
@@ -27,7 +27,7 @@ changes not saved asks once more.
 
 Only the administrators of the domain write its configuration; the other accounts see it. The roles of the delegation are not listed (Show-OADUCDelegation defines them) and are kept as they are, as the settings of the add-ons. The consoles open take the configuration saved when they read the domain again (Refresh).
 
-The domain is read before the window opens (-Server, else the domain of the computer, from its PDC emulator); -Directory gives one already read. When the computer is in no domain and no -Server is given, the sample domain of HMAD is shown, as a demonstration: its changes stay in memory.
+The domain is read before the window opens (-Server, else the domain of the computer, from its PDC emulator); -Directory gives one already read. When the computer is in no domain and neither -Server nor -DomainName is given, the sample domain of HMAD is shown, as a demonstration: its changes stay in memory.
 
 Hosted on Avalonia UI under PowerShell 7.4+, as Start-HMAD; the call blocks until the window is closed.
 
@@ -72,6 +72,14 @@ Language of the interface: en-US, or a language of Resources/Strings (fr-FR); by
 | Type | Obligatoire | Position | Valeur par défaut | Accepte le pipeline |
 |---|---|---|---|---|
 | `String` | Non | Nommé | `[cultureinfo]::CurrentUICulture.Name` | Non |
+
+### -DomainName
+
+Domain to open, by its DNS name: one this computer may not be in. Its domain controllers are found in the DNS, the PDC emulator first (see Get-OADUCDirectory).
+
+| Type | Obligatoire | Position | Valeur par défaut | Accepte le pipeline |
+|---|---|---|---|---|
+| `String` | Non | Nommé | Aucune | Non |
 
 ## Exemples
 

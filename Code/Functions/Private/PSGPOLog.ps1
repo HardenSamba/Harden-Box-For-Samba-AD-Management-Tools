@@ -3,7 +3,7 @@
 
     - The technical log: what goes wrong where the console runs (LDAP, SYSVOL, samba-tool,
       smbclient, the commands with their output), to find the cause afterwards. One file per day in
-      the data of the user (%LOCALAPPDATA%\PSGPOTools\Logs, ~/.local/share/PSGPOTools/Logs):
+      the data of the user (%LOCALAPPDATA%\HMAD\Logs, ~/.local/share/HMAD/Logs):
       hgpm-<yyyy-MM-dd>.log, an entry per line, its details indented below it. Log.Level of the
       configuration says what it keeps; the files older than Log.RetentionDays are deleted the first
       time the console writes there.
@@ -36,9 +36,7 @@ function Get-PSGPOLogPath {
     param()
 
     if ($env:PSGPOTOOLS_LOG_PATH) { return $env:PSGPOTOOLS_LOG_PATH }
-    $data = if ($IsWindows) { [Environment]::GetFolderPath([Environment+SpecialFolder]::LocalApplicationData) } elseif ($env:XDG_DATA_HOME) { $env:XDG_DATA_HOME } else { Join-Path $HOME '.local' 'share' }
-    if (-not $data) { $data = $HOME }
-    Join-Path $data 'PSGPOTools' 'Logs'
+    Join-Path (Get-HMADUserFolder -Kind Data) 'Logs'
 }
 
 # Adds an entry to the technical log when Log.Level keeps it, and an error or a warning to the log
@@ -100,13 +98,15 @@ function Write-PSGPOSystemLog {
     param(
         [Parameter(Mandatory)] [ValidateSet('Error', 'Warning', 'Information')] [string]$Level,
         [Parameter(Mandatory)] [int]$EventId,
-        [Parameter(Mandatory)] [string]$Message
+        [Parameter(Mandatory)] [string]$Message,
+        # Of the change told, whose domain says if it goes there; else the configuration in use.
+        [AllowNull()] [GPOToolsDirectory]$Directory
     )
 
     # The tests (CI/Invoke-Tests.ps1) write nothing there.
     if ($script:PSGPOLogState.InSystemLog -or $env:PSGPOTOOLS_SKIP_SYSTEM_LOG) { return }
     try {
-        if ((Get-PSGPOConfigurationData).Log.SystemLog -eq $false) { return }
+        if ((Get-PSGPOConfigurationData -Directory $Directory).Log.SystemLog -eq $false) { return }
     } catch { return }
     $script:PSGPOLogState.InSystemLog = $true
     try {

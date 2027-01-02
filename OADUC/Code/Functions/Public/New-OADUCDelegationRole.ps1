@@ -5,7 +5,7 @@ function New-OADUCDelegationRole {
         name.
     .DESCRIPTION
         A role (a helpdesk, a team, a service) is written to the configuration of the domain
-        (Delegation.Roles of SYSVOL\<domain>\OADUC\Configuration.psd1), for every console of the
+        (Delegation.Roles of SYSVOL\<domain>\HMAD\Directory.psd1), for every console of the
         domain: its tasks (those of Get-OADUCDelegationTask) and its own permissions, as
         Add-OADUCObjectPermission takes them (without the account: the role gives them to the
         account it is granted to). Grant-OADUCDelegation -Role gives it on containers.
@@ -106,13 +106,13 @@ function New-OADUCDelegationRole {
     $Directory = Resolve-OADUCCommandDirectory -Directory $Directory -BoundParameters $PSBoundParameters
     # The roles as the domain has them now: another console may have changed them.
     Use-OADUCDomainConfiguration -Directory $Directory -Force
-    $roles = @(Get-OADUCDelegationRoleList)
+    $roles = @(Get-OADUCDelegationRoleList -Directory $Directory)
     if ($Predefined) {
         $added = @(Get-OADUCMissingDelegationRolePreset -Directory $Directory)
         if (-not $added.Count) { Write-Verbose "The domain $($Directory.DomainName) has the predefined roles already."; return }
-        if ($PSCmdlet.ShouldProcess($Directory.GetConfigurationPath(), "Add the predefined roles $(@($added.Name) -join ', ')")) {
+        if ($PSCmdlet.ShouldProcess($Directory.GetConfigurationTarget(), "Add the predefined roles $(@($added.Name) -join ', ')")) {
             Save-OADUCDelegationRoleList -Directory $Directory -Role (@($roles) + @($added))
-            if ($PassThru) { foreach ($each in $added) { Get-OADUCDelegationRoleByName -Name $each.Name } }
+            if ($PassThru) { foreach ($each in $added) { Get-OADUCDelegationRoleByName -Name $each.Name -Directory $Directory } }
         }
         return
     }
@@ -120,8 +120,8 @@ function New-OADUCDelegationRole {
     $role = [OADUCDelegationRole]@{ Name = $Name.Trim(); Description = $Description; Tasks = [string[]]$Task; Permissions = [object[]]$Permission }
     $problems = @(Test-OADUCDelegationRoleData -Role @(ConvertTo-OADUCDelegationRoleData -Role $role))
     if ($problems.Count) { throw ($problems -join ' ') }
-    if ($PSCmdlet.ShouldProcess($Directory.GetConfigurationPath(), "Define the role '$($role.Name)'")) {
+    if ($PSCmdlet.ShouldProcess($Directory.GetConfigurationTarget(), "Define the role '$($role.Name)'")) {
         Save-OADUCDelegationRoleList -Directory $Directory -Role (@($roles) + @($role))
-        if ($PassThru) { Get-OADUCDelegationRoleByName -Name $role.Name }
+        if ($PassThru) { Get-OADUCDelegationRoleByName -Name $role.Name -Directory $Directory }
     }
 }

@@ -4,7 +4,7 @@ function Show-OADUCConfiguration {
         Opens the window of the configuration of HMAD for the domain: its settings, changed and
         saved in SYSVOL, on Windows and Linux.
     .DESCRIPTION
-        The configuration of the domain (Configuration.psd1 in SYSVOL\<domain>\OADUC, read by every
+        The configuration of the domain (Directory.psd1 in SYSVOL\<domain>\HMAD, read by every
         console of the domain) in a window, as Get-OADUCConfiguration gives it:
 
         - The list: each setting (Audit, Log, Password, View, Console) with its value, its default
@@ -24,14 +24,17 @@ function Show-OADUCConfiguration {
 
         The domain is read before the window opens (-Server, else the domain of the computer, from
         its PDC emulator); -Directory gives one already read. When the computer is in no domain and
-        no -Server is given, the sample domain of HMAD is shown, as a demonstration: its changes
-        stay in memory.
+        neither -Server nor -DomainName is given, the sample domain of HMAD is shown, as a
+        demonstration: its changes stay in memory.
 
         Hosted on Avalonia UI under PowerShell 7.4+, as Start-HMAD; the call blocks until the
         window is closed.
     .PARAMETER Server
         Domain controller to read the domain from: its DNS name. By default, the domain of the
         computer.
+    .PARAMETER DomainName
+        Domain to open, by its DNS name: one this computer may not be in. Its domain controllers are found
+        in the DNS, the PDC emulator first (see Get-OADUCDirectory).
     .PARAMETER Credential
         Account to read the domain with, instead of the current identity (Kerberos).
     .PARAMETER UseSsl
@@ -68,16 +71,19 @@ function Show-OADUCConfiguration {
         [Parameter(Mandatory, ParameterSetName = 'Directory')]
         [OADUCDirectory]$Directory,
 
-        [string]$Language = [cultureinfo]::CurrentUICulture.Name
+        [string]$Language = [cultureinfo]::CurrentUICulture.Name,
+
+        [Parameter(ParameterSetName = 'Domain')]
+        [string]$DomainName
     )
 
     $Language = Set-OADUCLanguage -Language $Language
     $parameters = @{}
-    foreach ($name in 'Server', 'Credential', 'UseSsl') { if ($PSBoundParameters.ContainsKey($name)) { $parameters[$name] = $PSBoundParameters[$name] } }
-    $window = @{ Language = $Language }
+    foreach ($name in 'Server', 'DomainName', 'Credential', 'UseSsl') { if ($PSBoundParameters.ContainsKey($name)) { $parameters[$name] = $PSBoundParameters[$name] } }
+    $window = @{ Language = $Language; DomainParameters = $parameters }
     if ($Directory) {
         $window.Directory = $Directory
-    } elseif ($Server -or (Get-OADUCPlatform).DomainName) {
+    } elseif ($Server -or $DomainName -or (Get-OADUCPlatform).DomainName) {
         try {
             $window.Directory = Get-OADUCDirectory @parameters -ErrorAction Stop
         } catch {

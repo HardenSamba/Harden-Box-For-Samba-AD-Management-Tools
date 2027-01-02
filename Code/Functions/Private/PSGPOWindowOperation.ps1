@@ -81,10 +81,14 @@ function Start-PSGPOWindowOperation {
     }
     if ($Worker.Operation) { throw 'An operation of the console runs already: wait for it, or cancel it.' }
 
-    $operation = @{ Done = $Done; Failed = $Failed; Cancelled = $Cancelled; Stopped = $false; Handle = $null; Timer = $null; Started = $false }
+    $operation = @{ Done = $Done; Failed = $Failed; Cancelled = $Cancelled; Stopped = $false; Handle = $null; Output = $null; Timer = $null; Started = $false }
     $Worker.Operation = $operation
+    # The configuration of the domain of each directory given to the operation, the first one in use in
+    # the worker; without a directory, the one in use here.
+    $configurations = @(foreach ($argument in $ArgumentList) { if ($argument -is [GPOToolsDirectory]) { (Get-PSGPOConfigurationState -Directory $argument).Clone() } })
+    if (-not $configurations.Count) { $configurations = @((Get-PSGPOConfigurationState).Clone()) }
     $state = @{
-        Configuration = (Get-PSGPOConfigurationState).Clone()
+        Configuration = $configurations
         Language      = $(if ($Language) { $Language } else { $script:PSGPOLanguage })
     }
     $start = {
@@ -92,10 +96,20 @@ function Start-PSGPOWindowOperation {
         [void]$Worker.PowerShell.AddScript({
                 param($Body, $Arguments, $State)
                 $module = Get-Module HMAD
-                & $module { param($State) Set-PSGPOConfigurationState -State $State.Configuration; $null = Set-PSGPOLanguage -Language $State.Language } $State
+                & $module {
+                    param($State)
+                    Set-PSGPOConfigurationState -State $State.Configuration[0]
+                    foreach ($each in $State.Configuration) { if ($each.Directory) { Set-PSGPOConfigurationState -State $each -Directory $each.Directory } }
+                    $null = Set-PSGPOLanguage -Language $State.Language
+                } $State
                 & $module ([scriptblock]::Create($Body)) @Arguments
             }.ToString()).AddArgument($ScriptBlock.ToString()).AddArgument(@($ArgumentList)).AddArgument($state)
-        $operation.Handle = $Worker.PowerShell.BeginInvoke()
+        # Its own collection for what it gives: after an invocation that was stopped, EndInvoke returns
+        # nothing for the next one.
+        $none = [System.Management.Automation.PSDataCollection[psobject]]::new()
+        $none.Complete()
+        $operation.Output = [System.Management.Automation.PSDataCollection[psobject]]::new()
+        $operation.Handle = $Worker.PowerShell.BeginInvoke($none, $operation.Output)
         $operation.Started = $true
     }.GetNewClosure()
 
@@ -123,7 +137,8 @@ function Start-PSGPOWindowOperation {
             $result = $null
             $failure = $null
             try {
-                $result = @($Worker.PowerShell.EndInvoke($operation.Handle))
+                $null = $Worker.PowerShell.EndInvoke($operation.Handle)
+                $result = @($operation.Output)
                 if ($Worker.PowerShell.HadErrors -and $Worker.PowerShell.Streams.Error.Count) { $failure = $Worker.PowerShell.Streams.Error[0] }
             } catch {
                 $failure = $_

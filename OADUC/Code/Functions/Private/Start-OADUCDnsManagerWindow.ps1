@@ -277,21 +277,16 @@ function Start-OADUCDnsManagerWindow {
 
     # Refresh (F5): the domain read again from its domain controller, then its zones; the zone and
     # the folder shown stay.
+    # -Connection: another domain, or another domain controller (the bar of the connection), in place of
+    # the one shown; it throws, and nothing changed, when it cannot be read.
     function Invoke-DnsRefresh {
+        param([hashtable]$Connection)
         $zoneNode = if ($dns.Node) { Get-DnsZoneNode -Node $dns.Node }
         $zoneName = if ($zoneNode) { Get-DnsZoneKey -Zone $zoneNode.Tag.Zone }
         $folder = if ($dns.Node -and $dns.Node.Tag.Kind -eq 'Folder') { $dns.Node.Tag.Folder }
         $directory = $dns.Directory
-        if (-not $directory -or $directory -is [OADUCLdapDirectory]) {
-            $read = @{}
-            if ($directory) {
-                $read.Server = $directory.Server
-                if ($directory.Credential) { $read.Credential = $directory.Credential }
-                if ($directory.UseSsl) { $read.UseSsl = $true }
-                if ($directory.Port) { $read.Port = $directory.Port }
-            } else {
-                foreach ($name in $dns.DomainParameters.Keys) { $read[$name] = $dns.DomainParameters[$name] }
-            }
+        if ($Connection -or -not $directory -or $directory -is [OADUCLdapDirectory]) {
+            $read = if ($Connection) { $Connection } else { Get-HMADConnectionParameter -Directory $directory -DomainParameters $dns.DomainParameters }
             try {
                 $dns.Directory = Get-OADUCDirectory @read -ErrorAction Stop -WarningAction SilentlyContinue
                 $dns.DirectoryError = $null
@@ -299,9 +294,17 @@ function Start-OADUCDnsManagerWindow {
             } catch {
                 $message = $_.Exception.GetBaseException().Message
                 Write-OADUCLogEntry -Level Error -Source 'DNS' -Message 'The domain cannot be read again.' -ErrorRecord $_
+                if ($Connection) { throw }
                 if (-not $directory) { $dns.DirectoryError = $message; Read-DnsZoneList; Update-DnsHeader; Update-DnsTree; return }
                 Show-DnsStatus -Text (Get-OADUCText 'The domain could not be read again: {0}' $message) -Problem
                 return
+            }
+            if ($Connection) {
+                $dns.DomainParameters = $Connection
+                # What its DNS server keeps in files: a reading still going on is of the former domain.
+                Remove-OADUCWindowWorker -Worker $dns.Worker
+                $dns.Worker = $null
+                $dns.FileZones = @()
             }
         }
         Read-DnsZoneList
@@ -311,6 +314,7 @@ function Start-OADUCDnsManagerWindow {
         if (-not $dns.ReadError) {
             Show-DnsStatus -Text (Get-OADUCText 'The domain is read again from {0}, at {1}.' $(if ($dns.Directory -is [OADUCLdapDirectory]) { $dns.Directory.Server } else { $dns.Directory.Source }) (Get-Date).ToString('T'))
         }
+        Update-HMADConnectionBar -Bar $connectionBar
     }
 
     # What a menu acts on: the node of the tree (Prefix tree), or the rows selected in the list and
@@ -573,6 +577,11 @@ function Start-OADUCDnsManagerWindow {
     Update-DnsHeader
     Update-DnsTree -ZoneName $Zone
     $dnsWindow.add_Closed({ Remove-OADUCWindowWorker -Worker $dns.Worker })
+    # The bar of the connection: another domain, or another domain controller, in place of this one.
+    $connectionBar = Register-HMADConsoleConnection -Window $dnsWindow -DomainParameters $dns.DomainParameters -Inline:([bool]$OnShown) -Contract @{
+        Directory = { $dns.Directory }
+        Change    = { param($Parameters) Invoke-DnsRefresh -Connection $Parameters }
+    }
     Show-OADUCWindow -Window $dnsWindow
     Read-DnsFileZoneList
 

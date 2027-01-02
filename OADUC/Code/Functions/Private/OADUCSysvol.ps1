@@ -1,6 +1,6 @@
 <#
     Files of the SYSVOL share of the domain controller an OADUCLdapDirectory was read from: the
-    configuration of HMAD for the domain (SYSVOL\<domain>\OADUC\Configuration.psd1). With Samba,
+    configuration of HMAD for the domain (SYSVOL\<domain>\HMAD\Directory.psd1). With Samba,
     SYSVOL is not replicated between domain controllers, so the changes go where the directory
     comes from.
 
@@ -155,6 +155,31 @@ function Remove-OADUCSysvolItem {
     }
     Assert-OADUCKerberosOnly -Directory $Directory
     $null = Invoke-OADUCSmbClient -Server $Directory.Server -Share $Share -AllowMissing -Command ('del "{0}"' -f $Path)
+}
+
+# Deletes a folder of a SYSVOL share when it is empty, and says whether it is gone: a folder that holds
+# something stays, with what it holds.
+function Remove-OADUCSysvolFolder {
+    [CmdletBinding()]
+    [OutputType([bool])]
+    param(
+        [Parameter(Mandatory)] [OADUCLdapDirectory]$Directory,
+        [Parameter(Mandatory)] [string]$Share,
+        [Parameter(Mandatory)] [string]$Path
+    )
+
+    if ($IsWindows) {
+        Use-OADUCSysvolCredential -Directory $Directory -Share $Share
+        $folder = "\\$($Directory.Server)\$Share\$Path"
+        if (-not [System.IO.Directory]::Exists($folder)) { return $true }
+        # What appears between this and the deletion stops it: it is not recursive.
+        if (@([System.IO.Directory]::EnumerateFileSystemEntries($folder) | Select-Object -First 1).Count) { return $false }
+        [System.IO.Directory]::Delete($folder, $false)
+        return $true
+    }
+    Assert-OADUCKerberosOnly -Directory $Directory
+    $output = Invoke-OADUCSmbClient -Server $Directory.Server -Share $Share -AllowMissing -IgnoreStatus 'NT_STATUS_DIRECTORY_NOT_EMPTY' -IgnoreExitCode -Command ('rmdir "{0}"' -f $Path)
+    -not ("$output" -match 'NT_STATUS_DIRECTORY_NOT_EMPTY')
 }
 
 # Windows, a directory read with -Credential: SYSVOL is reached with that account too, as LDAP is,

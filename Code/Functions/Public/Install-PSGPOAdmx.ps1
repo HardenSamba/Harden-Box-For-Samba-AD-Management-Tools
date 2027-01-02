@@ -17,7 +17,7 @@ function Install-PSGPOAdmx {
         set (the .admx files, each language), before anything is written.
 
         - Without -CentralStore, the files go into -Path, by default next to the module when it can
-          be written to, else into the data folder of the user (PSGPOTools/PolicyDefinitions),
+          be written to, else into the data folder of the user (HMAD/PolicyDefinitions),
           where the console and Initialize-PSGPOAdmx find them.
         - With -CentralStore, they go into the central store of the domain,
           SYSVOL\<domain>\Policies\PolicyDefinitions on the domain controller the directory comes

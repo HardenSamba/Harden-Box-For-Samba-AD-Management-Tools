@@ -1494,128 +1494,150 @@
                         },
                         {
                             "Name": "dialFirst",
+                            "Tab": "Options",
                             "Label": "Dial first",
                             "Type": "Text"
                         },
                         {
                             "Name": "trayIcon",
+                            "Tab": "Options",
                             "Label": "Tray icon",
                             "Type": "Bool",
                             "Default": "0"
                         },
                         {
                             "Name": "showProgress",
+                            "Tab": "Options",
                             "Label": "Show progress",
                             "Type": "Bool",
                             "Default": "0"
                         },
                         {
                             "Name": "showPassword",
+                            "Tab": "Options",
                             "Label": "Show password",
                             "Type": "Bool",
                             "Default": "0"
                         },
                         {
                             "Name": "showDomain",
+                            "Tab": "Options",
                             "Label": "Show domain",
                             "Type": "Bool",
                             "Default": "0"
                         },
                         {
                             "Name": "redialCount",
+                            "Tab": "Options",
                             "Label": "Redial count",
                             "Type": "Number",
                             "Default": ""
                         },
                         {
                             "Name": "redialPause",
+                            "Tab": "Options",
                             "Label": "Redial pause",
                             "Type": "Text"
                         },
                         {
                             "Name": "idleDisconnect",
+                            "Tab": "Options",
                             "Label": "Idle disconnect",
                             "Type": "Bool",
                             "Default": "0"
                         },
                         {
                             "Name": "reconnect",
+                            "Tab": "Options",
                             "Label": "Reconnect",
                             "Type": "Bool",
                             "Default": "0"
                         },
                         {
                             "Name": "customSettings",
+                            "Tab": "Security",
                             "Label": "Custom settings",
                             "Type": "Bool",
                             "Default": "0"
                         },
                         {
                             "Name": "securePassword",
+                            "Tab": "Security",
                             "Label": "Secure password",
                             "Type": "Bool",
                             "Default": "0"
                         },
                         {
                             "Name": "secureData",
+                            "Tab": "Security",
                             "Label": "Secure data",
                             "Type": "Bool",
                             "Default": "0"
                         },
                         {
                             "Name": "useLogon",
+                            "Tab": "Security",
                             "Label": "Use logon",
                             "Type": "Bool",
                             "Default": "0"
                         },
                         {
                             "Name": "vpnStrategy",
+                            "Tab": "Networking",
                             "Label": "Vpn strategy",
                             "Type": "Text"
                         },
                         {
                             "Name": "encryptionType",
+                            "Tab": "Security",
                             "Label": "Encryption type",
                             "Type": "Text"
                         },
                         {
                             "Name": "eap",
+                            "Tab": "Security",
                             "Label": "Eap",
                             "Type": "Bool",
                             "Default": "0"
                         },
                         {
                             "Name": "pap",
+                            "Tab": "Security",
                             "Label": "Pap",
                             "Type": "Bool",
                             "Default": "0"
                         },
                         {
                             "Name": "spap",
+                            "Tab": "Security",
                             "Label": "Spap",
                             "Type": "Bool",
                             "Default": "0"
                         },
                         {
                             "Name": "chap",
+                            "Tab": "Security",
                             "Label": "Chap",
                             "Type": "Bool",
                             "Default": "0"
                         },
                         {
                             "Name": "msChap",
+                            "Tab": "Security",
                             "Label": "Ms CHAP",
                             "Type": "Bool",
                             "Default": "0"
                         },
                         {
                             "Name": "oldMsChap",
+                            "Tab": "Security",
                             "Label": "Old MS CHAP",
                             "Type": "Bool",
                             "Default": "0"
                         },
                         {
                             "Name": "msChapV2",
+                            "Tab": "Security",
                             "Label": "Ms CHAP v2",
                             "Type": "Bool",
                             "Default": "0"
@@ -2162,16 +2184,19 @@
                         },
                         {
                             "Name": "lprQueue",
+                            "Tab": "Port Settings",
                             "Label": "LPR queue name",
                             "Type": "Text"
                         },
                         {
                             "Name": "snmpCommunity",
+                            "Tab": "Port Settings",
                             "Label": "SNMP community",
                             "Type": "Text"
                         },
                         {
                             "Name": "protocol",
+                            "Tab": "Port Settings",
                             "Label": "Protocol",
                             "Type": "Choice",
                             "Choices": [
@@ -2182,24 +2207,28 @@
                         },
                         {
                             "Name": "portNumber",
+                            "Tab": "Port Settings",
                             "Label": "Port number",
                             "Type": "Number",
                             "Default": "9100"
                         },
                         {
                             "Name": "doubleSpool",
+                            "Tab": "Port Settings",
                             "Label": "LPR byte counting enabled",
                             "Type": "Bool",
                             "Default": "0"
                         },
                         {
                             "Name": "snmpEnabled",
+                            "Tab": "Port Settings",
                             "Label": "SNMP status enabled",
                             "Type": "Bool",
                             "Default": "0"
                         },
                         {
                             "Name": "snmpDevIndex",
+                            "Tab": "Port Settings",
                             "Label": "SNMP device index",
                             "Type": "Number",
                             "Default": "1"
@@ -2298,129 +2327,153 @@
                         },
                         {
                             "Name": "numDeciSymbol",
+                            "Tab": "Numbers",
                             "Label": "Num deci symbol",
                             "Type": "Text"
                         },
                         {
                             "Name": "numNumDecimals",
+                            "Tab": "Numbers",
                             "Label": "Num num decimals",
                             "Type": "Number",
                             "Default": ""
                         },
                         {
                             "Name": "numGrpSymbol",
+                            "Tab": "Numbers",
                             "Label": "Num grp symbol",
                             "Type": "Text"
                         },
                         {
                             "Name": "numDigitGrpFmt",
+                            "Tab": "Numbers",
                             "Label": "Num digit grp fmt",
                             "Type": "Text"
                         },
                         {
                             "Name": "numNegSymbol",
+                            "Tab": "Numbers",
                             "Label": "Num neg symbol",
                             "Type": "Text"
                         },
                         {
                             "Name": "numNegFormat",
+                            "Tab": "Numbers",
                             "Label": "Num neg format",
                             "Type": "Number",
                             "Default": ""
                         },
                         {
                             "Name": "numLeadingZeros",
+                            "Tab": "Numbers",
                             "Label": "Num leading zeros",
                             "Type": "Number",
                             "Default": ""
                         },
                         {
                             "Name": "numListSeparator",
+                            "Tab": "Numbers",
                             "Label": "Num list separator",
                             "Type": "Text"
                         },
                         {
                             "Name": "numMeasurement",
+                            "Tab": "Numbers",
                             "Label": "Num measurement",
                             "Type": "Number",
                             "Default": ""
                         },
                         {
                             "Name": "currSymbol",
+                            "Tab": "Currency",
                             "Label": "Curr symbol",
                             "Type": "Text"
                         },
                         {
                             "Name": "currPosFormat",
+                            "Tab": "Currency",
                             "Label": "Curr pos format",
                             "Type": "Number",
                             "Default": ""
                         },
                         {
                             "Name": "currNegFormat",
+                            "Tab": "Currency",
                             "Label": "Curr neg format",
                             "Type": "Number",
                             "Default": ""
                         },
                         {
                             "Name": "currDeciSymbol",
+                            "Tab": "Currency",
                             "Label": "Curr deci symbol",
                             "Type": "Text"
                         },
                         {
                             "Name": "currNumDecimals",
+                            "Tab": "Currency",
                             "Label": "Curr num decimals",
                             "Type": "Number",
                             "Default": ""
                         },
                         {
                             "Name": "currGrpSymbol",
+                            "Tab": "Currency",
                             "Label": "Curr grp symbol",
                             "Type": "Text"
                         },
                         {
                             "Name": "currDigitGrpFmt",
+                            "Tab": "Currency",
                             "Label": "Curr digit grp fmt",
                             "Type": "Text"
                         },
                         {
                             "Name": "timeFormat",
+                            "Tab": "Time",
                             "Label": "Time format",
                             "Type": "Text"
                         },
                         {
                             "Name": "timeSeparator",
+                            "Tab": "Time",
                             "Label": "Time separator",
                             "Type": "Text"
                         },
                         {
                             "Name": "timeAmSymbol",
+                            "Tab": "Time",
                             "Label": "Time am symbol",
                             "Type": "Text"
                         },
                         {
                             "Name": "timePmSymbol",
+                            "Tab": "Time",
                             "Label": "Time pm symbol",
                             "Type": "Text"
                         },
                         {
                             "Name": "dateInterpretYearMax",
+                            "Tab": "Date",
                             "Label": "Date interpret year max",
                             "Type": "Number",
                             "Default": ""
                         },
                         {
                             "Name": "dateShortFormat",
+                            "Tab": "Date",
                             "Label": "Date short format",
                             "Type": "Text"
                         },
                         {
                             "Name": "dateSeparator",
+                            "Tab": "Date",
                             "Label": "Date separator",
                             "Type": "Text"
                         },
                         {
                             "Name": "dateLongFormat",
+                            "Tab": "Date",
                             "Label": "Date long format",
                             "Type": "Text"
                         }
@@ -2483,6 +2536,7 @@
                         },
                         {
                             "Name": "maxRunTime",
+                            "Tab": "Settings",
                             "Label": "Max run time",
                             "Type": "Number",
                             "Default": ""
@@ -2506,48 +2560,56 @@
                         },
                         {
                             "Name": "deleteWhenDone",
+                            "Tab": "Settings",
                             "Label": "Delete when done",
                             "Type": "Bool",
                             "Default": "0"
                         },
                         {
                             "Name": "deadlineMinutes",
+                            "Tab": "Settings",
                             "Label": "Deadline minutes",
                             "Type": "Number",
                             "Default": ""
                         },
                         {
                             "Name": "startOnlyIfIdle",
+                            "Tab": "Settings",
                             "Label": "Start only if idle",
                             "Type": "Bool",
                             "Default": "0"
                         },
                         {
                             "Name": "stopOnIdleEnd",
+                            "Tab": "Settings",
                             "Label": "Stop on idle end",
                             "Type": "Bool",
                             "Default": "0"
                         },
                         {
                             "Name": "noStartIfOnBatteries",
+                            "Tab": "Settings",
                             "Label": "No start if on batteries",
                             "Type": "Bool",
                             "Default": "0"
                         },
                         {
                             "Name": "stopIfGoingOnBatteries",
+                            "Tab": "Settings",
                             "Label": "Stop if going on batteries",
                             "Type": "Bool",
                             "Default": "0"
                         },
                         {
                             "Name": "systemRequired",
+                            "Tab": "Settings",
                             "Label": "System required",
                             "Type": "Bool",
                             "Default": "0"
                         },
                         {
                             "Name": "Triggers",
+                            "Tab": "Schedule",
                             "Label": "Triggers (Trigger elements)",
                             "Type": "Xml",
                             "Roots": [
@@ -2609,54 +2671,63 @@
                         },
                         {
                             "Name": "deleteWhenDone",
+                            "Tab": "Settings",
                             "Label": "Delete when done",
                             "Type": "Bool",
                             "Default": "0"
                         },
                         {
                             "Name": "maxRunTime",
+                            "Tab": "Settings",
                             "Label": "Max run time",
                             "Type": "Number",
                             "Default": ""
                         },
                         {
                             "Name": "startOnlyIfIdle",
+                            "Tab": "Settings",
                             "Label": "Start only if idle",
                             "Type": "Bool",
                             "Default": "0"
                         },
                         {
                             "Name": "idleMinutes",
+                            "Tab": "Settings",
                             "Label": "Idle minutes",
                             "Type": "Number",
                             "Default": ""
                         },
                         {
                             "Name": "deadlineMinutes",
+                            "Tab": "Settings",
                             "Label": "Deadline minutes",
                             "Type": "Number",
                             "Default": ""
                         },
                         {
                             "Name": "stopOnIdleEnd",
+                            "Tab": "Settings",
                             "Label": "Stop on idle end",
                             "Type": "Bool",
                             "Default": "0"
                         },
                         {
                             "Name": "noStartIfOnBatteries",
+                            "Tab": "Settings",
                             "Label": "No start if on batteries",
                             "Type": "Bool",
                             "Default": "0"
                         },
                         {
                             "Name": "stopIfGoingOnBatteries",
+                            "Tab": "Settings",
                             "Label": "Stop if going on batteries",
                             "Type": "Bool",
                             "Default": "0"
                         },
                         {
                             "Name": "systemRequired",
+                            "Tab": "Settings",
                             "Label": "System required",
                             "Type": "Bool",
                             "Default": "0"
@@ -2855,6 +2926,7 @@
                         },
                         {
                             "Name": "firstFailure",
+                            "Tab": "Recovery",
                             "Label": "First failure",
                             "Type": "Choice",
                             "Choices": [
@@ -2868,6 +2940,7 @@
                         },
                         {
                             "Name": "secondFailure",
+                            "Tab": "Recovery",
                             "Label": "Second failure",
                             "Type": "Choice",
                             "Choices": [
@@ -2881,6 +2954,7 @@
                         },
                         {
                             "Name": "thirdFailure",
+                            "Tab": "Recovery",
                             "Label": "Subsequent failures",
                             "Type": "Choice",
                             "Choices": [
@@ -2894,23 +2968,27 @@
                         },
                         {
                             "Name": "resetFailCountDelay",
+                            "Tab": "Recovery",
                             "Label": "Reset fail count after (days)",
                             "Type": "Number",
                             "Default": ""
                         },
                         {
                             "Name": "restartServiceDelay",
+                            "Tab": "Recovery",
                             "Label": "Restart service after (minutes)",
                             "Type": "Number",
                             "Default": ""
                         },
                         {
                             "Name": "program",
+                            "Tab": "Recovery",
                             "Label": "Program to run on failure",
                             "Type": "Text"
                         },
                         {
                             "Name": "args",
+                            "Tab": "Recovery",
                             "Label": "Its parameters",
                             "Type": "Text"
                         }

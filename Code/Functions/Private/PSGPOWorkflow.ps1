@@ -38,12 +38,13 @@ $script:PSGPOWritePropertyMask = [uint32]0x00000020
 $script:PSGPOCreateFolderMask = [uint32]0x001200AD
 $script:PSGPOFullFileMask = [uint32]0x001F01FF
 
-# The workflow of the configuration in use, its lists of groups split.
+# The workflow of the domain of $Directory (of the configuration in use without one), its lists of
+# groups split.
 function Get-PSGPOWorkflowSetting {
     [CmdletBinding()]
-    param()
+    param([AllowNull()] [GPOToolsDirectory]$Directory)
 
-    $workflow = (Get-PSGPOConfigurationData).Workflow
+    $workflow = (Get-PSGPOConfigurationData -Directory $Directory).Workflow
     $split = { param($Text) @("$Text" -split ',' | ForEach-Object { $_.Trim() } | Where-Object { $_ }) }
     [pscustomobject]@{
         Enabled = [bool]$workflow.Enabled
@@ -257,7 +258,7 @@ function Get-PSGPOUnknownWorkflowProblem {
     )
 
     if ($Directory.IsDomainAdministrator) { return $null }
-    $state = $script:PSGPOConfigurationState
+    $state = Get-PSGPOConfigurationState -Directory $Directory
     if ($state.Problem) {
         return "the configuration of the domain $($state.Path) is not used ($("$($state.Problem)".TrimEnd('.'))), and the approval workflow it sets is unknown."
     }
@@ -276,7 +277,7 @@ function Update-PSGPODomainWorkflow {
         [Parameter(Mandatory)] [GPOToolsLdapDirectory]$Directory
     )
 
-    $setting = Get-PSGPOWorkflowSetting
+    $setting = Get-PSGPOWorkflowSetting -Directory $Directory
     $domainDN = $Directory.Domain.DistinguishedName
     if (-not $setting.Enabled) {
         # The workflow the domain sets may be unknown: the configuration is not used, or missing
@@ -700,7 +701,7 @@ function Set-PSGPODomainWorkflowDelegation {
         [switch]$Apply
     )
 
-    $setting = Get-PSGPOWorkflowSetting
+    $setting = Get-PSGPOWorkflowSetting -Directory $Directory
     $domainDN = $Directory.Domain.DistinguishedName
     $policies = "CN=Policies,CN=System,$domainDN"
     $path = "$($Directory.DomainName)\Policies"
@@ -878,7 +879,7 @@ function Find-PSGPOFilteringGroup {
     $connection = if ($Directory -is [GPOToolsLdapDirectory]) { New-PSGPODirectoryConnection -Directory $Directory }
     try {
         foreach ($role in 'Apply', 'Deny') {
-            $name = Get-PSGPOFilteringGroupName -Role $role -GpoName $Gpo.DisplayName
+            $name = Get-PSGPOFilteringGroupName -Role $role -GpoName $Gpo.DisplayName -Directory $Directory
             if ($connection) {
                 # Only a missing group is no group: any other error stops, rather than the GPO
                 # being approved for Authenticated Users.
@@ -954,7 +955,7 @@ function Invoke-PSGPOApproval {
     $problem = $null
     try {
         New-PSGPOFolder -Path $BackupPath
-        $backup = Save-PSGPOBackup -Directory $Directory -Gpo $Gpo -Path $BackupPath -Label (Get-PSGPOApprovedLabel) `
+        $backup = Save-PSGPOBackup -Directory $Directory -Gpo $Gpo -Path $BackupPath -Label (Get-PSGPOApprovedLabel -Directory $Directory) `
             -Comment "Approved by $by$(if ($creator) { ", created by $creator" }): the creators $rights; applied by $($ApplyTo.Name)$(if ($DenyTo) { ", denied to $($DenyTo.Name)" }).$(if ($Gpo.RemovedAtApproval.Count) { " Permissions added while it was pending, removed: $($Gpo.RemovedAtApproval -join ' ')." })"
     } catch {
         $problem = "It is approved, but not backed up: $($_.Exception.GetBaseException().Message)"

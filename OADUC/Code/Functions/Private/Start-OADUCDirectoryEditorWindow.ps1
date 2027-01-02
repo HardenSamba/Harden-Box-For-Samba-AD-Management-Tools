@@ -147,7 +147,7 @@ function Start-OADUCDirectoryEditorWindow {
     function Update-EditorTree {
         param([string]$DistinguishedName)
         $server = if ($editor.Directory -is [OADUCLdapDirectory]) { $editor.Directory.Server } else { '' }
-        $editor.Roots = if ($editor.Contexts) { New-OADUCDirectoryEditorTree -NamingContexts $editor.Contexts -Server $server } else { @() }
+        $editor.Roots = if ($editor.Contexts) { New-OADUCDirectoryEditorTree -NamingContexts $editor.Contexts -Server $server } else { , @() }
         $editorUi.entryTreeView.ItemsSource = [OADUCAvaloniaTreeNode[]]@($editor.Roots)
         $editorUi.treeEmptyTextBlock.IsVisible = -not @($editor.Roots).Count
         $editorUi.treeEmptyTextBlock.Text = if ($editor.ReadError) { Get-OADUCText 'The naming contexts could not be read: {0}' $editor.ReadError } else { '' }
@@ -217,19 +217,14 @@ function Start-OADUCDirectoryEditorWindow {
 
     # Refresh (F5): the domain read again from its domain controller, then the tree; the entry
     # shown stays.
+    # -Connection: another domain, or another domain controller (the bar of the connection), in place of
+    # the one shown; it throws, and nothing changed, when it cannot be read.
     function Invoke-EditorRefresh {
+        param([hashtable]$Connection)
         $dn = if ($editor.Node) { $editor.Node.Tag.DistinguishedName }
         $directory = $editor.Directory
-        if (-not $directory -or $directory -is [OADUCLdapDirectory]) {
-            $read = @{}
-            if ($directory) {
-                $read.Server = $directory.Server
-                if ($directory.Credential) { $read.Credential = $directory.Credential }
-                if ($directory.UseSsl) { $read.UseSsl = $true }
-                if ($directory.Port) { $read.Port = $directory.Port }
-            } else {
-                foreach ($name in $editor.DomainParameters.Keys) { $read[$name] = $editor.DomainParameters[$name] }
-            }
+        if ($Connection -or -not $directory -or $directory -is [OADUCLdapDirectory]) {
+            $read = if ($Connection) { $Connection } else { Get-HMADConnectionParameter -Directory $directory -DomainParameters $editor.DomainParameters }
             try {
                 $editor.Directory = Get-OADUCDirectory @read -ErrorAction Stop -WarningAction SilentlyContinue
                 $editor.DirectoryError = $null
@@ -237,9 +232,15 @@ function Start-OADUCDirectoryEditorWindow {
             } catch {
                 $message = $_.Exception.GetBaseException().Message
                 Write-OADUCLogEntry -Level Error -Source 'DirectoryEditor' -Message 'The domain cannot be read again.' -ErrorRecord $_
+                if ($Connection) { throw }
                 if (-not $directory) { $editor.DirectoryError = $message; Read-EditorContext; Update-EditorHeader; Update-EditorTree; return }
                 Show-EditorStatus -Text (Get-OADUCText 'The domain could not be read again: {0}' $message) -Problem
                 return
+            }
+            if ($Connection) {
+                $editor.DomainParameters = $Connection
+                # The changes are allowed for the domain the lock was opened on.
+                $editor.AllowChanges = $false
             }
         }
         Read-EditorContext
@@ -248,6 +249,7 @@ function Start-OADUCDirectoryEditorWindow {
         if (-not $editor.ReadError) {
             Show-EditorStatus -Text (Get-OADUCText 'The domain is read again from {0}, at {1}.' $(if ($editor.Directory -is [OADUCLdapDirectory]) { $editor.Directory.Server } else { $editor.Directory.Source }) (Get-Date).ToString('T'))
         }
+        Update-HMADConnectionBar -Bar $connectionBar
     }
 
     # What a menu acts on: the entry clicked (a row, else the node), its class.
@@ -427,6 +429,11 @@ function Start-OADUCDirectoryEditorWindow {
     Read-EditorContext
     Update-EditorHeader
     Update-EditorTree -DistinguishedName $Path
+    # The bar of the connection: another domain, or another domain controller, in place of this one.
+    $connectionBar = Register-HMADConsoleConnection -Window $editorWindow -DomainParameters $editor.DomainParameters -Inline:([bool]$OnShown) -Contract @{
+        Directory = { $editor.Directory }
+        Change    = { param($Parameters) Invoke-EditorRefresh -Connection $Parameters }
+    }
     Show-OADUCWindow -Window $editorWindow
 
     $onShownState = @{ Error = $null }

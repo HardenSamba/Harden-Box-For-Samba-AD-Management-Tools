@@ -64,7 +64,7 @@ $(Get-PSGPOWindowResourceXaml)
                             <TextBlock Text='Browse the ADMX policies' VerticalAlignment='Center'/>
                         </StackPanel>
                     </Button>
-                    <Button Name='configurationButton' Height='36' ToolTip.Tip='Configuration of HMAD (Configuration.psd1)'>
+                    <Button Name='configurationButton' Height='36' ToolTip.Tip='Configuration of HMAD (GroupPolicy.psd1)'>
                         <StackPanel Orientation='Horizontal' Spacing='8'>
                             <PathIcon Data='{StaticResource Icon.settings}'/>
                             <TextBlock Text='Settings' VerticalAlignment='Center'/>
@@ -304,6 +304,9 @@ $(Get-PSGPOWindowResourceXaml)
                                         <StackPanel Spacing='8'>
                                             <TextBlock Name='newGpoTitleTextBlock' FontWeight='SemiBold' TextWrapping='Wrap'
                                                        Foreground='{DynamicResource TextBrush}'/>
+                                            <TabControl Name='newGpoTabs' Classes='form'>
+                                            <TabItem Name='newGpoGeneralTab' Header='General' Tag='General'>
+                                            <StackPanel Spacing='8' Margin='0,8,0,0'>
                                             <TextBox Name='newGpoNameTextBox' Watermark='Name of the new GPO'/>
                                             <!-- GPO status (flags of the GPO), as GPMC: the configuration it applies -->
                                             <Grid ColumnDefinitions='Auto,*'>
@@ -322,7 +325,11 @@ $(Get-PSGPOWindowResourceXaml)
                                                 <ComboBox Grid.Column='1' Name='newGpoTemplateComboBox' HorizontalAlignment='Stretch'
                                                           ToolTip.Tip='A backup labelled as a template (History tab), or a Starter GPO: the new GPO starts with its settings'/>
                                             </Grid>
+                                            </StackPanel>
+                                            </TabItem>
                                             <!-- Security filtering groups APPLY_<GPO> and DENY_<GPO> -->
+                                            <TabItem Name='newGpoFilteringTab' Header='Security Filtering' Tag='Security Filtering'>
+                                            <StackPanel Spacing='8' Margin='0,8,0,0'>
                                             <CheckBox Name='newGpoGroupsCheckBox' Content='Create the security filtering groups'/>
                                             <StackPanel Name='newGpoGroupsPanel' Spacing='6' Margin='28,0,0,0' IsVisible='False'>
                                                 <TextBlock Name='newGpoGroupsTextBlock' TextWrapping='Wrap' FontSize='12'
@@ -333,6 +340,9 @@ $(Get-PSGPOWindowResourceXaml)
                                                     <ComboBox Grid.Column='1' Name='newGpoGroupsContainerComboBox' HorizontalAlignment='Stretch'/>
                                                 </Grid>
                                             </StackPanel>
+                                            </StackPanel>
+                                            </TabItem>
+                                            </TabControl>
                                             <TextBlock Name='newGpoErrorTextBlock' Foreground='#D13438' TextWrapping='Wrap' IsVisible='{Binding `$self.Text, Converter={x:Static StringConverters.IsNotNullOrEmpty}}'/>
                                             <StackPanel Orientation='Horizontal' Spacing='8' HorizontalAlignment='Right'>
                                                 <Button Name='newGpoCreateButton' Content='Create' Width='100'/>
@@ -348,7 +358,7 @@ $(Get-PSGPOWindowResourceXaml)
                                         <StackPanel Spacing='8'>
                                             <TextBlock Name='deleteLinkTextBlock' TextWrapping='Wrap' Foreground='{DynamicResource TextBrush}'/>
                                             <StackPanel Orientation='Horizontal' Spacing='8' HorizontalAlignment='Right'>
-                                                <Button Name='deleteLinkConfirmButton' Content='Delete link' Width='120'/>
+                                                <Button Name='deleteLinkConfirmButton' Content='Delete link' MinWidth='120'/>
                                                 <Button Name='deleteLinkCancelButton' Content='Cancel' Width='100'/>
                                             </StackPanel>
                                         </StackPanel>
@@ -431,6 +441,9 @@ $(Get-PSGPOWindowResourceXaml)
                                             Background='{DynamicResource SecondaryBackgroundBrush}'>
                                         <StackPanel Spacing='8'>
                                             <TextBlock Name='starterGpoTitleTextBlock' FontWeight='SemiBold' TextWrapping='Wrap' Foreground='{DynamicResource TextBrush}'/>
+                                            <TabControl Name='starterGpoTabs' Classes='form'>
+                                            <TabItem Name='starterGpoGeneralTab' Header='General' Tag='General'>
+                                            <StackPanel Spacing='8' Margin='0,8,0,0'>
                                             <TextBox Name='starterGpoNameTextBox' Watermark='Name of the new Starter GPO'/>
                                             <TextBox Name='starterGpoDescriptionTextBox' Watermark='Its description (optional)' AcceptsReturn='True' TextWrapping='Wrap' MinHeight='60'/>
                                             <Grid ColumnDefinitions='Auto,*'>
@@ -439,6 +452,9 @@ $(Get-PSGPOWindowResourceXaml)
                                                 <ComboBox Grid.Column='1' Name='starterGpoSourceComboBox' HorizontalAlignment='Stretch'
                                                           ToolTip.Tip='A Starter GPO holds Administrative Templates only: those of a GPO, or none'/>
                                             </Grid>
+                                            </StackPanel>
+                                            </TabItem>
+                                            </TabControl>
                                             <TextBlock Name='starterGpoErrorTextBlock' Foreground='#D13438' TextWrapping='Wrap' IsVisible='{Binding `$self.Text, Converter={x:Static StringConverters.IsNotNullOrEmpty}}'/>
                                             <StackPanel Orientation='Horizontal' Spacing='8' HorizontalAlignment='Right'>
                                                 <Button Name='starterGpoCreateButton' Content='Create' MinWidth='100'/>
@@ -543,15 +559,25 @@ $(Get-PSGPOWindowResourceXaml)
                                             Background='{DynamicResource SecondaryBackgroundBrush}'>
                                         <StackPanel Spacing='8'>
                                             <TextBlock Name='newWmiFilterTitleTextBlock' Text='New WMI filter' FontWeight='SemiBold' Foreground='{DynamicResource TextBrush}'/>
+                                            <TabControl Name='newWmiFilterTabs' Classes='form'>
+                                            <TabItem Name='newWmiFilterGeneralTab' Header='General' Tag='General'>
+                                            <StackPanel Spacing='8' Margin='0,8,0,0'>
                                             <TextBlock Text='Name' FontSize='12' Opacity='0.8' Foreground='{DynamicResource TextBrush}'/>
                                             <TextBox Name='newWmiFilterNameTextBox' Watermark='Name'/>
                                             <TextBlock Text='Description' FontSize='12' Opacity='0.8' Foreground='{DynamicResource TextBrush}'/>
                                             <TextBox Name='newWmiFilterDescriptionTextBox' Watermark='Description (optional)'/>
+                                            </StackPanel>
+                                            </TabItem>
+                                            <TabItem Name='newWmiFilterQueryTab' Header='Queries' Tag='Queries'>
+                                            <StackPanel Spacing='8' Margin='0,8,0,0'>
                                             <TextBlock Text='Namespace' FontSize='12' Opacity='0.8' Foreground='{DynamicResource TextBrush}'/>
                                             <TextBox Name='newWmiFilterNamespaceTextBox' Text='root\CIMv2' Watermark='Namespace'/>
                                             <TextBlock Text='WQL queries, one per line (namespace: query for another namespace)' FontSize='12' Opacity='0.8' TextWrapping='Wrap' Foreground='{DynamicResource TextBrush}'/>
                                             <TextBox Name='newWmiFilterQueryTextBox' AcceptsReturn='True' TextWrapping='Wrap' MinHeight='70'
                                                      Watermark='WQL queries, one per line: SELECT * FROM Win32_OperatingSystem WHERE ProductType = 1'/>
+                                            </StackPanel>
+                                            </TabItem>
+                                            </TabControl>
                                             <TextBlock Name='newWmiFilterErrorTextBlock' Foreground='#D13438' TextWrapping='Wrap' IsVisible='{Binding `$self.Text, Converter={x:Static StringConverters.IsNotNullOrEmpty}}'/>
                                             <StackPanel Orientation='Horizontal' Spacing='8' HorizontalAlignment='Right'>
                                                 <Button Name='newWmiFilterCreateButton' Content='Create' Width='100'/>
@@ -621,23 +647,6 @@ $(Get-PSGPOWindowResourceXaml)
                                             <StackPanel Orientation='Horizontal' Spacing='8' HorizontalAlignment='Right'>
                                                 <Button Name='useWmiFilterConfirmButton' Content='Use the filter' MinWidth='110' IsEnabled='False'/>
                                                 <Button Name='useWmiFilterCancelButton' Content='Cancel' Width='100'/>
-                                            </StackPanel>
-                                        </StackPanel>
-                                    </Border>
-
-                                    <!-- Change Domain Controller..., as GPMC: the domain read again from another one -->
-                                    <Border Name='changeDcPanel' IsVisible='False' Margin='0,8,0,8' Padding='12' CornerRadius='4'
-                                            BorderThickness='1' BorderBrush='{DynamicResource PrimaryBrush}'
-                                            Background='{DynamicResource SecondaryBackgroundBrush}'>
-                                        <StackPanel Spacing='8'>
-                                            <TextBlock Name='changeDcTitleTextBlock' FontWeight='SemiBold' TextWrapping='Wrap' Foreground='{DynamicResource TextBrush}'/>
-                                            <TextBlock TextWrapping='Wrap' Foreground='{DynamicResource TextBrush}'
-                                                       Text='GPMC changes the GPOs on the PDC emulator, which the other domain controllers replicate from. Samba does not replicate SYSVOL: a change made on another domain controller stays there.'/>
-                                            <ListBox Name='changeDcList' MaxHeight='200' SelectionMode='Single'/>
-                                            <TextBlock Name='changeDcErrorTextBlock' Foreground='#D13438' TextWrapping='Wrap' IsVisible='{Binding `$self.Text, Converter={x:Static StringConverters.IsNotNullOrEmpty}}'/>
-                                            <StackPanel Orientation='Horizontal' Spacing='8' HorizontalAlignment='Right'>
-                                                <Button Name='changeDcConfirmButton' Content='Change' MinWidth='110' IsEnabled='False'/>
-                                                <Button Name='changeDcCancelButton' Content='Cancel' Width='100'/>
                                             </StackPanel>
                                         </StackPanel>
                                     </Border>
@@ -1449,7 +1458,7 @@ $(Get-PSGPOWindowResourceXaml)
                                         <TextBlock Name='preferencesFormErrorTextBlock' Foreground='#D13438' TextWrapping='Wrap'
                                                    IsVisible='{Binding `$self.Text, Converter={x:Static StringConverters.IsNotNullOrEmpty}}'/>
                                         <StackPanel Orientation='Horizontal' Spacing='8' HorizontalAlignment='Right'>
-                                            <Button Name='preferencesSaveButton' Width='100'>
+                                            <Button Name='preferencesSaveButton' MinWidth='100'>
                                                 <StackPanel Orientation='Horizontal' Spacing='6'>
                                                     <PathIcon Data='{StaticResource Icon.save}' Width='14' Height='14'/>
                                                     <TextBlock Text='Save' VerticalAlignment='Center'/>
@@ -1535,7 +1544,7 @@ $(Get-PSGPOWindowResourceXaml)
                                         <TextBlock Name='restrictedGroupsFormErrorTextBlock' Foreground='#D13438' TextWrapping='Wrap'
                                                    IsVisible='{Binding `$self.Text, Converter={x:Static StringConverters.IsNotNullOrEmpty}}'/>
                                         <StackPanel Orientation='Horizontal' Spacing='8' HorizontalAlignment='Right'>
-                                            <Button Name='restrictedGroupsSaveButton' Width='100'>
+                                            <Button Name='restrictedGroupsSaveButton' MinWidth='100'>
                                                 <StackPanel Orientation='Horizontal' Spacing='6'>
                                                     <PathIcon Data='{StaticResource Icon.save}' Width='14' Height='14'/>
                                                     <TextBlock Text='Save' VerticalAlignment='Center'/>
@@ -1611,6 +1620,9 @@ $(Get-PSGPOWindowResourceXaml)
                                         BorderThickness='1' BorderBrush='{DynamicResource PrimaryBrush}' Background='{DynamicResource SecondaryBackgroundBrush}'>
                                     <StackPanel Spacing='6'>
                                         <TextBlock Name='scriptsFormTitleTextBlock' FontWeight='SemiBold' TextWrapping='Wrap'/>
+                                        <TabControl Name='scriptsFormTabs' Classes='form'>
+                                        <TabItem Name='scriptsFormGeneralTab' Header='General' Tag='General'>
+                                        <StackPanel Spacing='6' Margin='0,8,0,0'>
                                         <ComboBox Name='scriptsTypeComboBox' HorizontalAlignment='Stretch'>
                                             <ComboBoxItem Content='Script (scripts.ini)' Tag='Script'/>
                                             <ComboBoxItem Content='Windows PowerShell script (psscripts.ini)' Tag='PowerShell'/>
@@ -1624,10 +1636,13 @@ $(Get-PSGPOWindowResourceXaml)
                                             <TextBox Grid.Column='0' Name='scriptsCopyPathTextBox' Watermark='C:\Scripts\Set-Baseline.ps1'/>
                                             <Button Grid.Column='1' Name='scriptsCopyBrowseButton' Content='Browse...' Margin='8,0,0,0'/>
                                         </Grid>
+                                        </StackPanel>
+                                        </TabItem>
+                                        </TabControl>
                                         <TextBlock Name='scriptsFormErrorTextBlock' Foreground='#D13438' TextWrapping='Wrap'
                                                    IsVisible='{Binding `$self.Text, Converter={x:Static StringConverters.IsNotNullOrEmpty}}'/>
                                         <StackPanel Orientation='Horizontal' Spacing='8' HorizontalAlignment='Right'>
-                                            <Button Name='scriptsSaveButton' Width='100'>
+                                            <Button Name='scriptsSaveButton' MinWidth='100'>
                                                 <StackPanel Orientation='Horizontal' Spacing='6'>
                                                     <PathIcon Data='{StaticResource Icon.save}' Width='14' Height='14'/>
                                                     <TextBlock Text='Save' VerticalAlignment='Center'/>

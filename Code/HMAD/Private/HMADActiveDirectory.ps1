@@ -230,10 +230,12 @@ function New-HMADActiveDirectoryErrorRecord {
     $type = "$($base.Data['HMADType'])"
     if (-not $type -and $base -isnot [System.ArgumentException]) {
         $message = $base.Message
+        # This one is in the language of the interface when a window of the session has set it.
+        $ldapFailure = '^' + [regex]::Escape((Get-OADUCText 'LDAP connection to {0}:{1} failed: {2}').Split('{')[0])
         $type = switch -Regex ($message) {
             'already exists|exists already|is already the one of|is the one of .+ already' { 'ADIdentityAlreadyExistsException'; break }
             'password .*(was refused|does not meet)' { 'ADPasswordComplexityException'; break }
-            '^LDAP connection to' { 'ADServerDownException'; break }
+            $ldapFailure { 'ADServerDownException'; break }
             default { 'ADException' }
         }
         $base = New-HMADActiveDirectoryException -Type $type -Message $message -InnerException $Exception

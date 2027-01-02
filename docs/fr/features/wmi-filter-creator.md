@@ -97,7 +97,8 @@ Test-PSGPOWmiFilter -Path C:\Exports\Workstations.mof
 - **Ouvrir un .mof...** ouvre un filtre exporté par la GPMC ou HMAD, pour le modifier ou partir de
   lui.
 - **Créer dans le domaine** crée le filtre comme *Nouveau...* sur *Filtres WMI*, avec les droits du
-  compte (`-Server`, `-Credential`, sinon le domaine de l'ordinateur, lu à la première création).
+  compte (`-Server`, `-Credential`, sinon le domaine de l'ordinateur, lu à la première création ;
+  **Modifier...** en haut en choisit un autre, le filtre en cours d'écriture reste).
   Liez-lui ensuite une GPO dans Gestion de stratégie de groupe.
 
 `Export-PSGPOWmiFilter -InputObject` exporte un filtre écrit sans domaine :

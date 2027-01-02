@@ -41,6 +41,11 @@ $env:PSGPOTOOLS_SETTINGS_PATH = Join-Path ([System.IO.Path]::GetTempPath()) "PSG
 $env:OADUC_SETTINGS_PATH = Join-Path ([System.IO.Path]::GetTempPath()) "OADUC-tests-settings-$PID.json"
 $env:PSGPOTOOLS_BACKUP_PATH = Join-Path ([System.IO.Path]::GetTempPath()) "PSGPOTools-tests-backups-$PID"
 $env:PSGPOTOOLS_CACHE_PATH = Join-Path ([System.IO.Path]::GetTempPath()) "PSGPOTools-tests-cache-$PID"
+$env:OADUC_DATA_PATH = Join-Path ([System.IO.Path]::GetTempPath()) "OADUC-tests-data-$PID"
+# And every folder HMAD finds by itself, the former ones (PSGPOTools, OADUC) included: a path none of
+# the variables above replaces, or a test that removes one of them, neither reads nor moves the
+# folders of the person who runs the tests (HMAD.UserFolder.tests.ps1 checks it).
+$env:HMAD_USER_PATH = Join-Path ([System.IO.Path]::GetTempPath()) "HMAD-tests-user-$PID"
 
 if ($NoBuild) {
     if (-not (Test-Path -LiteralPath (Join-Path $PSScriptRoot '..' 'HMAD' 'HMAD.psm1'))) { throw 'The module is not built: run CI/03_Build.ps1, or omit -NoBuild.' }
@@ -48,9 +53,12 @@ if ($NoBuild) {
     & (Join-Path $PSScriptRoot '03_Build.ps1')
 }
 # The ADMX files of Windows many tests of CI/tests read (none of OADUC/CI/tests): not in the
-# repository, the files of Microsoft.
+# repository, the files of Microsoft. HMAD.TwoControllers.tests.ps1 reads none: the CI job that runs it
+# does not install them.
 $ownTests = (Resolve-Path -LiteralPath (Join-Path $PSScriptRoot 'tests')).Path
-$readsAdmx = @($Path | Where-Object { (Resolve-Path -LiteralPath $_).Path.StartsWith($ownTests, [System.StringComparison]::OrdinalIgnoreCase) }).Count -gt 0
+$readsAdmx = @($Path | ForEach-Object { (Resolve-Path -LiteralPath $_).Path } | Where-Object {
+        $_.StartsWith($ownTests, [System.StringComparison]::OrdinalIgnoreCase) -and (Split-Path -Leaf $_) -ne 'HMAD.TwoControllers.tests.ps1'
+    }).Count -gt 0
 if ($readsAdmx -and -not (Get-ChildItem -LiteralPath (Join-Path $PSScriptRoot '..' 'sources' 'PolicyDefinitions') -File -Filter '*.admx' -ErrorAction SilentlyContinue | Select-Object -First 1)) {
     throw 'No ADMX file in sources/PolicyDefinitions: run CI/Get-AdmxSource.ps1 once (it installs those of the package of Microsoft).'
 }
@@ -68,8 +76,10 @@ if ($OutputPath) {
 }
 
 $Result = Invoke-Pester -Configuration $Configuration
-# The cache of the ADMX files of this run: some ten megabytes.
-Remove-Item -LiteralPath $env:PSGPOTOOLS_CACHE_PATH -Recurse -Force -ErrorAction SilentlyContinue
+# The cache of the ADMX files of this run (some ten megabytes), and the folders of its user.
+foreach ($Folder in "PSGPOTools-tests-cache-$PID", "OADUC-tests-data-$PID", "HMAD-tests-user-$PID") {
+    Remove-Item -LiteralPath (Join-Path ([System.IO.Path]::GetTempPath()) $Folder) -Recurse -Force -ErrorAction SilentlyContinue
+}
 
 # What each file did, in the summary of the job on GitHub.
 $Lines = [System.Collections.Generic.List[string]]::new()
@@ -82,7 +92,10 @@ $Lines.Add(('| **All** | **{0}** | **{1}** | **{2}** | **{3}** |' -f $Result.Pas
 
 # The blocks this run must test.
 $Problems = [System.Collections.Generic.List[string]]::new()
-if ($Result.FailedCount -or $Result.FailedContainersCount) { $Problems.Add("$($Result.FailedCount) test(s) failed, $($Result.FailedContainersCount) file(s) failed.") }
+# A block alone: its AfterAll failed, what it cleans up is left behind and each of its tests passed.
+if ($Result.FailedCount -or $Result.FailedBlocksCount -or $Result.FailedContainersCount) {
+    $Problems.Add("$($Result.FailedCount) test(s) failed, $($Result.FailedBlocksCount) block(s) failed, $($Result.FailedContainersCount) file(s) failed.")
+}
 foreach ($Pattern in @($RequireRun | ForEach-Object { "$_" -split ',' } | ForEach-Object Trim | Where-Object { $_ })) {
     # The blocks of a test, from its Describe to its Context: Path ends with the name of the test.
     $Tests = @($Result.Tests | Where-Object { @($_.Path | Select-Object -SkipLast 1 | Where-Object { $_ -like $Pattern }).Count })

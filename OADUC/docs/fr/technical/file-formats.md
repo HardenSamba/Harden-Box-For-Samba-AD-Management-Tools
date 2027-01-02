@@ -8,7 +8,7 @@ module.
 ## La configuration du domaine
 
 Un fichier de données PowerShell (`.psd1`) dans le SYSVOL du domaine :
-`\\<contrôleur de domaine>\SYSVOL\<domaine>\OADUC\Configuration.psd1`. Il ne contient que les clés
+`\\<contrôleur de domaine>\SYSVOL\<domaine>\HMAD\Directory.psd1`. Il ne contient que les clés
 qu'il change ; `Resources/Configuration.psd1` du module a toutes les clés, avec leur valeur par
 défaut et le commentaire qui les décrit ([référence de la configuration](../reference/configuration.md)).
 
@@ -55,18 +55,20 @@ donne les valeurs utilisées.
 
 ## Les paramètres de l'utilisateur
 
-Deux fichiers `settings.json`, dans le dossier de configuration de l'utilisateur (`%APPDATA%` sous
-Windows, `~/.config` sous Linux), un par partie de HMAD. Chacun est un objet JSON, en UTF-8 :
+Un seul fichier, `settings.json`, pour tout HMAD, dans le dossier `HMAD` de la configuration de
+l'utilisateur (`%APPDATA%\HMAD` sous Windows, `~/.config/HMAD` sous Linux). C'est un objet JSON, en UTF-8 :
 
-| Fichier | Clé | Quoi |
+| Lu par | Clé | Quoi |
 |---|---|---|
-| `PSGPOTools/settings.json` | `Theme` | `Dark` ou `Light` : le thème choisi avec le bouton **Mode sombre** / **Mode clair** de n'importe quelle fenêtre de HMAD ; sans elle, le thème du système |
-| `PSGPOTools/settings.json` | `Language` | la langue choisie dans l'en-tête de `Start-HMAD`, qui démarre dans cette langue la fois suivante |
-| `OADUC/settings.json` | `ManagedOnly` | `true` ou `false` : le bouton **Ce que je gère** de la console des utilisateurs et des ordinateurs |
+| toutes les fenêtres | `Theme` | `Dark` ou `Light` : le thème choisi avec le bouton **Mode sombre** / **Mode clair** de n'importe quelle fenêtre de HMAD ; sans elle, le thème du système |
+| `Start-HMAD` | `Language` | la langue choisie dans l'en-tête de `Start-HMAD`, qui démarre dans cette langue la fois suivante |
+| les utilisateurs et ordinateurs | `ManagedOnly` | `true` ou `false` : le bouton **Ce que je gère** de la console des utilisateurs et des ordinateurs |
 
-Un fichier qui ne peut pas être lu vaut comme aucun fichier. Les paramètres sont ceux de
-l'utilisateur : ceux du domaine sont dans sa configuration. `PSGPOTOOLS_SETTINGS_PATH` et
-`OADUC_SETTINGS_PATH` donnent d'autres fichiers (les tests les posent).
+La partie stratégies de groupe y garde aussi ses propres clés (le dossier des fichiers ADMX, celui des
+sauvegardes...). Une modification garde toutes les autres clés. Un fichier qui n'est pas du JSON valide vaut
+comme aucun fichier ; un fichier qui ne peut pas être ouvert n'est pas remplacé. Les paramètres sont ceux de l'utilisateur : ceux du domaine
+sont dans sa configuration. `PSGPOTOOLS_SETTINGS_PATH` donne un autre fichier pour la partie stratégies de
+groupe, `Theme` et `Language`, `OADUC_SETTINGS_PATH` pour `ManagedOnly` (les tests les posent).
 
 ## Le journal d'audit
 
@@ -77,7 +79,7 @@ ligne (LF).
 |---|---|
 | le journal central (`Audit.Path`) | `<tier>\<domaine>-<yyyy-MM>-<compte>-<ordinateur>-oaduc.jsonl` |
 | les modifications importées (`Import-OADUCAuditLog`) | `<tier>\<domaine>-<yyyy-MM>-<compte>-<ordinateur>-oaduc-imported.jsonl` |
-| sans `Audit.Path` | `Audit/<domaine>-<yyyy-MM>.jsonl` dans le dossier de données de l'utilisateur |
+| sans `Audit.Path` | `Audit/<domaine>-<yyyy-MM>-oaduc.jsonl` dans le dossier `HMAD` des données de l'utilisateur |
 
 Le mois est celui de la modification, en UTC. Dans un nom, chaque caractère autre qu'une lettre,
 un chiffre, `.`, `-` ou `_` s'écrit `_` (`HARDENBOX\tiers1` devient `HARDENBOX_tiers1`). `<tier>`
@@ -103,7 +105,7 @@ Une ligne, montrée ici sur plusieurs lignes (dans le fichier, c'est une seule l
   "AccountSid": "S-1-5-21-1004336348-1177238915-682003330-500",
   "Computer": "ADMIN01",
   "Action": "SaveConfiguration",
-  "Target": "\\\\dc.hardenbox.labo\\SYSVOL\\hardenbox.labo\\OADUC\\Configuration.psd1",
+  "Target": "\\\\dc.hardenbox.labo\\SYSVOL\\hardenbox.labo\\HMAD\\Directory.psd1",
   "ObjectClass": null,
   "ObjectName": null,
   "Tier": "Tier0",
@@ -136,7 +138,7 @@ la nouvelle ligne en une seule écriture. Le lecteur vérifie chaque ligne avec 
 dossier et le propriétaire de son fichier : *Vérifiée*, *Altérée*, *Non chaînée*, *Tier
 différent*, *Propriétaire différent* ([journal d'audit](../features/audit-log.md)).
 
-Une modification qui ne peut pas être écrite dans le journal attend dans `audit-waiting.jsonl`,
+Une modification qui ne peut pas être écrite dans le journal attend dans `oaduc-audit-waiting.jsonl`,
 dans le dossier du journal technique : une ligne JSON par modification, avec `Folder` (le dossier
 du journal), `Name` (son fichier) et `Line` (la ligne, pas encore chaînée). Les lignes en attente
 sont écrites d'abord, avec la modification suivante.
@@ -152,7 +154,7 @@ La rétention (`Invoke-OADUCAuditRetention`) met les fichiers d'un mois ancien d
 
 | | |
 |---|---|
-| Où | `%LOCALAPPDATA%\OADUC\Logs` (Windows), `~/.local/share/OADUC/Logs` (Linux, `$XDG_DATA_HOME/OADUC/Logs` quand elle est définie) |
+| Où | `%LOCALAPPDATA%\HMAD\Logs` (Windows), `~/.local/share/HMAD/Logs` (Linux, `$XDG_DATA_HOME/HMAD/Logs` quand elle est définie) |
 | Fichiers | `oaduc-<yyyy-MM-dd>.log`, le jour en UTC ; UTF-8, LF |
 | Quoi | `Log.Level` : `Error`, `Warning` (par défaut), `Information` (les commandes qui échouent), `Verbose` (chaque commande) |
 | Combien de temps | `Log.RetentionDays` jours (30) : la première fois que la console y écrit, elle supprime les fichiers plus anciens ; 0 les garde |

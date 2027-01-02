@@ -78,7 +78,7 @@ function Initialize-OADUCAuditShare {
         $Directory = Get-OADUCDirectory @read -ErrorAction Stop
     }
     Use-OADUCDomainConfiguration -Directory $Directory
-    $configuration = Get-OADUCConfigurationData
+    $configuration = Get-OADUCConfigurationData -Directory $Directory
     if (-not $Path) { $Path = "$($configuration.Audit.Path)".Trim() }
     if (-not $Path) { throw 'No share: give -Path, or set Audit.Path in the configuration of the domain.' }
 

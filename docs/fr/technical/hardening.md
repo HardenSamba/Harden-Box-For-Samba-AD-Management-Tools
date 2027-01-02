@@ -31,7 +31,7 @@ GPO. Tant qu'une GPO attend son approbation, son créateur en est propriétaire,
 total : il peut écrire cet attribut, hors de la console (`ldapmodify`, ADSI Edit), et le faire
 pointer vers n'importe quel dossier :
 
-- la configuration de la console (`SYSVOL\<domaine>\PSGPOTools`), le dossier d'une autre GPO, ou
+- la configuration de la console (`SYSVOL\<domaine>\HMAD`), le dossier d'une autre GPO, ou
   un autre partage d'un contrôleur de domaine (`C$`) ;
 - à l'approbation, l'approbateur, Tier 0, donne à ce dossier le propriétaire et les permissions
   d'une GPO approuvée, avec ses propres droits : en *Modifier les paramètres*, les groupes de
@@ -94,7 +94,7 @@ Sur les deux labs, avec un dossier leurre `SYSVOL\<domaine>\HGPM-decoy` (un fich
 
 ### La menace
 
-La configuration du domaine (`SYSVOL\<domaine>\PSGPOTools\Configuration.psd1`) règle le circuit
+La configuration du domaine (`SYSVOL\<domaine>\HMAD\GroupPolicy.psd1`) règle le circuit
 d'approbation, les rôles, le journal d'audit central et les sauvegardes du Tier 0. Sans elle, les
 valeurs par défaut s'appliquent, et celle de `Workflow.Enabled` est `$false` : aucune GPO n'attend
 d'approbation. Le domaine délègue pourtant toujours la création de GPO aux créateurs
@@ -302,7 +302,7 @@ Le journal d'audit est une preuve, écrite par les comptes qu'il surveille. Jusq
 [Un journal fiable](../features/audit-log.md#un-journal-fiable) dit tout : ajout seul
 (`0x12019d`), des lignes chaînées (`Seq`, `PrevHash`), une **Vérification** de chaque entrée à la
 lecture (*Vérifiée*, *Altérée*, *Tier différent*, *Propriétaire différent*, *Non chaînée*), le
-journal du système d'abord, les modifications qui attendent dans `audit-waiting.jsonl`, un fichier
+journal du système d'abord, les modifications qui attendent dans `hgpm-audit-waiting.jsonl`, un fichier
 d'un nouveau nom quand son nom est pris, `Unassigned` pour Domain Users seulement, et les lignes
 importées marquées `ImportedBy`.
 
@@ -366,8 +366,9 @@ ajoute à la fin quel que soit l'offset donné. La chaîne montre ce que Samba p
 - **L'émulateur PDC** : le domaine est lu depuis l'émulateur PDC (le `fSMORoleOwner` du domaine),
   trouvé par le contrôleur de domaine que l'ordinateur atteint ; les modifications y vont.
   `-Server` sur un autre contrôleur avertit, et la barre d'état dit *pas l'émulateur PDC* ;
-  **Changer de contrôleur de domaine...** (clic droit sur le domaine) liste les contrôleurs de
-  domaine, l'émulateur PDC d'abord, et relit le domaine depuis celui choisi.
+  **Modifier...**, en haut de la console, ou **Changer de contrôleur de domaine...** (clic droit sur
+  le domaine) liste les contrôleurs de domaine, l'émulateur PDC d'abord, et lit le domaine depuis
+  celui choisi.
 - **Un fichier écrit à côté, puis renommé** sur l'ancien (le chemin UNC sous Windows, `put` puis
   `rename -f` avec `smbclient`) : un ordinateur lit l'ancien fichier ou le nouveau.
 - **Remis comme ils étaient** : les fichiers de la GPO sont lus avant la modification ; quand un
@@ -389,7 +390,7 @@ commande ; le domaine lu depuis son émulateur PDC trouvé par un autre contrôl
 autre averti, le contrôleur trouvé utilisé quand l'émulateur PDC est injoignable ; les contrôleurs
 listés, l'émulateur PDC d'abord ; les versions des deux dans les détails, lues une fois par version
 de la GPO. `PSGPOTools.Gui.tests.ps1` : **Changer de contrôleur de domaine...** sur le domaine
-seulement, le domaine relu depuis celui choisi, la barre d'état mise à jour.
+seulement, le domaine relu depuis celui choisi dans la barre, la barre d'état mise à jour.
 
 Sur les deux labos (un contrôleur de domaine chacun, donc l'émulateur PDC), l'administrateur écrit
 un `Registry.pol` dans une nouvelle GPO, puis l'annuaire refuse la version suivante (une ancienne
@@ -631,9 +632,9 @@ pwsh -Command "& ./CI/Invoke-Tests.ps1 -Path CI/tests/PSGPOTools.Hardening.tests
 
 La même revue les a trouvées, elles ne sont pas encore corrigées :
 
-- pendant l'attente, le créateur est propriétaire de sa GPO, et peut rendre « Apply Group Policy »
-  avec un autre outil : la console le dit en rouge, et l'approbation le retire, mais ne l'empêche
-  pas (une ACE pour OWNER RIGHTS le ferait ; le support de Samba est à vérifier d'abord) ;
+- pendant l'attente, le créateur est propriétaire de sa GPO, et peut rendre « Appliquer la stratégie de
+  groupe » avec un autre outil : la console le dit en rouge, et l'approbation le retire, mais ne
+  l'empêche pas (une ACE pour OWNER RIGHTS le ferait ; le support de Samba est à vérifier d'abord) ;
 - les créateurs qui gardent la modification d'une GPO approuvée (`EditSettings`) la changent sans
   nouvelle approbation : la dérive montre chaque changement ;
 - sous Samba, le propriétaire d'un fichier du journal d'audit central peut encore y écrire avec un

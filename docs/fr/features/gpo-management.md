@@ -5,17 +5,17 @@ droit de faire dans le domaine (voir [délégation](delegation.md)).
 
 ## Créer une GPO
 
-**Create a GPO in this domain, and Link it here...** sur le domaine ou une OU, ou **New GPO...**
-sur Group Policy Objects :
+**Créer un objet GPO dans ce domaine, et le lier ici...** sur le domaine ou une OU, ou **Nouvel objet
+GPO...** sur Objets de stratégie de groupe :
 
-![Le formulaire New GPO](../assets/screenshots/05-new-gpo.fr.png)
+![Le formulaire d'une nouvelle GPO](../assets/screenshots/05-new-gpo.fr.png)
 
 | Champ | |
 |---|---|
 | Nom | proposé par la configuration (`NewGpo.DefaultName`) |
-| GPO status | activée, paramètres ordinateur seuls (configuration utilisateur désactivée), paramètres utilisateur seuls |
-| Start from | une GPO vide, ou un [modèle](#les-modeles) |
-| Create the security filtering groups | `APPLY_<GPO>` (seuls ses membres l'appliquent) et `DENY_<GPO>` (ses membres ne l'appliquent jamais), dans le conteneur choisi |
+| État GPO | activé, ordinateur seulement (configuration utilisateur désactivée), utilisateur seulement (configuration ordinateur désactivée) |
+| Partir de | une GPO vide, ou un [modèle](#les-modeles) |
+| Créer les groupes de filtrage de sécurité | `APPLY_<GPO>` (seuls ses membres l'appliquent) et `DENY_<GPO>` (ses membres ne l'appliquent jamais), dans le conteneur choisi |
 
 La GPO est créée sur le contrôleur de domaine que lit la console, avec **New-GPO** (RSAT) sous
 Windows et **samba-tool gpo create** sous Linux : les deux créent son conteneur dans l'annuaire et
@@ -31,8 +31,8 @@ New-PSGPO -Name 'C - Kiosks - Baseline' -Status ComputerOnly
 
 ### Les groupes de filtrage de sécurité
 
-**Create the security filtering groups** donne à la nouvelle GPO deux groupes de sécurité à elle,
-pour qu'elle ne s'applique que là où vous le décidez :
+**Créer les groupes de filtrage de sécurité**, sur l'onglet **Filtrage de sécurité**, donne à la nouvelle
+GPO deux groupes de sécurité à elle, pour qu'elle ne s'applique que là où vous le décidez :
 
 | Groupe | Membres | Droit sur la GPO |
 |---|---|---|
@@ -56,14 +56,14 @@ posé **à l'approbation**, où l'approbateur peut créer les mêmes groupes.
 
 ## Lier une GPO
 
-**Link an Existing GPO...** sur le domaine ou une OU liste les GPO qui n'y sont pas encore liées,
-avec une recherche par nom ; le lien prend la plus faible priorité (le dernier ordre de lien),
-comme dans GPMC.
+**Lier un objet de stratégie de groupe existant...** sur le domaine ou une OU liste les GPO qui n'y
+sont pas encore liées, avec une recherche par nom ; le lien prend la plus faible priorité (le dernier
+ordre de lien), comme dans GPMC.
 
 ![Lier une GPO existante](../assets/screenshots/06-link-existing-gpo.fr.png)
 
-**Delete link...** sur un lien le supprime, après confirmation ; la GPO elle-même reste dans Group
-Policy Objects avec ses autres liens, et les liens suivants remontent d'un rang.
+**Supprimer le lien...** sur un lien le supprime, après confirmation ; la GPO elle-même reste dans
+Objets de stratégie de groupe avec ses autres liens, et les liens suivants remontent d'un rang.
 
 Les liens sont écrits dans l'attribut `gPLink` en LDAP : l'ancienne valeur est retirée et la
 nouvelle ajoutée dans une seule requête, si bien qu'un lien ajouté par quelqu'un d'autre entre-temps
@@ -75,11 +75,11 @@ Le menu contextuel d'un lien a les éléments de GPMC :
 
 | Élément | Fait |
 |---|---|
-| **Enforced** | la GPO s'applique même sous une OU qui bloque l'héritage, et l'emporte sur les GPO liées en dessous |
-| **Link Enabled** | décoché, la GPO ne s'applique plus là ; le lien reste, pour le réactiver |
-| **Move link up** / **Move link down** | change son ordre de lien : 1 est appliqué en dernier, il l'emporte donc sur les autres |
+| **Appliquée** | la GPO s'applique même sous une OU qui bloque l'héritage, et l'emporte sur les GPO liées en dessous |
+| **Lien activé** | décoché, la GPO ne s'applique plus là ; le lien reste, pour le réactiver |
+| **Monter le lien** / **Descendre le lien** | change son ordre de lien : 1 est appliqué en dernier, il l'emporte donc sur les autres |
 
-et le menu contextuel du domaine ou d'une OU, **Block Inheritance** : les GPO liées au-dessus ne
+et le menu contextuel du domaine ou d'une OU, **Bloquer l'héritage** : les GPO liées au-dessus ne
 s'y appliquent plus, sauf les liens appliqués (Enforced). L'arbre les montre comme GPMC : un cadenas
 pour un lien appliqué, un lien barré pour un lien désactivé, un dossier barré pour une OU qui bloque
 l'héritage.
@@ -111,7 +111,7 @@ Chaque modification est écrite tout de suite dans le domaine, et seulement ce q
 console relit le `gPLink` (ou le `gPOptions`), modifie son lien, et l'écrit dans une seule requête
 qui retire aussi la valeur lue. Une modification faite entre-temps par une autre console est
 conservée ; un ordre de lien changé entre la lecture et l'écriture est refusé plutôt que perdu. Il
-faut la même délégation que pour lier des GPO (« Link GPOs » de GPMC : écrire `gPLink` et
+faut la même délégation que pour lier des GPO (« Lier des GPO » : écrire `gPLink` et
 `gPOptions`).
 
 ```powershell
@@ -141,9 +141,9 @@ une GPO liée seulement à un site n'est pas une GPO liée nulle part.
 
 ## Statut et filtrage de sécurité
 
-**GPO Status**, dans le menu contextuel d'une GPO, règle quelle partie les ordinateurs en
-appliquent, comme dans GPMC : tous ses paramètres, ceux des ordinateurs seulement (User
-Configuration Settings Disabled), ceux des utilisateurs seulement, ou aucun (`Set-PSGPO -Status`).
+**État GPO**, dans le menu contextuel d'une GPO, règle quelle partie les ordinateurs en appliquent,
+comme dans GPMC : tous ses paramètres, ceux des ordinateurs seulement (Paramètres de configuration
+utilisateur désactivés), ceux des utilisateurs seulement, ou aucun (`Set-PSGPO -Status`).
 
 La partie d'une GPO que son statut désactive reste modifiable, comme dans GPMC : ses paramètres
 sont enregistrés, mais personne ne les applique. L'éditeur le dit au-dessus des stratégies :
@@ -203,16 +203,16 @@ comme le filtrage WMI de l'onglet Étendue de GPMC. Les filtres sont des objets 
 Windows ; une GPO désigne son filtre dans `gPCWQLFilter`. Un ordinateur Linux joint avec Samba ignore
 les filtres WMI : voir [Filtres WMI et clients Linux](wmi-filters-and-linux.md).
 
-**WMI Filters**, dans l'arbre sous Group Policy Objects, liste les filtres du domaine avec leurs
+**Filtres WMI**, dans l'arbre sous Objets de stratégie de groupe, liste ceux du domaine avec leurs
 requêtes, comme GPMC. Un filtre montre sa description, ses requêtes, les GPO qui l'utilisent et son
 nom distinctif :
 
 ![Les filtres WMI du domaine](../assets/screenshots/23-wmi-filter-details.fr.png)
 
-**New WMI Filter...**, dans le menu contextuel de WMI Filters, en crée un : son nom, une
+**Nouveau filtre WMI...**, dans le menu contextuel de Filtres WMI, en crée un : son nom, une
 description, l'espace de noms WMI (`root\CIMv2`) et ses requêtes WQL, une par ligne.
-**Delete WMI filter...**, dans le menu contextuel d'un filtre, le supprime quand plus aucune GPO ne
-l'utilise.
+**Supprimer le filtre WMI...**, dans le menu contextuel d'un filtre, le supprime quand plus aucune GPO
+ne l'utilise.
 
 ![Un nouveau filtre WMI](../assets/screenshots/24-new-wmi-filter.fr.png)
 
@@ -226,8 +226,8 @@ refusée si le filtre a changé dans le domaine depuis que la console l'a lu.
 
 ![Un filtre WMI modifié](../assets/screenshots/41-edit-wmi-filter.fr.png)
 
-**WMI Filter**, dans le menu contextuel d'une GPO, liste les filtres du domaine : celui qui est
-coché est le filtre de la GPO, **(none)** la délie. Les détails de la GPO offrent le même choix
+**Filtre WMI**, dans le menu contextuel d'une GPO, liste les filtres du domaine : celui qui est
+coché est le filtre de la GPO, **(aucun)** la délie. Les détails de la GPO offrent le même choix
 dans leur liste **Filtre WMI**, comme l'onglet Étendue de GPMC, et montrent le filtre et ses
 requêtes, ou disent que le filtre d'une GPO n'est plus dans le domaine (les ordinateurs ignorent
 alors la GPO).
@@ -397,11 +397,11 @@ Set-PSGPO -Name 'C - Kiosks - Baseline' -Comment ''      # le supprime
 
 ## Supprimer une GPO
 
-**Delete GPO...** sur une GPO de Group Policy Objects, après confirmation :
+**Supprimer l'objet GPO...** sur une GPO d'Objets de stratégie de groupe, après confirmation :
 
 ![Supprimer une GPO](../assets/screenshots/08-delete-gpo.fr.png)
 
-1. La GPO est d'abord **sauvegardée**, dans le dossier de l'onglet History ; sa dernière
+1. La GPO est d'abord **sauvegardée**, dans le dossier de l'onglet Historique ; sa dernière
    sauvegarde dit quand et par qui elle a été supprimée.
 2. Ses **liens** dans le domaine sont supprimés : ceux que le domaine a à ce moment-là, y compris un
    lien ajouté par quelqu'un d'autre depuis que la console l'a lu. Si votre compte ne peut pas en
@@ -429,16 +429,16 @@ supprimé, et nomme chaque lien qui reste.
 
 ## La corbeille
 
-**Deleted GPOs** liste les GPO du domaine qui n'y sont plus et qui ont une sauvegarde (la plus
-récente). **Restore...** recrée la GPO à partir de celle-ci :
+**GPO supprimés** liste les GPO du domaine qui n'y sont plus et qui ont une sauvegarde (la plus
+récente). **Restaurer...** recrée la GPO à partir de celle-ci :
 
 ![Restaurer une GPO supprimée](../assets/screenshots/07-deleted-gpo.fr.png)
 
 - une **nouvelle GPO**, avec un nouveau GUID donné par le domaine (ni New-GPO ni samba-tool ne
   permettent de le choisir), avec le nom, les paramètres, le statut et les extensions côté client
   de la sauvegarde ;
-- **Link it again where it was** : à ses conteneurs qui existent encore, seulement si son filtrage
-  de sécurité était Authenticated Users et ses liens activés. Son filtrage de sécurité n'est pas
+- **Le lier à nouveau là où il l'était** : à ses conteneurs qui existent encore, seulement si son
+  filtrage de sécurité était Authenticated Users et ses liens activés. Son filtrage de sécurité n'est pas
   restauré : une GPO filtrée sur un groupe n'est donc pas reliée (elle s'appliquerait à tout le
   monde) ;
 - la nouvelle GPO est sauvegardée aussitôt, en disant d'où elle vient, et quitte la corbeille.
@@ -460,9 +460,9 @@ Get-PSGPOBackup -Path /srv/gpo-backups -Deleted -Name 'U - Lyon - Printers' | Re
 
 ## Les modèles
 
-Une sauvegarde étiquetée **Template** (la case de ses notes, onglet History) est proposée dans
-**Start from** du formulaire New GPO, quel que soit le domaine d'où elle vient : la nouvelle GPO
-part de ses paramètres, vérifiés d'abord par leur SHA-256.
+Une sauvegarde étiquetée **Template** (la case de ses notes, onglet Historique) est proposée dans
+**Partir de** du formulaire d'une nouvelle GPO, quel que soit le domaine d'où elle vient : la GPO part
+de ses paramètres, vérifiés d'abord par leur SHA-256.
 
 ```powershell
 $Template = Get-PSGPOBackup -Path /srv/gpo-backups -Template -Name 'Template - Servers' | Select-Object -First 1

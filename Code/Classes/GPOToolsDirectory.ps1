@@ -441,25 +441,31 @@ class GPOToolsDirectory {
         $this.AssertWritable()
         if (-not ($this.Workflow -and $this.Workflow.Enabled -and $this.Workflow.IsApprover)) { throw "The account $($this.Account) is not an approver of the GPOs (Workflow.Approvers)." }
         # A path below the domain (OU=Groups,OU=Tier 1) is made a distinguished name.
-        if ([string]::IsNullOrWhiteSpace($Container)) { $Container = (Get-PSGPOConfigurationData).NewGpo.SecurityFilteringGroups.Container }
+        if ([string]::IsNullOrWhiteSpace($Container)) { $Container = (Get-PSGPOConfigurationData -Directory $this).NewGpo.SecurityFilteringGroups.Container }
         return $this.SaveApprovalGroups($Gpo, (Resolve-PSGPOGroupContainer -Directory $this -Container $Container))
     }
 
-    # Configuration of HMAD for the domain (Use-PSGPODomainConfiguration): Configuration.psd1
-    # in SYSVOL\<domain>\PSGPOTools; its bytes, $null when the domain has none.
+    # Configuration of HMAD for the domain (Use-PSGPODomainConfiguration): GroupPolicy.psd1 in
+    # SYSVOL\<domain>\HMAD, else the former Configuration.psd1 in SYSVOL\<domain>\PSGPOTools; its
+    # bytes, $null when the domain has none.
     [byte[]] ReadConfigurationFile() {
         return $this.LoadConfigurationFile()
     }
 
-    # Writes the configuration of the domain; $null or no byte removes it.
+    # Writes the configuration of the domain, always in the folder HMAD; $null or no byte removes it.
     [void] WriteConfigurationFile([byte[]]$Bytes) {
         $this.AssertWritable()
         $this.SaveConfigurationFile($Bytes)
     }
 
-    # Where the configuration of the domain is, as shown to the user.
+    # Where the configuration of the domain is, as shown to the user: the file read last.
     [string] GetConfigurationPath() {
-        return "SYSVOL\$($this.DomainName)\PSGPOTools\Configuration.psd1 ($($this.Source))"
+        return $this.GetConfigurationTarget()
+    }
+
+    # Where the configuration of the domain is written.
+    [string] GetConfigurationTarget() {
+        return "SYSVOL\$($this.DomainName)\HMAD\GroupPolicy.psd1 ($($this.Source))"
     }
 
     # The forms of HMAD as the domain changes them (Get-HMADForm): Forms.json in SYSVOL\<domain>\HMAD;
@@ -686,7 +692,7 @@ class GPOToolsDirectory {
         if ($Gpo.ApprovalState -eq 'Pending') { throw "The GPO '$($Gpo.DisplayName)' waits for its approval: its security filtering is set when it is approved." }
         # By default where the configuration says, else the users container.
         if ([string]::IsNullOrWhiteSpace($Container)) {
-            $Container = Resolve-PSGPOGroupContainer -Directory $this -Container (Get-PSGPOConfigurationData).NewGpo.SecurityFilteringGroups.Container
+            $Container = Resolve-PSGPOGroupContainer -Directory $this -Container (Get-PSGPOConfigurationData -Directory $this).NewGpo.SecurityFilteringGroups.Container
         }
         $Created = $this.SaveFilteringGroups($Gpo, $Container)
         $Gpo.SecurityFiltering = @($Created[0].Name)
@@ -847,6 +853,7 @@ class GPOToolsDirectory {
     # Deletes a WMI filter no GPO is linked to, as GPMC does.
     [void] RemoveWmiFilter([GPOToolsWmiFilter]$Filter) {
         $this.AssertWritable()
+        if (-not $this.WmiFilters.Contains($Filter)) { throw "The WMI filter '$($Filter.Name)' is not a filter of $($this.DomainName)." }
         if (-not $Filter.CanEdit) { throw "The account $($this.Account) cannot delete the WMI filter '$($Filter.Name)'." }
         $Linked = @($this.Gpos | Where-Object { $_.WmiFilterId -eq $Filter.Id } | ForEach-Object { $_.DisplayName })
         if ($Linked.Count) { throw "The WMI filter '$($Filter.Name)' is used by $($Linked -join ', '): it is not deleted." }
@@ -1174,7 +1181,7 @@ class GPOToolsDirectory {
     hidden [void] SaveApprovedGpo([GPOToolsGpo]$Gpo, [string]$CreatorRights, [string]$ApplyToSid, [string]$DenyToSid) {}
     hidden [object[]] SaveApprovalGroups([GPOToolsGpo]$Gpo, [string]$Container) {
         $Created = foreach ($Role in 'Apply', 'Deny') {
-            $Name = Get-PSGPOFilteringGroupName -Role $Role -GpoName $Gpo.DisplayName
+            $Name = Get-PSGPOFilteringGroupName -Role $Role -GpoName $Gpo.DisplayName -Directory $this
             $DistinguishedName = 'CN={0},{1}' -f ($Name -replace '([,\\#+<>;"=])', '\$1'), $Container
             if ($this.Groups.ContainsKey($DistinguishedName)) { throw "The group $DistinguishedName already exists." }
             [pscustomobject]@{ Name = $Name; DistinguishedName = $DistinguishedName; Sid = $Name }
@@ -1193,7 +1200,7 @@ class GPOToolsDirectory {
     hidden [hashtable]$Groups = @{}
     hidden [object[]] SaveFilteringGroups([GPOToolsGpo]$Gpo, [string]$Container) {
         $Created = foreach ($Role in 'Apply', 'Deny') {
-            $Name = Get-PSGPOFilteringGroupName -Role $Role -GpoName $Gpo.DisplayName
+            $Name = Get-PSGPOFilteringGroupName -Role $Role -GpoName $Gpo.DisplayName -Directory $this
             $DistinguishedName = 'CN={0},{1}' -f ($Name -replace '([,\\#+<>;"=])', '\$1'), $Container
             if ($this.Groups.ContainsKey($DistinguishedName)) { throw "The group $DistinguishedName already exists." }
             [pscustomobject]@{ Name = $Name; DistinguishedName = $DistinguishedName; Sid = $null }
@@ -1462,22 +1469,52 @@ class GPOToolsLdapDirectory : GPOToolsDirectory {
         return Read-PSGPOSysvolItem -Directory $this -Share 'SYSVOL' -Path "$($this.DomainName)\HMAD\Forms.json" -TimeoutSeconds 15
     }
 
-    # The configuration of the domain in the SYSVOL share of the domain controller.
+    # The configuration of the domain in the SYSVOL share of the domain controller: its file, and the
+    # one of HMAD until 1.0.0-preview4, read while the new one is not there (Move-HMADConfiguration).
+    hidden [string]$ConfigurationFile = 'HMAD\GroupPolicy.psd1'
+    hidden static [string]$FormerConfigurationFile = 'PSGPOTools\Configuration.psd1'
+    # The file read last.
+    hidden [string]$ConfigurationRead = 'HMAD\GroupPolicy.psd1'
+
     [string] GetConfigurationPath() {
-        return "\\$($this.Server)\SYSVOL\$($this.DomainName)\PSGPOTools\Configuration.psd1"
+        return "\\$($this.Server)\SYSVOL\$($this.DomainName)\$($this.ConfigurationRead)"
+    }
+
+    [string] GetConfigurationTarget() {
+        return "\\$($this.Server)\SYSVOL\$($this.DomainName)\$($this.ConfigurationFile)"
     }
 
     hidden [byte[]] LoadConfigurationFile() {
-        return Read-PSGPOSysvolItem -Directory $this -Share 'SYSVOL' -Path "$($this.DomainName)\PSGPOTools\Configuration.psd1"
+        foreach ($File in $this.ConfigurationFile, [GPOToolsLdapDirectory]::FormerConfigurationFile) {
+            # Before the read: a file that cannot be read is an error, which names it. Only a file that
+            # is not there, or holds nothing, lets the former one be read.
+            $this.ConfigurationRead = $File
+            $Bytes = Read-PSGPOSysvolItem -Directory $this -Share 'SYSVOL' -Path "$($this.DomainName)\$File"
+            if ($Bytes) { return $Bytes }
+        }
+        $this.ConfigurationRead = $this.ConfigurationFile
+        return $null
     }
 
     hidden [void] SaveConfigurationFile([byte[]]$Bytes) {
-        if ($Bytes -and $Bytes.Length) {
-            Write-PSGPOSysvolItem -Directory $this -Share 'SYSVOL' -Base $this.DomainName -Path 'PSGPOTools\Configuration.psd1' -Bytes $Bytes
-        } else {
-            Remove-PSGPOSysvolItem -Directory $this -Share 'SYSVOL' -Path "$($this.DomainName)\PSGPOTools\Configuration.psd1"
+        $Removed = -not ($Bytes -and $Bytes.Length)
+        if ($Removed -and $this.HasFormerConfiguration()) {
+            # Without a new file, the former one would be read again: one that sets nothing replaces it.
+            $Bytes = [System.Text.Encoding]::UTF8.GetBytes("# No setting: every one has its default.`r`n@{}`r`n")
         }
-        Write-PSGPOAuditEntry -Directory $this -Action 'SaveConfiguration' -Target $this.GetConfigurationPath() -Details @{ Removed = -not ($Bytes -and $Bytes.Length) }
+        if ($Bytes -and $Bytes.Length) {
+            Write-PSGPOSysvolItem -Directory $this -Share 'SYSVOL' -Base $this.DomainName -Path $this.ConfigurationFile -Bytes $Bytes
+        } else {
+            Remove-PSGPOSysvolItem -Directory $this -Share 'SYSVOL' -Path "$($this.DomainName)\$($this.ConfigurationFile)"
+        }
+        $this.ConfigurationRead = $this.ConfigurationFile
+        Write-PSGPOAuditEntry -Directory $this -Action 'SaveConfiguration' -Target $this.GetConfigurationTarget() -Details @{ Removed = $Removed }
+    }
+
+    # The former file is there, or cannot be read: it may be.
+    hidden [bool] HasFormerConfiguration() {
+        try { return $null -ne (Read-PSGPOSysvolItem -Directory $this -Share 'SYSVOL' -Path "$($this.DomainName)\$([GPOToolsLdapDirectory]::FormerConfigurationFile)") }
+        catch { return $true }
     }
 
     hidden [object[]] SaveFilteringGroups([GPOToolsGpo]$Gpo, [string]$Container) {

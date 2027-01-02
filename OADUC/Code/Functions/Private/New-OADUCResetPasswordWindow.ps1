@@ -38,7 +38,7 @@ $(Get-OADUCWindowResourceXaml)
         <TextBox Name='resetPasswordTextBox' PasswordChar='&#x2022;'/>
         <TextBlock Text='Confirm password:'/>
         <TextBox Name='resetConfirmTextBox' PasswordChar='&#x2022;'/>
-        <StackPanel Orientation='Horizontal' Spacing='12'>
+        <StackPanel Name='resetPasswordButtonPanel' Orientation='Horizontal' Spacing='12'>
             <Button Name='resetGenerateButton' Content='Generate'/>
             <Button Name='resetCopyButton' Content='Copy' IsEnabled='False'/>
             <CheckBox Name='resetShowCheckBox' Content='Show the password' VerticalAlignment='Center'/>

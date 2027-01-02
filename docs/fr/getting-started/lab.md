@@ -101,8 +101,8 @@ de son tier.
   attendent l'approbation d'un administrateur du domaine.
 
 D'abord, activez le workflow du domaine avec les deux groupes comme créateurs : dans la console, en
-administrateur du domaine, **Paramètres** : `Workflow.Enabled` = `True`, `Workflow.Creators` =
-`GPO-Tier1-Admins, GPO-Tier2-Admins`, **Enregistrer** (pas à pas dans
+administrateur du domaine, **Paramètres** : `Workflow.Creators` = `GPO-Tier1-Admins, GPO-Tier2-Admins`, puis
+`Workflow.Enabled` = `True`, **Enregistrer** (pas à pas dans
 [Workflow d'approbation](../workflows/approval.md#1-configurer-le-workflow-tier-0-une-fois)). Sans cela,
 le script s'arrête avant de rien changer, et dit ce qu'il a lu.
 

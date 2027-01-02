@@ -1,0 +1,1505 @@
+{
+  "$schema": "https://raw.githubusercontent.com/HardenSamba/Harden-Box-For-Samba-AD-Management-Tools/master/HMAD/Resources/Forms.schema.json",
+  "version": 1,
+  "forms": {
+    "NewUser": {
+      "tabs": [
+        { "tab": "General", "label": { "en": "General", "fr": "Général" } },
+        { "tab": "Account", "label": { "en": "Account", "fr": "Compte" } }
+      ],
+      "fields": [
+        { "attribute": "givenName", "tab": "General", "label": { "en": "First name", "fr": "Prénom" }, "visible": true, "readOnly": false, "required": false },
+        { "attribute": "sn", "tab": "General", "label": { "en": "Last name", "fr": "Nom" }, "visible": true, "readOnly": false, "required": false },
+        { "attribute": "cn", "tab": "General", "label": { "en": "Full name", "fr": "Nom complet" }, "visible": true, "readOnly": false, "required": false },
+        { "attribute": "userPrincipalName", "tab": "General", "label": { "en": "User logon name", "fr": "Nom d'ouverture de session de l'utilisateur" }, "visible": true, "readOnly": false, "required": false },
+        { "attribute": "sAMAccountName", "tab": "General", "label": { "en": "User logon name (pre-Windows 2000)", "fr": "Nom d'ouverture de session de l'utilisateur (antérieur à Windows 2000)" }, "visible": true, "readOnly": false, "required": false },
+        { "field": "password", "tab": "Account", "label": { "en": "Password", "fr": "Mot de passe" }, "visible": true, "required": false },
+        { "field": "mustChangePassword", "tab": "Account", "label": { "en": "User must change password at next logon", "fr": "L'utilisateur doit changer le mot de passe à la prochaine ouverture de session" }, "visible": true, "readOnly": false },
+        { "field": "passwordNeverExpires", "tab": "Account", "label": { "en": "Password never expires", "fr": "Le mot de passe n'expire jamais" }, "visible": true, "readOnly": false },
+        { "field": "accountDisabled", "tab": "Account", "label": { "en": "Account is disabled", "fr": "Le compte est désactivé" }, "visible": true, "readOnly": false }
+      ]
+    },
+    "NewGroup": {
+      "tabs": [
+        { "tab": "General", "label": { "en": "General", "fr": "Général" } }
+      ],
+      "fields": [
+        { "attribute": "cn", "tab": "General", "label": { "en": "Group name", "fr": "Nom du groupe" }, "visible": true, "readOnly": false },
+        { "attribute": "sAMAccountName", "tab": "General", "label": { "en": "Group name (pre-Windows 2000)", "fr": "Nom de groupe (antérieur à Windows 2000)" }, "visible": true, "readOnly": false, "required": false },
+        { "field": "groupScope", "tab": "General", "label": { "en": "Group scope", "fr": "Étendue du groupe" }, "visible": true, "readOnly": false },
+        { "field": "groupType", "tab": "General", "label": { "en": "Group type", "fr": "Type de groupe" }, "visible": true, "readOnly": false }
+      ]
+    },
+    "NewComputer": {
+      "tabs": [
+        { "tab": "General", "label": { "en": "General", "fr": "Général" } }
+      ],
+      "fields": [
+        { "attribute": "cn", "tab": "General", "label": { "en": "Computer name", "fr": "Nom de l'ordinateur" }, "visible": true, "readOnly": false },
+        { "attribute": "sAMAccountName", "tab": "General", "label": { "en": "Computer name (pre-Windows 2000)", "fr": "Nom de l'ordinateur (antérieur à Windows 2000)" }, "visible": true, "readOnly": false, "required": false }
+      ]
+    },
+    "NewContact": {
+      "tabs": [
+        { "tab": "General", "label": { "en": "General", "fr": "Général" } }
+      ],
+      "fields": [
+        { "attribute": "givenName", "tab": "General", "label": { "en": "First name", "fr": "Prénom" }, "visible": true, "readOnly": false, "required": false },
+        { "attribute": "sn", "tab": "General", "label": { "en": "Last name", "fr": "Nom" }, "visible": true, "readOnly": false, "required": false },
+        { "attribute": "cn", "tab": "General", "label": { "en": "Full name", "fr": "Nom complet" }, "visible": true, "readOnly": false, "required": false },
+        { "attribute": "displayName", "tab": "General", "label": { "en": "Display name", "fr": "Nom d'affichage" }, "visible": true, "readOnly": false, "required": false }
+      ]
+    },
+    "NewOrganizationalUnit": {
+      "tabs": [
+        { "tab": "General", "label": { "en": "General", "fr": "Général" } }
+      ],
+      "fields": [
+        { "attribute": "ou", "tab": "General", "label": { "en": "Name", "fr": "Nom" }, "visible": true, "readOnly": false },
+        { "field": "protected", "tab": "General", "label": { "en": "Protect container from accidental deletion", "fr": "Protéger le conteneur contre une suppression accidentelle" }, "visible": true, "readOnly": false }
+      ]
+    },
+    "UserProperties": {
+      "tabs": [
+        { "tab": "General", "label": { "en": "General", "fr": "Général" } },
+        { "tab": "Address", "label": { "en": "Address", "fr": "Adresse" } },
+        { "tab": "Account", "label": { "en": "Account", "fr": "Compte" } },
+        { "tab": "Profile", "label": { "en": "Profile", "fr": "Profil" } },
+        { "tab": "Telephones", "label": { "en": "Telephones", "fr": "Téléphones" } },
+        { "tab": "Organization", "label": { "en": "Organization", "fr": "Organisation" } },
+        { "tab": "Member Of", "label": { "en": "Member Of", "fr": "Membre de" } },
+        { "tab": "Object", "label": { "en": "Object", "fr": "Objet" } },
+        { "tab": "Security", "label": { "en": "Security", "fr": "Sécurité" } },
+        { "tab": "Attributes", "label": { "en": "Attribute Editor", "fr": "Éditeur d'attributs" } }
+      ],
+      "fields": [
+        { "attribute": "givenName", "tab": "General", "label": { "en": "First name", "fr": "Prénom" }, "visible": true, "readOnly": false, "required": false },
+        { "attribute": "initials", "tab": "General", "label": { "en": "Initials", "fr": "Initiales" }, "visible": true, "readOnly": false, "required": false },
+        { "attribute": "sn", "tab": "General", "label": { "en": "Last name", "fr": "Nom" }, "visible": true, "readOnly": false, "required": false },
+        { "attribute": "displayName", "tab": "General", "label": { "en": "Display name", "fr": "Nom complet" }, "visible": true, "readOnly": false, "required": false },
+        { "attribute": "description", "tab": "General", "label": "Description", "visible": true, "readOnly": false, "required": false },
+        { "attribute": "physicalDeliveryOfficeName", "tab": "General", "label": { "en": "Office", "fr": "Bureau" }, "visible": true, "readOnly": false, "required": false },
+        { "attribute": "telephoneNumber", "tab": "General", "label": { "en": "Telephone number", "fr": "Numéro de téléphone" }, "visible": true, "readOnly": false, "required": false },
+        { "attribute": "mail", "tab": "General", "label": { "en": "E-mail", "fr": "Adresse de messagerie" }, "visible": true, "readOnly": false, "required": false },
+        { "attribute": "wWWHomePage", "tab": "General", "label": { "en": "Web page", "fr": "Page Web" }, "visible": true, "readOnly": false, "required": false },
+        { "attribute": "streetAddress", "tab": "Address", "label": { "en": "Street", "fr": "Rue" }, "visible": true, "readOnly": false, "required": false },
+        { "attribute": "postOfficeBox", "tab": "Address", "label": { "en": "P.O. Box", "fr": "Boîte postale" }, "visible": true, "readOnly": false, "required": false },
+        { "attribute": "l", "tab": "Address", "label": { "en": "City", "fr": "Ville" }, "visible": true, "readOnly": false, "required": false },
+        { "attribute": "st", "tab": "Address", "label": { "en": "State/province", "fr": "Département ou région" }, "visible": true, "readOnly": false, "required": false },
+        { "attribute": "postalCode", "tab": "Address", "label": { "en": "Zip/Postal Code", "fr": "Code postal" }, "visible": true, "readOnly": false, "required": false },
+        { "attribute": "co", "tab": "Address", "label": { "en": "Country/region", "fr": "Pays/région" }, "visible": true, "readOnly": false, "required": false },
+        { "attribute": "userPrincipalName", "tab": "Account", "label": { "en": "User logon name", "fr": "Nom d'ouverture de session de l'utilisateur" }, "visible": true, "readOnly": false, "required": false },
+        { "attribute": "sAMAccountName", "tab": "Account", "label": { "en": "User logon name (pre-Windows 2000)", "fr": "Nom d'ouverture de session de l'utilisateur (antérieur à Windows 2000)" }, "visible": true, "readOnly": false, "required": false },
+        { "field": "unlockAccount", "tab": "Account", "label": { "en": "Unlock account. This account is currently locked out", "fr": "Déverrouiller le compte. Ce compte est actuellement verrouillé" }, "visible": true, "readOnly": false },
+        { "field": "mustChangePassword", "tab": "Account", "label": { "en": "User must change password at next logon", "fr": "L'utilisateur doit changer le mot de passe à la prochaine ouverture de session" }, "visible": true, "readOnly": false },
+        { "field": "passwordNeverExpires", "tab": "Account", "label": { "en": "Password never expires", "fr": "Le mot de passe n'expire jamais" }, "visible": true, "readOnly": false },
+        { "field": "reversibleEncryption", "tab": "Account", "label": { "en": "Store password using reversible encryption", "fr": "Enregistrer le mot de passe en utilisant un chiffrement réversible" }, "visible": true, "readOnly": false },
+        { "field": "accountDisabled", "tab": "Account", "label": { "en": "Account is disabled", "fr": "Le compte est désactivé" }, "visible": true, "readOnly": false },
+        { "field": "smartCardRequired", "tab": "Account", "label": { "en": "Smart card is required for interactive logon", "fr": "Une carte à puce est nécessaire pour ouvrir une session interactive" }, "visible": true, "readOnly": false },
+        { "field": "notDelegated", "tab": "Account", "label": { "en": "Account is sensitive and cannot be delegated", "fr": "Le compte est sensible et ne peut pas être délégué" }, "visible": true, "readOnly": false },
+        { "field": "noPreauthentication", "tab": "Account", "label": { "en": "Do not require Kerberos preauthentication", "fr": "La pré-authentification Kerberos n'est pas nécessaire" }, "visible": true, "readOnly": false },
+        { "attribute": "accountExpires", "tab": "Account", "label": { "en": "Account expires", "fr": "Date d'expiration du compte" }, "visible": true, "readOnly": false, "required": false },
+        { "attribute": "profilePath", "tab": "Profile", "label": { "en": "Profile path", "fr": "Chemin du profil" }, "visible": true, "readOnly": false, "required": false },
+        { "attribute": "scriptPath", "tab": "Profile", "label": { "en": "Logon script", "fr": "Script d'ouverture de session" }, "visible": true, "readOnly": false, "required": false },
+        { "attribute": "homeDirectory", "tab": "Profile", "label": { "en": "Home folder", "fr": "Dossier de base" }, "visible": true, "readOnly": false, "required": false },
+        { "attribute": "homeDrive", "tab": "Profile", "label": { "en": "Home drive", "fr": "Lecteur de base" }, "visible": true, "readOnly": false, "required": false },
+        { "attribute": "homePhone", "tab": "Telephones", "label": { "en": "Home", "fr": "Domicile" }, "visible": true, "readOnly": false, "required": false },
+        { "attribute": "pager", "tab": "Telephones", "label": { "en": "Pager", "fr": "Récepteur d'appel" }, "visible": true, "readOnly": false, "required": false },
+        { "attribute": "mobile", "tab": "Telephones", "label": { "en": "Mobile", "fr": "Téléphone mobile" }, "visible": true, "readOnly": false, "required": false },
+        { "attribute": "facsimileTelephoneNumber", "tab": "Telephones", "label": { "en": "Fax", "fr": "Télécopie" }, "visible": true, "readOnly": false, "required": false },
+        { "attribute": "ipPhone", "tab": "Telephones", "label": { "en": "IP phone", "fr": "Téléphone IP" }, "visible": true, "readOnly": false, "required": false },
+        { "attribute": "info", "tab": "Telephones", "label": "Notes", "visible": true, "readOnly": false, "required": false },
+        { "attribute": "title", "tab": "Organization", "label": { "en": "Job Title", "fr": "Fonction" }, "visible": true, "readOnly": false, "required": false },
+        { "attribute": "department", "tab": "Organization", "label": { "en": "Department", "fr": "Service" }, "visible": true, "readOnly": false, "required": false },
+        { "attribute": "company", "tab": "Organization", "label": { "en": "Company", "fr": "Société" }, "visible": true, "readOnly": false, "required": false },
+        { "attribute": "manager", "tab": "Organization", "label": { "en": "Manager", "fr": "Gestionnaire" }, "visible": true, "readOnly": false, "required": false }
+      ]
+    },
+    "GroupProperties": {
+      "tabs": [
+        { "tab": "General", "label": { "en": "General", "fr": "Général" } },
+        { "tab": "Members", "label": { "en": "Members", "fr": "Membres" } },
+        { "tab": "Member Of", "label": { "en": "Member Of", "fr": "Membre de" } },
+        { "tab": "Managed By", "label": { "en": "Managed By", "fr": "Géré par" } },
+        { "tab": "Object", "label": { "en": "Object", "fr": "Objet" } },
+        { "tab": "Security", "label": { "en": "Security", "fr": "Sécurité" } },
+        { "tab": "Attributes", "label": { "en": "Attribute Editor", "fr": "Éditeur d'attributs" } }
+      ],
+      "fields": [
+        { "attribute": "sAMAccountName", "tab": "General", "label": { "en": "Group name (pre-Windows 2000)", "fr": "Nom du groupe (antérieur à Windows 2000)" }, "visible": true, "readOnly": false, "required": false },
+        { "attribute": "description", "tab": "General", "label": "Description", "visible": true, "readOnly": false, "required": false },
+        { "attribute": "mail", "tab": "General", "label": { "en": "E-mail", "fr": "Adresse de messagerie" }, "visible": true, "readOnly": false, "required": false },
+        { "attribute": "info", "tab": "General", "label": "Notes", "visible": true, "readOnly": false, "required": false },
+        { "attribute": "managedBy", "tab": "Managed By", "label": { "en": "Name", "fr": "Nom" }, "visible": true, "readOnly": false, "required": false }
+      ]
+    },
+    "ComputerProperties": {
+      "tabs": [
+        { "tab": "General", "label": { "en": "General", "fr": "Général" } },
+        { "tab": "Operating System", "label": { "en": "Operating System", "fr": "Système d'exploitation" } },
+        { "tab": "Member Of", "label": { "en": "Member Of", "fr": "Membre de" } },
+        { "tab": "Location", "label": { "en": "Location", "fr": "Emplacement" } },
+        { "tab": "Managed By", "label": { "en": "Managed By", "fr": "Géré par" } },
+        { "tab": "Object", "label": { "en": "Object", "fr": "Objet" } },
+        { "tab": "Security", "label": { "en": "Security", "fr": "Sécurité" } },
+        { "tab": "LAPS", "label": "LAPS" },
+        { "tab": "Attributes", "label": { "en": "Attribute Editor", "fr": "Éditeur d'attributs" } }
+      ],
+      "fields": [
+        { "attribute": "description", "tab": "General", "label": "Description", "visible": true, "readOnly": false, "required": false },
+        { "field": "accountDisabled", "tab": "General", "label": { "en": "Account is disabled", "fr": "Le compte est désactivé" }, "visible": true, "readOnly": false },
+        { "attribute": "location", "tab": "Location", "label": { "en": "Location", "fr": "Emplacement" }, "visible": true, "readOnly": false, "required": false },
+        { "attribute": "managedBy", "tab": "Managed By", "label": { "en": "Name", "fr": "Nom" }, "visible": true, "readOnly": false, "required": false }
+      ]
+    },
+    "ContactProperties": {
+      "tabs": [
+        { "tab": "General", "label": { "en": "General", "fr": "Général" } },
+        { "tab": "Address", "label": { "en": "Address", "fr": "Adresse" } },
+        { "tab": "Telephones", "label": { "en": "Telephones", "fr": "Téléphones" } },
+        { "tab": "Organization", "label": { "en": "Organization", "fr": "Organisation" } },
+        { "tab": "Member Of", "label": { "en": "Member Of", "fr": "Membre de" } },
+        { "tab": "Object", "label": { "en": "Object", "fr": "Objet" } },
+        { "tab": "Security", "label": { "en": "Security", "fr": "Sécurité" } },
+        { "tab": "Attributes", "label": { "en": "Attribute Editor", "fr": "Éditeur d'attributs" } }
+      ],
+      "fields": [
+        { "attribute": "givenName", "tab": "General", "label": { "en": "First name", "fr": "Prénom" }, "visible": true, "readOnly": false, "required": false },
+        { "attribute": "initials", "tab": "General", "label": { "en": "Initials", "fr": "Initiales" }, "visible": true, "readOnly": false, "required": false },
+        { "attribute": "sn", "tab": "General", "label": { "en": "Last name", "fr": "Nom" }, "visible": true, "readOnly": false, "required": false },
+        { "attribute": "displayName", "tab": "General", "label": { "en": "Display name", "fr": "Nom complet" }, "visible": true, "readOnly": false, "required": false },
+        { "attribute": "description", "tab": "General", "label": "Description", "visible": true, "readOnly": false, "required": false },
+        { "attribute": "physicalDeliveryOfficeName", "tab": "General", "label": { "en": "Office", "fr": "Bureau" }, "visible": true, "readOnly": false, "required": false },
+        { "attribute": "telephoneNumber", "tab": "General", "label": { "en": "Telephone number", "fr": "Numéro de téléphone" }, "visible": true, "readOnly": false, "required": false },
+        { "attribute": "mail", "tab": "General", "label": { "en": "E-mail", "fr": "Adresse de messagerie" }, "visible": true, "readOnly": false, "required": false },
+        { "attribute": "wWWHomePage", "tab": "General", "label": { "en": "Web page", "fr": "Page Web" }, "visible": true, "readOnly": false, "required": false },
+        { "attribute": "streetAddress", "tab": "Address", "label": { "en": "Street", "fr": "Rue" }, "visible": true, "readOnly": false, "required": false },
+        { "attribute": "postOfficeBox", "tab": "Address", "label": { "en": "P.O. Box", "fr": "Boîte postale" }, "visible": true, "readOnly": false, "required": false },
+        { "attribute": "l", "tab": "Address", "label": { "en": "City", "fr": "Ville" }, "visible": true, "readOnly": false, "required": false },
+        { "attribute": "st", "tab": "Address", "label": { "en": "State/province", "fr": "Département ou région" }, "visible": true, "readOnly": false, "required": false },
+        { "attribute": "postalCode", "tab": "Address", "label": { "en": "Zip/Postal Code", "fr": "Code postal" }, "visible": true, "readOnly": false, "required": false },
+        { "attribute": "co", "tab": "Address", "label": { "en": "Country/region", "fr": "Pays/région" }, "visible": true, "readOnly": false, "required": false },
+        { "attribute": "homePhone", "tab": "Telephones", "label": { "en": "Home", "fr": "Domicile" }, "visible": true, "readOnly": false, "required": false },
+        { "attribute": "pager", "tab": "Telephones", "label": { "en": "Pager", "fr": "Récepteur d'appel" }, "visible": true, "readOnly": false, "required": false },
+        { "attribute": "mobile", "tab": "Telephones", "label": { "en": "Mobile", "fr": "Téléphone mobile" }, "visible": true, "readOnly": false, "required": false },
+        { "attribute": "facsimileTelephoneNumber", "tab": "Telephones", "label": { "en": "Fax", "fr": "Télécopie" }, "visible": true, "readOnly": false, "required": false },
+        { "attribute": "ipPhone", "tab": "Telephones", "label": { "en": "IP phone", "fr": "Téléphone IP" }, "visible": true, "readOnly": false, "required": false },
+        { "attribute": "info", "tab": "Telephones", "label": "Notes", "visible": true, "readOnly": false, "required": false },
+        { "attribute": "title", "tab": "Organization", "label": { "en": "Job Title", "fr": "Fonction" }, "visible": true, "readOnly": false, "required": false },
+        { "attribute": "department", "tab": "Organization", "label": { "en": "Department", "fr": "Service" }, "visible": true, "readOnly": false, "required": false },
+        { "attribute": "company", "tab": "Organization", "label": { "en": "Company", "fr": "Société" }, "visible": true, "readOnly": false, "required": false },
+        { "attribute": "manager", "tab": "Organization", "label": { "en": "Manager", "fr": "Gestionnaire" }, "visible": true, "readOnly": false, "required": false }
+      ]
+    },
+    "OrganizationalUnitProperties": {
+      "tabs": [
+        { "tab": "General", "label": { "en": "General", "fr": "Général" } },
+        { "tab": "Managed By", "label": { "en": "Managed By", "fr": "Géré par" } },
+        { "tab": "Object", "label": { "en": "Object", "fr": "Objet" } },
+        { "tab": "Security", "label": { "en": "Security", "fr": "Sécurité" } },
+        { "tab": "Delegation", "label": { "en": "Delegation", "fr": "Délégation" } },
+        { "tab": "Attributes", "label": { "en": "Attribute Editor", "fr": "Éditeur d'attributs" } }
+      ],
+      "fields": [
+        { "attribute": "description", "tab": "General", "label": "Description", "visible": true, "readOnly": false, "required": false },
+        { "attribute": "street", "tab": "General", "label": { "en": "Street", "fr": "Rue" }, "visible": true, "readOnly": false, "required": false },
+        { "attribute": "l", "tab": "General", "label": { "en": "City", "fr": "Ville" }, "visible": true, "readOnly": false, "required": false },
+        { "attribute": "st", "tab": "General", "label": { "en": "State/province", "fr": "Département ou région" }, "visible": true, "readOnly": false, "required": false },
+        { "attribute": "postalCode", "tab": "General", "label": { "en": "Zip/Postal Code", "fr": "Code postal" }, "visible": true, "readOnly": false, "required": false },
+        { "attribute": "co", "tab": "General", "label": { "en": "Country/region", "fr": "Pays/région" }, "visible": true, "readOnly": false, "required": false },
+        { "attribute": "managedBy", "tab": "Managed By", "label": { "en": "Name", "fr": "Nom" }, "visible": true, "readOnly": false, "required": false }
+      ]
+    },
+    "ResetPassword": {
+      "fields": [
+        { "field": "password", "label": { "en": "New password", "fr": "Nouveau mot de passe" }, "visible": true },
+        { "field": "mustChangePassword", "label": { "en": "User must change password at next logon", "fr": "L'utilisateur doit changer le mot de passe à la prochaine ouverture de session" }, "visible": true, "readOnly": false },
+        { "field": "unlockAccount", "label": { "en": "Unlock the user's account", "fr": "Déverrouiller le compte de l'utilisateur" }, "visible": true, "readOnly": false }
+      ]
+    },
+    "RenameObject": {
+      "fields": [
+        { "field": "name", "visible": true, "readOnly": false }
+      ]
+    },
+    "NewDirectoryEntry": {
+      "tabs": [
+        { "tab": "General", "label": { "en": "General", "fr": "Général" } }
+      ],
+      "fields": [
+        { "field": "class", "tab": "General", "label": { "en": "Class", "fr": "Classe" }, "visible": true, "readOnly": false },
+        { "field": "name", "tab": "General", "visible": true, "readOnly": false }
+      ]
+    },
+    "DelegationRole": {
+      "tabs": [
+        { "tab": "General", "label": { "en": "General", "fr": "Général" } },
+        { "tab": "Tasks", "label": { "en": "Tasks", "fr": "Tâches" } },
+        { "tab": "Permissions", "label": { "en": "Permissions", "fr": "Autorisations" } }
+      ],
+      "fields": [
+        { "field": "name", "tab": "General", "label": { "en": "Name", "fr": "Nom" }, "visible": true, "readOnly": false },
+        { "field": "description", "tab": "General", "label": "Description", "visible": true, "readOnly": false, "required": false }
+      ]
+    },
+    "PasswordSettings": {
+      "tabs": [
+        { "tab": "Password Settings", "label": { "en": "Password Settings", "fr": "Paramètres de mot de passe" } },
+        { "tab": "Password age", "label": { "en": "Password age", "fr": "Ancienneté du mot de passe" } },
+        { "tab": "Account lockout", "label": { "en": "Account lockout", "fr": "Verrouillage du compte" } },
+        { "tab": "Directly Applies To", "label": { "en": "Directly Applies To", "fr": "S'applique directement à" } }
+      ],
+      "fields": [
+        { "field": "name", "tab": "Password Settings", "label": { "en": "Name", "fr": "Nom" }, "visible": true, "readOnly": false },
+        { "field": "precedence", "tab": "Password Settings", "label": { "en": "Precedence", "fr": "Priorité" }, "visible": true, "readOnly": false },
+        { "field": "enforceLength", "tab": "Password Settings", "label": { "en": "Enforce minimum password length", "fr": "Appliquer la longueur minimale du mot de passe" }, "visible": true, "readOnly": false },
+        { "field": "minimumLength", "tab": "Password Settings", "label": { "en": "Minimum password length (characters)", "fr": "Longueur minimale du mot de passe (caractères)" }, "visible": true, "readOnly": false, "required": false },
+        { "field": "enforceHistory", "tab": "Password Settings", "label": { "en": "Enforce password history", "fr": "Appliquer l'historique des mots de passe" }, "visible": true, "readOnly": false },
+        { "field": "historyCount", "tab": "Password Settings", "label": { "en": "Number of passwords remembered", "fr": "Nombre de mots de passe mémorisés" }, "visible": true, "readOnly": false, "required": false },
+        { "field": "complexity", "tab": "Password Settings", "label": { "en": "Password must meet complexity requirements", "fr": "Le mot de passe doit respecter des exigences de complexité" }, "visible": true, "readOnly": false },
+        { "field": "reversibleEncryption", "tab": "Password Settings", "label": { "en": "Store password using reversible encryption", "fr": "Enregistrer le mot de passe en utilisant un chiffrement réversible" }, "visible": true, "readOnly": false },
+        { "field": "protected", "tab": "Password Settings", "label": { "en": "Protect from accidental deletion", "fr": "Protéger contre la suppression accidentelle" }, "visible": true, "readOnly": false },
+        { "field": "description", "tab": "Password Settings", "label": "Description", "visible": true, "readOnly": false, "required": false },
+        { "field": "enforceMinimumAge", "tab": "Password age", "label": { "en": "Enforce minimum password age", "fr": "Appliquer l'ancienneté minimale du mot de passe" }, "visible": true, "readOnly": false },
+        { "field": "minimumAge", "tab": "Password age", "label": { "en": "User cannot change the password within (days)", "fr": "L'utilisateur ne peut pas changer le mot de passe avant (jours)" }, "visible": true, "readOnly": false, "required": false },
+        { "field": "enforceMaximumAge", "tab": "Password age", "label": { "en": "Enforce maximum password age", "fr": "Appliquer l'ancienneté maximale du mot de passe" }, "visible": true, "readOnly": false },
+        { "field": "maximumAge", "tab": "Password age", "label": { "en": "User must change the password after (days)", "fr": "L'utilisateur doit changer le mot de passe après (jours)" }, "visible": true, "readOnly": false, "required": false },
+        { "field": "enforceLockout", "tab": "Account lockout", "label": { "en": "Enforce account lockout policy", "fr": "Appliquer la stratégie de verrouillage de compte" }, "visible": true, "readOnly": false },
+        { "field": "lockoutThreshold", "tab": "Account lockout", "label": { "en": "Number of failed logon attempts allowed", "fr": "Nombre d'échecs d'ouverture de session autorisés" }, "visible": true, "readOnly": false, "required": false },
+        { "field": "lockoutObservation", "tab": "Account lockout", "label": { "en": "Reset failed logon attempts count after (mins)", "fr": "Réinitialiser le compteur des échecs après (minutes)" }, "visible": true, "readOnly": false, "required": false },
+        { "field": "lockoutDuration", "tab": "Account lockout", "label": { "en": "For a duration of (mins)", "fr": "Pendant une durée de (minutes)" }, "visible": true, "readOnly": false, "required": false }
+      ]
+    },
+    "DnsRecord": {
+      "tabs": [
+        { "tab": "General", "label": { "en": "General", "fr": "Général" } },
+        { "tab": "Security", "label": { "en": "Security", "fr": "Sécurité" } }
+      ],
+      "fields": [
+        { "field": "type", "tab": "General", "label": { "en": "Select a resource record type", "fr": "Sélectionnez un type d'enregistrement de ressource" }, "visible": true, "readOnly": false, "required": false },
+        { "field": "name", "tab": "General", "visible": true, "readOnly": false, "required": false },
+        { "field": "priority", "tab": "General", "label": { "en": "Priority", "fr": "Priorité" }, "visible": true, "readOnly": false, "required": false },
+        { "field": "weight", "tab": "General", "label": { "en": "Weight", "fr": "Poids" }, "visible": true, "readOnly": false, "required": false },
+        { "field": "port", "tab": "General", "label": { "en": "Port number", "fr": "Numéro de port" }, "visible": true, "readOnly": false, "required": false },
+        { "field": "data", "tab": "General", "visible": true, "readOnly": false },
+        { "field": "preference", "tab": "General", "label": { "en": "Mail server priority", "fr": "Priorité du serveur de messagerie" }, "visible": true, "readOnly": false, "required": false },
+        { "field": "createPointer", "tab": "General", "label": { "en": "Create associated pointer (PTR) record", "fr": "Créer un pointeur d'enregistrement PTR associé" }, "visible": true, "readOnly": false },
+        { "field": "deleteWhenStale", "tab": "General", "label": { "en": "Delete this record when it becomes stale", "fr": "Supprimer cet enregistrement lorsqu'il devient obsolète" }, "visible": true, "readOnly": false },
+        { "field": "timeToLive", "tab": "General", "label": { "en": "Time to live (TTL), in seconds", "fr": "Durée de vie (TTL), en secondes" }, "visible": true, "readOnly": false, "required": false }
+      ]
+    },
+    "DnsZone": {
+      "tabs": [
+        { "tab": "General", "label": { "en": "General", "fr": "Général" } },
+        { "tab": "Start of Authority (SOA)", "label": { "en": "Start of Authority (SOA)", "fr": "Source de nom (SOA)" } },
+        { "tab": "Name Servers", "label": { "en": "Name Servers", "fr": "Serveurs de noms" } },
+        { "tab": "Security", "label": { "en": "Security", "fr": "Sécurité" } }
+      ],
+      "fields": [
+        { "field": "direction", "tab": "General", "visible": true, "readOnly": false },
+        { "field": "name", "tab": "General", "label": { "en": "Zone name", "fr": "Nom de la zone" }, "visible": true, "readOnly": false, "required": false },
+        { "field": "network", "tab": "General", "label": { "en": "Network ID (10.0.2.0/24, or an IPv6 prefix fd00:10::/64)", "fr": "ID réseau (10.0.2.0/24, ou un préfixe IPv6 fd00:10::/64)" }, "visible": true, "readOnly": false, "required": false },
+        { "field": "replicationScope", "tab": "General", "label": { "en": "Active Directory Zone Replication Scope", "fr": "Étendue de la réplication de zone Active Directory" }, "visible": true, "readOnly": false, "required": false },
+        { "field": "dynamicUpdate", "tab": "General", "label": { "en": "Dynamic updates", "fr": "Mises à jour dynamiques" }, "visible": true, "readOnly": false, "required": false },
+        { "field": "aging", "tab": "General", "label": { "en": "Scavenge stale resource records", "fr": "Nettoyer les enregistrements de ressources obsolètes" }, "visible": true, "readOnly": false },
+        { "field": "noRefreshInterval", "tab": "General", "label": { "en": "No-refresh interval (hours)", "fr": "Intervalle de non-actualisation (heures)" }, "visible": true, "readOnly": false, "required": false },
+        { "field": "refreshInterval", "tab": "General", "label": { "en": "Refresh interval (hours)", "fr": "Intervalle d'actualisation (heures)" }, "visible": true, "readOnly": false, "required": false },
+        { "field": "primaryServer", "tab": "Start of Authority (SOA)", "label": { "en": "Primary server", "fr": "Serveur principal" }, "visible": true, "readOnly": false, "required": false },
+        { "field": "responsiblePerson", "tab": "Start of Authority (SOA)", "label": { "en": "Responsible person", "fr": "Responsable" }, "visible": true, "readOnly": false, "required": false },
+        { "field": "soaRefresh", "tab": "Start of Authority (SOA)", "label": { "en": "Refresh interval (seconds)", "fr": "Intervalle d'actualisation (secondes)" }, "visible": true, "readOnly": false, "required": false },
+        { "field": "soaRetry", "tab": "Start of Authority (SOA)", "label": { "en": "Retry interval (seconds)", "fr": "Intervalle avant nouvelle tentative (secondes)" }, "visible": true, "readOnly": false, "required": false },
+        { "field": "soaExpire", "tab": "Start of Authority (SOA)", "label": { "en": "Expires after (seconds)", "fr": "Expire après (secondes)" }, "visible": true, "readOnly": false, "required": false },
+        { "field": "soaMinimum", "tab": "Start of Authority (SOA)", "label": { "en": "Minimum (default) TTL (seconds)", "fr": "Durée de vie minimale (par défaut) (secondes)" }, "visible": true, "readOnly": false, "required": false }
+      ]
+    },
+    "DhcpScope": {
+      "tabs": [
+        { "tab": "General", "label": { "en": "General", "fr": "Général" } },
+        { "tab": "Exclusions", "label": "Exclusions" },
+        { "tab": "Lease", "label": { "en": "Lease", "fr": "Durée du bail" } }
+      ],
+      "fields": [
+        { "field": "name", "tab": "General", "label": { "en": "Name", "fr": "Nom" }, "visible": true, "readOnly": false },
+        { "field": "description", "tab": "General", "label": "Description", "visible": true, "readOnly": false, "required": false },
+        { "field": "startAddress", "tab": "General", "label": { "en": "Start IP address", "fr": "Adresse IP de début" }, "visible": true, "readOnly": false },
+        { "field": "endAddress", "tab": "General", "label": { "en": "End IP address", "fr": "Adresse IP de fin" }, "visible": true, "readOnly": false },
+        { "field": "prefixLength", "tab": "General", "label": { "en": "Length", "fr": "Longueur" }, "visible": true, "readOnly": false, "required": false },
+        { "field": "exclusions", "tab": "Exclusions", "label": { "en": "Excluded addresses (one range a line: 192.168.250.150 - 192.168.250.159)", "fr": "Adresses exclues (une plage par ligne : 192.168.250.150 - 192.168.250.159)" }, "visible": true, "readOnly": false, "required": false },
+        { "field": "leaseDays", "tab": "Lease", "label": { "en": "Days", "fr": "Jours" }, "visible": true, "readOnly": false, "required": false },
+        { "field": "leaseHours", "tab": "Lease", "label": { "en": "Hours", "fr": "Heures" }, "visible": true, "readOnly": false, "required": false },
+        { "field": "leaseMinutes", "tab": "Lease", "label": "Minutes", "visible": true, "readOnly": false, "required": false },
+        { "field": "active", "tab": "General", "label": { "en": "Activate this scope", "fr": "Activer cette étendue" }, "visible": true, "readOnly": false }
+      ]
+    },
+    "DhcpReservation": {
+      "tabs": [
+        { "tab": "General", "label": { "en": "General", "fr": "Général" } }
+      ],
+      "fields": [
+        { "field": "name", "tab": "General", "label": { "en": "Reservation name", "fr": "Nom de la réservation" }, "visible": true, "readOnly": false, "required": false },
+        { "field": "address", "tab": "General", "label": { "en": "IP address", "fr": "Adresse IP" }, "visible": true, "readOnly": false },
+        { "field": "macAddress", "tab": "General", "label": { "en": "MAC address", "fr": "Adresse MAC" }, "visible": true, "readOnly": false },
+        { "field": "description", "tab": "General", "label": "Description", "visible": true, "readOnly": false, "required": false },
+        { "field": "supportedType", "tab": "General", "label": { "en": "Supported types", "fr": "Types pris en charge" }, "visible": true, "readOnly": false }
+      ]
+    },
+    "DhcpExclusion": {
+      "fields": [
+        { "field": "startAddress", "label": { "en": "Start IP address", "fr": "Adresse IP de début" }, "visible": true, "readOnly": false },
+        { "field": "endAddress", "label": { "en": "End IP address", "fr": "Adresse IP de fin" }, "visible": true, "readOnly": false, "required": false }
+      ]
+    },
+    "DhcpServer": {
+      "fields": [
+        { "field": "name", "label": { "en": "DNS name of the server", "fr": "Nom DNS du serveur" }, "visible": true, "readOnly": false },
+        { "field": "address", "label": { "en": "IP address", "fr": "Adresse IP" }, "visible": true, "readOnly": false, "required": false }
+      ]
+    },
+    "DhcpOption": {
+      "tabs": [
+        { "tab": "General", "label": { "en": "General", "fr": "Général" } },
+        { "tab": "Advanced", "label": { "en": "Advanced", "fr": "Avancé" } }
+      ],
+      "fields": [
+        { "field": "vendorClass", "tab": "Advanced", "label": { "en": "Vendor class", "fr": "Classe de fournisseur" }, "visible": true, "readOnly": false, "required": false },
+        { "field": "userClass", "tab": "Advanced", "label": { "en": "User class", "fr": "Classe utilisateur" }, "visible": true, "readOnly": false, "required": false },
+        { "field": "option", "tab": "General", "label": "Option", "visible": true, "readOnly": false },
+        { "field": "value", "tab": "General", "label": { "en": "Values (one per line)", "fr": "Valeurs (une par ligne)" }, "visible": true, "readOnly": false }
+      ]
+    },
+    "DhcpPolicy": {
+      "tabs": [
+        { "tab": "General", "label": { "en": "General", "fr": "Général" } },
+        { "tab": "Conditions", "label": "Conditions" },
+        { "tab": "IP Address Range", "label": { "en": "IP Address Range", "fr": "Plage d'adresses IP" } },
+        { "tab": "Lease", "label": { "en": "Lease", "fr": "Durée du bail" } }
+      ],
+      "fields": [
+        { "field": "name", "tab": "General", "label": { "en": "Policy name", "fr": "Nom de la stratégie" }, "visible": true, "readOnly": false },
+        { "field": "description", "tab": "General", "label": "Description", "visible": true, "readOnly": false, "required": false },
+        { "field": "enabled", "tab": "General", "label": { "en": "Enable this policy", "fr": "Activer cette stratégie" }, "visible": true, "readOnly": false },
+        { "field": "condition", "tab": "Conditions", "label": "Conditions", "visible": true, "readOnly": false, "required": false },
+        { "field": "vendorClass", "tab": "Conditions", "label": { "en": "Vendor Class", "fr": "Classe de fournisseur" }, "visible": true, "readOnly": false, "required": false },
+        { "field": "userClass", "tab": "Conditions", "label": { "en": "User Class", "fr": "Classe utilisateur" }, "visible": true, "readOnly": false, "required": false },
+        { "field": "macAddress", "tab": "Conditions", "label": { "en": "MAC Address", "fr": "Adresse MAC" }, "visible": true, "readOnly": false, "required": false },
+        { "field": "clientId", "tab": "Conditions", "label": { "en": "Client Identifier", "fr": "Identificateur du client" }, "visible": true, "readOnly": false, "required": false },
+        { "field": "fqdn", "tab": "Conditions", "label": { "en": "Fully Qualified Domain Name", "fr": "Nom de domaine complet" }, "visible": true, "readOnly": false, "required": false },
+        { "field": "relayAgent", "tab": "Conditions", "label": { "en": "Relay Agent Information", "fr": "Informations de l'agent de relais" }, "visible": true, "readOnly": false, "required": false },
+        { "field": "circuitId", "tab": "Conditions", "label": { "en": "Agent Circuit ID", "fr": "ID de circuit de l'agent" }, "visible": true, "readOnly": false, "required": false },
+        { "field": "remoteId", "tab": "Conditions", "label": { "en": "Agent Remote ID", "fr": "ID distant de l'agent" }, "visible": true, "readOnly": false, "required": false },
+        { "field": "subscriberId", "tab": "Conditions", "label": { "en": "Subscriber ID", "fr": "ID d'abonné" }, "visible": true, "readOnly": false, "required": false },
+        { "field": "ranges", "tab": "IP Address Range", "label": { "en": "Address ranges of the policy (one range a line: 192.168.250.120 - 192.168.250.129)", "fr": "Plages d'adresses de la stratégie (une plage par ligne : 192.168.250.120 - 192.168.250.129)" }, "visible": true, "readOnly": false, "required": false },
+        { "field": "setLease", "tab": "Lease", "label": { "en": "Set the lease duration for the clients of this policy", "fr": "Définir la durée du bail des clients de cette stratégie" }, "visible": true, "readOnly": false },
+        { "field": "leaseDays", "tab": "Lease", "label": { "en": "Days", "fr": "Jours" }, "visible": true, "readOnly": false, "required": false },
+        { "field": "leaseHours", "tab": "Lease", "label": { "en": "Hours", "fr": "Heures" }, "visible": true, "readOnly": false, "required": false },
+        { "field": "leaseMinutes", "tab": "Lease", "label": "Minutes", "visible": true, "readOnly": false, "required": false }
+      ]
+    },
+    "DhcpClass": {
+      "tabs": [
+        { "tab": "General", "label": { "en": "General", "fr": "Général" } }
+      ],
+      "fields": [
+        { "field": "name", "tab": "General", "label": { "en": "Display name", "fr": "Nom d'affichage" }, "visible": true, "readOnly": false },
+        { "field": "type", "tab": "General", "label": "Type", "visible": true, "readOnly": false, "required": false },
+        { "field": "description", "tab": "General", "label": "Description", "visible": true, "readOnly": false, "required": false },
+        { "field": "data", "tab": "General", "label": { "en": "ID (what its clients send)", "fr": "ID (ce qu'envoient ses clients)" }, "visible": true, "readOnly": false },
+        { "field": "format", "tab": "General", "label": { "en": "As", "fr": "Sous forme" }, "visible": true, "readOnly": false, "required": false }
+      ]
+    },
+    "DhcpDefinition": {
+      "tabs": [
+        { "tab": "General", "label": { "en": "General", "fr": "Général" } }
+      ],
+      "fields": [
+        { "field": "vendorClass", "tab": "General", "label": { "en": "Vendor class", "fr": "Classe de fournisseur" }, "visible": true, "readOnly": false, "required": false },
+        { "field": "code", "tab": "General", "label": "Code", "visible": true, "readOnly": false, "required": false },
+        { "field": "name", "tab": "General", "label": { "en": "Name", "fr": "Nom" }, "visible": true, "readOnly": false },
+        { "field": "type", "tab": "General", "label": { "en": "Data type", "fr": "Type de données" }, "visible": true, "readOnly": false, "required": false },
+        { "field": "multiple", "tab": "General", "label": { "en": "Array", "fr": "Tableau" }, "visible": true, "readOnly": false },
+        { "field": "record", "tab": "General", "label": { "en": "Fields of the record (uint8, ipv4-address, string...)", "fr": "Champs de l'enregistrement (uint8, ipv4-address, string...)" }, "visible": true, "readOnly": false, "required": false },
+        { "field": "description", "tab": "General", "label": "Description", "visible": true, "readOnly": false, "required": false },
+        { "field": "default", "tab": "General", "label": { "en": "Default value (one a line)", "fr": "Valeur par défaut (une par ligne)" }, "visible": true, "readOnly": false, "required": false }
+      ]
+    },
+    "Site": {
+      "tabs": [
+        { "tab": "General", "label": { "en": "General", "fr": "Général" } },
+        { "tab": "Security", "label": { "en": "Security", "fr": "Sécurité" } }
+      ],
+      "fields": [
+        { "field": "name", "tab": "General", "label": { "en": "Name", "fr": "Nom" }, "visible": true, "readOnly": false },
+        { "field": "siteLinks", "tab": "General", "label": { "en": "Site links", "fr": "Liens de sites" }, "visible": true, "readOnly": false },
+        { "field": "description", "tab": "General", "label": "Description", "visible": true, "readOnly": false, "required": false },
+        { "field": "location", "tab": "General", "label": { "en": "Location", "fr": "Emplacement" }, "visible": true, "readOnly": false, "required": false }
+      ]
+    },
+    "Subnet": {
+      "tabs": [
+        { "tab": "General", "label": { "en": "General", "fr": "Général" } },
+        { "tab": "Security", "label": { "en": "Security", "fr": "Sécurité" } }
+      ],
+      "fields": [
+        { "field": "prefix", "tab": "General", "label": { "en": "Prefix", "fr": "Préfixe" }, "visible": true, "readOnly": false },
+        { "field": "site", "tab": "General", "label": "Site", "visible": true, "readOnly": false, "required": false },
+        { "field": "description", "tab": "General", "label": "Description", "visible": true, "readOnly": false, "required": false },
+        { "field": "location", "tab": "General", "label": { "en": "Location", "fr": "Emplacement" }, "visible": true, "readOnly": false, "required": false }
+      ]
+    },
+    "SiteLink": {
+      "tabs": [
+        { "tab": "General", "label": { "en": "General", "fr": "Général" } },
+        { "tab": "Security", "label": { "en": "Security", "fr": "Sécurité" } }
+      ],
+      "fields": [
+        { "field": "name", "tab": "General", "label": { "en": "Name", "fr": "Nom" }, "visible": true, "readOnly": false },
+        { "field": "sites", "tab": "General", "label": { "en": "Sites in this site link", "fr": "Sites de ce lien de sites" }, "visible": true, "readOnly": false },
+        { "field": "cost", "tab": "General", "label": { "en": "Cost", "fr": "Coût" }, "visible": true, "readOnly": false, "required": false },
+        { "field": "replicationInterval", "tab": "General", "label": { "en": "Replicate every (minutes)", "fr": "Répliquer toutes les (minutes)" }, "visible": true, "readOnly": false, "required": false },
+        { "field": "changeNotification", "tab": "General", "label": { "en": "Notify the changes at once", "fr": "Notifier les modifications aussitôt" }, "visible": true, "readOnly": false },
+        { "field": "schedule", "tab": "General", "label": { "en": "Schedule", "fr": "Planning" }, "visible": true, "readOnly": false },
+        { "field": "description", "tab": "General", "label": "Description", "visible": true, "readOnly": false, "required": false }
+      ]
+    },
+    "SiteLinkBridge": {
+      "tabs": [
+        { "tab": "General", "label": { "en": "General", "fr": "Général" } },
+        { "tab": "Security", "label": { "en": "Security", "fr": "Sécurité" } }
+      ],
+      "fields": [
+        { "field": "name", "tab": "General", "label": { "en": "Name", "fr": "Nom" }, "visible": true, "readOnly": false },
+        { "field": "siteLinks", "tab": "General", "label": { "en": "Site links in this site link bridge", "fr": "Liens de sites de ce pont" }, "visible": true, "readOnly": false },
+        { "field": "description", "tab": "General", "label": "Description", "visible": true, "readOnly": false, "required": false }
+      ]
+    },
+    "SiteTransport": {
+      "tabs": [
+        { "tab": "General", "label": { "en": "General", "fr": "Général" } },
+        { "tab": "Security", "label": { "en": "Security", "fr": "Sécurité" } }
+      ],
+      "fields": [
+        { "field": "bridgeAllSiteLinks", "tab": "General", "label": { "en": "Bridge all site links", "fr": "Pont entre tous les liens de sites" }, "visible": true, "readOnly": false },
+        { "field": "ignoreSchedules", "tab": "General", "label": { "en": "Ignore schedules", "fr": "Ignorer les plannings" }, "visible": true, "readOnly": false }
+      ]
+    },
+    "SiteSettings": {
+      "tabs": [
+        { "tab": "General", "label": { "en": "General", "fr": "Général" } },
+        { "tab": "Security", "label": { "en": "Security", "fr": "Sécurité" } }
+      ],
+      "fields": [
+        { "field": "universalGroupCaching", "tab": "General", "label": { "en": "Enable Universal Group Membership Caching", "fr": "Activer la mise en cache de l'appartenance aux groupes universels" }, "visible": true, "readOnly": false }
+      ]
+    },
+    "SiteServer": {
+      "tabs": [
+        { "tab": "General", "label": { "en": "General", "fr": "Général" } },
+        { "tab": "Security", "label": { "en": "Security", "fr": "Sécurité" } }
+      ],
+      "fields": [
+        { "field": "description", "tab": "General", "label": "Description", "visible": true, "readOnly": false, "required": false },
+        { "field": "bridgeheadTransports", "tab": "General", "label": { "en": "Preferred bridgehead server for", "fr": "Serveur tête de pont préféré pour" }, "visible": true, "readOnly": false }
+      ]
+    },
+    "SiteServerSettings": {
+      "tabs": [
+        { "tab": "General", "label": { "en": "General", "fr": "Général" } },
+        { "tab": "Security", "label": { "en": "Security", "fr": "Sécurité" } }
+      ],
+      "fields": [
+        { "field": "globalCatalog", "tab": "General", "label": { "en": "Global catalog", "fr": "Catalogue global" }, "visible": true, "readOnly": false }
+      ]
+    },
+    "SiteConnection": {
+      "tabs": [
+        { "tab": "General", "label": { "en": "General", "fr": "Général" } },
+        { "tab": "Security", "label": { "en": "Security", "fr": "Sécurité" } }
+      ],
+      "fields": [
+        { "field": "name", "tab": "General", "label": { "en": "Name", "fr": "Nom" }, "visible": true, "readOnly": false, "required": false },
+        { "field": "fromServer", "tab": "General", "label": { "en": "Replicate from", "fr": "Répliquer depuis" }, "visible": true, "readOnly": false, "required": false },
+        { "field": "enabled", "tab": "General", "label": { "en": "Enabled", "fr": "Activée" }, "visible": true, "readOnly": false },
+        { "field": "schedule", "tab": "General", "label": { "en": "Schedule", "fr": "Planning" }, "visible": true, "readOnly": false },
+        { "field": "description", "tab": "General", "label": "Description", "visible": true, "readOnly": false, "required": false }
+      ]
+    },
+    "NewGpo": {
+      "tabs": [
+        { "tab": "General", "label": { "en": "General", "fr": "Général" } },
+        { "tab": "Security Filtering", "label": { "en": "Security Filtering", "fr": "Filtrage de sécurité" } }
+      ],
+      "fields": [
+        { "field": "name", "tab": "General", "visible": true, "readOnly": false },
+        { "field": "status", "tab": "General", "label": { "en": "GPO status", "fr": "État GPO" }, "visible": true, "readOnly": false, "required": false },
+        { "field": "template", "tab": "General", "label": { "en": "Start from", "fr": "Partir de" }, "visible": true, "readOnly": false, "required": false },
+        { "field": "createGroups", "tab": "Security Filtering", "label": { "en": "Create the security filtering groups", "fr": "Créer les groupes de filtrage de sécurité" }, "visible": true, "readOnly": false },
+        { "field": "groupContainer", "tab": "Security Filtering", "label": { "en": "Groups in", "fr": "Groupes dans" }, "visible": true, "readOnly": false, "required": false }
+      ]
+    },
+    "ApproveGpo": {
+      "fields": [
+        { "field": "creatorRights", "label": { "en": "The creators", "fr": "Les créateurs" }, "visible": true, "readOnly": false, "required": false },
+        { "field": "createGroups", "label": { "en": "Create the security filtering groups", "fr": "Créer les groupes de filtrage de sécurité" }, "visible": true, "readOnly": false },
+        { "field": "applyTo", "label": { "en": "Applies to", "fr": "S'applique à" }, "visible": true, "readOnly": false, "required": false },
+        { "field": "denyTo", "label": { "en": "Denied to", "fr": "Refusée à" }, "visible": true, "readOnly": false, "required": false }
+      ]
+    },
+    "RenameGpo": {
+      "fields": [
+        { "field": "name", "visible": true, "readOnly": false }
+      ]
+    },
+    "CopyGpo": {
+      "fields": [
+        { "field": "name", "visible": true, "readOnly": false },
+        { "field": "permissions", "label": { "en": "Permissions", "fr": "Autorisations" }, "visible": true, "readOnly": false, "required": false }
+      ]
+    },
+    "ImportGpo": {
+      "fields": [
+        { "field": "folder", "label": { "en": "Folder of the backups (GPMC or HMAD)", "fr": "Dossier des sauvegardes (GPMC ou HMAD)" }, "visible": true, "readOnly": false, "required": false },
+        { "field": "migrationTable", "label": { "en": "Migration table (.migtable), optional", "fr": "Table de migration (.migtable), facultative" }, "visible": true, "readOnly": false, "required": false },
+        { "field": "exclusiveTable", "label": { "en": "Use the migration table exclusively: every account and path of the settings must be in it", "fr": "Utiliser exclusivement la table de migration : chaque compte et chemin des paramètres doit y figurer" }, "visible": true, "readOnly": false }
+      ]
+    },
+    "NewStarterGpo": {
+      "tabs": [
+        { "tab": "General", "label": { "en": "General", "fr": "Général" } }
+      ],
+      "fields": [
+        { "field": "name", "tab": "General", "visible": true, "readOnly": false },
+        { "field": "description", "tab": "General", "visible": true, "readOnly": false, "required": false },
+        { "field": "source", "tab": "General", "label": { "en": "Settings", "fr": "Paramètres" }, "visible": true, "readOnly": false, "required": false }
+      ]
+    },
+    "NewWmiFilter": {
+      "tabs": [
+        { "tab": "General", "label": { "en": "General", "fr": "Général" } },
+        { "tab": "Queries", "label": { "en": "Queries", "fr": "Requêtes" } }
+      ],
+      "fields": [
+        { "field": "name", "tab": "General", "label": { "en": "Name", "fr": "Nom" }, "visible": true, "readOnly": false },
+        { "field": "description", "tab": "General", "label": "Description", "visible": true, "readOnly": false, "required": false },
+        { "field": "namespace", "tab": "Queries", "label": { "en": "Namespace", "fr": "Espace de noms" }, "visible": true, "readOnly": false, "required": false },
+        { "field": "queries", "tab": "Queries", "label": { "en": "WQL queries, one per line (namespace: query for another namespace)", "fr": "Requêtes WQL, une par ligne (espace de noms: requête pour un autre espace de noms)" }, "visible": true, "readOnly": false }
+      ]
+    },
+    "ImportWmiFilter": {
+      "fields": [
+        { "field": "path", "label": { "en": "File (.mof) exported by GPMC or HMAD", "fr": "Fichier (.mof) exporté par GPMC ou HMAD" }, "visible": true, "readOnly": false, "required": false },
+        { "field": "name", "label": { "en": "Name", "fr": "Nom" }, "visible": true, "readOnly": false, "required": false }
+      ]
+    },
+    "ExportWmiFilter": {
+      "fields": [
+        { "field": "path", "label": { "en": "File (.mof), in the format of GPMC", "fr": "Fichier (.mof), au format de GPMC" }, "visible": true, "readOnly": false, "required": false }
+      ]
+    },
+    "GpoScript": {
+      "tabs": [
+        { "tab": "General", "label": { "en": "General", "fr": "Général" } }
+      ],
+      "fields": [
+        { "field": "type", "tab": "General", "visible": true, "readOnly": false, "required": false },
+        { "field": "name", "tab": "General", "label": { "en": "Script name", "fr": "Nom du script" }, "visible": true, "readOnly": false },
+        { "field": "parameters", "tab": "General", "label": { "en": "Script parameters", "fr": "Paramètres du script" }, "visible": true, "readOnly": false, "required": false },
+        { "field": "copyFrom", "tab": "General", "label": { "en": "Copy a file of this computer into the GPO, under the script name (optional)", "fr": "Copier un fichier de cet ordinateur dans la GPO, sous le nom du script (facultatif)" }, "visible": true, "readOnly": false, "required": false }
+      ]
+    },
+    "GpoPasswordSettings": {
+      "tabs": [
+        { "tab": "Password Settings", "label": { "en": "Password Settings", "fr": "Paramètres de mot de passe" } },
+        { "tab": "Password age", "label": { "en": "Password age", "fr": "Ancienneté du mot de passe" } },
+        { "tab": "Account lockout", "label": { "en": "Account lockout", "fr": "Verrouillage du compte" } },
+        { "tab": "Directly Applies To", "label": { "en": "Directly Applies To", "fr": "S'applique directement à" } }
+      ],
+      "fields": [
+        { "field": "name", "tab": "Password Settings", "label": { "en": "Name", "fr": "Nom" }, "visible": true, "readOnly": false },
+        { "field": "precedence", "tab": "Password Settings", "label": { "en": "Precedence", "fr": "Priorité" }, "visible": true, "readOnly": false },
+        { "field": "enforceLength", "tab": "Password Settings", "label": { "en": "Enforce minimum password length", "fr": "Appliquer la longueur minimale du mot de passe" }, "visible": true, "readOnly": false },
+        { "field": "minimumLength", "tab": "Password Settings", "label": { "en": "Minimum password length (characters)", "fr": "Longueur minimale du mot de passe (caractères)" }, "visible": true, "readOnly": false, "required": false },
+        { "field": "enforceHistory", "tab": "Password Settings", "label": { "en": "Enforce password history", "fr": "Appliquer l'historique des mots de passe" }, "visible": true, "readOnly": false },
+        { "field": "historyCount", "tab": "Password Settings", "label": { "en": "Number of passwords remembered", "fr": "Nombre de mots de passe mémorisés" }, "visible": true, "readOnly": false, "required": false },
+        { "field": "complexity", "tab": "Password Settings", "label": { "en": "Password must meet complexity requirements", "fr": "Le mot de passe doit respecter des exigences de complexité" }, "visible": true, "readOnly": false },
+        { "field": "reversibleEncryption", "tab": "Password Settings", "label": { "en": "Store password using reversible encryption", "fr": "Enregistrer le mot de passe en utilisant un chiffrement réversible" }, "visible": true, "readOnly": false },
+        { "field": "protected", "tab": "Password Settings", "label": { "en": "Protect from accidental deletion", "fr": "Protéger contre la suppression accidentelle" }, "visible": true, "readOnly": false },
+        { "field": "description", "tab": "Password Settings", "label": "Description", "visible": true, "readOnly": false, "required": false },
+        { "field": "enforceMinimumAge", "tab": "Password age", "label": { "en": "Enforce minimum password age", "fr": "Appliquer l'ancienneté minimale du mot de passe" }, "visible": true, "readOnly": false },
+        { "field": "minimumAge", "tab": "Password age", "label": { "en": "User cannot change the password within (days)", "fr": "L'utilisateur ne peut pas changer le mot de passe avant (jours)" }, "visible": true, "readOnly": false, "required": false },
+        { "field": "enforceMaximumAge", "tab": "Password age", "label": { "en": "Enforce maximum password age", "fr": "Appliquer l'ancienneté maximale du mot de passe" }, "visible": true, "readOnly": false },
+        { "field": "maximumAge", "tab": "Password age", "label": { "en": "User must change the password after (days)", "fr": "L'utilisateur doit changer le mot de passe après (jours)" }, "visible": true, "readOnly": false, "required": false },
+        { "field": "enforceLockout", "tab": "Account lockout", "label": { "en": "Enforce account lockout policy", "fr": "Appliquer la stratégie de verrouillage de compte" }, "visible": true, "readOnly": false },
+        { "field": "lockoutThreshold", "tab": "Account lockout", "label": { "en": "Number of failed logon attempts allowed", "fr": "Nombre d'échecs d'ouverture de session autorisés" }, "visible": true, "readOnly": false, "required": false },
+        { "field": "lockoutObservation", "tab": "Account lockout", "label": { "en": "Reset failed logon attempts count after (mins)", "fr": "Réinitialiser le compteur des échecs après (minutes)" }, "visible": true, "readOnly": false, "required": false },
+        { "field": "lockoutDuration", "tab": "Account lockout", "label": { "en": "For a duration of (mins)", "fr": "Pendant une durée de (minutes)" }, "visible": true, "readOnly": false, "required": false }
+      ]
+    },
+    "PreferenceApplication": {
+      "tabs": [
+        { "tab": "General", "label": { "en": "General", "fr": "Général" } },
+        { "tab": "Common", "label": { "en": "Common", "fr": "Commun" } }
+      ],
+      "fields": [
+        { "field": "extId", "tab": "General", "label": { "en": "Extension ID of the application plug-in ({GUID})", "fr": "ID d'extension du plug-in de l'application ({GUID})" }, "visible": true, "readOnly": false },
+        { "field": "Content", "tab": "General", "label": { "en": "Preference elements of the application (DataSources, Files, RegistrySettings...)", "fr": "Éléments de préférence de l'application (DataSources, Files, RegistrySettings...)" }, "visible": true, "readOnly": false },
+        { "field": "bypassErrors", "tab": "Common", "label": { "en": "Continue processing the other items of this type after an error", "fr": "Continuer le traitement des autres éléments de ce type après une erreur" }, "visible": true, "readOnly": false },
+        { "field": "userContext", "tab": "Common", "label": { "en": "Run in the logged-on user's security context", "fr": "Exécuter dans le contexte de sécurité de l'utilisateur connecté" }, "visible": true, "readOnly": false },
+        { "field": "removePolicy", "tab": "Common", "label": { "en": "Remove this item when it is no longer applied", "fr": "Supprimer cet élément lorsqu'il n'est plus appliqué" }, "visible": true, "readOnly": false },
+        { "field": "desc", "tab": "Common", "label": "Description", "visible": true, "readOnly": false, "required": false }
+      ]
+    },
+    "PreferenceDrive": {
+      "tabs": [
+        { "tab": "General", "label": { "en": "General", "fr": "Général" } },
+        { "tab": "Common", "label": { "en": "Common", "fr": "Commun" } }
+      ],
+      "fields": [
+        { "field": "action", "tab": "General", "label": "Action", "visible": true, "readOnly": false, "required": false },
+        { "field": "path", "tab": "General", "label": { "en": "Location", "fr": "Emplacement" }, "visible": true, "readOnly": false, "required": false },
+        { "field": "persistent", "tab": "General", "label": { "en": "Reconnect", "fr": "Reconnecter" }, "visible": true, "readOnly": false },
+        { "field": "label", "tab": "General", "label": { "en": "Label as", "fr": "Nommer" }, "visible": true, "readOnly": false, "required": false },
+        { "field": "useLetter", "tab": "General", "label": { "en": "Use the drive letter (otherwise the first available from it)", "fr": "Utiliser la lettre de lecteur (sinon la première disponible à partir de celle-ci)" }, "visible": true, "readOnly": false },
+        { "field": "letter", "tab": "General", "label": { "en": "Drive letter", "fr": "Lettre de lecteur" }, "visible": true, "readOnly": false, "required": false },
+        { "field": "userName", "tab": "General", "label": { "en": "Connect as (domain\\user)", "fr": "Se connecter en tant que (domaine\\utilisateur)" }, "visible": true, "readOnly": false, "required": false },
+        { "field": "thisDrive", "tab": "General", "label": { "en": "Hide/Show this drive", "fr": "Masquer/Afficher ce lecteur" }, "visible": true, "readOnly": false, "required": false },
+        { "field": "allDrives", "tab": "General", "label": { "en": "Hide/Show all drives", "fr": "Masquer/Afficher tous les lecteurs" }, "visible": true, "readOnly": false, "required": false },
+        { "field": "bypassErrors", "tab": "Common", "label": { "en": "Continue processing the other items of this type after an error", "fr": "Continuer le traitement des autres éléments de ce type après une erreur" }, "visible": true, "readOnly": false },
+        { "field": "userContext", "tab": "Common", "label": { "en": "Run in the logged-on user's security context", "fr": "Exécuter dans le contexte de sécurité de l'utilisateur connecté" }, "visible": true, "readOnly": false },
+        { "field": "removePolicy", "tab": "Common", "label": { "en": "Remove this item when it is no longer applied", "fr": "Supprimer cet élément lorsqu'il n'est plus appliqué" }, "visible": true, "readOnly": false },
+        { "field": "desc", "tab": "Common", "label": "Description", "visible": true, "readOnly": false, "required": false }
+      ]
+    },
+    "PreferenceEnvironmentVariable": {
+      "tabs": [
+        { "tab": "General", "label": { "en": "General", "fr": "Général" } },
+        { "tab": "Common", "label": { "en": "Common", "fr": "Commun" } }
+      ],
+      "fields": [
+        { "field": "action", "tab": "General", "label": "Action", "visible": true, "readOnly": false, "required": false },
+        { "field": "name", "tab": "General", "label": { "en": "Name", "fr": "Nom" }, "visible": true, "readOnly": false },
+        { "field": "value", "tab": "General", "label": { "en": "Value", "fr": "Valeur" }, "visible": true, "readOnly": false, "required": false },
+        { "field": "user", "tab": "General", "label": { "en": "User variable (otherwise system variable)", "fr": "Variable utilisateur (sinon variable système)" }, "visible": true, "readOnly": false },
+        { "field": "partial", "tab": "General", "label": { "en": "Partial (a segment of PATH)", "fr": "Partielle (un segment de PATH)" }, "visible": true, "readOnly": false },
+        { "field": "bypassErrors", "tab": "Common", "label": { "en": "Continue processing the other items of this type after an error", "fr": "Continuer le traitement des autres éléments de ce type après une erreur" }, "visible": true, "readOnly": false },
+        { "field": "userContext", "tab": "Common", "label": { "en": "Run in the logged-on user's security context", "fr": "Exécuter dans le contexte de sécurité de l'utilisateur connecté" }, "visible": true, "readOnly": false },
+        { "field": "removePolicy", "tab": "Common", "label": { "en": "Remove this item when it is no longer applied", "fr": "Supprimer cet élément lorsqu'il n'est plus appliqué" }, "visible": true, "readOnly": false },
+        { "field": "desc", "tab": "Common", "label": "Description", "visible": true, "readOnly": false, "required": false }
+      ]
+    },
+    "PreferenceFile": {
+      "tabs": [
+        { "tab": "General", "label": { "en": "General", "fr": "Général" } },
+        { "tab": "Common", "label": { "en": "Common", "fr": "Commun" } }
+      ],
+      "fields": [
+        { "field": "action", "tab": "General", "label": "Action", "visible": true, "readOnly": false, "required": false },
+        { "field": "fromPath", "tab": "General", "label": { "en": "Source file(s)", "fr": "Fichier(s) source" }, "visible": true, "readOnly": false, "required": false },
+        { "field": "targetPath", "tab": "General", "label": { "en": "Destination file", "fr": "Fichier de destination" }, "visible": true, "readOnly": false },
+        { "field": "readOnly", "tab": "General", "label": { "en": "Read-only", "fr": "Lecture seule" }, "visible": true, "readOnly": false },
+        { "field": "archive", "tab": "General", "label": "Archive", "visible": true, "readOnly": false },
+        { "field": "hidden", "tab": "General", "label": { "en": "Hidden", "fr": "Masqué" }, "visible": true, "readOnly": false },
+        { "field": "suppress", "tab": "General", "label": { "en": "Suppress errors on individual file actions", "fr": "Supprimer les erreurs sur les actions de fichiers individuelles" }, "visible": true, "readOnly": false },
+        { "field": "bypassErrors", "tab": "Common", "label": { "en": "Continue processing the other items of this type after an error", "fr": "Continuer le traitement des autres éléments de ce type après une erreur" }, "visible": true, "readOnly": false },
+        { "field": "userContext", "tab": "Common", "label": { "en": "Run in the logged-on user's security context", "fr": "Exécuter dans le contexte de sécurité de l'utilisateur connecté" }, "visible": true, "readOnly": false },
+        { "field": "removePolicy", "tab": "Common", "label": { "en": "Remove this item when it is no longer applied", "fr": "Supprimer cet élément lorsqu'il n'est plus appliqué" }, "visible": true, "readOnly": false },
+        { "field": "desc", "tab": "Common", "label": "Description", "visible": true, "readOnly": false, "required": false }
+      ]
+    },
+    "PreferenceFolder": {
+      "tabs": [
+        { "tab": "General", "label": { "en": "General", "fr": "Général" } },
+        { "tab": "Common", "label": { "en": "Common", "fr": "Commun" } }
+      ],
+      "fields": [
+        { "field": "action", "tab": "General", "label": "Action", "visible": true, "readOnly": false, "required": false },
+        { "field": "path", "tab": "General", "label": { "en": "Path", "fr": "Chemin" }, "visible": true, "readOnly": false },
+        { "field": "readOnly", "tab": "General", "label": { "en": "Read-only", "fr": "Lecture seule" }, "visible": true, "readOnly": false },
+        { "field": "archive", "tab": "General", "label": "Archive", "visible": true, "readOnly": false },
+        { "field": "hidden", "tab": "General", "label": { "en": "Hidden", "fr": "Masqué" }, "visible": true, "readOnly": false },
+        { "field": "deleteIgnoreErrors", "tab": "General", "label": { "en": "Delete: ignore errors for files and folders that cannot be deleted", "fr": "Supprimer : ignorer les erreurs pour les fichiers et dossiers qui ne peuvent pas être supprimés" }, "visible": true, "readOnly": false },
+        { "field": "deleteReadOnly", "tab": "General", "label": { "en": "Delete: allow deletion of read-only files and folders", "fr": "Supprimer : autoriser la suppression des fichiers et dossiers en lecture seule" }, "visible": true, "readOnly": false },
+        { "field": "deleteFiles", "tab": "General", "label": { "en": "Delete: delete all files in the folder(s)", "fr": "Supprimer : supprimer tous les fichiers du ou des dossiers" }, "visible": true, "readOnly": false },
+        { "field": "deleteSubFolders", "tab": "General", "label": { "en": "Delete: recursively delete all subfolders (if emptied)", "fr": "Supprimer : supprimer de manière récursive tous les sous-dossiers (s'ils sont vides)" }, "visible": true, "readOnly": false },
+        { "field": "deleteFolder", "tab": "General", "label": { "en": "Delete: delete this folder (if emptied)", "fr": "Supprimer : supprimer ce dossier (s'il est vide)" }, "visible": true, "readOnly": false },
+        { "field": "bypassErrors", "tab": "Common", "label": { "en": "Continue processing the other items of this type after an error", "fr": "Continuer le traitement des autres éléments de ce type après une erreur" }, "visible": true, "readOnly": false },
+        { "field": "userContext", "tab": "Common", "label": { "en": "Run in the logged-on user's security context", "fr": "Exécuter dans le contexte de sécurité de l'utilisateur connecté" }, "visible": true, "readOnly": false },
+        { "field": "removePolicy", "tab": "Common", "label": { "en": "Remove this item when it is no longer applied", "fr": "Supprimer cet élément lorsqu'il n'est plus appliqué" }, "visible": true, "readOnly": false },
+        { "field": "desc", "tab": "Common", "label": "Description", "visible": true, "readOnly": false, "required": false }
+      ]
+    },
+    "PreferenceIni": {
+      "tabs": [
+        { "tab": "General", "label": { "en": "General", "fr": "Général" } },
+        { "tab": "Common", "label": { "en": "Common", "fr": "Commun" } }
+      ],
+      "fields": [
+        { "field": "action", "tab": "General", "label": "Action", "visible": true, "readOnly": false, "required": false },
+        { "field": "path", "tab": "General", "label": { "en": "File path", "fr": "Chemin du fichier" }, "visible": true, "readOnly": false },
+        { "field": "section", "tab": "General", "label": { "en": "Section name", "fr": "Nom de la section" }, "visible": true, "readOnly": false, "required": false },
+        { "field": "property", "tab": "General", "label": { "en": "Property name", "fr": "Nom de la propriété" }, "visible": true, "readOnly": false, "required": false },
+        { "field": "value", "tab": "General", "label": { "en": "Property value", "fr": "Valeur de la propriété" }, "visible": true, "readOnly": false, "required": false },
+        { "field": "bypassErrors", "tab": "Common", "label": { "en": "Continue processing the other items of this type after an error", "fr": "Continuer le traitement des autres éléments de ce type après une erreur" }, "visible": true, "readOnly": false },
+        { "field": "userContext", "tab": "Common", "label": { "en": "Run in the logged-on user's security context", "fr": "Exécuter dans le contexte de sécurité de l'utilisateur connecté" }, "visible": true, "readOnly": false },
+        { "field": "removePolicy", "tab": "Common", "label": { "en": "Remove this item when it is no longer applied", "fr": "Supprimer cet élément lorsqu'il n'est plus appliqué" }, "visible": true, "readOnly": false },
+        { "field": "desc", "tab": "Common", "label": "Description", "visible": true, "readOnly": false, "required": false }
+      ]
+    },
+    "PreferenceRegistry": {
+      "tabs": [
+        { "tab": "General", "label": { "en": "General", "fr": "Général" } },
+        { "tab": "Common", "label": { "en": "Common", "fr": "Commun" } }
+      ],
+      "fields": [
+        { "field": "action", "tab": "General", "label": "Action", "visible": true, "readOnly": false, "required": false },
+        { "field": "displayDecimal", "tab": "General", "label": { "en": "Display the value in decimal", "fr": "Afficher la valeur en décimal" }, "visible": true, "readOnly": false },
+        { "field": "default", "tab": "General", "label": { "en": "Default value of the key", "fr": "Valeur par défaut de la clé" }, "visible": true, "readOnly": false },
+        { "field": "hive", "tab": "General", "label": { "en": "Hive", "fr": "Ruche" }, "visible": true, "readOnly": false, "required": false },
+        { "field": "key", "tab": "General", "label": { "en": "Key path", "fr": "Chemin de la clé" }, "visible": true, "readOnly": false },
+        { "field": "name", "tab": "General", "label": { "en": "Value name (empty: the key only)", "fr": "Nom de la valeur (vide : la clé seule)" }, "visible": true, "readOnly": false, "required": false },
+        { "field": "type", "tab": "General", "label": { "en": "Value type", "fr": "Type de valeur" }, "visible": true, "readOnly": false, "required": false },
+        { "field": "value", "tab": "General", "label": { "en": "Value data", "fr": "Données de la valeur" }, "visible": true, "readOnly": false, "required": false },
+        { "field": "bypassErrors", "tab": "Common", "label": { "en": "Continue processing the other items of this type after an error", "fr": "Continuer le traitement des autres éléments de ce type après une erreur" }, "visible": true, "readOnly": false },
+        { "field": "userContext", "tab": "Common", "label": { "en": "Run in the logged-on user's security context", "fr": "Exécuter dans le contexte de sécurité de l'utilisateur connecté" }, "visible": true, "readOnly": false },
+        { "field": "removePolicy", "tab": "Common", "label": { "en": "Remove this item when it is no longer applied", "fr": "Supprimer cet élément lorsqu'il n'est plus appliqué" }, "visible": true, "readOnly": false },
+        { "field": "desc", "tab": "Common", "label": "Description", "visible": true, "readOnly": false, "required": false }
+      ]
+    },
+    "PreferenceNetShare": {
+      "tabs": [
+        { "tab": "General", "label": { "en": "General", "fr": "Général" } },
+        { "tab": "Common", "label": { "en": "Common", "fr": "Commun" } }
+      ],
+      "fields": [
+        { "field": "action", "tab": "General", "label": "Action", "visible": true, "readOnly": false, "required": false },
+        { "field": "name", "tab": "General", "label": { "en": "Share name", "fr": "Nom du partage" }, "visible": true, "readOnly": false },
+        { "field": "path", "tab": "General", "label": { "en": "Folder path", "fr": "Chemin du dossier" }, "visible": true, "readOnly": false, "required": false },
+        { "field": "comment", "tab": "General", "label": { "en": "Comment", "fr": "Commentaire" }, "visible": true, "readOnly": false, "required": false },
+        { "field": "allRegular", "tab": "General", "label": { "en": "Update all regular shares", "fr": "Mettre à jour tous les partages normaux" }, "visible": true, "readOnly": false },
+        { "field": "allHidden", "tab": "General", "label": { "en": "Update all hidden non-administrative shares", "fr": "Mettre à jour tous les partages cachés non administratifs" }, "visible": true, "readOnly": false },
+        { "field": "allAdminDrive", "tab": "General", "label": { "en": "Update all administrative drive-letter shares", "fr": "Mettre à jour tous les partages administratifs de lettres de lecteurs" }, "visible": true, "readOnly": false },
+        { "field": "limitUsers", "tab": "General", "label": { "en": "User limit", "fr": "Limite d'utilisateurs" }, "visible": true, "readOnly": false, "required": false },
+        { "field": "userLimit", "tab": "General", "label": { "en": "Number of users (SET_LIMIT)", "fr": "Nombre d'utilisateurs (SET_LIMIT)" }, "visible": true, "readOnly": false, "required": false },
+        { "field": "abe", "tab": "General", "label": { "en": "Access-based enumeration", "fr": "Énumération basée sur l'accès" }, "visible": true, "readOnly": false, "required": false },
+        { "field": "bypassErrors", "tab": "Common", "label": { "en": "Continue processing the other items of this type after an error", "fr": "Continuer le traitement des autres éléments de ce type après une erreur" }, "visible": true, "readOnly": false },
+        { "field": "userContext", "tab": "Common", "label": { "en": "Run in the logged-on user's security context", "fr": "Exécuter dans le contexte de sécurité de l'utilisateur connecté" }, "visible": true, "readOnly": false },
+        { "field": "removePolicy", "tab": "Common", "label": { "en": "Remove this item when it is no longer applied", "fr": "Supprimer cet élément lorsqu'il n'est plus appliqué" }, "visible": true, "readOnly": false },
+        { "field": "desc", "tab": "Common", "label": "Description", "visible": true, "readOnly": false, "required": false }
+      ]
+    },
+    "PreferenceShortcut": {
+      "tabs": [
+        { "tab": "General", "label": { "en": "General", "fr": "Général" } },
+        { "tab": "Common", "label": { "en": "Common", "fr": "Commun" } }
+      ],
+      "fields": [
+        { "field": "action", "tab": "General", "label": "Action", "visible": true, "readOnly": false, "required": false },
+        { "field": "shortcutPath", "tab": "General", "label": { "en": "Location and name (%DesktopDir%\\Name)", "fr": "Emplacement et nom (%DesktopDir%\\Nom)" }, "visible": true, "readOnly": false },
+        { "field": "targetType", "tab": "General", "label": { "en": "Target type", "fr": "Type de cible" }, "visible": true, "readOnly": false, "required": false },
+        { "field": "targetPath", "tab": "General", "label": { "en": "Target path", "fr": "Chemin cible" }, "visible": true, "readOnly": false, "required": false },
+        { "field": "arguments", "tab": "General", "label": "Arguments", "visible": true, "readOnly": false, "required": false },
+        { "field": "startIn", "tab": "General", "label": { "en": "Start in", "fr": "Démarrer dans" }, "visible": true, "readOnly": false, "required": false },
+        { "field": "shortcutKey", "tab": "General", "label": { "en": "Shortcut key", "fr": "Touche de raccourci" }, "visible": true, "readOnly": false, "required": false },
+        { "field": "window", "tab": "General", "label": { "en": "Run", "fr": "Exécuter" }, "visible": true, "readOnly": false, "required": false },
+        { "field": "comment", "tab": "General", "label": { "en": "Comment", "fr": "Commentaire" }, "visible": true, "readOnly": false, "required": false },
+        { "field": "iconPath", "tab": "General", "label": { "en": "Icon file path", "fr": "Chemin du fichier d'icône" }, "visible": true, "readOnly": false, "required": false },
+        { "field": "iconIndex", "tab": "General", "label": { "en": "Icon index", "fr": "Index de l'icône" }, "visible": true, "readOnly": false, "required": false },
+        { "field": "bypassErrors", "tab": "Common", "label": { "en": "Continue processing the other items of this type after an error", "fr": "Continuer le traitement des autres éléments de ce type après une erreur" }, "visible": true, "readOnly": false },
+        { "field": "userContext", "tab": "Common", "label": { "en": "Run in the logged-on user's security context", "fr": "Exécuter dans le contexte de sécurité de l'utilisateur connecté" }, "visible": true, "readOnly": false },
+        { "field": "removePolicy", "tab": "Common", "label": { "en": "Remove this item when it is no longer applied", "fr": "Supprimer cet élément lorsqu'il n'est plus appliqué" }, "visible": true, "readOnly": false },
+        { "field": "desc", "tab": "Common", "label": "Description", "visible": true, "readOnly": false, "required": false }
+      ]
+    },
+    "PreferenceDataSource": {
+      "tabs": [
+        { "tab": "General", "label": { "en": "General", "fr": "Général" } },
+        { "tab": "Common", "label": { "en": "Common", "fr": "Commun" } }
+      ],
+      "fields": [
+        { "field": "action", "tab": "General", "label": "Action", "visible": true, "readOnly": false, "required": false },
+        { "field": "userDSN", "tab": "General", "label": { "en": "User data source (otherwise system)", "fr": "Source de données utilisateur (sinon système)" }, "visible": true, "readOnly": false },
+        { "field": "dsn", "tab": "General", "label": { "en": "Name", "fr": "Nom" }, "visible": true, "readOnly": false },
+        { "field": "driver", "tab": "General", "label": { "en": "Driver", "fr": "Pilote" }, "visible": true, "readOnly": false, "required": false },
+        { "field": "description", "tab": "General", "label": "Description", "visible": true, "readOnly": false, "required": false },
+        { "field": "username", "tab": "General", "label": { "en": "User name", "fr": "Nom d'utilisateur" }, "visible": true, "readOnly": false, "required": false },
+        { "field": "bypassErrors", "tab": "Common", "label": { "en": "Continue processing the other items of this type after an error", "fr": "Continuer le traitement des autres éléments de ce type après une erreur" }, "visible": true, "readOnly": false },
+        { "field": "userContext", "tab": "Common", "label": { "en": "Run in the logged-on user's security context", "fr": "Exécuter dans le contexte de sécurité de l'utilisateur connecté" }, "visible": true, "readOnly": false },
+        { "field": "removePolicy", "tab": "Common", "label": { "en": "Remove this item when it is no longer applied", "fr": "Supprimer cet élément lorsqu'il n'est plus appliqué" }, "visible": true, "readOnly": false },
+        { "field": "desc", "tab": "Common", "label": "Description", "visible": true, "readOnly": false, "required": false }
+      ]
+    },
+    "PreferenceDevice": {
+      "tabs": [
+        { "tab": "General", "label": { "en": "General", "fr": "Général" } },
+        { "tab": "Common", "label": { "en": "Common", "fr": "Commun" } }
+      ],
+      "fields": [
+        { "field": "deviceAction", "tab": "General", "label": "Action", "visible": true, "readOnly": false, "required": false },
+        { "field": "deviceClass", "tab": "General", "label": { "en": "Device class (display)", "fr": "Classe de périphérique (affichage)" }, "visible": true, "readOnly": false, "required": false },
+        { "field": "deviceType", "tab": "General", "label": { "en": "Device type (display)", "fr": "Type de périphérique (affichage)" }, "visible": true, "readOnly": false, "required": false },
+        { "field": "deviceClassGUID", "tab": "General", "label": { "en": "Device class GUID ({...})", "fr": "GUID de la classe de périphérique ({...})" }, "visible": true, "readOnly": false },
+        { "field": "deviceTypeID", "tab": "General", "label": { "en": "Device instance ID", "fr": "ID d'instance de périphérique" }, "visible": true, "readOnly": false, "required": false },
+        { "field": "bypassErrors", "tab": "Common", "label": { "en": "Continue processing the other items of this type after an error", "fr": "Continuer le traitement des autres éléments de ce type après une erreur" }, "visible": true, "readOnly": false },
+        { "field": "userContext", "tab": "Common", "label": { "en": "Run in the logged-on user's security context", "fr": "Exécuter dans le contexte de sécurité de l'utilisateur connecté" }, "visible": true, "readOnly": false },
+        { "field": "removePolicy", "tab": "Common", "label": { "en": "Remove this item when it is no longer applied", "fr": "Supprimer cet élément lorsqu'il n'est plus appliqué" }, "visible": true, "readOnly": false },
+        { "field": "desc", "tab": "Common", "label": "Description", "visible": true, "readOnly": false, "required": false }
+      ]
+    },
+    "PreferenceGlobalFolderOptions": {
+      "tabs": [
+        { "tab": "General", "label": { "en": "General", "fr": "Général" } },
+        { "tab": "Common", "label": { "en": "Common", "fr": "Commun" } }
+      ],
+      "fields": [
+        { "field": "noNetCrawling", "tab": "General", "label": { "en": "No net crawling", "fr": "Pas de recherche automatique sur le réseau" }, "visible": true, "readOnly": false },
+        { "field": "folderContentsInfoTip", "tab": "General", "label": { "en": "Folder contents info tip", "fr": "Afficher le contenu des dossiers dans les info-bulles" }, "visible": true, "readOnly": false },
+        { "field": "friendlyTree", "tab": "General", "label": { "en": "Friendly tree", "fr": "Arborescence simplifiée" }, "visible": true, "readOnly": false },
+        { "field": "fullPathAddress", "tab": "General", "label": { "en": "Full path address", "fr": "Afficher le chemin complet dans la barre d'adresses" }, "visible": true, "readOnly": false },
+        { "field": "fullPath", "tab": "General", "label": { "en": "Full path", "fr": "Chemin complet" }, "visible": true, "readOnly": false },
+        { "field": "disableThumbnailCache", "tab": "General", "label": { "en": "Disable thumbnail cache", "fr": "Désactiver la mise en cache des miniatures" }, "visible": true, "readOnly": false },
+        { "field": "hidden", "tab": "General", "label": { "en": "Hidden files and folders", "fr": "Fichiers et dossiers cachés" }, "visible": true, "readOnly": false, "required": false },
+        { "field": "hideFileExt", "tab": "General", "label": { "en": "Hide file ext", "fr": "Masquer les extensions des fichiers" }, "visible": true, "readOnly": false },
+        { "field": "separateProcess", "tab": "General", "label": { "en": "Separate process", "fr": "Processus distinct" }, "visible": true, "readOnly": false },
+        { "field": "showSuperHidden", "tab": "General", "label": { "en": "Show super hidden", "fr": "Afficher les fichiers protégés du système" }, "visible": true, "readOnly": false },
+        { "field": "classicViewState", "tab": "General", "label": { "en": "Classic view state", "fr": "Affichage classique" }, "visible": true, "readOnly": false },
+        { "field": "persistBrowsers", "tab": "General", "label": { "en": "Persist browsers", "fr": "Restaurer les fenêtres de dossiers précédentes" }, "visible": true, "readOnly": false },
+        { "field": "showControlPanel", "tab": "General", "label": { "en": "Show control panel", "fr": "Afficher le Panneau de configuration" }, "visible": true, "readOnly": false },
+        { "field": "showCompColor", "tab": "General", "label": { "en": "Show comp color", "fr": "Afficher les fichiers compressés en couleur" }, "visible": true, "readOnly": false },
+        { "field": "showInfoTip", "tab": "General", "label": { "en": "Show info tip", "fr": "Afficher les info-bulles" }, "visible": true, "readOnly": false },
+        { "field": "forceGuest", "tab": "General", "label": { "en": "Force guest", "fr": "Forcer l'accès invité" }, "visible": true, "readOnly": false },
+        { "field": "webViewBarricade", "tab": "General", "label": { "en": "Web view barricade", "fr": "Masquer le contenu des dossiers système" }, "visible": true, "readOnly": false },
+        { "field": "bypassErrors", "tab": "Common", "label": { "en": "Continue processing the other items of this type after an error", "fr": "Continuer le traitement des autres éléments de ce type après une erreur" }, "visible": true, "readOnly": false },
+        { "field": "userContext", "tab": "Common", "label": { "en": "Run in the logged-on user's security context", "fr": "Exécuter dans le contexte de sécurité de l'utilisateur connecté" }, "visible": true, "readOnly": false },
+        { "field": "removePolicy", "tab": "Common", "label": { "en": "Remove this item when it is no longer applied", "fr": "Supprimer cet élément lorsqu'il n'est plus appliqué" }, "visible": true, "readOnly": false },
+        { "field": "desc", "tab": "Common", "label": "Description", "visible": true, "readOnly": false, "required": false }
+      ]
+    },
+    "PreferenceGlobalFolderOptionsVista": {
+      "tabs": [
+        { "tab": "General", "label": { "en": "General", "fr": "Général" } },
+        { "tab": "Common", "label": { "en": "Common", "fr": "Commun" } }
+      ],
+      "fields": [
+        { "field": "alwaysShowIcons", "tab": "General", "label": { "en": "Always show icons", "fr": "Toujours afficher les icônes" }, "visible": true, "readOnly": false },
+        { "field": "alwaysShowMenus", "tab": "General", "label": { "en": "Always show menus", "fr": "Toujours afficher les menus" }, "visible": true, "readOnly": false },
+        { "field": "displayIconThumb", "tab": "General", "label": { "en": "Display icon thumb", "fr": "Afficher l'icône du fichier sur les miniatures" }, "visible": true, "readOnly": false },
+        { "field": "displayFileSize", "tab": "General", "label": { "en": "Display file size", "fr": "Afficher la taille des fichiers" }, "visible": true, "readOnly": false },
+        { "field": "displaySimpleFolders", "tab": "General", "label": { "en": "Display simple folders", "fr": "Afficher la vue simple des dossiers" }, "visible": true, "readOnly": false },
+        { "field": "fullPath", "tab": "General", "label": { "en": "Full path", "fr": "Chemin complet" }, "visible": true, "readOnly": false },
+        { "field": "hidden", "tab": "General", "label": { "en": "Hidden files and folders", "fr": "Fichiers et dossiers cachés" }, "visible": true, "readOnly": false, "required": false },
+        { "field": "hideFileExt", "tab": "General", "label": { "en": "Hide file ext", "fr": "Masquer les extensions des fichiers" }, "visible": true, "readOnly": false },
+        { "field": "showSuperHidden", "tab": "General", "label": { "en": "Show super hidden", "fr": "Afficher les fichiers protégés du système" }, "visible": true, "readOnly": false },
+        { "field": "separateProcess", "tab": "General", "label": { "en": "Separate process", "fr": "Processus distinct" }, "visible": true, "readOnly": false },
+        { "field": "classicViewState", "tab": "General", "label": { "en": "Classic view state", "fr": "Affichage classique" }, "visible": true, "readOnly": false },
+        { "field": "persistBrowsers", "tab": "General", "label": { "en": "Persist browsers", "fr": "Restaurer les fenêtres de dossiers précédentes" }, "visible": true, "readOnly": false },
+        { "field": "showDriveLetter", "tab": "General", "label": { "en": "Show drive letter", "fr": "Afficher la lettre de lecteur" }, "visible": true, "readOnly": false },
+        { "field": "showCompColor", "tab": "General", "label": { "en": "Show comp color", "fr": "Afficher les fichiers compressés en couleur" }, "visible": true, "readOnly": false },
+        { "field": "showInfoTip", "tab": "General", "label": { "en": "Show info tip", "fr": "Afficher les info-bulles" }, "visible": true, "readOnly": false },
+        { "field": "showPreviewHandlers", "tab": "General", "label": { "en": "Show preview handlers", "fr": "Afficher les gestionnaires d'aperçu" }, "visible": true, "readOnly": false },
+        { "field": "useCheckBoxes", "tab": "General", "label": { "en": "Use check boxes", "fr": "Utiliser les cases à cocher" }, "visible": true, "readOnly": false },
+        { "field": "useSharingWizard", "tab": "General", "label": { "en": "Use sharing wizard", "fr": "Utiliser l'Assistant Partage" }, "visible": true, "readOnly": false },
+        { "field": "listViewTyping", "tab": "General", "label": { "en": "When typing into list view", "fr": "Lors de la saisie dans la vue Liste" }, "visible": true, "readOnly": false, "required": false },
+        { "field": "bypassErrors", "tab": "Common", "label": { "en": "Continue processing the other items of this type after an error", "fr": "Continuer le traitement des autres éléments de ce type après une erreur" }, "visible": true, "readOnly": false },
+        { "field": "userContext", "tab": "Common", "label": { "en": "Run in the logged-on user's security context", "fr": "Exécuter dans le contexte de sécurité de l'utilisateur connecté" }, "visible": true, "readOnly": false },
+        { "field": "removePolicy", "tab": "Common", "label": { "en": "Remove this item when it is no longer applied", "fr": "Supprimer cet élément lorsqu'il n'est plus appliqué" }, "visible": true, "readOnly": false },
+        { "field": "desc", "tab": "Common", "label": "Description", "visible": true, "readOnly": false, "required": false }
+      ]
+    },
+    "PreferenceOpenWith": {
+      "tabs": [
+        { "tab": "General", "label": { "en": "General", "fr": "Général" } },
+        { "tab": "Common", "label": { "en": "Common", "fr": "Commun" } }
+      ],
+      "fields": [
+        { "field": "action", "tab": "General", "label": "Action", "visible": true, "readOnly": false, "required": false },
+        { "field": "fileExtension", "tab": "General", "label": { "en": "File extension", "fr": "Extension de fichier" }, "visible": true, "readOnly": false },
+        { "field": "applicationPath", "tab": "General", "label": { "en": "Application path", "fr": "Chemin de l'application" }, "visible": true, "readOnly": false },
+        { "field": "default", "tab": "General", "label": { "en": "Default", "fr": "Par défaut" }, "visible": true, "readOnly": false },
+        { "field": "bypassErrors", "tab": "Common", "label": { "en": "Continue processing the other items of this type after an error", "fr": "Continuer le traitement des autres éléments de ce type après une erreur" }, "visible": true, "readOnly": false },
+        { "field": "userContext", "tab": "Common", "label": { "en": "Run in the logged-on user's security context", "fr": "Exécuter dans le contexte de sécurité de l'utilisateur connecté" }, "visible": true, "readOnly": false },
+        { "field": "removePolicy", "tab": "Common", "label": { "en": "Remove this item when it is no longer applied", "fr": "Supprimer cet élément lorsqu'il n'est plus appliqué" }, "visible": true, "readOnly": false },
+        { "field": "desc", "tab": "Common", "label": "Description", "visible": true, "readOnly": false, "required": false }
+      ]
+    },
+    "PreferenceFileType": {
+      "tabs": [
+        { "tab": "General", "label": { "en": "General", "fr": "Général" } },
+        { "tab": "Common", "label": { "en": "Common", "fr": "Commun" } }
+      ],
+      "fields": [
+        { "field": "action", "tab": "General", "label": "Action", "visible": true, "readOnly": false, "required": false },
+        { "field": "fileExt", "tab": "General", "label": { "en": "File ext", "fr": "Extension de fichier" }, "visible": true, "readOnly": false },
+        { "field": "application", "tab": "General", "label": "Application", "visible": true, "readOnly": false },
+        { "field": "appProgID", "tab": "General", "label": { "en": "App prog ID", "fr": "ProgID de l'application" }, "visible": true, "readOnly": false },
+        { "field": "configActions", "tab": "General", "label": { "en": "Config actions", "fr": "Actions de configuration" }, "visible": true, "readOnly": false },
+        { "field": "iconPath", "tab": "General", "label": { "en": "Icon path", "fr": "Chemin de l'icône" }, "visible": true, "readOnly": false, "required": false },
+        { "field": "iconIndex", "tab": "General", "label": { "en": "Icon index", "fr": "Index de l'icône" }, "visible": true, "readOnly": false, "required": false },
+        { "field": "confirmOpen", "tab": "General", "label": { "en": "Confirm open", "fr": "Confirmer l'ouverture" }, "visible": true, "readOnly": false },
+        { "field": "alwaysShow", "tab": "General", "label": { "en": "Always show", "fr": "Toujours afficher" }, "visible": true, "readOnly": false },
+        { "field": "sameWindow", "tab": "General", "label": { "en": "Same window", "fr": "Même fenêtre" }, "visible": true, "readOnly": false },
+        { "field": "name", "tab": "General", "label": { "en": "Name", "fr": "Nom" }, "visible": true, "readOnly": false, "required": false },
+        { "field": "appUsed", "tab": "General", "label": { "en": "App used", "fr": "Application utilisée" }, "visible": true, "readOnly": false, "required": false },
+        { "field": "default", "tab": "General", "label": { "en": "Default", "fr": "Par défaut" }, "visible": true, "readOnly": false },
+        { "field": "useDDE", "tab": "General", "label": { "en": "Use DDE", "fr": "Utiliser DDE" }, "visible": true, "readOnly": false },
+        { "field": "ddeMessage", "tab": "General", "label": { "en": "Dde message", "fr": "DDE : message" }, "visible": true, "readOnly": false, "required": false },
+        { "field": "ddeApplication", "tab": "General", "label": { "en": "Dde application", "fr": "DDE : application" }, "visible": true, "readOnly": false, "required": false },
+        { "field": "ddeAppNotRunning", "tab": "General", "label": { "en": "Dde app not running", "fr": "DDE : application non lancée" }, "visible": true, "readOnly": false, "required": false },
+        { "field": "ddeTopic", "tab": "General", "label": { "en": "Dde topic", "fr": "DDE : rubrique" }, "visible": true, "readOnly": false, "required": false },
+        { "field": "bypassErrors", "tab": "Common", "label": { "en": "Continue processing the other items of this type after an error", "fr": "Continuer le traitement des autres éléments de ce type après une erreur" }, "visible": true, "readOnly": false },
+        { "field": "userContext", "tab": "Common", "label": { "en": "Run in the logged-on user's security context", "fr": "Exécuter dans le contexte de sécurité de l'utilisateur connecté" }, "visible": true, "readOnly": false },
+        { "field": "removePolicy", "tab": "Common", "label": { "en": "Remove this item when it is no longer applied", "fr": "Supprimer cet élément lorsqu'il n'est plus appliqué" }, "visible": true, "readOnly": false },
+        { "field": "desc", "tab": "Common", "label": "Description", "visible": true, "readOnly": false, "required": false }
+      ]
+    },
+    "PreferenceInternet": {
+      "tabs": [
+        { "tab": "General", "label": { "en": "General", "fr": "Général" } },
+        { "tab": "Common", "label": { "en": "Common", "fr": "Commun" } }
+      ],
+      "fields": [
+        { "field": "Reg", "tab": "General", "label": { "en": "Registry values of the settings (Reg elements)", "fr": "Valeurs de Registre des paramètres (éléments Reg)" }, "visible": true, "readOnly": false },
+        { "field": "bypassErrors", "tab": "Common", "label": { "en": "Continue processing the other items of this type after an error", "fr": "Continuer le traitement des autres éléments de ce type après une erreur" }, "visible": true, "readOnly": false },
+        { "field": "userContext", "tab": "Common", "label": { "en": "Run in the logged-on user's security context", "fr": "Exécuter dans le contexte de sécurité de l'utilisateur connecté" }, "visible": true, "readOnly": false },
+        { "field": "removePolicy", "tab": "Common", "label": { "en": "Remove this item when it is no longer applied", "fr": "Supprimer cet élément lorsqu'il n'est plus appliqué" }, "visible": true, "readOnly": false },
+        { "field": "desc", "tab": "Common", "label": "Description", "visible": true, "readOnly": false, "required": false }
+      ]
+    },
+    "PreferenceIE7": {
+      "tabs": [
+        { "tab": "General", "label": { "en": "General", "fr": "Général" } },
+        { "tab": "Common", "label": { "en": "Common", "fr": "Commun" } }
+      ],
+      "fields": [
+        { "field": "Reg", "tab": "General", "label": { "en": "Registry values of the settings (Reg elements)", "fr": "Valeurs de Registre des paramètres (éléments Reg)" }, "visible": true, "readOnly": false },
+        { "field": "bypassErrors", "tab": "Common", "label": { "en": "Continue processing the other items of this type after an error", "fr": "Continuer le traitement des autres éléments de ce type après une erreur" }, "visible": true, "readOnly": false },
+        { "field": "userContext", "tab": "Common", "label": { "en": "Run in the logged-on user's security context", "fr": "Exécuter dans le contexte de sécurité de l'utilisateur connecté" }, "visible": true, "readOnly": false },
+        { "field": "removePolicy", "tab": "Common", "label": { "en": "Remove this item when it is no longer applied", "fr": "Supprimer cet élément lorsqu'il n'est plus appliqué" }, "visible": true, "readOnly": false },
+        { "field": "desc", "tab": "Common", "label": "Description", "visible": true, "readOnly": false, "required": false }
+      ]
+    },
+    "PreferenceGroup": {
+      "tabs": [
+        { "tab": "General", "label": { "en": "General", "fr": "Général" } },
+        { "tab": "Common", "label": { "en": "Common", "fr": "Commun" } }
+      ],
+      "fields": [
+        { "field": "action", "tab": "General", "label": "Action", "visible": true, "readOnly": false, "required": false },
+        { "field": "groupName", "tab": "General", "label": { "en": "Group name", "fr": "Nom du groupe" }, "visible": true, "readOnly": false },
+        { "field": "groupSid", "tab": "General", "label": { "en": "Group SID (built-in groups)", "fr": "SID du groupe (groupes intégrés)" }, "visible": true, "readOnly": false, "required": false },
+        { "field": "newName", "tab": "General", "label": { "en": "Rename to", "fr": "Renommer en" }, "visible": true, "readOnly": false, "required": false },
+        { "field": "description", "tab": "General", "label": "Description", "visible": true, "readOnly": false, "required": false },
+        { "field": "deleteAllUsers", "tab": "General", "label": { "en": "Delete all member users", "fr": "Supprimer tous les utilisateurs membres" }, "visible": true, "readOnly": false },
+        { "field": "deleteAllGroups", "tab": "General", "label": { "en": "Delete all member groups", "fr": "Supprimer tous les groupes membres" }, "visible": true, "readOnly": false },
+        { "field": "removeAccounts", "tab": "General", "label": { "en": "Do not add or remove the current user", "fr": "Ne pas ajouter ni supprimer l'utilisateur actuel" }, "visible": true, "readOnly": false },
+        { "field": "Members", "tab": "General", "label": { "en": "Members (ADD or REMOVE)", "fr": "Membres (ADD ou REMOVE)" }, "visible": true, "readOnly": false },
+        { "field": "bypassErrors", "tab": "Common", "label": { "en": "Continue processing the other items of this type after an error", "fr": "Continuer le traitement des autres éléments de ce type après une erreur" }, "visible": true, "readOnly": false },
+        { "field": "userContext", "tab": "Common", "label": { "en": "Run in the logged-on user's security context", "fr": "Exécuter dans le contexte de sécurité de l'utilisateur connecté" }, "visible": true, "readOnly": false },
+        { "field": "removePolicy", "tab": "Common", "label": { "en": "Remove this item when it is no longer applied", "fr": "Supprimer cet élément lorsqu'il n'est plus appliqué" }, "visible": true, "readOnly": false },
+        { "field": "desc", "tab": "Common", "label": "Description", "visible": true, "readOnly": false, "required": false }
+      ]
+    },
+    "PreferenceUser": {
+      "tabs": [
+        { "tab": "General", "label": { "en": "General", "fr": "Général" } },
+        { "tab": "Common", "label": { "en": "Common", "fr": "Commun" } }
+      ],
+      "fields": [
+        { "field": "action", "tab": "General", "label": "Action", "visible": true, "readOnly": false, "required": false },
+        { "field": "userName", "tab": "General", "label": { "en": "User name", "fr": "Nom d'utilisateur" }, "visible": true, "readOnly": false },
+        { "field": "newName", "tab": "General", "label": { "en": "Rename to", "fr": "Renommer en" }, "visible": true, "readOnly": false, "required": false },
+        { "field": "fullName", "tab": "General", "label": { "en": "Full name", "fr": "Nom complet" }, "visible": true, "readOnly": false, "required": false },
+        { "field": "description", "tab": "General", "label": "Description", "visible": true, "readOnly": false, "required": false },
+        { "field": "changeLogon", "tab": "General", "label": { "en": "User must change password at next logon", "fr": "L'utilisateur doit changer le mot de passe à la prochaine ouverture de session" }, "visible": true, "readOnly": false },
+        { "field": "noChange", "tab": "General", "label": { "en": "User cannot change password", "fr": "L'utilisateur ne peut pas changer de mot de passe" }, "visible": true, "readOnly": false },
+        { "field": "neverExpires", "tab": "General", "label": { "en": "Password never expires", "fr": "Le mot de passe n'expire jamais" }, "visible": true, "readOnly": false },
+        { "field": "acctDisabled", "tab": "General", "label": { "en": "Account is disabled", "fr": "Le compte est désactivé" }, "visible": true, "readOnly": false },
+        { "field": "expires", "tab": "General", "label": { "en": "Account expires (YYYY-MM-DD)", "fr": "Le compte expire (AAAA-MM-JJ)" }, "visible": true, "readOnly": false, "required": false },
+        { "field": "bypassErrors", "tab": "Common", "label": { "en": "Continue processing the other items of this type after an error", "fr": "Continuer le traitement des autres éléments de ce type après une erreur" }, "visible": true, "readOnly": false },
+        { "field": "userContext", "tab": "Common", "label": { "en": "Run in the logged-on user's security context", "fr": "Exécuter dans le contexte de sécurité de l'utilisateur connecté" }, "visible": true, "readOnly": false },
+        { "field": "removePolicy", "tab": "Common", "label": { "en": "Remove this item when it is no longer applied", "fr": "Supprimer cet élément lorsqu'il n'est plus appliqué" }, "visible": true, "readOnly": false },
+        { "field": "desc", "tab": "Common", "label": "Description", "visible": true, "readOnly": false, "required": false }
+      ]
+    },
+    "PreferenceVPN": {
+      "tabs": [
+        { "tab": "General", "label": { "en": "General", "fr": "Général" } },
+        { "tab": "Options", "label": "Options" },
+        { "tab": "Security", "label": { "en": "Security", "fr": "Sécurité" } },
+        { "tab": "Networking", "label": { "en": "Networking", "fr": "Gestion de réseau" } },
+        { "tab": "Common", "label": { "en": "Common", "fr": "Commun" } }
+      ],
+      "fields": [
+        { "field": "action", "tab": "General", "label": "Action", "visible": true, "readOnly": false, "required": false },
+        { "field": "user", "tab": "General", "label": { "en": "User", "fr": "Utilisateur" }, "visible": true, "readOnly": false },
+        { "field": "name", "tab": "General", "label": { "en": "Name", "fr": "Nom" }, "visible": true, "readOnly": false },
+        { "field": "ipAddress", "tab": "General", "label": { "en": "Ip address", "fr": "Adresse IP" }, "visible": true, "readOnly": false },
+        { "field": "useDNS", "tab": "General", "label": { "en": "Use DNS", "fr": "Utiliser DNS" }, "visible": true, "readOnly": false },
+        { "field": "dialFirst", "tab": "Options", "label": { "en": "Dial first", "fr": "Composer d'abord" }, "visible": true, "readOnly": false, "required": false },
+        { "field": "trayIcon", "tab": "Options", "label": { "en": "Tray icon", "fr": "Icône dans la zone de notification" }, "visible": true, "readOnly": false },
+        { "field": "showProgress", "tab": "Options", "label": { "en": "Show progress", "fr": "Afficher la progression" }, "visible": true, "readOnly": false },
+        { "field": "showPassword", "tab": "Options", "label": { "en": "Show password", "fr": "Afficher le mot de passe" }, "visible": true, "readOnly": false },
+        { "field": "showDomain", "tab": "Options", "label": { "en": "Show domain", "fr": "Afficher le domaine" }, "visible": true, "readOnly": false },
+        { "field": "redialCount", "tab": "Options", "label": { "en": "Redial count", "fr": "Nombre de recompositions" }, "visible": true, "readOnly": false, "required": false },
+        { "field": "redialPause", "tab": "Options", "label": { "en": "Redial pause", "fr": "Délai entre les recompositions" }, "visible": true, "readOnly": false, "required": false },
+        { "field": "idleDisconnect", "tab": "Options", "label": { "en": "Idle disconnect", "fr": "Déconnexion après inactivité" }, "visible": true, "readOnly": false },
+        { "field": "reconnect", "tab": "Options", "label": { "en": "Reconnect", "fr": "Reconnecter" }, "visible": true, "readOnly": false },
+        { "field": "customSettings", "tab": "Security", "label": { "en": "Custom settings", "fr": "Paramètres personnalisés" }, "visible": true, "readOnly": false },
+        { "field": "securePassword", "tab": "Security", "label": { "en": "Secure password", "fr": "Mot de passe sécurisé" }, "visible": true, "readOnly": false },
+        { "field": "secureData", "tab": "Security", "label": { "en": "Secure data", "fr": "Données sécurisées" }, "visible": true, "readOnly": false },
+        { "field": "useLogon", "tab": "Security", "label": { "en": "Use logon", "fr": "Utiliser les informations d'ouverture de session" }, "visible": true, "readOnly": false },
+        { "field": "vpnStrategy", "tab": "Networking", "label": { "en": "Vpn strategy", "fr": "Stratégie VPN" }, "visible": true, "readOnly": false, "required": false },
+        { "field": "encryptionType", "tab": "Security", "label": { "en": "Encryption type", "fr": "Type de chiffrement" }, "visible": true, "readOnly": false, "required": false },
+        { "field": "eap", "tab": "Security", "label": { "en": "Eap", "fr": "EAP" }, "visible": true, "readOnly": false },
+        { "field": "pap", "tab": "Security", "label": "Pap", "visible": true, "readOnly": false },
+        { "field": "spap", "tab": "Security", "label": "Spap", "visible": true, "readOnly": false },
+        { "field": "chap", "tab": "Security", "label": { "en": "Chap", "fr": "CHAP" }, "visible": true, "readOnly": false },
+        { "field": "msChap", "tab": "Security", "label": "Ms CHAP", "visible": true, "readOnly": false },
+        { "field": "oldMsChap", "tab": "Security", "label": { "en": "Old MS CHAP", "fr": "Ancien MS CHAP" }, "visible": true, "readOnly": false },
+        { "field": "msChapV2", "tab": "Security", "label": "Ms CHAP v2", "visible": true, "readOnly": false },
+        { "field": "bypassErrors", "tab": "Common", "label": { "en": "Continue processing the other items of this type after an error", "fr": "Continuer le traitement des autres éléments de ce type après une erreur" }, "visible": true, "readOnly": false },
+        { "field": "userContext", "tab": "Common", "label": { "en": "Run in the logged-on user's security context", "fr": "Exécuter dans le contexte de sécurité de l'utilisateur connecté" }, "visible": true, "readOnly": false },
+        { "field": "removePolicy", "tab": "Common", "label": { "en": "Remove this item when it is no longer applied", "fr": "Supprimer cet élément lorsqu'il n'est plus appliqué" }, "visible": true, "readOnly": false },
+        { "field": "desc", "tab": "Common", "label": "Description", "visible": true, "readOnly": false, "required": false }
+      ]
+    },
+    "PreferenceDUN": {
+      "tabs": [
+        { "tab": "General", "label": { "en": "General", "fr": "Général" } },
+        { "tab": "Common", "label": { "en": "Common", "fr": "Commun" } }
+      ],
+      "fields": [
+        { "field": "action", "tab": "General", "label": "Action", "visible": true, "readOnly": false, "required": false },
+        { "field": "user", "tab": "General", "label": { "en": "User", "fr": "Utilisateur" }, "visible": true, "readOnly": false },
+        { "field": "name", "tab": "General", "label": { "en": "Name", "fr": "Nom" }, "visible": true, "readOnly": false },
+        { "field": "phoneNumber", "tab": "General", "label": { "en": "Phone number", "fr": "Numéro de téléphone" }, "visible": true, "readOnly": false },
+        { "field": "bypassErrors", "tab": "Common", "label": { "en": "Continue processing the other items of this type after an error", "fr": "Continuer le traitement des autres éléments de ce type après une erreur" }, "visible": true, "readOnly": false },
+        { "field": "userContext", "tab": "Common", "label": { "en": "Run in the logged-on user's security context", "fr": "Exécuter dans le contexte de sécurité de l'utilisateur connecté" }, "visible": true, "readOnly": false },
+        { "field": "removePolicy", "tab": "Common", "label": { "en": "Remove this item when it is no longer applied", "fr": "Supprimer cet élément lorsqu'il n'est plus appliqué" }, "visible": true, "readOnly": false },
+        { "field": "desc", "tab": "Common", "label": "Description", "visible": true, "readOnly": false, "required": false }
+      ]
+    },
+    "PreferenceGlobalPowerOptions": {
+      "tabs": [
+        { "tab": "General", "label": { "en": "General", "fr": "Général" } },
+        { "tab": "Common", "label": { "en": "Common", "fr": "Commun" } }
+      ],
+      "fields": [
+        { "field": "showIcon", "tab": "General", "label": { "en": "Show icon", "fr": "Afficher l'icône" }, "visible": true, "readOnly": false },
+        { "field": "promptPassword", "tab": "General", "label": { "en": "Prompt password", "fr": "Demander le mot de passe" }, "visible": true, "readOnly": false },
+        { "field": "enableHibernation", "tab": "General", "label": { "en": "Enable hibernation", "fr": "Activer la mise en veille prolongée" }, "visible": true, "readOnly": false },
+        { "field": "closeLid", "tab": "General", "label": { "en": "Close lid", "fr": "Fermeture du capot" }, "visible": true, "readOnly": false, "required": false },
+        { "field": "pressPowerBtn", "tab": "General", "label": { "en": "Press power btn", "fr": "Appui sur le bouton d'alimentation" }, "visible": true, "readOnly": false, "required": false },
+        { "field": "pressSleepBtn", "tab": "General", "label": { "en": "Press sleep btn", "fr": "Appui sur le bouton de mise en veille" }, "visible": true, "readOnly": false, "required": false },
+        { "field": "bypassErrors", "tab": "Common", "label": { "en": "Continue processing the other items of this type after an error", "fr": "Continuer le traitement des autres éléments de ce type après une erreur" }, "visible": true, "readOnly": false },
+        { "field": "userContext", "tab": "Common", "label": { "en": "Run in the logged-on user's security context", "fr": "Exécuter dans le contexte de sécurité de l'utilisateur connecté" }, "visible": true, "readOnly": false },
+        { "field": "removePolicy", "tab": "Common", "label": { "en": "Remove this item when it is no longer applied", "fr": "Supprimer cet élément lorsqu'il n'est plus appliqué" }, "visible": true, "readOnly": false },
+        { "field": "desc", "tab": "Common", "label": "Description", "visible": true, "readOnly": false, "required": false }
+      ]
+    },
+    "PreferenceGlobalPowerOptionsV2": {
+      "tabs": [
+        { "tab": "General", "label": { "en": "General", "fr": "Général" } },
+        { "tab": "Common", "label": { "en": "Common", "fr": "Commun" } }
+      ],
+      "fields": [
+        { "field": "action", "tab": "General", "label": "Action", "visible": true, "readOnly": false, "required": false },
+        { "field": "nameGuid", "tab": "General", "label": { "en": "Name GUID", "fr": "GUID du nom" }, "visible": true, "readOnly": false, "required": false },
+        { "field": "default", "tab": "General", "label": { "en": "Default", "fr": "Par défaut" }, "visible": true, "readOnly": false, "required": false },
+        { "field": "requireWakePwdAC", "tab": "General", "label": { "en": "Require wake pwd AC", "fr": "Mot de passe à la sortie de veille (sur secteur)" }, "visible": true, "readOnly": false, "required": false },
+        { "field": "requireWakePwdDC", "tab": "General", "label": { "en": "Require wake pwd DC", "fr": "Mot de passe à la sortie de veille (sur batterie)" }, "visible": true, "readOnly": false, "required": false },
+        { "field": "turnOffHDAC", "tab": "General", "label": { "en": "Turn off hdac", "fr": "Arrêt des disques durs (sur secteur)" }, "visible": true, "readOnly": false, "required": false },
+        { "field": "turnOffHDDC", "tab": "General", "label": { "en": "Turn off hddc", "fr": "Arrêt des disques durs (sur batterie)" }, "visible": true, "readOnly": false, "required": false },
+        { "field": "sleepAfterAC", "tab": "General", "label": { "en": "Sleep after AC", "fr": "Mise en veille après (sur secteur)" }, "visible": true, "readOnly": false, "required": false },
+        { "field": "sleepAfterDC", "tab": "General", "label": { "en": "Sleep after DC", "fr": "Mise en veille après (sur batterie)" }, "visible": true, "readOnly": false, "required": false },
+        { "field": "allowHybridSleepAC", "tab": "General", "label": { "en": "Allow hybrid sleep AC", "fr": "Autoriser la mise en veille hybride (sur secteur)" }, "visible": true, "readOnly": false, "required": false },
+        { "field": "allowHybridSleepDC", "tab": "General", "label": { "en": "Allow hybrid sleep DC", "fr": "Autoriser la mise en veille hybride (sur batterie)" }, "visible": true, "readOnly": false, "required": false },
+        { "field": "hibernateAC", "tab": "General", "label": { "en": "Hibernate AC", "fr": "Veille prolongée (sur secteur)" }, "visible": true, "readOnly": false, "required": false },
+        { "field": "hibernateDC", "tab": "General", "label": { "en": "Hibernate DC", "fr": "Veille prolongée (sur batterie)" }, "visible": true, "readOnly": false, "required": false },
+        { "field": "lidCloseAC", "tab": "General", "label": { "en": "Lid close AC", "fr": "Fermeture du capot (sur secteur)" }, "visible": true, "readOnly": false, "required": false },
+        { "field": "lidCloseDC", "tab": "General", "label": { "en": "Lid close DC", "fr": "Fermeture du capot (sur batterie)" }, "visible": true, "readOnly": false, "required": false },
+        { "field": "pbActionAC", "tab": "General", "label": { "en": "Pb action AC", "fr": "Action du bouton d'alimentation (sur secteur)" }, "visible": true, "readOnly": false, "required": false },
+        { "field": "pbActionDC", "tab": "General", "label": { "en": "Pb action DC", "fr": "Action du bouton d'alimentation (sur batterie)" }, "visible": true, "readOnly": false, "required": false },
+        { "field": "strtMenuActionAC", "tab": "General", "label": { "en": "Strt menu action AC", "fr": "Action du bouton d'alimentation du menu Démarrer (sur secteur)" }, "visible": true, "readOnly": false, "required": false },
+        { "field": "strtMenuActionDC", "tab": "General", "label": { "en": "Strt menu action DC", "fr": "Action du bouton d'alimentation du menu Démarrer (sur batterie)" }, "visible": true, "readOnly": false, "required": false },
+        { "field": "linkPwrMgmtAC", "tab": "General", "label": { "en": "Link pwr mgmt AC", "fr": "Gestion d'alimentation de l'état du lien (sur secteur)" }, "visible": true, "readOnly": false, "required": false },
+        { "field": "linkPwrMgmtDC", "tab": "General", "label": { "en": "Link pwr mgmt DC", "fr": "Gestion d'alimentation de l'état du lien (sur batterie)" }, "visible": true, "readOnly": false, "required": false },
+        { "field": "procStateMinAC", "tab": "General", "label": { "en": "Proc state min AC", "fr": "État minimal du processeur (sur secteur)" }, "visible": true, "readOnly": false, "required": false },
+        { "field": "procStateMinDC", "tab": "General", "label": { "en": "Proc state min DC", "fr": "État minimal du processeur (sur batterie)" }, "visible": true, "readOnly": false, "required": false },
+        { "field": "procStateMaxAC", "tab": "General", "label": { "en": "Proc state max AC", "fr": "État maximal du processeur (sur secteur)" }, "visible": true, "readOnly": false, "required": false },
+        { "field": "procStateMaxDC", "tab": "General", "label": { "en": "Proc state max DC", "fr": "État maximal du processeur (sur batterie)" }, "visible": true, "readOnly": false, "required": false },
+        { "field": "displayOffAC", "tab": "General", "label": { "en": "Display off AC", "fr": "Extinction de l'écran (sur secteur)" }, "visible": true, "readOnly": false, "required": false },
+        { "field": "displayOffDC", "tab": "General", "label": { "en": "Display off DC", "fr": "Extinction de l'écran (sur batterie)" }, "visible": true, "readOnly": false, "required": false },
+        { "field": "adaptiveAC", "tab": "General", "label": { "en": "Adaptive AC", "fr": "Adaptatif (sur secteur)" }, "visible": true, "readOnly": false, "required": false },
+        { "field": "adaptiveDC", "tab": "General", "label": { "en": "Adaptive DC", "fr": "Adaptatif (sur batterie)" }, "visible": true, "readOnly": false, "required": false },
+        { "field": "critBatActionAC", "tab": "General", "label": { "en": "Crit bat action AC", "fr": "Action en cas de batterie critique (sur secteur)" }, "visible": true, "readOnly": false, "required": false },
+        { "field": "critBatActionDC", "tab": "General", "label": { "en": "Crit bat action DC", "fr": "Action en cas de batterie critique (sur batterie)" }, "visible": true, "readOnly": false, "required": false },
+        { "field": "lowBatteryLvlAC", "tab": "General", "label": { "en": "Low battery lvl AC", "fr": "Niveau de batterie faible (sur secteur)" }, "visible": true, "readOnly": false, "required": false },
+        { "field": "lowBatteryLvlDC", "tab": "General", "label": { "en": "Low battery lvl DC", "fr": "Niveau de batterie faible (sur batterie)" }, "visible": true, "readOnly": false, "required": false },
+        { "field": "critBatteryLvlAC", "tab": "General", "label": { "en": "Crit battery lvl AC", "fr": "Niveau de batterie critique (sur secteur)" }, "visible": true, "readOnly": false, "required": false },
+        { "field": "critBatteryLvlDC", "tab": "General", "label": { "en": "Crit battery lvl DC", "fr": "Niveau de batterie critique (sur batterie)" }, "visible": true, "readOnly": false, "required": false },
+        { "field": "lowBatteryNotAC", "tab": "General", "label": { "en": "Low battery not AC", "fr": "Notification de batterie faible (sur secteur)" }, "visible": true, "readOnly": false, "required": false },
+        { "field": "lowBatteryNotDC", "tab": "General", "label": { "en": "Low battery not DC", "fr": "Notification de batterie faible (sur batterie)" }, "visible": true, "readOnly": false, "required": false },
+        { "field": "lowBatteryActionAC", "tab": "General", "label": { "en": "Low battery action AC", "fr": "Action en cas de batterie faible (sur secteur)" }, "visible": true, "readOnly": false, "required": false },
+        { "field": "lowBatteryActionDC", "tab": "General", "label": { "en": "Low battery action DC", "fr": "Action en cas de batterie faible (sur batterie)" }, "visible": true, "readOnly": false, "required": false },
+        { "field": "bypassErrors", "tab": "Common", "label": { "en": "Continue processing the other items of this type after an error", "fr": "Continuer le traitement des autres éléments de ce type après une erreur" }, "visible": true, "readOnly": false },
+        { "field": "userContext", "tab": "Common", "label": { "en": "Run in the logged-on user's security context", "fr": "Exécuter dans le contexte de sécurité de l'utilisateur connecté" }, "visible": true, "readOnly": false },
+        { "field": "removePolicy", "tab": "Common", "label": { "en": "Remove this item when it is no longer applied", "fr": "Supprimer cet élément lorsqu'il n'est plus appliqué" }, "visible": true, "readOnly": false },
+        { "field": "desc", "tab": "Common", "label": "Description", "visible": true, "readOnly": false, "required": false }
+      ]
+    },
+    "PreferencePowerScheme": {
+      "tabs": [
+        { "tab": "General", "label": { "en": "General", "fr": "Général" } },
+        { "tab": "Common", "label": { "en": "Common", "fr": "Commun" } }
+      ],
+      "fields": [
+        { "field": "action", "tab": "General", "label": "Action", "visible": true, "readOnly": false, "required": false },
+        { "field": "name", "tab": "General", "label": { "en": "Name", "fr": "Nom" }, "visible": true, "readOnly": false },
+        { "field": "default", "tab": "General", "label": { "en": "Default", "fr": "Par défaut" }, "visible": true, "readOnly": false },
+        { "field": "monitorAc", "tab": "General", "label": { "en": "Monitor AC", "fr": "Arrêt de l'écran (sur secteur)" }, "visible": true, "readOnly": false, "required": false },
+        { "field": "monitorDc", "tab": "General", "label": { "en": "Monitor DC", "fr": "Arrêt de l'écran (sur batterie)" }, "visible": true, "readOnly": false, "required": false },
+        { "field": "hardDiskAc", "tab": "General", "label": { "en": "Hard disk AC", "fr": "Arrêt du disque dur (sur secteur)" }, "visible": true, "readOnly": false, "required": false },
+        { "field": "hardDiskDc", "tab": "General", "label": { "en": "Hard disk DC", "fr": "Arrêt du disque dur (sur batterie)" }, "visible": true, "readOnly": false, "required": false },
+        { "field": "standbyAc", "tab": "General", "label": { "en": "Standby AC", "fr": "Mise en veille (sur secteur)" }, "visible": true, "readOnly": false, "required": false },
+        { "field": "standbyDc", "tab": "General", "label": { "en": "Standby DC", "fr": "Mise en veille (sur batterie)" }, "visible": true, "readOnly": false, "required": false },
+        { "field": "hibernateAc", "tab": "General", "label": { "en": "Hibernate AC", "fr": "Veille prolongée (sur secteur)" }, "visible": true, "readOnly": false, "required": false },
+        { "field": "hibernateDc", "tab": "General", "label": { "en": "Hibernate DC", "fr": "Veille prolongée (sur batterie)" }, "visible": true, "readOnly": false, "required": false },
+        { "field": "bypassErrors", "tab": "Common", "label": { "en": "Continue processing the other items of this type after an error", "fr": "Continuer le traitement des autres éléments de ce type après une erreur" }, "visible": true, "readOnly": false },
+        { "field": "userContext", "tab": "Common", "label": { "en": "Run in the logged-on user's security context", "fr": "Exécuter dans le contexte de sécurité de l'utilisateur connecté" }, "visible": true, "readOnly": false },
+        { "field": "removePolicy", "tab": "Common", "label": { "en": "Remove this item when it is no longer applied", "fr": "Supprimer cet élément lorsqu'il n'est plus appliqué" }, "visible": true, "readOnly": false },
+        { "field": "desc", "tab": "Common", "label": "Description", "visible": true, "readOnly": false, "required": false }
+      ]
+    },
+    "PreferenceSharedPrinter": {
+      "tabs": [
+        { "tab": "General", "label": { "en": "General", "fr": "Général" } },
+        { "tab": "Common", "label": { "en": "Common", "fr": "Commun" } }
+      ],
+      "fields": [
+        { "field": "action", "tab": "General", "label": "Action", "visible": true, "readOnly": false, "required": false },
+        { "field": "comment", "tab": "General", "label": { "en": "Comment", "fr": "Commentaire" }, "visible": true, "readOnly": false, "required": false },
+        { "field": "path", "tab": "General", "label": { "en": "Share path (\\\\server\\printer)", "fr": "Chemin du partage (\\\\server\\printer)" }, "visible": true, "readOnly": false },
+        { "field": "location", "tab": "General", "label": { "en": "Location", "fr": "Emplacement" }, "visible": true, "readOnly": false, "required": false },
+        { "field": "default", "tab": "General", "label": { "en": "Set this printer as the default printer", "fr": "Définir cette imprimante comme imprimante par défaut" }, "visible": true, "readOnly": false },
+        { "field": "skipLocal", "tab": "General", "label": { "en": "Only if a local printer is not present", "fr": "Uniquement si aucune imprimante locale n'est présente" }, "visible": true, "readOnly": false },
+        { "field": "deleteAll", "tab": "General", "label": { "en": "Delete all shared printer connections", "fr": "Supprimer toutes les connexions d'imprimantes partagées" }, "visible": true, "readOnly": false },
+        { "field": "persistent", "tab": "General", "label": { "en": "Reconnect", "fr": "Reconnecter" }, "visible": true, "readOnly": false },
+        { "field": "deleteMaps", "tab": "General", "label": { "en": "Unmap all local ports (Delete)", "fr": "Supprimer le mappage de tous les ports locaux (Supprimer)" }, "visible": true, "readOnly": false },
+        { "field": "port", "tab": "General", "label": { "en": "Local port", "fr": "Port local" }, "visible": true, "readOnly": false, "required": false },
+        { "field": "username", "tab": "General", "label": { "en": "Connect as", "fr": "Se connecter en tant que" }, "visible": true, "readOnly": false, "required": false },
+        { "field": "bypassErrors", "tab": "Common", "label": { "en": "Continue processing the other items of this type after an error", "fr": "Continuer le traitement des autres éléments de ce type après une erreur" }, "visible": true, "readOnly": false },
+        { "field": "userContext", "tab": "Common", "label": { "en": "Run in the logged-on user's security context", "fr": "Exécuter dans le contexte de sécurité de l'utilisateur connecté" }, "visible": true, "readOnly": false },
+        { "field": "removePolicy", "tab": "Common", "label": { "en": "Remove this item when it is no longer applied", "fr": "Supprimer cet élément lorsqu'il n'est plus appliqué" }, "visible": true, "readOnly": false },
+        { "field": "desc", "tab": "Common", "label": "Description", "visible": true, "readOnly": false, "required": false }
+      ]
+    },
+    "PreferencePortPrinter": {
+      "tabs": [
+        { "tab": "General", "label": { "en": "General", "fr": "Général" } },
+        { "tab": "Port Settings", "label": { "en": "Port Settings", "fr": "Paramètres du port" } },
+        { "tab": "Common", "label": { "en": "Common", "fr": "Commun" } }
+      ],
+      "fields": [
+        { "field": "action", "tab": "General", "label": "Action", "visible": true, "readOnly": false, "required": false },
+        { "field": "ipAddress", "tab": "General", "label": { "en": "IP address (or DNS name)", "fr": "Adresse IP (ou nom DNS)" }, "visible": true, "readOnly": false },
+        { "field": "useDNS", "tab": "General", "label": { "en": "Use DNS name", "fr": "Utiliser le nom DNS" }, "visible": true, "readOnly": false },
+        { "field": "localName", "tab": "General", "label": { "en": "Local name", "fr": "Nom local" }, "visible": true, "readOnly": false, "required": false },
+        { "field": "path", "tab": "General", "label": { "en": "Printer path (driver installation point)", "fr": "Chemin de l'imprimante (point d'installation du pilote)" }, "visible": true, "readOnly": false, "required": false },
+        { "field": "default", "tab": "General", "label": { "en": "Set this printer as the default printer", "fr": "Définir cette imprimante comme imprimante par défaut" }, "visible": true, "readOnly": false },
+        { "field": "skipLocal", "tab": "General", "label": { "en": "Only if a local printer is not present", "fr": "Uniquement si aucune imprimante locale n'est présente" }, "visible": true, "readOnly": false },
+        { "field": "deleteAll", "tab": "General", "label": { "en": "Delete all TCP/IP printer connections", "fr": "Supprimer toutes les connexions d'imprimantes TCP/IP" }, "visible": true, "readOnly": false },
+        { "field": "location", "tab": "General", "label": { "en": "Location", "fr": "Emplacement" }, "visible": true, "readOnly": false, "required": false },
+        { "field": "comment", "tab": "General", "label": { "en": "Comment", "fr": "Commentaire" }, "visible": true, "readOnly": false, "required": false },
+        { "field": "lprQueue", "tab": "Port Settings", "label": { "en": "LPR queue name", "fr": "Nom de la file d'attente LPR" }, "visible": true, "readOnly": false, "required": false },
+        { "field": "snmpCommunity", "tab": "Port Settings", "label": { "en": "SNMP community", "fr": "Communauté SNMP" }, "visible": true, "readOnly": false, "required": false },
+        { "field": "protocol", "tab": "Port Settings", "label": { "en": "Protocol", "fr": "Protocole" }, "visible": true, "readOnly": false, "required": false },
+        { "field": "portNumber", "tab": "Port Settings", "label": { "en": "Port number", "fr": "Numéro de port" }, "visible": true, "readOnly": false, "required": false },
+        { "field": "doubleSpool", "tab": "Port Settings", "label": { "en": "LPR byte counting enabled", "fr": "Comptage d'octets LPR activé" }, "visible": true, "readOnly": false },
+        { "field": "snmpEnabled", "tab": "Port Settings", "label": { "en": "SNMP status enabled", "fr": "État SNMP activé" }, "visible": true, "readOnly": false },
+        { "field": "snmpDevIndex", "tab": "Port Settings", "label": { "en": "SNMP device index", "fr": "Index de périphérique SNMP" }, "visible": true, "readOnly": false, "required": false },
+        { "field": "bypassErrors", "tab": "Common", "label": { "en": "Continue processing the other items of this type after an error", "fr": "Continuer le traitement des autres éléments de ce type après une erreur" }, "visible": true, "readOnly": false },
+        { "field": "userContext", "tab": "Common", "label": { "en": "Run in the logged-on user's security context", "fr": "Exécuter dans le contexte de sécurité de l'utilisateur connecté" }, "visible": true, "readOnly": false },
+        { "field": "removePolicy", "tab": "Common", "label": { "en": "Remove this item when it is no longer applied", "fr": "Supprimer cet élément lorsqu'il n'est plus appliqué" }, "visible": true, "readOnly": false },
+        { "field": "desc", "tab": "Common", "label": "Description", "visible": true, "readOnly": false, "required": false }
+      ]
+    },
+    "PreferenceLocalPrinter": {
+      "tabs": [
+        { "tab": "General", "label": { "en": "General", "fr": "Général" } },
+        { "tab": "Common", "label": { "en": "Common", "fr": "Commun" } }
+      ],
+      "fields": [
+        { "field": "action", "tab": "General", "label": "Action", "visible": true, "readOnly": false, "required": false },
+        { "field": "name", "tab": "General", "label": { "en": "Name", "fr": "Nom" }, "visible": true, "readOnly": false },
+        { "field": "port", "tab": "General", "label": "Port", "visible": true, "readOnly": false, "required": false },
+        { "field": "path", "tab": "General", "label": { "en": "Printer path (driver installation point)", "fr": "Chemin de l'imprimante (point d'installation du pilote)" }, "visible": true, "readOnly": false, "required": false },
+        { "field": "default", "tab": "General", "label": { "en": "Set this printer as the default printer", "fr": "Définir cette imprimante comme imprimante par défaut" }, "visible": true, "readOnly": false },
+        { "field": "location", "tab": "General", "label": { "en": "Location", "fr": "Emplacement" }, "visible": true, "readOnly": false, "required": false },
+        { "field": "comment", "tab": "General", "label": { "en": "Comment", "fr": "Commentaire" }, "visible": true, "readOnly": false, "required": false },
+        { "field": "deleteAll", "tab": "General", "label": { "en": "Delete all local printers", "fr": "Supprimer toutes les imprimantes locales" }, "visible": true, "readOnly": false },
+        { "field": "bypassErrors", "tab": "Common", "label": { "en": "Continue processing the other items of this type after an error", "fr": "Continuer le traitement des autres éléments de ce type après une erreur" }, "visible": true, "readOnly": false },
+        { "field": "userContext", "tab": "Common", "label": { "en": "Run in the logged-on user's security context", "fr": "Exécuter dans le contexte de sécurité de l'utilisateur connecté" }, "visible": true, "readOnly": false },
+        { "field": "removePolicy", "tab": "Common", "label": { "en": "Remove this item when it is no longer applied", "fr": "Supprimer cet élément lorsqu'il n'est plus appliqué" }, "visible": true, "readOnly": false },
+        { "field": "desc", "tab": "Common", "label": "Description", "visible": true, "readOnly": false, "required": false }
+      ]
+    },
+    "PreferenceRegionalOptions": {
+      "tabs": [
+        { "tab": "General", "label": { "en": "General", "fr": "Général" } },
+        { "tab": "Numbers", "label": { "en": "Numbers", "fr": "Nombres" } },
+        { "tab": "Currency", "label": { "en": "Currency", "fr": "Symbole monétaire" } },
+        { "tab": "Time", "label": { "en": "Time", "fr": "Heure" } },
+        { "tab": "Date", "label": "Date" },
+        { "tab": "Common", "label": { "en": "Common", "fr": "Commun" } }
+      ],
+      "fields": [
+        { "field": "localeId", "tab": "General", "label": { "en": "Locale ID", "fr": "ID des paramètres régionaux" }, "visible": true, "readOnly": false, "required": false },
+        { "field": "localeName", "tab": "General", "label": { "en": "Locale name", "fr": "Nom des paramètres régionaux" }, "visible": true, "readOnly": false, "required": false },
+        { "field": "numDeciSymbol", "tab": "Numbers", "label": { "en": "Num deci symbol", "fr": "Symbole décimal" }, "visible": true, "readOnly": false, "required": false },
+        { "field": "numNumDecimals", "tab": "Numbers", "label": { "en": "Num num decimals", "fr": "Nombre de décimales" }, "visible": true, "readOnly": false, "required": false },
+        { "field": "numGrpSymbol", "tab": "Numbers", "label": { "en": "Num grp symbol", "fr": "Symbole de groupement des chiffres" }, "visible": true, "readOnly": false, "required": false },
+        { "field": "numDigitGrpFmt", "tab": "Numbers", "label": { "en": "Num digit grp fmt", "fr": "Format de groupement des chiffres" }, "visible": true, "readOnly": false, "required": false },
+        { "field": "numNegSymbol", "tab": "Numbers", "label": { "en": "Num neg symbol", "fr": "Symbole du signe négatif" }, "visible": true, "readOnly": false, "required": false },
+        { "field": "numNegFormat", "tab": "Numbers", "label": { "en": "Num neg format", "fr": "Format des nombres négatifs" }, "visible": true, "readOnly": false, "required": false },
+        { "field": "numLeadingZeros", "tab": "Numbers", "label": { "en": "Num leading zeros", "fr": "Afficher les zéros non significatifs" }, "visible": true, "readOnly": false, "required": false },
+        { "field": "numListSeparator", "tab": "Numbers", "label": { "en": "Num list separator", "fr": "Séparateur de listes" }, "visible": true, "readOnly": false, "required": false },
+        { "field": "numMeasurement", "tab": "Numbers", "label": { "en": "Num measurement", "fr": "Système de mesure" }, "visible": true, "readOnly": false, "required": false },
+        { "field": "currSymbol", "tab": "Currency", "label": { "en": "Curr symbol", "fr": "Symbole monétaire" }, "visible": true, "readOnly": false, "required": false },
+        { "field": "currPosFormat", "tab": "Currency", "label": { "en": "Curr pos format", "fr": "Format monétaire positif" }, "visible": true, "readOnly": false, "required": false },
+        { "field": "currNegFormat", "tab": "Currency", "label": { "en": "Curr neg format", "fr": "Format monétaire négatif" }, "visible": true, "readOnly": false, "required": false },
+        { "field": "currDeciSymbol", "tab": "Currency", "label": { "en": "Curr deci symbol", "fr": "Symbole décimal monétaire" }, "visible": true, "readOnly": false, "required": false },
+        { "field": "currNumDecimals", "tab": "Currency", "label": { "en": "Curr num decimals", "fr": "Nombre de décimales monétaires" }, "visible": true, "readOnly": false, "required": false },
+        { "field": "currGrpSymbol", "tab": "Currency", "label": { "en": "Curr grp symbol", "fr": "Symbole de groupement des chiffres monétaires" }, "visible": true, "readOnly": false, "required": false },
+        { "field": "currDigitGrpFmt", "tab": "Currency", "label": { "en": "Curr digit grp fmt", "fr": "Groupement des chiffres monétaires" }, "visible": true, "readOnly": false, "required": false },
+        { "field": "timeFormat", "tab": "Time", "label": { "en": "Time format", "fr": "Format de l'heure" }, "visible": true, "readOnly": false, "required": false },
+        { "field": "timeSeparator", "tab": "Time", "label": { "en": "Time separator", "fr": "Séparateur d'heure" }, "visible": true, "readOnly": false, "required": false },
+        { "field": "timeAmSymbol", "tab": "Time", "label": { "en": "Time am symbol", "fr": "Symbole AM" }, "visible": true, "readOnly": false, "required": false },
+        { "field": "timePmSymbol", "tab": "Time", "label": { "en": "Time pm symbol", "fr": "Symbole PM" }, "visible": true, "readOnly": false, "required": false },
+        { "field": "dateInterpretYearMax", "tab": "Date", "label": { "en": "Date interpret year max", "fr": "Année maximale d'interprétation des dates" }, "visible": true, "readOnly": false, "required": false },
+        { "field": "dateShortFormat", "tab": "Date", "label": { "en": "Date short format", "fr": "Format de date court" }, "visible": true, "readOnly": false, "required": false },
+        { "field": "dateSeparator", "tab": "Date", "label": { "en": "Date separator", "fr": "Séparateur de date" }, "visible": true, "readOnly": false, "required": false },
+        { "field": "dateLongFormat", "tab": "Date", "label": { "en": "Date long format", "fr": "Format de date long" }, "visible": true, "readOnly": false, "required": false },
+        { "field": "bypassErrors", "tab": "Common", "label": { "en": "Continue processing the other items of this type after an error", "fr": "Continuer le traitement des autres éléments de ce type après une erreur" }, "visible": true, "readOnly": false },
+        { "field": "userContext", "tab": "Common", "label": { "en": "Run in the logged-on user's security context", "fr": "Exécuter dans le contexte de sécurité de l'utilisateur connecté" }, "visible": true, "readOnly": false },
+        { "field": "removePolicy", "tab": "Common", "label": { "en": "Remove this item when it is no longer applied", "fr": "Supprimer cet élément lorsqu'il n'est plus appliqué" }, "visible": true, "readOnly": false },
+        { "field": "desc", "tab": "Common", "label": "Description", "visible": true, "readOnly": false, "required": false }
+      ]
+    },
+    "PreferenceTask": {
+      "tabs": [
+        { "tab": "General", "label": { "en": "General", "fr": "Général" } },
+        { "tab": "Settings", "label": { "en": "Settings", "fr": "Paramètres" } },
+        { "tab": "Schedule", "label": { "en": "Schedule", "fr": "Planification" } },
+        { "tab": "Common", "label": { "en": "Common", "fr": "Commun" } }
+      ],
+      "fields": [
+        { "field": "action", "tab": "General", "label": "Action", "visible": true, "readOnly": false, "required": false },
+        { "field": "name", "tab": "General", "label": { "en": "Name", "fr": "Nom" }, "visible": true, "readOnly": false },
+        { "field": "appName", "tab": "General", "label": { "en": "App name", "fr": "Nom de l'application" }, "visible": true, "readOnly": false },
+        { "field": "args", "tab": "General", "label": { "en": "Args", "fr": "Arguments" }, "visible": true, "readOnly": false, "required": false },
+        { "field": "startIn", "tab": "General", "label": { "en": "Start in", "fr": "Démarrer dans" }, "visible": true, "readOnly": false, "required": false },
+        { "field": "comment", "tab": "General", "label": { "en": "Comment", "fr": "Commentaire" }, "visible": true, "readOnly": false, "required": false },
+        { "field": "maxRunTime", "tab": "Settings", "label": { "en": "Max run time", "fr": "Durée d'exécution maximale" }, "visible": true, "readOnly": false, "required": false },
+        { "field": "runAs", "tab": "General", "label": { "en": "Run as", "fr": "Exécuter en tant que" }, "visible": true, "readOnly": false, "required": false },
+        { "field": "enabled", "tab": "General", "label": { "en": "Enabled", "fr": "Activé" }, "visible": true, "readOnly": false },
+        { "field": "deleteWhenDone", "tab": "Settings", "label": { "en": "Delete when done", "fr": "Supprimer une fois terminé" }, "visible": true, "readOnly": false },
+        { "field": "deadlineMinutes", "tab": "Settings", "label": { "en": "Deadline minutes", "fr": "Délai (minutes)" }, "visible": true, "readOnly": false, "required": false },
+        { "field": "startOnlyIfIdle", "tab": "Settings", "label": { "en": "Start only if idle", "fr": "Démarrer uniquement si l'ordinateur est inactif" }, "visible": true, "readOnly": false },
+        { "field": "stopOnIdleEnd", "tab": "Settings", "label": { "en": "Stop on idle end", "fr": "Arrêter si l'ordinateur n'est plus inactif" }, "visible": true, "readOnly": false },
+        { "field": "noStartIfOnBatteries", "tab": "Settings", "label": { "en": "No start if on batteries", "fr": "Ne pas démarrer si l'ordinateur est sur batterie" }, "visible": true, "readOnly": false },
+        { "field": "stopIfGoingOnBatteries", "tab": "Settings", "label": { "en": "Stop if going on batteries", "fr": "Arrêter si l'ordinateur passe sur batterie" }, "visible": true, "readOnly": false },
+        { "field": "systemRequired", "tab": "Settings", "label": { "en": "System required", "fr": "Réveiller l'ordinateur pour exécuter la tâche" }, "visible": true, "readOnly": false },
+        { "field": "Triggers", "tab": "Schedule", "label": { "en": "Triggers (Trigger elements)", "fr": "Déclencheurs (éléments Trigger)" }, "visible": true, "readOnly": false },
+        { "field": "bypassErrors", "tab": "Common", "label": { "en": "Continue processing the other items of this type after an error", "fr": "Continuer le traitement des autres éléments de ce type après une erreur" }, "visible": true, "readOnly": false },
+        { "field": "userContext", "tab": "Common", "label": { "en": "Run in the logged-on user's security context", "fr": "Exécuter dans le contexte de sécurité de l'utilisateur connecté" }, "visible": true, "readOnly": false },
+        { "field": "removePolicy", "tab": "Common", "label": { "en": "Remove this item when it is no longer applied", "fr": "Supprimer cet élément lorsqu'il n'est plus appliqué" }, "visible": true, "readOnly": false },
+        { "field": "desc", "tab": "Common", "label": "Description", "visible": true, "readOnly": false, "required": false }
+      ]
+    },
+    "PreferenceImmediateTask": {
+      "tabs": [
+        { "tab": "General", "label": { "en": "General", "fr": "Général" } },
+        { "tab": "Settings", "label": { "en": "Settings", "fr": "Paramètres" } },
+        { "tab": "Common", "label": { "en": "Common", "fr": "Commun" } }
+      ],
+      "fields": [
+        { "field": "name", "tab": "General", "label": { "en": "Name", "fr": "Nom" }, "visible": true, "readOnly": false },
+        { "field": "appName", "tab": "General", "label": { "en": "App name", "fr": "Nom de l'application" }, "visible": true, "readOnly": false },
+        { "field": "args", "tab": "General", "label": { "en": "Args", "fr": "Arguments" }, "visible": true, "readOnly": false, "required": false },
+        { "field": "startIn", "tab": "General", "label": { "en": "Start in", "fr": "Démarrer dans" }, "visible": true, "readOnly": false, "required": false },
+        { "field": "comment", "tab": "General", "label": { "en": "Comment", "fr": "Commentaire" }, "visible": true, "readOnly": false, "required": false },
+        { "field": "runAs", "tab": "General", "label": { "en": "Run as", "fr": "Exécuter en tant que" }, "visible": true, "readOnly": false, "required": false },
+        { "field": "enabled", "tab": "General", "label": { "en": "Enabled", "fr": "Activé" }, "visible": true, "readOnly": false },
+        { "field": "deleteWhenDone", "tab": "Settings", "label": { "en": "Delete when done", "fr": "Supprimer une fois terminé" }, "visible": true, "readOnly": false },
+        { "field": "maxRunTime", "tab": "Settings", "label": { "en": "Max run time", "fr": "Durée d'exécution maximale" }, "visible": true, "readOnly": false, "required": false },
+        { "field": "startOnlyIfIdle", "tab": "Settings", "label": { "en": "Start only if idle", "fr": "Démarrer uniquement si l'ordinateur est inactif" }, "visible": true, "readOnly": false },
+        { "field": "idleMinutes", "tab": "Settings", "label": { "en": "Idle minutes", "fr": "Minutes d'inactivité" }, "visible": true, "readOnly": false, "required": false },
+        { "field": "deadlineMinutes", "tab": "Settings", "label": { "en": "Deadline minutes", "fr": "Délai (minutes)" }, "visible": true, "readOnly": false, "required": false },
+        { "field": "stopOnIdleEnd", "tab": "Settings", "label": { "en": "Stop on idle end", "fr": "Arrêter si l'ordinateur n'est plus inactif" }, "visible": true, "readOnly": false },
+        { "field": "noStartIfOnBatteries", "tab": "Settings", "label": { "en": "No start if on batteries", "fr": "Ne pas démarrer si l'ordinateur est sur batterie" }, "visible": true, "readOnly": false },
+        { "field": "stopIfGoingOnBatteries", "tab": "Settings", "label": { "en": "Stop if going on batteries", "fr": "Arrêter si l'ordinateur passe sur batterie" }, "visible": true, "readOnly": false },
+        { "field": "systemRequired", "tab": "Settings", "label": { "en": "System required", "fr": "Réveiller l'ordinateur pour exécuter la tâche" }, "visible": true, "readOnly": false },
+        { "field": "action", "tab": "General", "label": "Action", "visible": true, "readOnly": false, "required": false },
+        { "field": "bypassErrors", "tab": "Common", "label": { "en": "Continue processing the other items of this type after an error", "fr": "Continuer le traitement des autres éléments de ce type après une erreur" }, "visible": true, "readOnly": false },
+        { "field": "userContext", "tab": "Common", "label": { "en": "Run in the logged-on user's security context", "fr": "Exécuter dans le contexte de sécurité de l'utilisateur connecté" }, "visible": true, "readOnly": false },
+        { "field": "removePolicy", "tab": "Common", "label": { "en": "Remove this item when it is no longer applied", "fr": "Supprimer cet élément lorsqu'il n'est plus appliqué" }, "visible": true, "readOnly": false },
+        { "field": "desc", "tab": "Common", "label": "Description", "visible": true, "readOnly": false, "required": false }
+      ]
+    },
+    "PreferenceTaskV2": {
+      "tabs": [
+        { "tab": "General", "label": { "en": "General", "fr": "Général" } },
+        { "tab": "Common", "label": { "en": "Common", "fr": "Commun" } }
+      ],
+      "fields": [
+        { "field": "action", "tab": "General", "label": "Action", "visible": true, "readOnly": false, "required": false },
+        { "field": "name", "tab": "General", "label": { "en": "Name", "fr": "Nom" }, "visible": true, "readOnly": false },
+        { "field": "runAs", "tab": "General", "label": { "en": "Run as", "fr": "Exécuter en tant que" }, "visible": true, "readOnly": false },
+        { "field": "logonType", "tab": "General", "label": { "en": "Logon type", "fr": "Type d'ouverture de session" }, "visible": true, "readOnly": false, "required": false },
+        { "field": "Task", "tab": "General", "label": { "en": "Task definition (Task Scheduler XML: triggers, actions, settings)", "fr": "Définition de la tâche (XML du Planificateur de tâches : déclencheurs, actions, paramètres)" }, "visible": true, "readOnly": false },
+        { "field": "bypassErrors", "tab": "Common", "label": { "en": "Continue processing the other items of this type after an error", "fr": "Continuer le traitement des autres éléments de ce type après une erreur" }, "visible": true, "readOnly": false },
+        { "field": "userContext", "tab": "Common", "label": { "en": "Run in the logged-on user's security context", "fr": "Exécuter dans le contexte de sécurité de l'utilisateur connecté" }, "visible": true, "readOnly": false },
+        { "field": "removePolicy", "tab": "Common", "label": { "en": "Remove this item when it is no longer applied", "fr": "Supprimer cet élément lorsqu'il n'est plus appliqué" }, "visible": true, "readOnly": false },
+        { "field": "desc", "tab": "Common", "label": "Description", "visible": true, "readOnly": false, "required": false }
+      ]
+    },
+    "PreferenceImmediateTaskV2": {
+      "tabs": [
+        { "tab": "General", "label": { "en": "General", "fr": "Général" } },
+        { "tab": "Common", "label": { "en": "Common", "fr": "Commun" } }
+      ],
+      "fields": [
+        { "field": "action", "tab": "General", "label": "Action", "visible": true, "readOnly": false, "required": false },
+        { "field": "name", "tab": "General", "label": { "en": "Name", "fr": "Nom" }, "visible": true, "readOnly": false },
+        { "field": "runAs", "tab": "General", "label": { "en": "Run as", "fr": "Exécuter en tant que" }, "visible": true, "readOnly": false },
+        { "field": "logonType", "tab": "General", "label": { "en": "Logon type", "fr": "Type d'ouverture de session" }, "visible": true, "readOnly": false, "required": false },
+        { "field": "Task", "tab": "General", "label": { "en": "Task definition (Task Scheduler XML: triggers, actions, settings)", "fr": "Définition de la tâche (XML du Planificateur de tâches : déclencheurs, actions, paramètres)" }, "visible": true, "readOnly": false },
+        { "field": "bypassErrors", "tab": "Common", "label": { "en": "Continue processing the other items of this type after an error", "fr": "Continuer le traitement des autres éléments de ce type après une erreur" }, "visible": true, "readOnly": false },
+        { "field": "userContext", "tab": "Common", "label": { "en": "Run in the logged-on user's security context", "fr": "Exécuter dans le contexte de sécurité de l'utilisateur connecté" }, "visible": true, "readOnly": false },
+        { "field": "removePolicy", "tab": "Common", "label": { "en": "Remove this item when it is no longer applied", "fr": "Supprimer cet élément lorsqu'il n'est plus appliqué" }, "visible": true, "readOnly": false },
+        { "field": "desc", "tab": "Common", "label": "Description", "visible": true, "readOnly": false, "required": false }
+      ]
+    },
+    "PreferenceNTService": {
+      "tabs": [
+        { "tab": "General", "label": { "en": "General", "fr": "Général" } },
+        { "tab": "Recovery", "label": { "en": "Recovery", "fr": "Récupération" } },
+        { "tab": "Common", "label": { "en": "Common", "fr": "Commun" } }
+      ],
+      "fields": [
+        { "field": "startupType", "tab": "General", "label": { "en": "Startup", "fr": "Démarrage" }, "visible": true, "readOnly": false, "required": false },
+        { "field": "serviceName", "tab": "General", "label": { "en": "Service name (LanmanServer...)", "fr": "Nom du service (LanmanServer...)" }, "visible": true, "readOnly": false },
+        { "field": "serviceAction", "tab": "General", "label": { "en": "Service action", "fr": "Action du service" }, "visible": true, "readOnly": false, "required": false },
+        { "field": "timeout", "tab": "General", "label": { "en": "Wait timeout if service is locked (seconds)", "fr": "Délai d'attente si le service est verrouillé (secondes)" }, "visible": true, "readOnly": false, "required": false },
+        { "field": "accountName", "tab": "General", "label": { "en": "Log on as (empty: no change)", "fr": "Ouvrir une session en tant que (vide : aucun changement)" }, "visible": true, "readOnly": false, "required": false },
+        { "field": "interact", "tab": "General", "label": { "en": "Allow service to interact with the desktop", "fr": "Autoriser le service à interagir avec le Bureau" }, "visible": true, "readOnly": false },
+        { "field": "firstFailure", "tab": "Recovery", "label": { "en": "First failure", "fr": "Première défaillance" }, "visible": true, "readOnly": false, "required": false },
+        { "field": "secondFailure", "tab": "Recovery", "label": { "en": "Second failure", "fr": "Deuxième échec" }, "visible": true, "readOnly": false, "required": false },
+        { "field": "thirdFailure", "tab": "Recovery", "label": { "en": "Subsequent failures", "fr": "Échecs suivants" }, "visible": true, "readOnly": false, "required": false },
+        { "field": "resetFailCountDelay", "tab": "Recovery", "label": { "en": "Reset fail count after (days)", "fr": "Réinitialiser le compteur des échecs après (jours)" }, "visible": true, "readOnly": false, "required": false },
+        { "field": "restartServiceDelay", "tab": "Recovery", "label": { "en": "Restart service after (minutes)", "fr": "Redémarrer le service après (minutes)" }, "visible": true, "readOnly": false, "required": false },
+        { "field": "program", "tab": "Recovery", "label": { "en": "Program to run on failure", "fr": "Programme à exécuter en cas d'échec" }, "visible": true, "readOnly": false, "required": false },
+        { "field": "args", "tab": "Recovery", "label": { "en": "Its parameters", "fr": "Ses paramètres" }, "visible": true, "readOnly": false, "required": false },
+        { "field": "bypassErrors", "tab": "Common", "label": { "en": "Continue processing the other items of this type after an error", "fr": "Continuer le traitement des autres éléments de ce type après une erreur" }, "visible": true, "readOnly": false },
+        { "field": "userContext", "tab": "Common", "label": { "en": "Run in the logged-on user's security context", "fr": "Exécuter dans le contexte de sécurité de l'utilisateur connecté" }, "visible": true, "readOnly": false },
+        { "field": "removePolicy", "tab": "Common", "label": { "en": "Remove this item when it is no longer applied", "fr": "Supprimer cet élément lorsqu'il n'est plus appliqué" }, "visible": true, "readOnly": false },
+        { "field": "desc", "tab": "Common", "label": "Description", "visible": true, "readOnly": false, "required": false }
+      ]
+    },
+    "PreferenceStartMenu": {
+      "tabs": [
+        { "tab": "General", "label": { "en": "General", "fr": "Général" } },
+        { "tab": "Common", "label": { "en": "Common", "fr": "Commun" } }
+      ],
+      "fields": [
+        { "field": "largeMFUIcons", "tab": "General", "label": { "en": "Large MFU icons", "fr": "Grandes icônes pour les programmes fréquemment utilisés" }, "visible": true, "readOnly": false },
+        { "field": "minMFU", "tab": "General", "label": { "en": "Min MFU", "fr": "Nombre minimal de programmes fréquents" }, "visible": true, "readOnly": false, "required": false },
+        { "field": "autoCascade", "tab": "General", "label": { "en": "Auto cascade", "fr": "Cascade automatique" }, "visible": true, "readOnly": false },
+        { "field": "notifyNewApps", "tab": "General", "label": { "en": "Notify new apps", "fr": "Signaler les nouveaux programmes" }, "visible": true, "readOnly": false },
+        { "field": "showControlPanel", "tab": "General", "label": { "en": "Show control panel", "fr": "Afficher le Panneau de configuration" }, "visible": true, "readOnly": false, "required": false },
+        { "field": "enableDragDrop", "tab": "General", "label": { "en": "Enable drag drop", "fr": "Activer le glisser-déplacer" }, "visible": true, "readOnly": false },
+        { "field": "startMenuFavorites", "tab": "General", "label": { "en": "Start menu favorites", "fr": "Favoris du menu Démarrer" }, "visible": true, "readOnly": false, "required": false },
+        { "field": "showHelp", "tab": "General", "label": { "en": "Show help", "fr": "Afficher l'aide" }, "visible": true, "readOnly": false },
+        { "field": "showMyComputer", "tab": "General", "label": { "en": "Show my computer", "fr": "Afficher Poste de travail" }, "visible": true, "readOnly": false, "required": false },
+        { "field": "showMyDocs", "tab": "General", "label": { "en": "Show my docs", "fr": "Afficher Mes documents" }, "visible": true, "readOnly": false, "required": false },
+        { "field": "showMyMusic", "tab": "General", "label": { "en": "Show my music", "fr": "Afficher Ma musique" }, "visible": true, "readOnly": false, "required": false },
+        { "field": "showNetPlaces", "tab": "General", "label": { "en": "Show net places", "fr": "Afficher Favoris réseau" }, "visible": true, "readOnly": false },
+        { "field": "showMyPics", "tab": "General", "label": { "en": "Show my pics", "fr": "Afficher Mes images" }, "visible": true, "readOnly": false, "required": false },
+        { "field": "showNetConn", "tab": "General", "label": { "en": "Show net conn", "fr": "Afficher les connexions réseau" }, "visible": true, "readOnly": false, "required": false },
+        { "field": "showPrinters", "tab": "General", "label": { "en": "Show printers", "fr": "Afficher les imprimantes" }, "visible": true, "readOnly": false },
+        { "field": "showRun", "tab": "General", "label": { "en": "Show run", "fr": "Afficher Exécuter" }, "visible": true, "readOnly": false },
+        { "field": "scrollPrograms", "tab": "General", "label": { "en": "Scroll programs", "fr": "Faire défiler les programmes" }, "visible": true, "readOnly": false },
+        { "field": "showSearch", "tab": "General", "label": { "en": "Show search", "fr": "Afficher Rechercher" }, "visible": true, "readOnly": false },
+        { "field": "showRecentDocs", "tab": "General", "label": { "en": "Show recent docs", "fr": "Afficher les documents récents" }, "visible": true, "readOnly": false, "required": false },
+        { "field": "clearStartDocsList", "tab": "General", "label": { "en": "Clear start docs list", "fr": "Effacer la liste des documents récents" }, "visible": true, "readOnly": false },
+        { "field": "cShowLogoff", "tab": "General", "label": { "en": "C show logoff", "fr": "Menu classique : afficher Fermer la session" }, "visible": true, "readOnly": false },
+        { "field": "cShowRun", "tab": "General", "label": { "en": "C show run", "fr": "Menu classique : afficher Exécuter" }, "visible": true, "readOnly": false },
+        { "field": "cEnableDragDrop", "tab": "General", "label": { "en": "C enable drag drop", "fr": "Menu classique : activer le glisser-déplacer" }, "visible": true, "readOnly": false },
+        { "field": "cCascadeControlPanel", "tab": "General", "label": { "en": "C cascade control panel", "fr": "Menu classique : développer le Panneau de configuration" }, "visible": true, "readOnly": false },
+        { "field": "cCascadeMyDocuments", "tab": "General", "label": { "en": "C cascade my documents", "fr": "Menu classique : développer Mes documents" }, "visible": true, "readOnly": false },
+        { "field": "cCascadeMyPictures", "tab": "General", "label": { "en": "C cascade my pictures", "fr": "Menu classique : développer Mes images" }, "visible": true, "readOnly": false },
+        { "field": "cCascadeNetworkConnections", "tab": "General", "label": { "en": "C cascade network connections", "fr": "Menu classique : développer Connexions réseau" }, "visible": true, "readOnly": false },
+        { "field": "cCascadePrinters", "tab": "General", "label": { "en": "C cascade printers", "fr": "Menu classique : développer Imprimantes" }, "visible": true, "readOnly": false },
+        { "field": "cScrollPrograms", "tab": "General", "label": { "en": "C scroll programs", "fr": "Menu classique : faire défiler Programmes" }, "visible": true, "readOnly": false },
+        { "field": "cPersonalized", "tab": "General", "label": { "en": "C personalized", "fr": "Menu classique : menus personnalisés" }, "visible": true, "readOnly": false },
+        { "field": "bypassErrors", "tab": "Common", "label": { "en": "Continue processing the other items of this type after an error", "fr": "Continuer le traitement des autres éléments de ce type après une erreur" }, "visible": true, "readOnly": false },
+        { "field": "userContext", "tab": "Common", "label": { "en": "Run in the logged-on user's security context", "fr": "Exécuter dans le contexte de sécurité de l'utilisateur connecté" }, "visible": true, "readOnly": false },
+        { "field": "removePolicy", "tab": "Common", "label": { "en": "Remove this item when it is no longer applied", "fr": "Supprimer cet élément lorsqu'il n'est plus appliqué" }, "visible": true, "readOnly": false },
+        { "field": "desc", "tab": "Common", "label": "Description", "visible": true, "readOnly": false, "required": false }
+      ]
+    },
+    "PreferenceStartMenuVista": {
+      "tabs": [
+        { "tab": "General", "label": { "en": "General", "fr": "Général" } },
+        { "tab": "Common", "label": { "en": "Common", "fr": "Commun" } }
+      ],
+      "fields": [
+        { "field": "minMFU", "tab": "General", "label": { "en": "Min MFU", "fr": "Nombre minimal de programmes fréquents" }, "visible": true, "readOnly": false, "required": false },
+        { "field": "showMyComputer", "tab": "General", "label": { "en": "Show my computer", "fr": "Afficher Poste de travail" }, "visible": true, "readOnly": false, "required": false },
+        { "field": "connectTo", "tab": "General", "label": { "en": "Connect to", "fr": "Se connecter à" }, "visible": true, "readOnly": false },
+        { "field": "showControlPanel", "tab": "General", "label": { "en": "Show control panel", "fr": "Afficher le Panneau de configuration" }, "visible": true, "readOnly": false, "required": false },
+        { "field": "defaultPrograms", "tab": "General", "label": { "en": "Default programs", "fr": "Programmes par défaut" }, "visible": true, "readOnly": false },
+        { "field": "showMyDocs", "tab": "General", "label": { "en": "Show my docs", "fr": "Afficher Mes documents" }, "visible": true, "readOnly": false, "required": false },
+        { "field": "enableContextMenu", "tab": "General", "label": { "en": "Enable context menu", "fr": "Activer le menu contextuel" }, "visible": true, "readOnly": false },
+        { "field": "showFavorites", "tab": "General", "label": { "en": "Show favorites", "fr": "Afficher les favoris" }, "visible": true, "readOnly": false },
+        { "field": "showGames", "tab": "General", "label": { "en": "Show games", "fr": "Afficher les jeux" }, "visible": true, "readOnly": false, "required": false },
+        { "field": "showHelp", "tab": "General", "label": { "en": "Show help", "fr": "Afficher l'aide" }, "visible": true, "readOnly": false },
+        { "field": "highlightNew", "tab": "General", "label": { "en": "Highlight new", "fr": "Mettre en surbrillance les nouveaux programmes" }, "visible": true, "readOnly": false },
+        { "field": "showMyMusic", "tab": "General", "label": { "en": "Show my music", "fr": "Afficher Ma musique" }, "visible": true, "readOnly": false, "required": false },
+        { "field": "showNetPlaces", "tab": "General", "label": { "en": "Show net places", "fr": "Afficher Favoris réseau" }, "visible": true, "readOnly": false },
+        { "field": "openSubMenus", "tab": "General", "label": { "en": "Open sub menus", "fr": "Ouvrir les sous-menus" }, "visible": true, "readOnly": false },
+        { "field": "personalFolders", "tab": "General", "label": { "en": "Personal folders", "fr": "Dossiers personnels" }, "visible": true, "readOnly": false, "required": false },
+        { "field": "showMyPics", "tab": "General", "label": { "en": "Show my pics", "fr": "Afficher Mes images" }, "visible": true, "readOnly": false },
+        { "field": "showPrinters", "tab": "General", "label": { "en": "Show printers", "fr": "Afficher les imprimantes" }, "visible": true, "readOnly": false },
+        { "field": "runCommand", "tab": "General", "label": { "en": "Run command", "fr": "Commande à exécuter" }, "visible": true, "readOnly": false },
+        { "field": "showSearch", "tab": "General", "label": { "en": "Show search", "fr": "Afficher Rechercher" }, "visible": true, "readOnly": false },
+        { "field": "searchCommunications", "tab": "General", "label": { "en": "Search communications", "fr": "Rechercher dans les communications" }, "visible": true, "readOnly": false },
+        { "field": "searchFavorites", "tab": "General", "label": { "en": "Search favorites", "fr": "Rechercher dans les favoris" }, "visible": true, "readOnly": false },
+        { "field": "searchFiles", "tab": "General", "label": { "en": "Search files", "fr": "Rechercher dans les fichiers" }, "visible": true, "readOnly": false, "required": false },
+        { "field": "searchPrograms", "tab": "General", "label": { "en": "Search programs", "fr": "Rechercher dans les programmes" }, "visible": true, "readOnly": false },
+        { "field": "trackProgs", "tab": "General", "label": { "en": "Track progs", "fr": "Suivre les programmes récents" }, "visible": true, "readOnly": false },
+        { "field": "sortAllPrograms", "tab": "General", "label": { "en": "Sort all programs", "fr": "Trier le menu Tous les programmes" }, "visible": true, "readOnly": false },
+        { "field": "systemAdmin", "tab": "General", "label": { "en": "System admin", "fr": "Outils d'administration" }, "visible": true, "readOnly": false, "required": false },
+        { "field": "useLargeIcons", "tab": "General", "label": { "en": "Use large icons", "fr": "Utiliser les grandes icônes" }, "visible": true, "readOnly": false },
+        { "field": "showRecentDocs", "tab": "General", "label": { "en": "Show recent docs", "fr": "Afficher les documents récents" }, "visible": true, "readOnly": false, "required": false },
+        { "field": "clearStartDocsList", "tab": "General", "label": { "en": "Clear start docs list", "fr": "Effacer la liste des documents récents" }, "visible": true, "readOnly": false },
+        { "field": "cShowAdminTools", "tab": "General", "label": { "en": "C show admin tools", "fr": "Menu classique : afficher Outils d'administration" }, "visible": true, "readOnly": false },
+        { "field": "cShowFavorites", "tab": "General", "label": { "en": "C show favorites", "fr": "Menu classique : afficher Favoris" }, "visible": true, "readOnly": false },
+        { "field": "cShowLogoff", "tab": "General", "label": { "en": "C show logoff", "fr": "Menu classique : afficher Fermer la session" }, "visible": true, "readOnly": false },
+        { "field": "cShowRun", "tab": "General", "label": { "en": "C show run", "fr": "Menu classique : afficher Exécuter" }, "visible": true, "readOnly": false },
+        { "field": "cEnableDragDrop", "tab": "General", "label": { "en": "C enable drag drop", "fr": "Menu classique : activer le glisser-déplacer" }, "visible": true, "readOnly": false },
+        { "field": "cCascadeControlPanel", "tab": "General", "label": { "en": "C cascade control panel", "fr": "Menu classique : développer le Panneau de configuration" }, "visible": true, "readOnly": false },
+        { "field": "cCascadeMyDocuments", "tab": "General", "label": { "en": "C cascade my documents", "fr": "Menu classique : développer Mes documents" }, "visible": true, "readOnly": false },
+        { "field": "cCascadeNetworkConnections", "tab": "General", "label": { "en": "C cascade network connections", "fr": "Menu classique : développer Connexions réseau" }, "visible": true, "readOnly": false },
+        { "field": "cCascadeMyPictures", "tab": "General", "label": { "en": "C cascade my pictures", "fr": "Menu classique : développer Mes images" }, "visible": true, "readOnly": false },
+        { "field": "cCascadePrinters", "tab": "General", "label": { "en": "C cascade printers", "fr": "Menu classique : développer Imprimantes" }, "visible": true, "readOnly": false },
+        { "field": "cScrollPrograms", "tab": "General", "label": { "en": "C scroll programs", "fr": "Menu classique : faire défiler Programmes" }, "visible": true, "readOnly": false },
+        { "field": "cSmallIcons", "tab": "General", "label": { "en": "C small icons", "fr": "Menu classique : petites icônes" }, "visible": true, "readOnly": false },
+        { "field": "cPersonalized", "tab": "General", "label": { "en": "C personalized", "fr": "Menu classique : menus personnalisés" }, "visible": true, "readOnly": false },
+        { "field": "bypassErrors", "tab": "Common", "label": { "en": "Continue processing the other items of this type after an error", "fr": "Continuer le traitement des autres éléments de ce type après une erreur" }, "visible": true, "readOnly": false },
+        { "field": "userContext", "tab": "Common", "label": { "en": "Run in the logged-on user's security context", "fr": "Exécuter dans le contexte de sécurité de l'utilisateur connecté" }, "visible": true, "readOnly": false },
+        { "field": "removePolicy", "tab": "Common", "label": { "en": "Remove this item when it is no longer applied", "fr": "Supprimer cet élément lorsqu'il n'est plus appliqué" }, "visible": true, "readOnly": false },
+        { "field": "desc", "tab": "Common", "label": "Description", "visible": true, "readOnly": false, "required": false }
+      ]
+    }
+  }
+}

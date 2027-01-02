@@ -45,17 +45,27 @@ function Start-PSGPOPolicyAnalyzerWindow {
     # The Policy Analyzer: its controls, state and functions in this scope (dot-sourced).
     . Initialize-PSGPOPolicyAnalyzerView
     $analyzerView.IsVisible = $true
-    if ($Directory) { $ui.subtitleTextBlock.Text = Get-PSGPOText 'GPOs and security baselines compared setting by setting - {0}' $Directory.DomainName }
-    if (-not @([GPOToolsUtility]::Policies).Count) {
-        $ui.subtitleTextBlock.Text = Get-PSGPOText 'No ADMX file loaded: the registry values are shown by their key, not by their policy (-PolicyDefinitions).'
+    function Update-AnalyzerSubtitle {
+        param([string]$DomainName)
+        $ui.subtitleTextBlock.Text = if (-not @([GPOToolsUtility]::Policies).Count) { Get-PSGPOText 'No ADMX file loaded: the registry values are shown by their key, not by their policy (-PolicyDefinitions).' }
+        else { Get-PSGPOText 'GPOs and security baselines compared setting by setting - {0}' $DomainName }
     }
+    if ($Directory -or -not @([GPOToolsUtility]::Policies).Count) { Update-AnalyzerSubtitle -DomainName $Directory.DomainName }
     Open-AnalyzerView -Folder $Path
 
+    # The bar of the connection: the domain of the GPOs compared and written, read when they are needed.
+    $connectionBar = Register-HMADConsoleConnection -Window $window -DomainParameters $analyzer.DomainParameters -Inline:([bool]$OnShown) -Contract @{
+        Directory = { $analyzer.Directory }
+        Change    = { param($Parameters) Switch-AnalyzerDirectory -Connection $Parameters; Update-AnalyzerSubtitle -DomainName $Parameters.DomainName }
+        # The GPO chosen there, or the name typed for a new one, is of the domain shown.
+        Busy      = { if ($analyzerApplyPanel.IsVisible -and $analyzer.Directory) { Get-PSGPOText 'A form is open: finish it, or cancel it, before another domain is shown.' } }
+        Lazy      = $true
+    }
     Show-PSGPOWindow -Window $window
 
     $onShownState = @{ Error = $null }
     if ($OnShown) {
-        $controls = @{ Window = $window; Analyzer = $analyzer } + $ui
+        $controls = @{ Window = $window; Connection = $connectionBar; Analyzer = $analyzer } + $ui
         foreach ($name in $analyzerControlNames) { $controls[$name] = Get-PSGPOAvaloniaControl $window $name }
         [Avalonia.Threading.Dispatcher]::UIThread.Post([System.Action] {
                 try { & $OnShown $controls } catch { $onShownState.Error = $_ } finally { $window.Close() }

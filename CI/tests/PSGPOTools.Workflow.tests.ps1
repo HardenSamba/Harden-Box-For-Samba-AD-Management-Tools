@@ -275,7 +275,7 @@ InModuleScope -ModuleName HMAD {
                 @{ Case = 'not used'; Exists = $true; Problem = 'the domain needs 99.0 at least'; Expected = '*is not used (the domain needs 99.0 at least)*unknown*' }
                 @{ Case = 'missing while the domain delegates the creation of GPOs'; Exists = $false; Problem = $null; Expected = '*delegates the creation of GPOs*dc1.contoso.com has no configuration of the domain*' }
             ) {
-                $script:PSGPOConfigurationState = @{ Directory = $Directory; Path = 'SYSVOL\contoso.com\PSGPOTools\Configuration.psd1'; Exists = $Exists; Override = @{}; Unknown = @{}; Problem = $Problem }
+                $script:PSGPOConfigurationState = @{ Directory = $Directory; Path = 'SYSVOL\contoso.com\HMAD\GroupPolicy.psd1'; Exists = $Exists; Override = @{}; Unknown = @{}; Problem = $Problem }
                 $Output = @(Update-PSGPODomainWorkflow -Connection ([pscustomobject]@{}) -Directory $Directory 3>&1)
                 "$Output" | Should -BeLike '*is unknown, no GPO can be created until it is fixed*'
                 $Directory.CanCreateGpo | Should -BeFalse -Because 'a GPO of a creator would apply at once'
@@ -298,7 +298,7 @@ InModuleScope -ModuleName HMAD {
             }
 
             It 'Does not create an empty configuration on a domain controller without it, when the domain delegates the creation of GPOs' {
-                Mock Use-PSGPODomainConfiguration { $script:PSGPOConfigurationState = @{ Directory = $Directory; Path = 'SYSVOL\contoso.com\PSGPOTools\Configuration.psd1'; Exists = $false; Override = @{}; Unknown = @{}; Problem = $null } }
+                Mock Use-PSGPODomainConfiguration { $script:PSGPOConfigurationState = @{ Directory = $Directory; Path = 'SYSVOL\contoso.com\HMAD\GroupPolicy.psd1'; Exists = $false; Override = @{}; Unknown = @{}; Problem = $null } }
                 Mock New-PSGPODirectoryConnection { [pscustomobject]@{} | Add-Member -MemberType ScriptMethod -Name Dispose -Value { } -PassThru }
                 Mock Save-PSGPODomainConfiguration { }
                 $Directory.IsDomainAdministrator = $true

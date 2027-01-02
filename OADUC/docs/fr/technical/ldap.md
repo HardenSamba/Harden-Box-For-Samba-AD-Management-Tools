@@ -45,6 +45,9 @@ quand l'émulateur PDC est injoignable, un avertissement le dit et le domaine es
 contrôleur de domaine joint. La configuration du domaine est écrite là où l'annuaire a été lu, et
 Samba ne réplique pas SYSVOL ([SYSVOL](sysvol.md)).
 
+`-DomainName` donne un autre domaine, dont les contrôleurs de domaine sont trouvés dans le DNS : voir
+[un domaine par son nom](https://hardensamba.github.io/Harden-Box-For-Samba-AD-Management-Tools/fr/technical/ldap/#un-domaine-par-son-nom).
+
 `PdcEmulator` garde le nom de l'émulateur PDC, et `IsPdcEmulator()` dit si l'annuaire a été lu
 depuis lui (oui aussi quand l'émulateur PDC n'est pas connu : rien ne dit qu'un autre l'est).
 `Get-OADUCDomainController` liste les contrôleurs du domaine (`userAccountControl` avec

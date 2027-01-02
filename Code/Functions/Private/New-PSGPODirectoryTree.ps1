@@ -56,7 +56,7 @@ function New-PSGPODirectoryTree {
         [Nullable[bool]]$ShowUnmanaged
     )
 
-    if ($null -eq $ShowUnmanaged) { $ShowUnmanaged = Test-PSGPOUnmanagedShown }
+    if ($null -eq $ShowUnmanaged) { $ShowUnmanaged = Test-PSGPOUnmanagedShown -Directory $Directory }
     $VisibleGpos = @(if ($ShowUnmanaged) { $Directory.Gpos } else { $Directory.GetVisibleGpos() })
     # A creator follows its own GPOs only, an approver every one (IsPendingFollowed).
     $Pending = @($VisibleGpos | Where-Object { $Directory.IsPendingFollowed($_) })

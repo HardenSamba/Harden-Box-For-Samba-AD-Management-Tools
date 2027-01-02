@@ -166,12 +166,18 @@ Initialize-PSGPOAuditShare -Path //fichiers.contoso.com/gpo-audit -Server dc.con
 ### 4. Les journaux des consoles, déplacés dedans
 
 Les modifications que les consoles écrivaient avant, dans le dossier `Audit` des sauvegardes de leur
-compte :
+compte. Les sauvegardes sont dans ses documents, dans `HMAD Backups` ou dans `PSGPOTools Backups`, le nom
+jusqu'à 1.0.0-preview4 :
 
 ```powershell
-Import-PSGPOAuditLog -Path "$HOME/PSGPOTools Backups/Audit" -WhatIf
-Import-PSGPOAuditLog -Path "$HOME/PSGPOTools Backups/Audit" -Remove
+$documents = [Environment]::GetFolderPath('MyDocuments')
+if (-not $documents) { $documents = $HOME }                   # Linux, un compte sans dossier Documents
+$logs = Get-Item "$documents/HMAD Backups/Audit", "$documents/PSGPOTools Backups/Audit" -ErrorAction Ignore
+$logs | ForEach-Object { Import-PSGPOAuditLog -Path $_ -WhatIf }
+$logs | ForEach-Object { Import-PSGPOAuditLog -Path $_ -Remove }
 ```
+
+Quand un autre dossier des sauvegardes a été choisi dans l'onglet **Historique**, donnez son `Audit` à `-Path`.
 
 Chaque modification va dans le fichier de son compte, de son ordinateur et de son mois, dans le
 dossier du tier de son compte ; une modification déjà présente n'est pas écrite deux fois, et
@@ -197,7 +203,7 @@ autre.
   (`AccountSid`, *Propriétaire différent* sinon), ou au compte qui l'a importée (`ImportedBy`). Les
   lignes écrites avant 0.1.15 sont *Non chaînées*.
 - **Rien de perdu** : la modification part d'abord au [journal du système](#le-journal-du-systeme-pour-un-siem),
-  puis au partage. Un partage injoignable garde la modification dans `audit-waiting.jsonl`, dans le
+  puis au partage. Un partage injoignable garde la modification dans `hgpm-audit-waiting.jsonl`, dans le
   dossier du [journal technique](#le-journal-technique), écrite avec la modification suivante (un
   avertissement dit combien attendent).
 - **Un fichier de son nom créé par quelqu'un d'autre** (un technicien du même tier peut créer un
@@ -330,7 +336,7 @@ C'est le journal de l'ordinateur et de son utilisateur, pas du domaine :
 
 | | |
 |---|---|
-| Où | `%LOCALAPPDATA%\PSGPOTools\Logs` (Windows), `~/.local/share/PSGPOTools/Logs` (Linux) |
+| Où | `%LOCALAPPDATA%\HMAD\Logs` (Windows), `~/.local/share/HMAD/Logs` (Linux) |
 | Fichiers | `hgpm-<aaaa-MM-jj>.log`, une entrée par ligne, ses détails en retrait dessous |
 | Quoi | `Log.Level` : `Error`, `Warning` (par défaut), `Information` (les commandes qui échouent), `Verbose` (chaque commande) |
 | Combien de temps | `Log.RetentionDays` jours (30), supprimés quand la console y écrit la première fois |

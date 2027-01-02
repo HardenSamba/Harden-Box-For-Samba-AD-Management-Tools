@@ -17,7 +17,8 @@ function Import-PSGPOAuditLog {
         are written. Run it with an account that writes every tier (an administrator of the
         domain), as the files go in the folders of the accounts that made the changes.
     .PARAMETER Path
-        The folder of the log to import (the folder Audit of the backups of an account).
+        The folder of the log to import (the folder Audit of the backups of an account: HMAD Backups in
+        its documents, or PSGPOTools Backups, the name until 1.0.0-preview4).
     .PARAMETER Destination
         The central log: Audit.Path of the configuration of the domain by default.
     .PARAMETER Remove
@@ -30,9 +31,9 @@ function Import-PSGPOAuditLog {
     .PARAMETER Credential
         Account to read the domain with, instead of the current identity.
     .EXAMPLE
-        Import-PSGPOAuditLog -Path "$HOME/PSGPOTools Backups/Audit" -WhatIf
+        Import-PSGPOAuditLog -Path "$HOME/Documents/HMAD Backups/Audit" -WhatIf
     .EXAMPLE
-        Import-PSGPOAuditLog -Path "$HOME/PSGPOTools Backups/Audit" -Server dc.hardenbox.labo -Remove
+        Import-PSGPOAuditLog -Path "$HOME/Documents/PSGPOTools Backups/Audit" -Server dc.hardenbox.labo -Remove
     .OUTPUTS
         PSGPOTools.AuditImport
     .LINK
@@ -71,7 +72,7 @@ function Import-PSGPOAuditLog {
         $Directory = Get-PSGPODirectory @read -ErrorAction Stop
     }
     Use-PSGPODomainConfiguration -Directory $Directory
-    if (-not $Destination) { $Destination = "$((Get-PSGPOConfigurationData).Audit.Path)".Trim() }
+    if (-not $Destination) { $Destination = "$((Get-PSGPOConfigurationData -Directory $Directory).Audit.Path)".Trim() }
     if (-not $Destination) { throw 'No central audit log: give -Destination, or set Audit.Path in the configuration of the domain.' }
 
     $files = @(Get-ChildItem -LiteralPath $source -File -Recurse -Filter '*.jsonl')

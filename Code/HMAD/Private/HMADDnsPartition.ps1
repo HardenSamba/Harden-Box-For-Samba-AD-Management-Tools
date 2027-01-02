@@ -17,7 +17,7 @@ function Get-HMADDnsPartitionAdvice {
     [CmdletBinding()]
     [OutputType([hashtable])]
     param(
-        # Server, Credential, UseSsl: those of Start-HMAD.
+        # Server, DomainName, Credential, UseSsl: those of Start-HMAD.
         [hashtable]$DomainParameters = @{}
     )
 
@@ -27,7 +27,9 @@ function Get-HMADDnsPartitionAdvice {
     # An account that may not write it has nothing to do about it.
     if (-not $missing.Count -or @($missing | Where-Object { -not $_.CanWrite }).Count) { return }
     $command = 'Repair-OADUCDnsPartition'
-    if ($DomainParameters.Server) { $command += " -Server $($DomainParameters.Server)" }
+    # A domain found by its name: the domain controller it was read from, which the command takes.
+    $server = if ($DomainParameters.Server) { $DomainParameters.Server } elseif ($DomainParameters.DomainName) { $directory.Server }
+    if ($server) { $command += " -Server $server" }
     if ($DomainParameters.UseSsl) { $command += ' -UseSsl' }
     if ($DomainParameters.Credential) { $command += ' -Credential (Get-Credential)' }
     @{

@@ -31,8 +31,22 @@ domaine. Donnez-lui le contrôleur de domaine quand il ne peut pas :
 Start-HMAD -Server dc.hardenbox.labo
 ```
 
+Pour un domaine dont l'ordinateur n'est pas membre, son nom suffit quand les serveurs DNS de
+l'ordinateur le connaissent :
+
+```powershell
+Start-HMAD -DomainName corp.contoso.com -Credential (Get-Credential) -UseSsl
+```
+
+HMAD trouve ses contrôleurs de domaine dans le DNS (les enregistrements `_ldap._tcp.dc._msdcs`) et le lit
+sur l'émulateur PDC, ou sur un autre quand il ne répond pas. Chaque commande d'un outil et
+`Get-PSGPODirectory` prennent aussi `-DomainName`.
+
+Une fois HMAD ouvert, **Modifier...** en haut de chaque outil choisit [un autre domaine ou un autre
+contrôleur de domaine](../features/start-hmad.md#change-the-domain).
+
 Quand le domaine ne peut pas être lu (pas de ticket, serveur injoignable…), la fenêtre s'ouvre
-quand même et dit pourquoi. Quand aucun domaine n'est trouvé, elle montre un annuaire d'exemple
+quand même et dit pourquoi ; **Modifier...** la connecte ailleurs. Quand aucun domaine n'est trouvé, elle montre un annuaire d'exemple
 sous un bandeau **environnement de démonstration**, pour découvrir la console hors ligne.
 
 Chaque outil est aussi une commande, qui l'ouvre dans sa propre fenêtre et prend les paramètres que
@@ -76,9 +90,9 @@ l'arborescence, et son info-bulle donne le dossier d'où viennent les fichiers A
 ![Les détails d'une GPO](../assets/screenshots/02-gpo-details.fr.png)
 
 - **À gauche** : le domaine, ses OU avec leurs liens de GPO (par ordre de lien),
-  **Group Policy Objects**, et **Deleted GPOs** (la corbeille, tirée des sauvegardes).
-- **À droite** : les détails de la sélection, et pour une GPO ses onglets **Settings** et
-  **History**.
+  **Objets de stratégie de groupe**, et **GPO supprimés** (la corbeille, tirée des sauvegardes).
+- **À droite** : les détails de la sélection, et pour une GPO ses onglets **Paramètres** et
+  **Historique**.
 - **Clic droit** : ce que vous pouvez faire à cet endroit, comme dans GPMC (créer et lier, lier une
   GPO existante, modifier, supprimer un lien, supprimer, restaurer, approuver…). Seul ce que votre
   compte a le droit de faire est proposé.

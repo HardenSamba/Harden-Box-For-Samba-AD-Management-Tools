@@ -17,6 +17,9 @@ function Start-PSGPOPasswordPolicyWindow {
         # Why the domain could not be read.
         [string]$StoreError,
 
+        # Server, DomainName, Credential, UseSsl: how the domain was read, for the bar of its connection.
+        [hashtable]$DomainParameters = @{},
+
         [ValidateSet('Policies', 'Resultant')]
         [string]$StartView = 'Policies',
 
@@ -45,6 +48,9 @@ function Start-PSGPOPasswordPolicyWindow {
     $red = [Avalonia.Media.SolidColorBrush]::new([Avalonia.Media.Color]::Parse('#D13438'))
     $green = [Avalonia.Media.SolidColorBrush]::new([Avalonia.Media.Color]::Parse('#107C10'))
 
+    # The password policies shown, and why they are not there: another domain can take their place.
+    # VersionItem: the version of HMAD, and whether a newer one is in the releases on GitHub.
+    $pso = @{ Store = $Store; StoreError = $StoreError; VersionItem = (Get-PSGPOVersionStatusItem).PSObject.BaseObject }
     # The editor of a PSO (New-PSGPOPasswordPolicyEditorWindow), one at a time, owned by the console.
     $editor = @{ Ui = $null }
     # The account shown in the Resultant Password Settings view.
@@ -89,7 +95,7 @@ function Start-PSGPOPasswordPolicyWindow {
         $ui.appliesToHeaderTextBlock.Text = Get-PSGPOText 'Directly Applies To ({0})' $Policy.AppliesTo.Count
         $ui.appliesToList.ItemsSource = @(foreach ($dn in $Policy.AppliesTo) {
                 $account = $null
-                try { $account = $Store.GetAccount($dn) } catch { Write-Verbose "The subject $dn cannot be read: $($_.Exception.Message)" }
+                try { $account = $pso.Store.GetAccount($dn) } catch { Write-Verbose "The subject $dn cannot be read: $($_.Exception.Message)" }
                 if ($account) { ConvertTo-PSGPOPasswordAccountRow -Account $account } else { ConvertTo-PSGPOPasswordAccountRow -DistinguishedName $dn }
             })
     }
@@ -97,12 +103,12 @@ function Start-PSGPOPasswordPolicyWindow {
     # The list of the PSOs, by order of priority, and the password policy of the domain.
     function Update-PolicyList {
         param([GPOToolsPasswordPolicy]$Select)
-        $rows = @(foreach ($policy in $Store.Policies) { ConvertTo-PSGPOPasswordPolicyRow -Policy $policy })
+        $rows = @(foreach ($policy in $pso.Store.Policies) { ConvertTo-PSGPOPasswordPolicyRow -Policy $policy })
         $ui.policiesList.ItemsSource = $rows
         $ui.policiesHeaderTextBlock.Text = Get-PSGPOText '{0} password settings objects, by order of priority (the lowest precedence first)' $rows.Count
         $ui.policiesEmptyTextBlock.IsVisible = -not $rows.Count
-        $ui.policiesEmptyTextBlock.Text = Get-PSGPOText 'No password settings object in {0}, or the account {1} cannot read them (by default, only the administrators of the domain do).' $Store.DomainName $Store.Account
-        $ui.domainPolicyTextBlock.Text = Get-PSGPOPasswordPolicySummary -Policy $Store.DomainPolicy
+        $ui.policiesEmptyTextBlock.Text = Get-PSGPOText 'No password settings object in {0}, or the account {1} cannot read them (by default, only the administrators of the domain do).' $pso.Store.DomainName $pso.Store.Account
+        $ui.domainPolicyTextBlock.Text = Get-PSGPOPasswordPolicySummary -Policy $pso.Store.DomainPolicy
         $selected = if ($Select) { $rows | Where-Object { [object]::ReferenceEquals($_.Policy, $Select) } | Select-Object -First 1 }
         $ui.policiesList.SelectedItem = $selected
         Show-Policy -Policy $(if ($selected) { $selected.Policy })
@@ -117,7 +123,7 @@ function Start-PSGPOPasswordPolicyWindow {
             Show-PolicyResult -Text (Get-PSGPOText 'Saved: {0}.' $Saved.Name)
             if ($resultant.Account) { Show-Resultant -Account $resultant.Account }
         }
-        $editor.Ui = New-PSGPOPasswordPolicyEditorWindow -Store $Store -Policy $Policy -OnSaved $saved
+        $editor.Ui = New-PSGPOPasswordPolicyEditorWindow -Store $pso.Store -Policy $Policy -OnSaved $saved
         $editor.Ui.Window.Show($window)
     }
 
@@ -129,7 +135,7 @@ function Start-PSGPOPasswordPolicyWindow {
         $ui.resultPanel.IsVisible = [bool]$Account
         if (-not $Account) { return }
         try {
-            $result = Resolve-PSGPOPasswordPolicy -Store $Store -Account $Account
+            $result = Resolve-PSGPOPasswordPolicy -Store $pso.Store -Account $Account
         } catch {
             $ui.resultPanel.IsVisible = $false
             $ui.resultEmptyTextBlock.IsVisible = $true
@@ -142,7 +148,7 @@ function Start-PSGPOPasswordPolicyWindow {
         $ui.appliedCaptionTextBlock.Text = Get-PSGPOText $(if ($Account.Kind -eq 'Group') { 'Password settings its members get through this group' } else { 'Resultant password settings' })
         $ui.appliedNameTextBlock.Text = if ($result.Settings -and $result.Settings.IsDefault) { Get-PSGPOText 'Default domain password policy' } else { $result.AppliedPolicy }
         $ui.appliedSourceTextBlock.Text = if ($result.Source -eq 'DomainController') {
-            Get-PSGPOText 'Given by the domain controller {0} (msDS-ResultantPSO).' $Store.Server
+            Get-PSGPOText 'Given by the domain controller {0} (msDS-ResultantPSO).' $pso.Store.Server
         } elseif ($Account.Kind -eq 'Group') {
             Get-PSGPOText 'For the members of the group that no closer password settings object concerns: one applied to them directly, or with a lower precedence through another group.'
         } else {
@@ -153,8 +159,8 @@ function Start-PSGPOPasswordPolicyWindow {
         $ui.resultSettingsList.ItemsSource = if ($result.Settings) { @(Get-PSGPOPasswordPolicySettingRow -Policy $result.Settings) } else {
             $row = [AvaloniaRegistryRow]::new(); $row.Key = Get-PSGPOText 'Settings'; $row.Value = Get-PSGPOText 'This account cannot read this password settings object.'; @($row)
         }
-        $ui.candidatesList.ItemsSource = @(foreach ($candidate in $result.Candidates) { ConvertTo-PSGPOPasswordCandidateRow -Candidate $candidate -Result $result -Store $Store })
-        $ui.groupRuleTextBlock.Text = if ($Store.GroupRule -eq 'Security') {
+        $ui.candidatesList.ItemsSource = @(foreach ($candidate in $result.Candidates) { ConvertTo-PSGPOPasswordCandidateRow -Candidate $candidate -Result $result -Store $pso.Store })
+        $ui.groupRuleTextBlock.Text = if ($pso.Store.GroupRule -eq 'Security') {
             Get-PSGPOText 'Samba AD: a password settings object applied to a group reaches its members through every security group but the built-in ones (Windows: global security groups only). One applied directly to a user wins over those of its groups; of several, the lowest precedence wins, then the smallest GUID.'
         } else {
             Get-PSGPOText 'A password settings object applied to a group reaches its members through global security groups only. One applied directly to a user wins over those of its groups; of several, the lowest precedence wins, then the smallest GUID.'
@@ -164,7 +170,7 @@ function Start-PSGPOPasswordPolicyWindow {
     function Invoke-IdentitySearch {
         $text = "$($ui.identitySearchTextBox.Text)".Trim()
         try {
-            $found = @($Store.FindAccounts($text))
+            $found = @($pso.Store.FindAccounts($text))
         } catch {
             $ui.identityStatusTextBlock.Text = Get-PSGPOText 'The domain is not searched: {0}' $_.Exception.GetBaseException().Message
             return
@@ -173,21 +179,71 @@ function Start-PSGPOPasswordPolicyWindow {
         $ui.identityStatusTextBlock.Text = if ($found.Count) { Get-PSGPOText '{0} users and groups found.' $found.Count } else { Get-PSGPOText 'No user or group found.' }
     }
 
-    # Refresh (F5): the PSOs read again; the selection stays.
-    function Invoke-StoreRefresh {
-        if (-not $Store) { return }
-        $selected = if ($ui.policiesList.SelectedItem) { $ui.policiesList.SelectedItem.Policy.DistinguishedName }
-        try {
-            $Store.Refresh()
-            # The forms of the domain too (Forms.json).
-            if ($Store.Directory) { $null = $script:HMADFormStateTable.Remove($Store.Directory) }
-        } catch {
-            Show-PolicyResult -Text (Get-PSGPOText 'The domain is not read again: {0}' $_.Exception.GetBaseException().Message) -Problem
-            return
+    # The domain, or why it is not there, and the status bar.
+    function Update-StoreHeader {
+        $store = $pso.Store
+        $ui.demoBanner.IsVisible = $store -and $store.IsDemonstration
+        $ui.errorBanner.IsVisible = [bool]$pso.StoreError
+        $ui.errorBannerTextBlock.Text = (Get-PSGPOText 'The domain could not be read.') + " $($pso.StoreError)"
+        $ui.identitySearchButton.IsEnabled = $ui.identitySearchTextBox.IsEnabled = [bool]$store
+        $ui.newPolicyButton.IsEnabled = $store -and $store.CanCreate
+        [Avalonia.Controls.ToolTip]::SetTip($ui.newPolicyButton, $null)
+        if ($store -and -not $store.CanCreate) {
+            [Avalonia.Controls.ToolTip]::SetTip($ui.newPolicyButton, (Get-PSGPOText 'The account {0} cannot create password settings objects in {1}.' $store.Account $store.DomainName))
+            [Avalonia.Controls.ToolTip]::SetShowOnDisabled($ui.newPolicyButton, $true)
         }
-        Update-PolicyList -Select ($Store.Policies | Where-Object DistinguishedName -EQ $selected | Select-Object -First 1)
+        $ui.refreshButton.IsEnabled = $store -is [GPOToolsLdapPasswordPolicyStore]
+        if ($store) { $ui.subtitleTextBlock.Text = Get-PSGPOText 'Fine-grained password policies of {0}' $store.DomainName }
+
+        # This computer, its addresses, its domain (as the GPO console), then the domain controller and
+        # the account the policies are read with.
+        $statusItems = [System.Collections.Generic.List[object]]::new()
+        # The objects themselves: a binding of Avalonia does not see the properties of a PSObject.
+        foreach ($item in @(Get-PSGPOStatusBarItem -Platform (Get-PSGPOPlatform))[0..2]) { $statusItems.Add($item.PSObject.BaseObject) }
+        $newItem = {
+            param($Icon, $Text, $ToolTip)
+            $item = [AvaloniaStatusItem]::new(); $item.IconData = Get-PSGPOIconData -Name $Icon; $item.Text = $Text; $item.ToolTip = if ($ToolTip) { $ToolTip } else { $Text }; $item
+        }
+        if ($store -is [GPOToolsLdapPasswordPolicyStore]) {
+            $statusItems.Add((& $newItem 'server' "DC $($store.Server) ($($store.ServerType))" (Get-PSGPOText 'Directory {0}' $store.Source)))
+            if ($store.Account) { $statusItems.Add((& $newItem 'person' (Get-PSGPOText 'Connected as {0}' $store.Account))) }
+        } elseif ($store) {
+            $statusItems.Add((& $newItem 'server' (Get-PSGPOText 'No domain controller: demonstration directory') (Get-PSGPOText 'No Active Directory or Samba AD domain was discovered: the directory shown is sample data.')))
+        } else {
+            $statusItems.Add((& $newItem 'server' (Get-PSGPOText 'Domain controller not reached') $pso.StoreError))
+        }
+        $statusItems.Add($pso.VersionItem)
+        $ui.statusBarList.ItemsSource = @($statusItems)
+    }
+
+    # Refresh (F5): the PSOs read again; the selection stays.
+    # -Connection: another domain, or another domain controller (the bar of the connection), in place of
+    # the one shown; it throws, and nothing changed, when it cannot be read.
+    function Invoke-StoreRefresh {
+        param([hashtable]$Connection)
+        if (-not $pso.Store -and -not $Connection) { return }
+        $selected = if ($ui.policiesList.SelectedItem) { $ui.policiesList.SelectedItem.Policy.DistinguishedName }
+        if ($Connection) {
+            $pso.Store = Connect-PSGPOPasswordPolicyStore @Connection
+            $pso.StoreError = $null
+            # The account chosen and those found are of the former domain.
+            $ui.identitiesList.ItemsSource = @()
+            $ui.identityStatusTextBlock.Text = ''
+            Show-Resultant -Account $null
+            Update-StoreHeader
+        } else {
+            try {
+                $pso.Store.Refresh()
+                # The forms of the domain too (Forms.json).
+                if ($pso.Store.Directory) { $null = $script:HMADFormStateTable.Remove($pso.Store.Directory) }
+            } catch {
+                Show-PolicyResult -Text (Get-PSGPOText 'The domain is not read again: {0}' $_.Exception.GetBaseException().Message) -Problem
+                return
+            }
+        }
+        Update-PolicyList -Select ($pso.Store.Policies | Where-Object DistinguishedName -EQ $selected | Select-Object -First 1)
         if ($resultant.Account) { Show-Resultant -Account $resultant.Account }
-        Show-PolicyResult -Text (Get-PSGPOText 'The domain is read again from {0}, at {1}.' $(if ($Store -is [GPOToolsLdapPasswordPolicyStore]) { $Store.Server } else { $Store.Source }) (Get-Date).ToString('T'))
+        Show-PolicyResult -Text (Get-PSGPOText 'The domain is read again from {0}, at {1}.' $(if ($pso.Store -is [GPOToolsLdapPasswordPolicyStore]) { $pso.Store.Server } else { $pso.Store.Source }) (Get-Date).ToString('T'))
     }
 
     # Theme: the one of the session, the same in every window (PSGPOTheme.ps1).
@@ -224,7 +280,7 @@ function Start-PSGPOPasswordPolicyWindow {
         $ui.deletePolicyPanel.IsVisible = $false
         if (-not $row) { return }
         try {
-            $Store.RemovePolicy($row.Policy)
+            $pso.Store.RemovePolicy($row.Policy)
         } catch {
             Show-PolicyResult -Text (Get-PSGPOText '{0} is not deleted: {1}' $row.Name $_.Exception.GetBaseException().Message) -Problem
             return
@@ -243,50 +299,24 @@ function Start-PSGPOPasswordPolicyWindow {
         Show-Resultant -Account $(if ($row) { $row.Account })
     })
 
-    # The domain, or why it is not there.
-    $ui.demoBanner.IsVisible = $Store -and $Store.IsDemonstration
-    $ui.errorBanner.IsVisible = [bool]$StoreError
-    $ui.errorBannerTextBlock.Text = (Get-PSGPOText 'The domain could not be read.') + " $StoreError"
-    foreach ($control in $ui.newPolicyButton, $ui.editPolicyButton, $ui.deletePolicyButton, $ui.refreshButton, $ui.identitySearchButton, $ui.identitySearchTextBox) { $control.IsEnabled = [bool]$Store }
-    if ($Store) {
-        $ui.subtitleTextBlock.Text = Get-PSGPOText 'Fine-grained password policies of {0}' $Store.DomainName
-        $ui.newPolicyButton.IsEnabled = $Store.CanCreate
-        if (-not $Store.CanCreate) {
-            [Avalonia.Controls.ToolTip]::SetTip($ui.newPolicyButton, (Get-PSGPOText 'The account {0} cannot create password settings objects in {1}.' $Store.Account $Store.DomainName))
-            [Avalonia.Controls.ToolTip]::SetShowOnDisabled($ui.newPolicyButton, $true)
-        }
-        $ui.refreshButton.IsEnabled = $Store -is [GPOToolsLdapPasswordPolicyStore]
-        Update-PolicyList
-    }
+    Update-StoreHeader
+    if ($pso.Store) { Update-PolicyList } else { Show-Policy -Policy $null }
     Show-Resultant -Account $null
     Show-View $StartView
 
-    # The status bar: this computer, its addresses, its domain (as the GPO console), then the
-    # domain controller and the account the policies are read with.
-    $statusItems = [System.Collections.Generic.List[object]]::new()
-    # The objects themselves: a binding of Avalonia does not see the properties of a PSObject.
-    foreach ($item in @(Get-PSGPOStatusBarItem -Platform (Get-PSGPOPlatform))[0..2]) { $statusItems.Add($item.PSObject.BaseObject) }
-    $newItem = {
-        param($Icon, $Text, $ToolTip)
-        $item = [AvaloniaStatusItem]::new(); $item.IconData = Get-PSGPOIconData -Name $Icon; $item.Text = $Text; $item.ToolTip = if ($ToolTip) { $ToolTip } else { $Text }; $item
+    # The bar of the connection: another domain, or another domain controller, in place of this one.
+    $connectionBar = Register-HMADConsoleConnection -Window $window -DomainParameters $DomainParameters -Inline:([bool]$OnShown) -Contract @{
+        # The directory the policies are read from; those of the sample have none.
+        Directory = { if ($pso.Store -is [GPOToolsLdapPasswordPolicyStore]) { $pso.Store.Directory } else { $pso.Store } }
+        Change    = { param($Parameters) Invoke-StoreRefresh -Connection $Parameters }
+        Busy      = { if ($ui.deletePolicyPanel.IsVisible) { Get-PSGPOText 'A form is open: finish it, or cancel it, before another domain is shown.' } }
     }
-    if ($Store -is [GPOToolsLdapPasswordPolicyStore]) {
-        $statusItems.Add((& $newItem 'server' "DC $($Store.Server) ($($Store.ServerType))" (Get-PSGPOText 'Directory {0}' $Store.Source)))
-        if ($Store.Account) { $statusItems.Add((& $newItem 'person' (Get-PSGPOText 'Connected as {0}' $Store.Account))) }
-    } elseif ($Store) {
-        $statusItems.Add((& $newItem 'server' (Get-PSGPOText 'No domain controller: demonstration directory') (Get-PSGPOText 'No Active Directory or Samba AD domain was discovered: the directory shown is sample data.')))
-    } else {
-        $statusItems.Add((& $newItem 'server' (Get-PSGPOText 'Domain controller not reached') $StoreError))
-    }
-    # Then the version of HMAD, and whether a newer one is in the releases on GitHub.
-    $statusItems.Add((Get-PSGPOVersionStatusItem).PSObject.BaseObject)
-    $ui.statusBarList.ItemsSource = @($statusItems)
 
     Show-PSGPOWindow -Window $window
 
     $onShownState = @{ Error = $null }
     if ($OnShown) {
-        $controls = @{ Window = $window; Store = $Store; Editor = $editor; Resultant = $resultant } + $ui
+        $controls = @{ Window = $window; Connection = $connectionBar; Pso = $pso; Editor = $editor; Resultant = $resultant } + $ui
         [Avalonia.Threading.Dispatcher]::UIThread.Post([System.Action] {
                 try { & $OnShown $controls } catch { $onShownState.Error = $_ } finally {
                     if ($editor.Ui -and $editor.Ui.Window.IsVisible) { $editor.Ui.Window.Close() }

@@ -216,19 +216,14 @@ function Start-OADUCSitesWindow {
 
     # Refresh (F5): the domain read again from its domain controller, then its sites; the node shown
     # stays.
+    # -Connection: another domain, or another domain controller (the bar of the connection), in place of
+    # the one shown; it throws, and nothing changed, when it cannot be read.
     function Invoke-SiteRefresh {
+        param([hashtable]$Connection)
         $key = if ($sites.Node) { $sites.Node.Tag.Key }
         $directory = $sites.Directory
-        if (-not $directory -or $directory -is [OADUCLdapDirectory]) {
-            $read = @{}
-            if ($directory) {
-                $read.Server = $directory.Server
-                if ($directory.Credential) { $read.Credential = $directory.Credential }
-                if ($directory.UseSsl) { $read.UseSsl = $true }
-                if ($directory.Port) { $read.Port = $directory.Port }
-            } else {
-                foreach ($name in $sites.DomainParameters.Keys) { $read[$name] = $sites.DomainParameters[$name] }
-            }
+        if ($Connection -or -not $directory -or $directory -is [OADUCLdapDirectory]) {
+            $read = if ($Connection) { $Connection } else { Get-HMADConnectionParameter -Directory $directory -DomainParameters $sites.DomainParameters }
             try {
                 $sites.Directory = Get-OADUCDirectory @read -ErrorAction Stop -WarningAction SilentlyContinue
                 $sites.DirectoryError = $null
@@ -236,9 +231,13 @@ function Start-OADUCSitesWindow {
             } catch {
                 $message = $_.Exception.GetBaseException().Message
                 Write-OADUCLogEntry -Level Error -Source 'Sites' -Message 'The domain cannot be read again.' -ErrorRecord $_
+                if ($Connection) { throw }
                 if (-not $directory) { $sites.DirectoryError = $message; Read-SiteTopology; Update-SiteHeader; Update-SiteTree; return }
                 Show-SiteStatus -Text (Get-OADUCText 'The domain could not be read again: {0}' $message) -Problem
                 return
+            }
+            if ($Connection) {
+                $sites.DomainParameters = $Connection
             }
         }
         Read-SiteTopology
@@ -247,6 +246,7 @@ function Start-OADUCSitesWindow {
         if (-not $sites.ReadError) {
             Show-SiteStatus -Text (Get-OADUCText 'The domain is read again from {0}, at {1}.' $(if ($sites.Directory -is [OADUCLdapDirectory]) { $sites.Directory.Server } else { $sites.Directory.Source }) (Get-Date).ToString('T'))
         }
+        Update-HMADConnectionBar -Bar $connectionBar
     }
 
     # What a menu acts on: Place, the kind of the node where new objects go; Kind and Item, the
@@ -490,6 +490,11 @@ function Start-OADUCSitesWindow {
     if ($Site -and $sites.Topology) {
         $found = @($sites.Topology.Sites | Where-Object { [string]::Equals($_.Name, $Site, [System.StringComparison]::OrdinalIgnoreCase) })[0]
         if ($found) { $null = Select-SiteNode -Key "Site|$($found.DistinguishedName)" }
+    }
+    # The bar of the connection: another domain, or another domain controller, in place of this one.
+    $connectionBar = Register-HMADConsoleConnection -Window $siteWindow -DomainParameters $sites.DomainParameters -Inline:([bool]$OnShown) -Contract @{
+        Directory = { $sites.Directory }
+        Change    = { param($Parameters) Invoke-SiteRefresh -Connection $Parameters }
     }
     Show-OADUCWindow -Window $siteWindow
 

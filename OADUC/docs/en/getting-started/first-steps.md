@@ -92,7 +92,8 @@ $domain.FindContainer('CN=Users,DC=hardenbox,DC=labo').CanCreate('user')   # may
 Without `-Server`, HMAD reads the domain from its PDC emulator, found by the computer itself when
 it is a domain controller, else through the domain of the computer (Windows, or `smb.conf` /
 `krb5.conf` on Linux). Give the domain controller by its DNS name when it cannot: Kerberos needs
-the name, not the IP address.
+the name, not the IP address. `-DomainName corp.contoso.com` reads another domain, whose domain
+controllers HMAD finds in the DNS, the PDC emulator first.
 
 - `-Credential` reads it with another account; on Linux, with `-UseSsl` (LDAPS): a password is
   never sent over plain LDAP.
@@ -128,8 +129,8 @@ Find-OADUCObject -Directory $domain -Name 'adm' -Type Group | Format-Table Name,
 properties of Active Directory Users and Computers show them for its kind: General, Account (its
 logon names and its options), Member Of (its primary group included), the Members of a group,
 Object... `-Advanced` adds the page Attributes: every attribute and its values. In the console, a
-double-click on an object, or **Properties** in the menu of the list, opens them in a window, its
-pages listed on the left.
+double-click on an object, or **Properties** in the menu of the list, opens them in a window, a
+tab for each page.
 
 ```powershell
 $sheet = Get-OADUCObjectProperty -Directory $domain -DistinguishedName "CN=Administrator,CN=Users,$($domain.Domain.DistinguishedName)"
@@ -178,8 +179,8 @@ Import-OADUCDirectory -Path (Join-Path (Split-Path (Get-Module HMAD).Path) 'OADU
 
 ## The configuration of the domain
 
-Reading the domain reads its configuration for the directory too: `Configuration.psd1` in
-`SYSVOL\<domain>\OADUC`, the same for every console of the domain, written by its administrators
+Reading the domain reads its configuration for the directory too: `Directory.psd1` in
+`SYSVOL\<domain>\HMAD`, the same for every console of the domain, written by its administrators
 only. It holds only the settings it changes; the others keep the defaults of the module.
 `Get-OADUCConfiguration` says where it is, whether it exists, and the values in use.
 

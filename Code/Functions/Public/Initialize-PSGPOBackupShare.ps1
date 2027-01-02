@@ -64,7 +64,7 @@ function Initialize-PSGPOBackupShare {
         $Directory = Get-PSGPODirectory @read -ErrorAction Stop
     }
     Use-PSGPODomainConfiguration -Directory $Directory
-    $configuration = Get-PSGPOConfigurationData
+    $configuration = Get-PSGPOConfigurationData -Directory $Directory
     if (-not $Path) { $Path = "$($configuration.Backup.Path)".Trim() }
     if (-not $Path) { throw 'No share: give -Path, or set Backup.Path in the configuration of the domain.' }
 

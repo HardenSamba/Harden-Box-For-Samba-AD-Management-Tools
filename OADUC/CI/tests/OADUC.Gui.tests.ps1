@@ -356,7 +356,7 @@ InModuleScope -ModuleName HMAD {
             }
         }
 
-        It 'Opens the properties of an object with a double-click: its pages on the left, its fields, its options, its groups' {
+        It 'Opens the properties of an object with a double-click: its pages above, its fields, its options, its groups' {
             $Directory = Import-OADUCDirectory -Path $SamplePath
             Start-OADUCUsersWindow -Directory $Directory -OnShown {
                 param($Ui)
@@ -373,8 +373,8 @@ InModuleScope -ModuleName HMAD {
                 (Get-OADUCAvaloniaControl $Properties 'propertiesNameTextBlock').Text | Should -Be 'Alice Martin'
                 (Get-OADUCAvaloniaControl $Properties 'propertiesTypeTextBlock').Text | Should -Be 'User'
                 $Tabs = Get-OADUCAvaloniaControl $Properties 'propertyTabs'
-                $Tabs.TabStripPlacement | Should -Be ([Avalonia.Controls.Dock]::Left) -Because 'the pages of an account would wrap on several rows above'
-                @($Tabs.Items.Header) | Should -Be @('General', 'Address', 'Account', 'Profile', 'Telephones', 'Organization', 'Member Of', 'Object', 'Attributes')
+                $Tabs.TabStripPlacement | Should -Be ([Avalonia.Controls.Dock]::Top) -Because 'as in Active Directory Users and Computers, on several rows when they do not fit'
+                @($Tabs.Items.Header) | Should -Be @('General', 'Address', 'Account', 'Profile', 'Telephones', 'Organization', 'Member Of', 'Object', 'Attribute Editor')
                 $Tabs.SelectedIndex | Should -Be 0
                 $Fields = (Get-TestPageControl $Tabs.Items[0])[0]
                 @($Fields.Children | Where-Object { $_ -is [Avalonia.Controls.TextBlock] -and $_ -isnot [Avalonia.Controls.SelectableTextBlock] } | ForEach-Object Text) | Should -Contain 'First name:'
@@ -415,7 +415,7 @@ InModuleScope -ModuleName HMAD {
                     $Properties = $Ui.Console.PropertyWindows[0]
                     $Properties.Title | Should -Be ("Propri$([char]0xE9)t$([char]0xE9)s de Domain Admins")
                     $Tabs = Get-OADUCAvaloniaControl $Properties 'propertyTabs'
-                    @($Tabs.Items.Header) | Should -Be @("G$([char]0xE9)n$([char]0xE9)ral", 'Membres', 'Membre de', "G$([char]0xE9)r$([char]0xE9) par", 'Objet', "S$([char]0xE9)curit$([char]0xE9)", 'Attributs')
+                    @($Tabs.Items.Header) | Should -Be @("G$([char]0xE9)n$([char]0xE9)ral", 'Membres', 'Membre de', "G$([char]0xE9)r$([char]0xE9) par", 'Objet', "S$([char]0xE9)curit$([char]0xE9)", "$([char]0xC9)diteur d'attributs")
                     $General = @((Get-TestPageControl $Tabs.Items[0])[0].Children | ForEach-Object Text)
                     $General | Should -Contain ("Nom du groupe (ant$([char]0xE9)rieur $([char]0xE0) Windows 2000) :")
                     $General | Should -Contain ("S$([char]0xE9)curit$([char]0xE9)")
@@ -1400,7 +1400,7 @@ InModuleScope -ModuleName HMAD {
                 & $Ui.ShowProperties @($Ui.objectGrid.ItemsSource | Where-Object Name -EQ 'Workstations')[0] 'Delegation'
                 $Properties = @($Ui.Console.PropertyWindows)[-1]
                 $Tabs = Get-OADUCAvaloniaControl $Properties 'propertyTabs'
-                @($Tabs.Items.Header) | Should -Be @('General', 'Managed By', 'Object', 'Delegation', 'Attributes')
+                @($Tabs.Items.Header) | Should -Be @('General', 'Managed By', 'Object', 'Delegation', 'Attribute Editor')
                 $State = $Properties.Tag
                 $Page = $State.Delegation
                 $Page.Loaded | Should -BeTrue -Because 'the page shown first'
@@ -2373,7 +2373,7 @@ InModuleScope -ModuleName HMAD {
                 $Window = $Ui.Dns.EditorWindow
                 $Zone = $Window.Tag.Ui
                 @($Window.Title, $Zone.zoneSerialTextBlock.Text, $Zone.zonePrimaryTextBox.Text, $Zone.zoneNameServersTextBlock.Text) | Should -Be @(
-                    '2.0.10.in-addr.arpa Properties', 'Serial number: 1', 'dc01.corp.contoso.com', 'Name servers: dc01.corp.contoso.com')
+                    '2.0.10.in-addr.arpa Properties', 'Serial number: 1', 'dc01.corp.contoso.com', 'dc01.corp.contoso.com')
                 # Its Security page: the entries it inherits from the partition of the DNS.
                 $Zone.zoneTabs.SelectedItem = $Zone.zoneSecurityTab
                 $Security = $Window.Tag.Security
@@ -3291,7 +3291,7 @@ InModuleScope -ModuleName HMAD {
                 $Properties = $Ui.Editor.EditorWindow
                 $Properties.Title | Should -Be 'Properties of Lyon'
                 $Properties.Tag.Editable | Should -BeFalse
-                @($Properties.Tag.Ui.propertyTabs.Items | ForEach-Object { $_.Header }) | Should -Be @('Attributes', 'Security')
+                @($Properties.Tag.Ui.propertyTabs.Items | ForEach-Object { $_.Header }) | Should -Be @('Attribute Editor', 'Security')
                 $Properties.Close()
 
                 # The schema, made in memory when it is opened.
@@ -3389,7 +3389,7 @@ InModuleScope -ModuleName HMAD {
             Start-OADUCConfigurationConsole -Directory $Directory -OnShown {
                 param($Ui)
                 $Ui.Window.Title | Should -Be 'Configuration of the domain'
-                $Ui.pathTextBlock.Text | Should -BeLike 'For every console of the domain: SYSVOL\corp.contoso.com\OADUC\Configuration.psd1 (*).'
+                $Ui.pathTextBlock.Text | Should -BeLike 'For every console of the domain: SYSVOL\corp.contoso.com\HMAD\Directory.psd1 (*).'
                 @($Ui.saveButton.IsEnabled, $Ui.noSettingTextBlock.IsVisible, $Ui.settingPanel.IsVisible) | Should -Be @($true, $true, $false)
                 $Rows = @($Ui.settingsList.ItemsSource)
                 @($Rows.Key) | Should -Not -Contain 'Delegation.Roles' -Because 'the console Delegation defines the roles'
@@ -3440,7 +3440,7 @@ InModuleScope -ModuleName HMAD {
                 $Ui.statusTextBlock.Text | Should -Be 'Log.RetentionDays taken out of the configuration of the domain: its default applies. Not saved yet.'
                 $Ui.Config.Dirty | Should -BeTrue
                 Invoke-Click $Ui.saveButton
-                $Ui.statusTextBlock.Text | Should -BeLike 'Saved: SYSVOL\corp.contoso.com\OADUC\Configuration.psd1*'
+                $Ui.statusTextBlock.Text | Should -BeLike 'Saved: SYSVOL\corp.contoso.com\HMAD\Directory.psd1*'
                 $Ui.Config.Dirty | Should -BeFalse
                 $Ui.settingKeyTextBlock.Text | Should -Be 'Log.RetentionDays' -Because 'the setting stays selected'
             }
@@ -3701,6 +3701,23 @@ InModuleScope -ModuleName HMAD {
             }
         }
 
+        It 'Reads the log of the former folder with the one of the account, when it could not be moved there' {
+            Mock Get-OADUCPlatform { [OADUCPlatform]@{ ComputerName = 'pc'; OperatingSystem = 'Windows' } }
+            Mock Get-HMADFormerPath { $Log } -ParameterFilter { $Path -eq 'Audit' }
+            $Data = $env:OADUC_DATA_PATH
+            try {
+                $env:OADUC_DATA_PATH = $null
+                Start-OADUCAuditLogWindow -OnShown {
+                    param($Ui)
+                    Invoke-UiLoop -Until { $Ui.auditFolderTextBox.Text }
+                    $Ui.auditFolderTextBox.Text | Should -Be (Join-Path (Get-HMADUserRoot -Kind Data) 'HMAD' 'Audit')
+                    Test-Path -LiteralPath $Ui.auditFolderTextBox.Text | Should -BeFalse
+                    @($Ui.auditGrid.ItemsSource).Count | Should -Be 3
+                    $Ui.auditStatusTextBlock.Text | Should -BeNullOrEmpty -Because 'there is an audit log'
+                }
+            } finally { $env:OADUC_DATA_PATH = $Data }
+        }
+
         It 'Opens from Show-OADUCAuditLog, its folder resolved' {
             Mock Start-OADUCAuditLogWindow { }
             Push-Location $TestDrive
@@ -3857,6 +3874,32 @@ InModuleScope -ModuleName HMAD {
             $State.Ticks | Should -BeGreaterThan 20 -Because 'the window answers meanwhile'
         }
 
+        It 'Gives back what the operation after a cancelled one returns' {
+            $State = @{ Results = [System.Collections.Generic.List[string]]::new(); Failed = $null; Ticks = 0; Window = $null; Left = 2 }
+            Invoke-TestOperationWindow -State $State -Start {
+                # Each one started by the end of the one before, as a console does.
+                $State.Next = {
+                    Start-OADUCWindowOperation -Worker $Worker -ScriptBlock { 'given' } -Done {
+                        param($Result)
+                        $State.Results.Add("$Result")
+                        $State.Left--
+                        if ($State.Left) { & $State.Next } else { $State.Window.Close() }
+                    } -Failed { param($ErrorRecord) $State.Failed = $ErrorRecord; $State.Window.Close() }
+                }
+                Start-OADUCWindowOperation -Worker $Worker -ScriptBlock { Start-Sleep -Seconds 120 } -Done { } -Failed { param($ErrorRecord) $State.Failed = $ErrorRecord; $State.Window.Close() } -Cancelled { & $State.Next }
+                $State.Stopper = [Avalonia.Threading.DispatcherTimer]::new()
+                $State.Stopper.Interval = [TimeSpan]::FromMilliseconds(200)
+                $State.Stopper.Add_Tick({
+                        if (-not $Worker.Operation -or -not $Worker.Operation.Started) { return }
+                        $State.Stopper.Stop()
+                        Stop-OADUCWindowOperation -Worker $Worker
+                    })
+                $State.Stopper.Start()
+            }
+            $State.Failed | Should -BeNullOrEmpty
+            $State.Results | Should -Be @('given', 'given')
+        }
+
         It 'Closes a window without waiting for what its worker runs' {
             $Own = New-OADUCWindowWorker
             # Its import asks the runspace of the test for the classes: it answers between two commands.
@@ -3867,6 +3910,35 @@ InModuleScope -ModuleName HMAD {
             $Clock = [System.Diagnostics.Stopwatch]::StartNew()
             Remove-OADUCWindowWorker -Worker $Own
             $Clock.ElapsedMilliseconds | Should -BeLessThan 1500
+        }
+
+        It 'Gives the worker the configuration of the domain it works on, not the one in use in the window' {
+            $State = @{ Result = $null; Failed = $null; Ticks = 0; Window = $null }
+            $Saved = Get-OADUCConfigurationState
+            $First = [OADUCLdapDirectory]::new('contoso.com', 'DC=contoso,DC=com', 'dc1.contoso.com', 'Samba AD')
+            $Second = [OADUCLdapDirectory]::new('fabrikam.com', 'DC=fabrikam,DC=com', 'dc1.fabrikam.com', 'Samba AD')
+            try {
+                foreach ($Each in $First, $Second) {
+                    Set-OADUCConfigurationState -Directory $Each -State @{ Directory = $null; Path = 'x'; Exists = $true; Override = @{ Audit = @{ Path = "/srv/$($Each.DomainName)" } }; Unknown = @{}; Problem = $null }
+                }
+                # The page of the second domain is the one shown.
+                Use-OADUCDomainConfiguration -Directory $Second
+                Invoke-TestOperationWindow -State $State -Start {
+                    Start-OADUCWindowOperation -Worker $Worker -ArgumentList $First, $Second -ScriptBlock {
+                        param($One, $Two)
+                        Get-OADUCAuditPath -Directory $One
+                        Get-OADUCAuditPath -Directory $Two
+                        Get-OADUCAuditPath
+                        # A clone: what the worker changes is not changed in the window.
+                        (Get-OADUCConfigurationState -Directory $One).Problem = 'Changed by the worker'
+                    } -Done { param($Result) $State.Result = $Result; $State.Window.Close() } -Failed { param($ErrorRecord) $State.Failed = $ErrorRecord; $State.Window.Close() }
+                }
+                (Get-OADUCConfigurationState -Directory $First).Problem | Should -BeNullOrEmpty
+            } finally {
+                Set-OADUCConfigurationState -State $Saved
+            }
+            $State.Failed | Should -BeNullOrEmpty
+            $State.Result | Should -Be @('/srv/contoso.com', '/srv/fabrikam.com', '/srv/contoso.com')
         }
 
         It 'Gives the error of the operation' {

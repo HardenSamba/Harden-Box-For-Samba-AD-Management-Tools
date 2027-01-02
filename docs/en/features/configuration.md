@@ -4,7 +4,7 @@ The configuration of the Group Policy in HMAD is **the one of the domain**, the 
 of the domain:
 
 ```text
-\\<domain controller>\SYSVOL\<domain>\PSGPOTools\Configuration.psd1
+\\<domain controller>\SYSVOL\<domain>\HMAD\GroupPolicy.psd1
 ```
 
 - Only the **administrators of the domain** can write it: SYSVOL lets Authenticated Users read
@@ -12,15 +12,18 @@ of the domain:
 - There is **no configuration of the user**, and no local file says where it is: the console reads
   it from the domain controller it reads the domain from.
 - **It is created at the first start of the console by an administrator of the domain**, empty:
-  every setting has its default. It then holds only the settings it changes; the others keep the
+  every setting has its default. It is created on the PDC emulator only: on another domain controller, the
+  one of the domain may not be copied yet. It then holds only the settings it changes; the others keep the
   default of the module (`Resources/Configuration.psd1`, every setting commented).
 - The console knows an administrator of the domain by its groups (tokenGroups): Domain Admins or
   Enterprise Admins, found by their SID whatever their name in the language of the domain
   controller, or Administrators.
 - It is read as data (`Import-PowerShellDataFile`), never run. A file that cannot be read or holds
   a wrong value is reported, and the defaults apply.
+- Until 1.0.0-preview4, it was `SYSVOL\<domain>\PSGPOTools\Configuration.psd1`, still read while the new
+  file is not there: [`Move-HMADConfiguration`](../getting-started/installation.md#update-from-older) moves it.
 
-The tools of the directory have a configuration of their own (`SYSVOL\<domain>\OADUC`), read and changed
+The tools of the directory have a configuration of their own, `Directory.psd1` in the same folder, read and changed
 in the tool **Configuration** of [Start-HMAD](start-hmad.md): see
 [its settings](https://hardensamba.github.io/Harden-Box-For-Samba-AD-Management-Tools/directory/en/reference/configuration/).
 

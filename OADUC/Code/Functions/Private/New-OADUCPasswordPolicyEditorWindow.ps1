@@ -1,11 +1,12 @@
 <#
     The window of a fine-grained password policy (PSO), as "Create Password Settings" and the
-    properties of a PSO in the Active Directory Administrative Center: its name and precedence, the
-    password settings ("Enforce..." boxes: unchecked, no minimum, no history, a password that never
-    expires, no lockout), the protection from accidental deletion, the description, and the users and
-    groups it directly applies to (searched in the domain). OK checks the settings, then creates or
-    changes the PSO (the store of the directory: the domain controller, the add-ons, the audit log);
-    the window stays open with the reason when it is refused. From the PSO Manager of HMAD.
+    properties of a PSO in the Active Directory Administrative Center, a tab for each of its sections:
+    Password Settings (its name and precedence, the length, the history, the protection from accidental
+    deletion, the description), Password age, Account lockout ("Enforce..." boxes: unchecked, no minimum,
+    no history, a password that never expires, no lockout) and Directly Applies To (the users and groups,
+    searched in the domain). OK checks the settings, then creates or changes the PSO (the store of the
+    directory: the domain controller, the add-ons, the audit log); the window stays open with the reason
+    when it is refused. From the PSO Manager of HMAD.
 #>
 
 function Get-OADUCPasswordPolicyEditorXaml {
@@ -16,7 +17,7 @@ function Get-OADUCPasswordPolicyEditorXaml {
     @"
 <Window xmlns='https://github.com/avaloniaui'
         xmlns:x='http://schemas.microsoft.com/winfx/2006/xaml'
-        Title='Password Settings' Width='1000' Height='860' MinWidth='760' MinHeight='560'
+        Title='Password Settings' Width='880' Height='690' MinWidth='620' MinHeight='480'
         WindowStartupLocation='CenterOwner'
         Background='{DynamicResource BackgroundBrush}'
         Name='PasswordPolicyEditorWindow'>
@@ -32,12 +33,11 @@ $(Get-OADUCWindowResourceXaml)
             </StackPanel>
         </Grid>
 
-        <ScrollViewer Grid.Row='1' Margin='0,12,0,12'>
-            <StackPanel Spacing='16' Margin='0,0,16,0'>
-                <Grid ColumnDefinitions='*,24,*'>
-                    <!-- Password Settings -->
-                    <StackPanel Grid.Column='0' Spacing='8'>
-                        <TextBlock Text='Password Settings' FontSize='15' FontWeight='SemiBold'/>
+        <!-- The sections of the Administrative Center, a tab each -->
+        <TabControl Grid.Row='1' Name='editorSettingsTabs' Classes='form' Margin='0,12,0,12'>
+            <TabItem Name='editorSettingsTab' Header='Password Settings' Tag='Password Settings'>
+                <ScrollViewer>
+                    <StackPanel Spacing='8' Margin='0,8,16,0'>
                         <TextBlock Text='Name:'/>
                         <TextBox Name='editorNameTextBox'/>
                         <TextBlock Text='Precedence:'/>
@@ -58,10 +58,11 @@ $(Get-OADUCWindowResourceXaml)
                         <TextBlock Text='Description:'/>
                         <TextBox Name='editorDescriptionTextBox' AcceptsReturn='True' TextWrapping='Wrap' Height='64'/>
                     </StackPanel>
-
-                    <!-- Password age and lockout -->
-                    <StackPanel Grid.Column='2' Spacing='8'>
-                        <TextBlock Text='Password age options:' FontSize='15' FontWeight='SemiBold'/>
+                </ScrollViewer>
+            </TabItem>
+            <TabItem Name='editorAgeTab' Header='Password age' Tag='Password age'>
+                <ScrollViewer>
+                    <StackPanel Spacing='8' Margin='0,8,16,0'>
                         <CheckBox Name='editorEnforceMinAgeCheckBox' Content='Enforce minimum password age'/>
                         <Grid ColumnDefinitions='*,Auto' Margin='28,0,0,0'>
                             <TextBlock Text='User cannot change the password within (days):' TextWrapping='Wrap' VerticalAlignment='Center' Margin='0,0,8,0'/>
@@ -72,7 +73,13 @@ $(Get-OADUCWindowResourceXaml)
                             <TextBlock Text='User must change the password after (days):' TextWrapping='Wrap' VerticalAlignment='Center' Margin='0,0,8,0'/>
                             <NumericUpDown Grid.Column='1' Name='editorMaxAgeUpDown' Minimum='1' Maximum='999' Increment='1' FormatString='0' Width='130'/>
                         </Grid>
-                        <CheckBox Name='editorEnforceLockoutCheckBox' Content='Enforce account lockout policy:' Margin='0,8,0,0'/>
+                    </StackPanel>
+                </ScrollViewer>
+            </TabItem>
+            <TabItem Name='editorLockoutTab' Header='Account lockout' Tag='Account lockout'>
+                <ScrollViewer>
+                    <StackPanel Spacing='8' Margin='0,8,16,0'>
+                        <CheckBox Name='editorEnforceLockoutCheckBox' Content='Enforce account lockout policy:'/>
                         <StackPanel Name='editorLockoutPanel' Spacing='8' Margin='28,0,0,0'>
                             <Grid ColumnDefinitions='*,Auto'>
                                 <TextBlock Text='Number of failed logon attempts allowed:' TextWrapping='Wrap' VerticalAlignment='Center' Margin='0,0,8,0'/>
@@ -82,7 +89,7 @@ $(Get-OADUCWindowResourceXaml)
                                 <TextBlock Text='Reset failed logon attempts count after (mins):' TextWrapping='Wrap' VerticalAlignment='Center' Margin='0,0,8,0'/>
                                 <NumericUpDown Grid.Column='1' Name='editorObservationUpDown' Minimum='1' Maximum='99999' Increment='1' FormatString='0' Width='130'/>
                             </Grid>
-                            <TextBlock Text='Account will be locked out'/>
+                            <TextBlock Name='editorLockoutTextBlock' Text='Account will be locked out'/>
                             <Grid ColumnDefinitions='*,Auto'>
                                 <RadioButton Name='editorLockForDurationRadio' GroupName='lockout' Content='For a duration of (mins):' Margin='0,0,8,0'/>
                                 <NumericUpDown Grid.Column='1' Name='editorDurationUpDown' Minimum='1' Maximum='99999' Increment='1' FormatString='0' Width='130'/>
@@ -92,16 +99,15 @@ $(Get-OADUCWindowResourceXaml)
                             </RadioButton>
                         </StackPanel>
                     </StackPanel>
-                </Grid>
-
-                <!-- Directly Applies To -->
-                <Border Padding='12' CornerRadius='6' BorderThickness='1' BorderBrush='{DynamicResource BorderBrush}'>
-                    <StackPanel Spacing='8'>
-                        <TextBlock Text='Directly Applies To' FontSize='15' FontWeight='SemiBold'/>
+                </ScrollViewer>
+            </TabItem>
+            <TabItem Name='editorAppliesToTab' Header='Directly Applies To' Tag='Directly Applies To'>
+                <ScrollViewer>
+                    <StackPanel Spacing='8' Margin='0,8,16,0'>
                         <TextBlock Name='editorGroupRuleTextBlock' FontSize='12' TextWrapping='Wrap' Foreground='{DynamicResource SecondaryTextBrush}'/>
                         <Grid ColumnDefinitions='*,16,*'>
                             <StackPanel Grid.Column='0' Spacing='6'>
-                                <ListBox Name='editorSubjectsList' Height='170' SelectionMode='Multiple'>
+                                <ListBox Name='editorSubjectsList' Height='300' SelectionMode='Multiple'>
                                     <ListBox.ItemTemplate>
                                         <DataTemplate>
                                             <StackPanel>
@@ -118,7 +124,7 @@ $(Get-OADUCWindowResourceXaml)
                                     <TextBox Grid.Column='0' Name='editorSubjectSearchTextBox' Watermark='Search a user or a group...'/>
                                     <Button Grid.Column='1' Name='editorSubjectSearchButton' Content='Search' Margin='8,0,0,0'/>
                                 </Grid>
-                                <ListBox Name='editorSubjectResultsList' Height='128' SelectionMode='Multiple'>
+                                <ListBox Name='editorSubjectResultsList' Height='262' SelectionMode='Multiple'>
                                     <ListBox.ItemTemplate>
                                         <DataTemplate>
                                             <StackPanel>
@@ -132,9 +138,9 @@ $(Get-OADUCWindowResourceXaml)
                             </StackPanel>
                         </Grid>
                     </StackPanel>
-                </Border>
-            </StackPanel>
-        </ScrollViewer>
+                </ScrollViewer>
+            </TabItem>
+        </TabControl>
 
         <Grid Grid.Row='2' ColumnDefinitions='*,Auto'>
             <TextBlock Name='editorErrorTextBlock' TextWrapping='Wrap' VerticalAlignment='Center' Foreground='#C42B1C' Margin='0,0,12,0'/>
@@ -163,6 +169,7 @@ function New-OADUCPasswordPolicyEditorWindow {
     Set-OADUCWindowIcon -Window $editor
     Register-OADUCThemeWindow -Window $editor
     $ui = Get-OADUCAvaloniaNamedControl -Root $editor -Xaml $xaml
+    Initialize-HMADFormTab -Tabs $ui.editorSettingsTabs
 
     $isNew = -not $Policy
     $source = if ($Policy) { $Policy } else { [OADUCPasswordPolicy]::NewDefault() }
@@ -225,13 +232,13 @@ function New-OADUCPasswordPolicyEditorWindow {
         $ui.editorEnforceLockoutCheckBox, $ui.editorLockForDurationRadio, $ui.editorLockUntilUnlockRadio) {
         $box.add_IsCheckedChanged({ param($control) Update-OADUCPasswordPolicyEditorEnabled -State (Get-OADUCWindowState -Control $control) })
     }
-    $ui.editorSubjectSearchButton.Add_Click({ param($control) Invoke-OADUCPasswordPolicyEditorSearch -State ([Avalonia.Controls.TopLevel]::GetTopLevel($control).Tag) })
+    $ui.editorSubjectSearchButton.Add_Click({ param($control) Invoke-OADUCPasswordPolicyEditorSearch -State (Get-OADUCWindowState -Control $control) })
     $ui.editorSubjectSearchTextBox.add_KeyDown({
             param($control, $e)
-            if ($e.Key -eq [Avalonia.Input.Key]::Enter) { Invoke-OADUCPasswordPolicyEditorSearch -State ([Avalonia.Controls.TopLevel]::GetTopLevel($control).Tag); $e.Handled = $true }
+            if ($e.Key -eq [Avalonia.Input.Key]::Enter) { Invoke-OADUCPasswordPolicyEditorSearch -State (Get-OADUCWindowState -Control $control); $e.Handled = $true }
         })
-    $ui.editorSubjectAddButton.Add_Click({ param($control) Add-OADUCPasswordPolicyEditorSubject -State ([Avalonia.Controls.TopLevel]::GetTopLevel($control).Tag) })
-    $ui.editorSubjectRemoveButton.Add_Click({ param($control) Remove-OADUCPasswordPolicyEditorSubject -State ([Avalonia.Controls.TopLevel]::GetTopLevel($control).Tag) })
+    $ui.editorSubjectAddButton.Add_Click({ param($control) Add-OADUCPasswordPolicyEditorSubject -State (Get-OADUCWindowState -Control $control) })
+    $ui.editorSubjectRemoveButton.Add_Click({ param($control) Remove-OADUCPasswordPolicyEditorSubject -State (Get-OADUCWindowState -Control $control) })
     $ui.editorOkButton.Add_Click({ param($control) Invoke-OADUCPasswordPolicyEditorOk -State ([Avalonia.Controls.TopLevel]::GetTopLevel($control).Tag) })
     $ui.editorCancelButton.Add_Click({ param($control) [Avalonia.Controls.TopLevel]::GetTopLevel($control).Close() })
     # The form as the domain wants it (Forms.json).
@@ -337,7 +344,11 @@ function Invoke-OADUCPasswordPolicyEditorOk {
     if ($problem) { $ui.editorErrorTextBlock.Text = $problem; return }
     $changed = Get-OADUCPasswordPolicyEditorPolicy -State $State
     $problems = @(Test-OADUCPasswordPolicy -Policy $changed -Localized)
-    if ($problems.Count) { $ui.editorErrorTextBlock.Text = $problems -join ' '; return }
+    if ($problems.Count) {
+        $ui.editorErrorTextBlock.Text = $problems -join ' '
+        Show-HMADFormControl -Control (Get-HMADPasswordSettingControl -Ui $ui -Policy $changed -Prefix 'editor')
+        return
+    }
     try {
         $State.Saved = if ($State.Policy) { $State.Store.SetPolicy($State.Policy, $changed) } else { $State.Store.NewPolicy($changed) }
     } catch {

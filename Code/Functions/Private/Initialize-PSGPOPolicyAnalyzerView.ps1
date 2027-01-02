@@ -39,9 +39,7 @@ function Initialize-PSGPOPolicyAnalyzerView {
     function Get-AnalyzerDefaultFolder {
         $saved = (Get-PSGPOUserSetting).PolicyAnalyzerPath
         if ($saved) { return $saved }
-        $documents = [Environment]::GetFolderPath([Environment+SpecialFolder]::MyDocuments)
-        if (-not $documents) { $documents = $HOME }
-        Join-Path $documents 'PolicyAnalyzer'
+        Join-Path (Get-HMADUserRoot -Kind Documents) 'PolicyAnalyzer'
     }
 
     # $GpoCount: the GPOs chosen, those without any setting of a rule set included (a file only
@@ -69,16 +67,30 @@ function Initialize-PSGPOPolicyAnalyzerView {
         if ($analyzer.Directory) { return $analyzer.Directory }
         $read = @{}
         if ($analyzer.DomainParameters) { $read = $analyzer.DomainParameters }
-        if (-not $read.Server -and -not (Get-PSGPOPlatform).DomainName) {
-            $analyzerGposErrorTextBlock.Text = Get-PSGPOText 'No domain: this computer is not in a domain, and no domain controller was given (-Server).'
+        if (-not $read.Server -and -not $read.DomainName -and -not (Get-PSGPOPlatform).DomainName) {
+            $analyzerGposErrorTextBlock.Text = Get-PSGPOText 'No domain: this computer is not in a domain. Choose one with Change..., at the top.'
             return
         }
         try {
             $analyzer.Directory = Get-PSGPODirectory @read -ErrorAction Stop -WarningAction SilentlyContinue
+            Update-HMADConnectionBar -Bar $connectionBar
         } catch {
             $analyzerGposErrorTextBlock.Text = Get-PSGPOText 'The domain could not be read: {0}' $_.Exception.GetBaseException().Message
         }
         $analyzer.Directory
+    }
+
+    # Another domain, or another domain controller (the bar of the connection): read when GPOs are asked
+    # for; the sets already added stay, those of the former domain too.
+    function Switch-AnalyzerDirectory {
+        param([Parameter(Mandatory)] [hashtable]$Connection)
+        Hide-AnalyzerForm
+        $analyzer.Directory = $null
+        $analyzer.DomainParameters = $Connection
+        $analyzer.Soms = @()
+        $analyzerGposErrorTextBlock.Text = ''
+        $analyzerGposList.ItemsSource = $null
+        $analyzerApplyGpoComboBox.ItemsSource = $null
     }
 
     # The .PolicyRules files of the folder, read again; the sets added (GPOs, GPMC backups) are kept,
@@ -208,6 +220,8 @@ function Initialize-PSGPOPolicyAnalyzerView {
         $analyzerGposSomComboBox.SelectedIndex = if ($labels.Count) { 0 } else { -1 }
         Update-AnalyzerGposMode
         $analyzerGposPanel.IsVisible = $true
+        # What is in a scroll viewer takes the focus once it is laid out.
+        $analyzerGposPanel.UpdateLayout()
         $analyzerGposFilterTextBox.Focus()
     }
 
@@ -302,7 +316,7 @@ function Initialize-PSGPOPolicyAnalyzerView {
                 # The backups of HMAD at first: the central ones for Tier 0 (Backup.Path), else those
                 # of the account; nothing when the share is not reached (not mounted on Linux).
                 $analyzerFilePathTextBox.Text = try {
-                    if (Test-PSGPOBackupAllowed -Directory $analyzer.Directory) { Get-PSGPODefaultBackupPath } else { Get-PSGPOLocalBackupPath }
+                    if (Test-PSGPOBackupAllowed -Directory $analyzer.Directory) { Get-PSGPODefaultBackupPath -Directory $analyzer.Directory } else { Get-PSGPOLocalBackupPath }
                 } catch { '' }
                 $analyzerFileConfirmButton.Content = Get-PSGPOText 'Add'
             }

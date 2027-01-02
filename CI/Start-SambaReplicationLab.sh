@@ -76,6 +76,9 @@ done
 
 # Samba started, and what it says when one of its ports does not listen.
 start() {
+    # Samba took its own address, the one of resolv.conf, as its forwarder: a name it does not know
+    # went round to itself until no query was answered any more.
+    in_dc "$1" sed -i '/^[[:space:]]*dns forwarder[[:space:]]*=/d' /etc/samba/smb.conf
     in_dc "$1" samba -D
     local port
     for port in 53 88 135 389 445; do

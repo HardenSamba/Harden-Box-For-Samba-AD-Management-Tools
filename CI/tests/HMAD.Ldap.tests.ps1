@@ -6,6 +6,10 @@
 # (with a Kerberos ticket on Linux). They write in one organizational unit only, made then deleted: OU=HMAD Tests at the root of
 # the domain, or OU=HMAD Tests below the unit HMAD_TEST_OU gives (its distinguished name); and GPOs
 # named 'HMAD Tests *', linked to that unit and to a site made then deleted, HMAD-Tests-<process>.
+# The files of the folder HMAD of SYSVOL are written and deleted only in a domain that has none of them,
+# nor those of the former folders PSGPOTools and OADUC; a configuration without any setting, as HMAD
+# makes it, is put aside then put back. Only on the PDC emulator of the domain of this computer: the
+# commands write there without -Server, and Samba does not replicate SYSVOL.
 #   PSGPOTOOLS_TEST_LDAP_SERVER=dc.hardenbox.labo PSGPOTOOLS_TEST_LDAP_WRITE=1 HMAD_TEST_OU='OU=Lab,DC=hardenbox,DC=labo' \
 #       pwsh -File CI/Invoke-Tests.ps1 -Path CI/tests/HMAD.Ldap.tests.ps1
 BeforeDiscovery {
@@ -417,5 +421,107 @@ Describe 'The commands of GroupPolicy against a domain controller' -Skip:(-not $
         $Names.Count | Should -Be 2
         $Names["$($Group.SID)"] | Should -Be "$($Domain.NetBIOSName)\hmad-gp-apply"
         $Names["$($Domain.DomainSID)-512"] | Should -BeLike "$($Domain.NetBIOSName)\*"
+    }
+}
+
+Describe 'The files of the folder HMAD of a domain controller' -Skip:(-not $Run) {
+    BeforeAll {
+        $Directory = Get-OADUCDirectory -Server $env:PSGPOTOOLS_TEST_LDAP_SERVER
+        $Domain = $Directory.DomainName
+        # A file of SYSVOL as this domain controller has it: $null when it is not there.
+        $Read = { param($Path) InModuleScope HMAD -Parameters @{ Directory = $Directory; Path = "$Domain\$Path" } { Read-OADUCSysvolItem -Directory $Directory -Share 'SYSVOL' -Path $Path } }
+        $Write = {
+            param($Path, $Content)
+            $Bytes = $Content
+            if ($Content -is [string]) { $Bytes = [System.Text.Encoding]::UTF8.GetBytes($Content) }
+            InModuleScope HMAD -Parameters @{ Directory = $Directory; Path = $Path; Bytes = $Bytes } { Write-OADUCSysvolItem -Directory $Directory -Share 'SYSVOL' -Base $Directory.DomainName -Path $Path -Bytes $Bytes }
+        }
+        $Delete = { param($Path) InModuleScope HMAD -Parameters @{ Directory = $Directory; Path = "$Domain\$Path" } { Remove-OADUCSysvolItem -Directory $Directory -Share 'SYSVOL' -Path $Path } }
+        $Text = { param($Path) $Bytes = & $Read $Path; if ($null -ne $Bytes) { [System.Text.Encoding]::UTF8.GetString($Bytes) } }
+        $Files = 'HMAD\Forms.json', 'HMAD\GroupPolicy.psd1', 'HMAD\Directory.psd1', 'PSGPOTools\Configuration.psd1', 'OADUC\Configuration.psd1'
+        # Why nothing is written here; then the files put aside, by their path: their bytes, as they are.
+        $Kept = InModuleScope HMAD -Parameters @{ Directory = $Directory; Files = $Files } {
+            $Target = (Get-HMADTargetDirectory -Directory (Get-HMADCommandDirectory)).Server
+            if ($Target -ne $Directory.Server) { return @{ Why = "the commands write on $Target without -Server, not on $($Directory.Server)" } }
+            $Aside = @{}
+            $There = @(foreach ($File in $Files) {
+                    $Bytes = Read-OADUCSysvolItem -Directory $Directory -Share 'SYSVOL' -Path "$($Directory.DomainName)\$File"
+                    if ($null -eq $Bytes) { continue }
+                    if ($File -like '*.psd1' -and (Test-HMADEmptyConfiguration -Bytes $Bytes)) { $Aside[$File] = $Bytes } else { $File }
+                })
+            @{ Aside = $Aside; Why = $(if ($There) { "the domain has files of its own: $($There -join ', ')" }) }
+        }
+        $Why = $Kept.Why
+        if ($Why -and $env:GITHUB_ACTIONS) { throw "These tests must run here, and $Why" }
+        # From here the files are those of these tests: a domain not read to the end keeps its own.
+        $Ours = -not $Why
+        if ($Ours) { foreach ($File in @($Kept.Aside.Keys)) { & $Delete $File } }
+        $Form = Join-Path $TestDrive 'Forms.json'
+        $NewForm = { param($Label) Set-Content -LiteralPath $Form -Encoding utf8 -Value (@{ version = 1; forms = @{ NewUser = @{ fields = @(@{ attribute = 'description'; label = @{ en = $Label } }) } } } | ConvertTo-Json -Depth 8) }
+        $Former = "@{`n    Log = @{ RetentionDays = 31 }`n}`n"
+    }
+    BeforeEach { if ($Why) { Set-ItResult -Skipped -Because $Why } }
+    AfterAll {
+        # Every file, whatever another one answers.
+        $Left = @(if ($Ours) {
+                foreach ($File in $Files) {
+                    try {
+                        if ($Kept.Aside.ContainsKey($File)) { & $Write $File $Kept.Aside[$File] } elseif ($null -ne (& $Read $File)) { & $Delete $File }
+                    } catch { "$File ($($_.Exception.GetBaseException().Message))" }
+                }
+            })
+        if ($Left) { throw "To put back by hand in the SYSVOL of $($Directory.Server) (no file, or a configuration without any setting): $($Left -join '; ')" }
+    }
+
+    It 'Writes the forms on the PDC emulator, or on the domain controller asked for, reads them back and deletes them' {
+        & $NewForm 'First'
+        (Test-HMADForm -Path $Form | Where-Object { -not $_.IsValid }) | Should -BeNullOrEmpty
+        Import-HMADForm -Path $Form -WhatIf
+        & $Read 'HMAD\Forms.json' | Should -BeNullOrEmpty -Because '-WhatIf writes nothing'
+        Import-HMADForm -Path $Form -Confirm:$false
+        & $Text 'HMAD\Forms.json' | Should -Be ([System.IO.File]::ReadAllText($Form))
+        & $NewForm 'Second'
+        Import-HMADForm -Path $Form -Server $env:PSGPOTOOLS_TEST_LDAP_SERVER -Confirm:$false
+        & $Text 'HMAD\Forms.json' | Should -Be ([System.IO.File]::ReadAllText($Form))
+        $Copy = Join-Path $TestDrive 'Copy.json'
+        $null = Export-HMADForm -Path $Copy -Server $env:PSGPOTOOLS_TEST_LDAP_SERVER
+        [System.IO.File]::ReadAllBytes($Copy) | Should -Be ([System.IO.File]::ReadAllBytes($Form))
+        Remove-HMADForm -Confirm:$false
+        & $Read 'HMAD\Forms.json' | Should -BeNullOrEmpty
+    }
+
+    It 'Writes the configuration in the folder HMAD' {
+        InModuleScope HMAD -Parameters @{ Directory = $Directory } {
+            Save-OADUCDomainConfiguration -Directory $Directory -Values @{ 'Log.RetentionDays' = 31 } -Confirm:$false
+        }
+        & $Text 'HMAD\Directory.psd1' | Should -BeLike '*RetentionDays*31*'
+        & $Read 'OADUC\Configuration.psd1' | Should -BeNullOrEmpty
+        & $Delete 'HMAD\Directory.psd1'
+    }
+
+    It 'Moves the configuration of the former folders to the folder HMAD, and deletes these folders' {
+        & $Write 'PSGPOTools\Configuration.psd1' $Former
+        & $Write 'OADUC\Configuration.psd1' $Former
+        InModuleScope HMAD -Parameters @{ Directory = $Directory } { Use-OADUCDomainConfiguration -Directory $Directory -Force }
+        $Directory.GetConfigurationPath() | Should -Be "\\$($Directory.Server)\SYSVOL\$Domain\OADUC\Configuration.psd1" -Because 'the former file is read while the new one is not there'
+        (Move-HMADConfiguration -WhatIf).State | Should -Be 'Skipped', 'Skipped'
+        & $Text 'OADUC\Configuration.psd1' | Should -Be $Former
+        $Moved = @(Move-HMADConfiguration -Confirm:$false)
+        $Moved.State | Should -Be 'Moved', 'Moved' -Because "$($Moved.Message)"
+        $Moved.Message | Should -Be '', ''
+        & $Text 'HMAD\GroupPolicy.psd1' | Should -Be $Former
+        & $Text 'HMAD\Directory.psd1' | Should -Be $Former
+        foreach ($Folder in 'PSGPOTools', 'OADUC') { & $Read "$Folder\Configuration.psd1" | Should -BeNullOrEmpty }
+        (Move-HMADConfiguration -Confirm:$false).State | Should -Be 'AlreadyThere', 'AlreadyThere'
+    }
+
+    It 'Keeps the new file when the former one has another content, and replaces it with -Force' {
+        & $Write 'HMAD\Directory.psd1' "@{`n    Log = @{ RetentionDays = 32 }`n}`n"
+        & $Write 'OADUC\Configuration.psd1' $Former
+        @(Move-HMADConfiguration -Confirm:$false | Where-Object Name -EQ 'Directory.psd1').State | Should -Be 'Conflict'
+        & $Text 'HMAD\Directory.psd1' | Should -BeLike '*32*'
+        @(Move-HMADConfiguration -Force -Confirm:$false | Where-Object Name -EQ 'Directory.psd1').State | Should -Be 'Moved'
+        & $Text 'HMAD\Directory.psd1' | Should -Be $Former
+        & $Read 'OADUC\Configuration.psd1' | Should -BeNullOrEmpty
     }
 }

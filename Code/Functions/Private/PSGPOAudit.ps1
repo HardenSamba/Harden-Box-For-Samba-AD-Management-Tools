@@ -124,9 +124,9 @@ function Export-PSGPOAuditLogCsv {
 function Get-PSGPOAuditPath {
     [CmdletBinding()]
     [OutputType([string])]
-    param()
+    param([AllowNull()] [GPOToolsDirectory]$Directory)
 
-    $path = "$((Get-PSGPOConfigurationData).Audit.Path)".Trim()
+    $path = "$((Get-PSGPOConfigurationData -Directory $Directory).Audit.Path)".Trim()
     if ($path) { return $path }
     # The folder of the account, not the central backups (Tier 0 only).
     Join-Path (Get-PSGPOLocalBackupPath) 'Audit'
@@ -154,7 +154,7 @@ function Get-PSGPOAuditFileName {
         [Parameter(Mandatory)] [datetime]$Time
     )
 
-    if (-not "$((Get-PSGPOConfigurationData).Audit.Path)".Trim()) { return '{0}-{1}.jsonl' -f ($Directory.DomainName -replace '[^\w.-]', '_'), $Time.ToString('yyyy-MM', [cultureinfo]::InvariantCulture) }
+    if (-not "$((Get-PSGPOConfigurationData -Directory $Directory).Audit.Path)".Trim()) { return '{0}-{1}.jsonl' -f ($Directory.DomainName -replace '[^\w.-]', '_'), $Time.ToString('yyyy-MM', [cultureinfo]::InvariantCulture) }
     Get-PSGPOAuditCentralFileName -Tier $Directory.AuditTier -Domain $Directory.DomainName -Time $Time `
         -Account $(if ($Directory.Account) { $Directory.Account } else { [Environment]::UserName }) -Computer ([Environment]::MachineName)
 }
@@ -221,7 +221,7 @@ function Get-PSGPOAuditAccountTier {
     $token = Get-PSGPOAccountGroupSid -Connection $Connection -DomainDistinguishedName $domainDN -Account $Account
     if (-not $token.Count) { return 'Unassigned' }
     if (@($token | Where-Object { $_ -match '^S-1-5-21-\d+-\d+-\d+-(512|519)$' -or $_ -eq 'S-1-5-32-544' }).Count) { return 'Tier0' }
-    $configuration = Get-PSGPOConfigurationData
+    $configuration = Get-PSGPOConfigurationData -Directory $Directory
     $tiers = [ordered]@{ Tier0 = $configuration.Workflow.Approvers; Tier1 = $configuration.Audit.Tiers.Tier1; Tier2 = $configuration.Audit.Tiers.Tier2 }
     foreach ($tier in $tiers.Keys) {
         foreach ($name in @("$($tiers[$tier])" -split ',' | ForEach-Object { $_.Trim() } | Where-Object { $_ })) {
@@ -258,7 +258,7 @@ function Write-PSGPOAuditEntry {
         [System.Collections.IDictionary]$Details = @{}
     )
 
-    if ((Get-PSGPOConfigurationData).Audit.Enabled -eq $false) { return }
+    if ((Get-PSGPOConfigurationData -Directory $Directory).Audit.Enabled -eq $false) { return }
     $now = [datetime]::UtcNow
     $entry = [ordered]@{
         Format = $script:PSGPOAuditFormat
@@ -279,10 +279,10 @@ function Write-PSGPOAuditEntry {
     foreach ($key in $Details.Keys) { $entry.Details[$key] = $Details[$key] }
     Invoke-PSGPOAddOnAuditEntry -Entry $entry
     # The change for a SIEM first, whatever happens to the share.
-    try { Write-PSGPOAuditSystemLog -Entry $entry } catch { Write-Verbose "The log of the system: $($_.Exception.GetBaseException().Message)" }
+    try { Write-PSGPOAuditSystemLog -Entry $entry -Directory $Directory } catch { Write-Verbose "The log of the system: $($_.Exception.GetBaseException().Message)" }
     $item = [ordered]@{ Folder = $null; Name = $null; Line = ConvertTo-Json -InputObject $entry -Depth 5 -Compress }
     try {
-        $item.Folder = Get-PSGPOAuditPath
+        $item.Folder = Get-PSGPOAuditPath -Directory $Directory
         $item.Name = Get-PSGPOAuditFileName -Directory $Directory -Time $now
     } catch {
         Write-Warning "$Action of $Target is done, but not written to the audit log: $($_.Exception.GetBaseException().Message)"
@@ -290,7 +290,10 @@ function Write-PSGPOAuditEntry {
     }
     # The lines that waited first, in their order, then this one.
     # Each one on its own: one that cannot be written (its folder is gone) does not stop the others.
-    $waiting = @(Read-PSGPOAuditSpool)
+    # Those that cannot be read (another console writes them, no folder for them) are left as they are.
+    $waiting = @()
+    $unread = $null
+    try { $waiting = @(Read-PSGPOAuditSpool) } catch { $unread = $_ }
     $left = [System.Collections.Generic.List[object]]::new()
     $failure = $null
     foreach ($line in @($waiting) + @([pscustomobject]$item)) {
@@ -301,7 +304,20 @@ function Write-PSGPOAuditEntry {
             if ([object]::ReferenceEquals($line.Line, $item.Line) -or -not $failure) { $failure = $_ }
         }
     }
-    if ($waiting.Count -or $left.Count) { Save-PSGPOAuditSpool -Item @($left) }
+    if ($waiting.Count -or $left.Count) {
+        try {
+            # Written over, their file would lose them.
+            if ($unread) { throw $unread }
+            Save-PSGPOAuditSpool -Item @($left)
+        } catch {
+            # The change is made, whatever happens to its line.
+            $file = try { " in $(Get-PSGPOAuditSpoolPath)" } catch { '' }
+            $lost = "$Action of $Target is done, but $($left.Count) change(s) are neither in the audit log ($($failure.Exception.GetBaseException().Message)) nor kept$file"
+            Write-PSGPOLogEntry -Level Warning -Source 'Audit log' -Message "$lost." -ErrorRecord $_
+            Write-Warning "${lost}: $($_.Exception.GetBaseException().Message)"
+            return
+        }
+    }
     if (-not $left.Count) { return }
     $done = if (@($left | Where-Object { [object]::ReferenceEquals($_.Line, $item.Line) }).Count) { "$Action of $Target is done, but not written to the audit log yet" } else { "$Action of $Target is written to the audit log, but older changes are not yet" }
     Write-PSGPOLogEntry -Level Warning -Source 'Audit log' -Message "${done}: $($left.Count) change(s) wait in $(Get-PSGPOAuditSpoolPath)." -ErrorRecord $failure
@@ -309,24 +325,42 @@ function Write-PSGPOAuditEntry {
 }
 
 # The local file of the changes not written to the audit log yet (the share could not be
-# reached), one JSON line each: Folder, Name, Line.
+# reached), one JSON line each: Folder, Name, Line. Each side of HMAD has its own in the folder of the
+# logs; in the folder of a variable (PSGPOTOOLS_LOG_PATH), it has the name it always had.
 function Get-PSGPOAuditSpoolPath {
     [CmdletBinding()]
     [OutputType([string])]
     param()
 
-    Join-Path (Get-PSGPOLogPath) 'audit-waiting.jsonl'
+    Join-Path (Get-PSGPOLogPath) $(if ($env:PSGPOTOOLS_LOG_PATH) { 'audit-waiting.jsonl' } else { 'hgpm-audit-waiting.jsonl' })
 }
+
+# The files of a former folder the last Read-PSGPOAuditSpool read.
+$script:PSGPOAuditSpoolTaken = @()
 
 function Read-PSGPOAuditSpool {
     [CmdletBinding()]
     param()
 
     $path = Get-PSGPOAuditSpoolPath
-    if (-not (Test-Path -LiteralPath $path -PathType Leaf)) { return }
-    foreach ($text in [System.IO.File]::ReadAllLines($path)) {
-        if (-not $text.Trim()) { continue }
-        try { [pscustomobject](ConvertFrom-Json -InputObject $text -AsHashtable) } catch { Write-Warning "A line of $path is not a change of the audit log: left out." }
+    # Those of a former folder first, the oldest: each in a file of its own (HMADFolderTakeOver.ps1),
+    # deleted once its lines are written or kept in the file of this console (Save-PSGPOAuditSpool).
+    $script:PSGPOAuditSpoolTaken = @(Get-HMADWaitingFile -Path $path -Former 'PSGPOTools')
+    foreach ($file in @($script:PSGPOAuditSpoolTaken) + $path) {
+        if (-not (Test-Path -LiteralPath $file -PathType Leaf)) { continue }
+        try { $lines = [System.IO.File]::ReadAllLines($file) } catch {
+            if ($file -eq $path) { throw }
+            # Another console has just written what it held, or has it open: not deleted by this one.
+            $script:PSGPOAuditSpoolTaken = @($script:PSGPOAuditSpoolTaken | Where-Object { $_ -ne $file })
+            continue
+        }
+        foreach ($text in $lines) {
+            if (-not $text.Trim()) { continue }
+            try {
+                $item = [pscustomobject](ConvertFrom-Json -InputObject $text -AsHashtable)
+                $item
+            } catch { Write-Warning "A line of $file is not a change of the audit log: left out." }
+        }
     }
 }
 
@@ -336,10 +370,14 @@ function Save-PSGPOAuditSpool {
 
     $path = Get-PSGPOAuditSpoolPath
     if (-not $PSCmdlet.ShouldProcess($path, 'Keep the changes not written to the audit log')) { return }
-    if (-not $Item.Count) { Remove-Item -LiteralPath $path -Force -ErrorAction SilentlyContinue; return }
+    $taken = @($script:PSGPOAuditSpoolTaken | Where-Object { $_ })
+    $script:PSGPOAuditSpoolTaken = @()
+    if (-not $Item.Count) { Remove-Item -LiteralPath (@($path) + $taken) -Force -ErrorAction SilentlyContinue; return }
     New-PSGPOFolder -Path ([System.IO.Path]::GetDirectoryName($path))
     $lines = foreach ($one in $Item) { ConvertTo-Json -InputObject ([ordered]@{ Folder = $one.Folder; Name = $one.Name; Line = $one.Line }) -Compress }
     [System.IO.File]::WriteAllLines($path, [string[]]$lines)
+    # Their lines are in the file above now.
+    if ($taken.Count) { Remove-Item -LiteralPath $taken -Force -ErrorAction SilentlyContinue }
 }
 
 # A line chained to the last line of its file: {"Seq":<n>,"PrevHash":"<SHA-256>",...}. The first
@@ -456,13 +494,13 @@ function Add-PSGPOAuditFileLine {
 # entry itself as JSON, with the event ID of its action.
 function Write-PSGPOAuditSystemLog {
     [CmdletBinding()]
-    param([Parameter(Mandatory)] [System.Collections.IDictionary]$Entry)
+    param([Parameter(Mandatory)] [System.Collections.IDictionary]$Entry, [AllowNull()] [GPOToolsDirectory]$Directory)
 
     $id = $script:PSGPOAuditEventId["$($Entry.Action)"]
     if (-not $id) { $id = 1000 }
     $on = @($Entry.GpoName, $Entry.Target | Where-Object { $_ }) -join ' - '
     $text = "HGPM audit: $($Entry.Action) by $($Entry.Account) from $($Entry.Computer) on $($Entry.Domain): $on" + [Environment]::NewLine + (ConvertTo-Json -InputObject $Entry -Depth 5 -Compress)
-    Write-PSGPOSystemLog -Level Information -EventId $id -Message $text
+    Write-PSGPOSystemLog -Level Information -EventId $id -Message $text -Directory $Directory
 }
 
 # Linux: a line appended to a file of the share of the log with the SMB client of Samba (Python

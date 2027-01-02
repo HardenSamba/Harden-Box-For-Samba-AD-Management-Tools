@@ -38,7 +38,13 @@ function Start-HMAD {
         The tool shown first: Gpo, Users, Passwords, Delegation, Dns, Dhcp, Sites, Editor, Audit or
         Configuration.
     .PARAMETER Server
-        Domain controller, or domain, to work on; by default, those of the computer.
+        Domain controller to work on: its DNS name. By default, the PDC emulator of the domain of the
+        computer. For a domain, give -DomainName: Kerberos and the certificates need the name of a
+        domain controller, which HMAD then finds.
+    .PARAMETER DomainName
+        Domain to work on, by its DNS name: one this computer may not be in. Its domain controllers are
+        found in the DNS, the PDC emulator first; with -Server, this domain controller is used, and it
+        must be one of this domain.
     .PARAMETER Credential
         Account to connect with; by default, the account of the session (its Kerberos ticket on
         Linux: run kinit first).
@@ -52,16 +58,21 @@ function Start-HMAD {
         Import-HMADForm. It is read again when it changes: close a form and open it again.
     .PARAMETER FormCommand
         Whether the commands of Forms.json run: Auto (by default: only those of the domain of this
-        computer or of the account of the session, and those of -FormPath), Always (those of the domain of -Server too, which you
-        trust) or Never (the forms are used without what their commands give).
+        computer or of the account of the session, and those of -FormPath), Always (those of the domain of -Server or
+        -DomainName too, which you trust) or Never (the forms are used without what their commands give).
     .EXAMPLE
         Start-HMAD
 
         Opens HMAD on the domain of the computer.
     .EXAMPLE
-        Start-HMAD -View Users -Server dc1.corp.example -Credential (Get-Credential)
+        Start-HMAD -View Users -DomainName corp.example -Credential (Get-Credential) -UseSsl
 
-        Opens it on the users and computers of a domain the computer is not in.
+        Opens it on the users and computers of a domain the computer is not in, with an account of this
+        domain.
+    .EXAMPLE
+        Start-HMAD -Server dc2.corp.example
+
+        Opens it on a domain controller, rather than on the PDC emulator.
     .EXAMPLE
         Start-HMAD -View Users -FormPath ./Forms.json
 
@@ -97,7 +108,9 @@ function Start-HMAD {
 
         [string]$FormPath,
 
-        [ValidateSet('Auto', 'Always', 'Never')] [string]$FormCommand = 'Auto'
+        [ValidateSet('Auto', 'Always', 'Never')] [string]$FormCommand = 'Auto',
+
+        [string]$DomainName
     )
 
     $alias = if ($MyInvocation.InvocationName -match '(?:^|\\)(Start-HGPM|Start-OADUC)$') { $Matches[1] }
@@ -111,8 +124,10 @@ function Start-HMAD {
         $Language = (Get-PSGPOUserSetting).Language
         if (-not $Language) { $Language = [cultureinfo]::CurrentUICulture.Name }
     }
+    # Said here, before a window opens: an address, or what is no name.
+    if ($DomainName) { $null = Resolve-HMADDnsName -Name $DomainName }
     $parameters = @{}
-    foreach ($name in 'Server', 'Credential', 'UseSsl') { if ($PSBoundParameters.ContainsKey($name)) { $parameters[$name] = $PSBoundParameters[$name] } }
+    foreach ($name in 'Server', 'DomainName', 'Credential', 'UseSsl') { if ($PSBoundParameters.ContainsKey($name)) { $parameters[$name] = $PSBoundParameters[$name] } }
     if ($FormPath) {
         $file = Get-Item -LiteralPath $FormPath -ErrorAction SilentlyContinue
         if ($file -isnot [System.IO.FileInfo]) {

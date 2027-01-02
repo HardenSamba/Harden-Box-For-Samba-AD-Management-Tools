@@ -66,14 +66,13 @@ as GPMC does: the changes of the other consoles and of GPMC show, the tree keepi
 expanded and selected. The console reads the domain once otherwise; a GPO changed since it was
 read is not written over ([policy editor](policy-editor.md)): refresh, then make the change again.
 
-As GPMC, the domain is read from its PDC emulator, where the changes go. **Change Domain
-Controller...** (right click on the domain) lists the domain controllers of the domain, the PDC
-emulator first, and reads the domain again from the one chosen; the status bar says when it is
-not the PDC emulator. The details of a GPO show its versions in the directory and in SYSVOL
+As GPMC, the domain is read from its PDC emulator, where the changes go. **Change...**, at the top,
+chooses another domain or another domain controller ([how](start-hmad.md#change-the-domain)); **Change
+Domain Controller...** (right click on the domain) opens the same bar. The status bar says when the
+domain controller is not the PDC emulator. After a change of domain, the ADMX files are those of the
+central store of the new domain when it has one, unless `-PolicyDefinitions` gave a folder. The details of a GPO show its versions in the directory and in SYSVOL
 (*User version: 2 (AD), 2 (SYSVOL)*), and say when they differ: the computers apply SYSVOL
 ([hardening](../technical/hardening.md#domain-controller)).
-
-![Change Domain Controller...](../assets/screenshots/83-change-dc.png){ width="640" }
 
 **Central Store (ADMX)...**, in the same menu, creates the central store of the domain, or adds to it the
 ADMX files of other products and languages. The console proposes it by itself when the domain has none
@@ -142,7 +141,8 @@ stays in English. The names of the security settings, of the preferences and the
 the configuration come from `Resources/Strings/Catalogs/<language>.psd1`, with the names of the
 French Group Policy editor; the Settings and History tabs show their reports in the same language.
 The commands, their messages and their errors stay in English, as those of PowerShell, and so do
-their reports (`Compare-PSGPOBackup`, `Get-PSGPODrift`).
+their reports (`Compare-PSGPOBackup`, `Get-PSGPODrift`). One exception: after a console was shown in
+French, the connection errors of the commands of the same PowerShell session are in French too.
 
 ```powershell
 Show-GPOManagerAvalonia -Language fr-FR

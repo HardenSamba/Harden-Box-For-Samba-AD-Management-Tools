@@ -203,13 +203,13 @@ function Test-OADUCDhcpServerData {
     }
 }
 
-# The entries of Dhcp.Servers of the configuration in use.
+# The entries of Dhcp.Servers of the configuration of the domain.
 function Get-OADUCDhcpServerEntry {
     [CmdletBinding()]
     [OutputType([System.Collections.IDictionary])]
-    param()
+    param([AllowNull()] [OADUCDirectory]$Directory)
 
-    foreach ($each in @((Get-OADUCConfigurationData).Dhcp.Servers)) {
+    foreach ($each in @((Get-OADUCConfigurationData -Directory $Directory).Dhcp.Servers)) {
         if ($each -is [System.Collections.IDictionary] -and "$($each['Name'])".Trim() -and "$($each['Kind'])" -in 'Kea', 'Isc') { $each }
     }
 }
@@ -226,7 +226,7 @@ function Save-OADUCDhcpServerEntry {
     )
 
     Use-OADUCDomainConfiguration -Directory $Directory
-    $state = $script:OADUCConfigurationState
+    $state = Get-OADUCConfigurationState -Directory $Directory
     if ($state.Problem) { throw "The configuration of the domain cannot be read, its DHCP servers are not saved: $($state.Problem)" }
     $override = @{}
     foreach ($key in $state.Override.Keys) { if ($key -ne 'AddOns') { $override[$key] = $state.Override[$key] } }
@@ -268,7 +268,7 @@ function Get-OADUCDhcpMissingCredential {
     [OutputType([string])]
     param([Parameter(Mandatory)] [OADUCDhcpServer]$DhcpServer)
 
-    $entry = @(Get-OADUCDhcpServerEntry | Where-Object { "$($_['Name'])".Trim() -eq $DhcpServer.Name }) | Select-Object -First 1
+    $entry = @(Get-OADUCDhcpServerEntry -Directory $DhcpServer.Directory | Where-Object { "$($_['Name'])".Trim() -eq $DhcpServer.Name }) | Select-Object -First 1
     if ($DhcpServer -is [OADUCKeaDhcpServer] -and -not $DhcpServer.Credential -and $entry -and "$($entry['UserName'])") { return "$($entry['UserName'])" }
     if ($DhcpServer -is [OADUCIscDhcpServer] -and -not $DhcpServer.OmapiKey) { return $(if ($entry -and "$($entry['KeyName'])") { "$($entry['KeyName'])" } else { 'omapi_key' }) }
     ''
@@ -304,7 +304,7 @@ function Get-OADUCDhcpServerList {
         $server.Directory = $Directory
         $server
     }
-    foreach ($entry in @(Get-OADUCDhcpServerEntry)) {
+    foreach ($entry in @(Get-OADUCDhcpServerEntry -Directory $Directory)) {
         $name = "$($entry['Name'])".Trim()
         if (-not $names.Add($name)) { continue }
         New-OADUCDhcpServerFromEntry -Entry $entry -Directory $Directory -Credential $(if ($Secret.ContainsKey("$($entry['Kind'])")) { $Secret["$($entry['Kind'])"] })

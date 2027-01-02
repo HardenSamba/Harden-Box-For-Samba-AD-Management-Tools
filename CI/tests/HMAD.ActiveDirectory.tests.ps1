@@ -310,6 +310,20 @@ InModuleScope -ModuleName HMAD {
             Mock Get-OADUCDirectory { $Sample }
             Get-ADUser -Identity amartin -Server dc9 | Should -Not -BeNullOrEmpty
         }
+
+        It 'Says it too in the language a window of the session has set' {
+            # Once the directory is read, when another connection to it is not opened.
+            foreach ($Language in 'en-US', 'fr-FR') {
+                try {
+                    $null = Set-OADUCLanguage -Language $Language
+                    $Message = Get-OADUCLdapErrorMessage -Exception ([System.Exception]::new('No answer.')) -Server dc8 -Port 389
+                    $Problem = New-HMADActiveDirectoryErrorRecord -Exception ([System.Exception]::new($Message)) -TargetObject $null
+                } finally { $null = Set-OADUCLanguage -Language 'en-US' }
+                $Problem.Exception.Message | Should -BeLike $(if ($Language -eq 'fr-FR') { 'Échec de la connexion LDAP à dc8:389 : No answer.*' } else { 'LDAP connection to dc8:389 failed: No answer.*' })
+                $Problem.FullyQualifiedErrorId | Should -Be 'ActiveDirectoryCmdlet:Microsoft.ActiveDirectory.Management.ADServerDownException'
+                $Problem.CategoryInfo.Category | Should -Be 'ResourceUnavailable'
+            }
+        }
     }
 
     Describe 'The directory of a command' {

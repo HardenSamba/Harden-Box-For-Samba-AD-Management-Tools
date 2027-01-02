@@ -94,7 +94,8 @@ Test-PSGPOWmiFilter -Path C:\Exports\Workstations.mof
   on *WMI Filters* creates it in a domain, in GPMC as in HMAD (`Import-PSGPOWmiFilter`).
 - **Open .mof...** opens a filter exported by GPMC or HMAD, to change it or start from it.
 - **Create in the domain** creates the filter as *New...* on *WMI Filters*, with the rights of the
-  account (`-Server`, `-Credential`, else the domain of the computer, read on the first creation).
+  account (`-Server`, `-Credential`, else the domain of the computer, read on the first creation;
+  **Change...** at the top chooses another one, the filter being written stays).
   Link a GPO to it in Group Policy Management.
 
 `Export-PSGPOWmiFilter -InputObject` exports a filter written without a domain:

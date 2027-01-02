@@ -1,8 +1,8 @@
 # Formulaires du domaine
 
 Les formulaires de HMAD peuvent être adaptés à un domaine, sans toucher à son code : un fichier JSON dit quels
-champs a un formulaire, comment ils s'appellent, lesquels sont obligatoires, en lecture seule ou masqués, et lesquels
-se choisissent dans une liste. Une liste, une valeur, et le fait qu'un champ soit affiché ou en lecture seule
+champs a un formulaire, comment ils s'appellent, l'onglet de chacun, lesquels sont obligatoires, en lecture seule ou
+masqués, et lesquels se choisissent dans une liste. Une liste, une valeur, et le fait qu'un champ soit affiché ou en lecture seule
 peuvent être calculés par une commande PowerShell qui connaît le contenu du formulaire.
 
 ```text
@@ -27,11 +27,17 @@ Test-HMADForm -Path ./Forms.json
 Start-HMAD -View Users -FormPath ./Forms.json
 
 # 4. Le donner au domaine (un administrateur du domaine)
-Import-HMADForm -Path ./Forms.json -Directory (Get-OADUCDirectory)
+Import-HMADForm -Path ./Forms.json
 ```
 
-`Export-HMADForm -Directory` enregistre le fichier qu'a le domaine, `Remove-HMADForm` le supprime : les formulaires
-sont de nouveau ceux de HMAD. Une console ouverte utilise un nouveau fichier du domaine après **F5**.
+Sans `-Name`, `Export-HMADForm` écrit [tous les formulaires de HMAD](#default-file). `Export-HMADForm -Directory`
+enregistre le fichier qu'a le domaine, `Remove-HMADForm` le supprime : les formulaires sont de nouveau ceux de HMAD.
+Une console ouverte utilise un nouveau fichier du domaine après **F5**.
+
+Ces trois commandes travaillent sur l'**émulateur PDC** du domaine, le contrôleur de domaine que les consoles lisent par
+défaut : la confirmation montre le chemin écrit. Quand il ne répond pas, rien n'est écrit et l'erreur dit d'en choisir
+un autre, `-Server dc2.contoso.com` (ou un objet de `Get-ADDomainController`). Sans `-Directory`, le domaine est celui de
+`-Server`, sinon celui de l'ordinateur.
 
 ## Un exemple
 
@@ -65,7 +71,7 @@ sont de nouveau ceux de HMAD. Une console ouverte utilise un nouveau fichier du 
     },
     "UserProperties": {
       "fields": [
-        { "attribute": "employeeID", "label": "Matricule", "page": "Organization", "readOnly": true }
+        { "attribute": "employeeID", "label": "Matricule", "tab": "Organization", "readOnly": true }
       ]
     }
   }
@@ -86,9 +92,7 @@ Un **attribut que le formulaire n'a pas y est ajouté**, par son nom LDAP, dans 
 utilisateur, un groupe, un ordinateur, un contact ou une unité d'organisation (`NewUser`, `UserProperties`...). Le schéma
 de la forêt dit ce qu'il est : un texte, plusieurs valeurs (une par ligne), un objet de l'annuaire, oui ou non (`TRUE` ou `FALSE`). Il
 est écrit avec l'objet, dans la même modification, et figure dans le journal d'audit. Les attributs ajoutés viennent après
-les champs du formulaire, dans l'ordre du fichier ; `page` choisit leur page dans les propriétés d'un objet
-(**General** par défaut ; un nouveau nom crée une page). Les noms des pages sont ceux de l'interface en
-anglais.
+les champs du formulaire, dans l'ordre du fichier, sur l'onglet **Général** ou sur celui que donne `tab`.
 
 | Clé d'un champ | Valeur | Effet |
 |---|---|---|
@@ -100,11 +104,70 @@ anglais.
 | `default` | une valeur, ou une commande | sa valeur à l'ouverture du formulaire |
 | `list` | des valeurs, ou une commande | une liste déroulante |
 | `recalculate` | `true`, `false` | si une modification de ce champ relance les commandes des autres |
-| `page` | un nom | la page d'un attribut ajouté aux propriétés |
+| `tab` | un nom | [l'onglet](#tabs) du champ, l'un de ceux du formulaire ou un nouveau |
 
 Une valeur par défaut ne remplace pas ce que vous avez choisi pour ouvrir le formulaire : le nom et les adresses du
 bail d'**Ajouter à la réservation**, l'objet GPO Starter de **Nouvel objet GPO à partir de l'objet GPO Starter**, le type
 de **Nouvel hôte**, les groupes qu'un GPO à approuver a déjà.
+
+## Les onglets { #tabs }
+
+Les fenêtres présentent leurs champs sur des onglets, comme les consoles de Microsoft. `tab`, dans un champ, le met sur un autre
+onglet : n'importe quel champ de n'importe quel formulaire, de HMAD ou ajouté par vous. `tabs`, dans un formulaire, donne
+l'ordre de ses onglets et leurs noms.
+
+```json
+{
+  "version": 1,
+  "forms": {
+    "NewUser": {
+      // Dans cet ordre ; la fenêtre s'ouvre sur le premier
+      "tabs": [
+        { "tab": "General" },
+        { "tab": "Contact", "label": { "en": "Contact", "fr": "Coordonnées" } },
+        { "tab": "Account", "label": { "en": "Password", "fr": "Mot de passe" } }
+      ],
+      "fields": [
+        // Un champ de la fenêtre, sur un autre de ses onglets
+        { "field": "accountDisabled", "tab": "General" },
+
+        // Deux attributs ajoutés sur un nouvel onglet
+        { "attribute": "mail", "label": "E-mail", "tab": "Contact" },
+        { "attribute": "telephoneNumber", "label": { "en": "Telephone", "fr": "Téléphone" }, "tab": "Contact", "required": true }
+      ]
+    },
+    "UserProperties": {
+      "tabs": [ { "tab": "General" }, { "tab": "Contact", "label": { "en": "Contact", "fr": "Coordonnées" } }, { "tab": "Account" } ],
+      "fields": [
+        // Les deux mêmes, que les propriétés ont sur Général
+        { "attribute": "mail", "tab": "Contact" },
+        { "attribute": "telephoneNumber", "tab": "Contact" }
+      ]
+    }
+  }
+}
+```
+
+- **Le nom d'un onglet est son nom anglais**, en majuscules ou non, quelle que soit la langue de l'interface (`General` pour
+  Général) : `(Get-HMADForm -Name NewUser).Tabs` donne ceux d'un formulaire, et le `Tab` de chacun de ses `Fields` celui où il
+  est. Un nom que le formulaire n'a pas crée un onglet.
+- Un champ part avec son libellé et ce qui sert avec lui (la seconde zone d'un mot de passe et ses boutons), après les champs
+  qu'a déjà l'onglet, dans l'ordre du fichier.
+- Ce que HMAD masque ou désactive le reste sur un autre onglet : la priorité d'un serveur de messagerie n'est affichée que pour un
+  enregistrement MX.
+- Un onglet qui n'a plus rien à montrer est masqué. Une fenêtre qui pose une seule question n'a pas d'onglet ; elle en reçoit
+  dès qu'un champ va sur l'un d'eux, et le reste est sur **Général**.
+- `tabs` suffit seul, sans `fields`. Les onglets qu'il ne nomme pas viennent après les autres, dans l'ordre de HMAD. Un onglet
+  que ni le formulaire ni l'un de ses champs n'a est une erreur.
+- Quelques onglets contiennent autre chose que des champs : les autorisations (`Security`), les groupes d'un compte
+  (`Member Of`), ses attributs (`Attributes`)... Aucun champ n'y va. `tabs` peut les ordonner et les nommer.
+- OK montre l'onglet du champ qu'il refuse.
+
+`page`, le nom de cette clé dans 1.0.0-preview4, est lu comme `tab`. Une page nommée `Attribute Editor` est maintenant celle
+de HMAD, où aucun champ ne va : donnez-lui un autre nom.
+
+**Mettez d'abord à jour toutes les consoles.** Une console en 1.0.0-preview4 n'utilise pas un formulaire qui a `tab` ou `tabs`,
+comme presque tous ceux d'`Export-HMADForm` : elle affiche celui de HMAD et dit pourquoi.
 
 ## Les commandes
 
@@ -263,6 +326,26 @@ vidé.
   `Set-ADUser`...), l'éditeur d'attributs et les autres outils du domaine ne le lisent pas. Les fenêtres
   qu'ouvre l'éditeur AD le lisent : un nouvel objet, son nouveau nom, ses propriétés. Les droits de l'annuaire décident de ce qu'un compte peut écrire.
 
+## Le fichier de départ { #default-file }
+
+```powershell
+Export-HMADForm -Path ./Forms.json
+```
+
+Il contient tous les formulaires de HMAD : leurs onglets dans l'ordre, chacun de leurs champs avec son onglet et son libellé en
+anglais et en français, `visible`, `readOnly` et `required`. HMAD a le même fichier, `HMAD/Resources/Forms.default.json`.
+
+**Tel quel, il ne change rien.** Ce qui est écrit comme HMAD le fait (un libellé, un onglet, un ordre) compte comme non
+écrit. Modifiez donc ce que vous voulez, et supprimez le reste : une prochaine version de HMAD peut mieux nommer un champ, ou le
+déplacer, et votre fichier le garderait alors comme il était.
+
+Deux choses n'y sont pas :
+
+- `required`, pour un champ dont le formulaire ne peut pas se passer (le nom d'un groupe, les adresses d'une étendue DHCP) :
+  HMAD le demande quoi que dise le fichier ;
+- `label`, pour les quelques champs dont le nom suit ce qui est choisi, comme les données d'un enregistrement DNS, et pour
+  ceux que la fenêtre affiche sans libellé, comme le nom d'un nouveau GPO : celui que vous écrivez est alors affiché.
+
 ## Quand le fichier a une erreur
 
 Un formulaire qui n'est pas valide est affiché tel que HMAD le fait et dit pourquoi, les autres sont utilisés. Un fichier
@@ -272,7 +355,8 @@ Quand SYSVOL ne peut pas être lu (pas de ticket Kerberos, SMB fermé), les form
 ouvert le dit. **F5** réessaie, et HMAD le fait de lui-même après dix minutes.
 
 Samba ne réplique pas SYSVOL lui-même : chaque contrôleur de domaine a les formulaires que votre réplication de SYSVOL
-lui donne.
+lui donne. `Import-HMADForm` le dit quand une console peut lire un autre contrôleur de domaine que celui qui est écrit, et
+`Export-HMADForm -Server dc2.contoso.com` enregistre les formulaires de celui-ci.
 
 ## Ce qu'il ne change pas
 

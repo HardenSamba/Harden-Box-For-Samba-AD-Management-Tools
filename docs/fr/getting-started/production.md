@@ -7,7 +7,7 @@ administrateurs du domaine et les approbateurs), le **Tier 1** et le **Tier 2** 
 qui créent des GPO qui attendent une approbation).
 
 Les étapes ci-dessous sont celles des stratégies de groupe. Les outils de l'annuaire ont leur propre
-configuration (`SYSVOL\<domaine>\OADUC`), leur propre journal d'audit et leurs propres rôles : la
+configuration (`SYSVOL\<domaine>\HMAD\Directory.psd1`), leur propre journal d'audit et leurs propres rôles : la
 [documentation de l'annuaire](https://hardensamba.github.io/Harden-Box-For-Samba-AD-Management-Tools/directory/fr/).
 
 ## Avant de commencer
@@ -30,8 +30,8 @@ d'une console plus récente est ignorée par une plus ancienne.
 |---|---|---|---|---|
 | 1 | Installer le module sur chaque poste d'administration, HGPM et OADUC désinstallés | un administrateur du poste | l'archive de la release, vérifiée, dans le dossier de modules de tous les utilisateurs ([installation hors ligne](offline.md)) | `Get-Module HMAD, HGPM, OADUC -ListAvailable` : HMAD seulement |
 | 2 | Les fichiers ADMX : le magasin central du domaine (avant l'étape 5 : un créateur pourrait le créer), ou une copie à côté du module | Tier 0 | la console [propose le magasin central](installation.md#central-store-proposed) quand elle s'ouvre (étape 3), ou `Install-PSGPOAdmx -CentralStore` ; une copie : `Install-PSGPOAdmx` | la console liste les stratégies |
-| 3 | La configuration du domaine : ouvrir la console une fois | un Domain Admin | `Start-HMAD` : son outil Stratégies de groupe crée `SYSVOL\<domaine>\PSGPOTools\Configuration.psd1` | `Get-PSGPOConfiguration` |
-| 4 | Les rôles du circuit d'approbation | un Domain Admin | **Paramètres** : `Workflow.Enabled`, `Workflow.Approvers`, `Workflow.Creators`, `Workflow.ApprovedOwner`, `Workflow.CreatorRights` | `Get-PSGPOConfiguration` : aucun problème ; un rôle dans les deux listes est refusé |
+| 3 | La configuration du domaine : ouvrir la console une fois | un Domain Admin | `Start-HMAD` : son outil Stratégies de groupe crée `SYSVOL\<domaine>\HMAD\GroupPolicy.psd1` | `Get-PSGPOConfiguration -Server <dc>` |
+| 4 | Les rôles du circuit d'approbation | un Domain Admin | **Paramètres** : `Workflow.Creators`, puis `Workflow.Enabled`, `Workflow.Approvers`, `Workflow.ApprovedOwner`, `Workflow.CreatorRights` | `Get-PSGPOConfiguration -Server <dc>` : aucun problème ; un rôle dans les deux listes est refusé |
 | 5 | La création de GPO pour les créateurs | un Domain Admin | `Initialize-PSGPOWorkflow -Apply` | `Initialize-PSGPOWorkflow` : chaque droit `Present`, le magasin central au Tier 0 |
 | 6 | Les liens de chaque tier sur ses UO | un Domain Admin | l'onglet Délégation des UO, comme GPMC (le script du lab `Grant-PSGPOTierDelegation.ps1` en est un exemple) | un technicien voit ses UO, les autres grisées |
 | 7 | Le partage du journal d'audit | l'administrateur du serveur de fichiers | `New-PSGPOShare.ps1` (Windows) ou `New-PSGPOShare.sh` (Samba) ([journal d'audit](../features/audit-log.md#1-le-partage)) | le partage existe, seuls les administrateurs ont le contrôle total |
@@ -90,9 +90,10 @@ Avant que les techniciens l'utilisent, comme dans le [lab](lab.md#3-la-console-e
 
 ## Durcir le déploiement
 
-- Seul le Tier 0 écrit `SYSVOL\<domaine>\PSGPOTools` : la configuration décide des rôles.
-- Seul le Tier 0 écrit `SYSVOL\<domaine>\HMAD` : les commandes des [formulaires](../features/forms.md#security)
-  s'exécutent dans la session de chaque administrateur.
+- Seul le Tier 0 écrit `SYSVOL\<domaine>\HMAD` : la configuration décide des rôles, et les commandes des
+  [formulaires](../features/forms.md#security) s'exécutent dans la session de chaque administrateur. De même
+  pour les anciens dossiers `PSGPOTools` et `OADUC`, tant que
+  [`Move-HMADConfiguration`](installation.md#update-from-older) ne les a pas vidés.
 - Gardez `Workflow.Creators` et `Workflow.Approvers` séparés ; jamais un groupe de tous les comptes.
 - Ne donnez aucun autre usage aux approbateurs, à Domain Admins et aux purgeurs : ils sont du Tier 0.
 - Planifiez avec un gMSA ou un compte dédié et son keytab (mode 600), jamais avec le mot de passe
@@ -109,11 +110,11 @@ Avant que les techniciens l'utilisent, comme dans le [lab](lab.md#3-la-console-e
 | À retirer | Comment |
 |---|---|
 | Le circuit d'approbation | **Paramètres** : `Workflow.Enabled` = `False` ; puis retirez les droits ajoutés par `Initialize-PSGPOWorkflow -Apply` : le droit de créer des objets `groupPolicyContainer` sur `CN=Policies,CN=System` et le droit de créer des dossiers dans `SYSVOL\<domaine>\Policies`, pour chaque groupe de créateurs (`dsacls` sous Windows, `samba-tool dsacl` et `smbcacls` sous Samba). Tant qu'ils sont là, une console sans la configuration ne crée aucune GPO ([échec en sécurité](../technical/hardening.md#configuration-fails-closed)) |
-| La configuration du domaine | supprimez `SYSVOL\<domaine>\PSGPOTools`, une fois la délégation retirée |
-| Les formulaires du domaine | `Remove-HMADForm`, ou supprimez `SYSVOL\<domaine>\HMAD` |
+| La configuration du domaine | supprimez `GroupPolicy.psd1` et `Directory.psd1` dans `SYSVOL\<domaine>\HMAD`, pas le dossier, où sont aussi les formulaires ; puis les anciens dossiers `PSGPOTools` et `OADUC` de `SYSVOL\<domaine>` s'ils sont là ; une fois la délégation retirée |
+| Les formulaires du domaine | `Remove-HMADForm` (l'émulateur PDC ; `-Server` pour chacun des autres), ou supprimez `Forms.json` dans `SYSVOL\<domaine>\HMAD`, pas le dossier, où est aussi la configuration |
 | Le journal d'audit et les sauvegardes | gardez les partages aussi longtemps que l'entreprise garde ses preuves, puis supprimez-les |
 | Le journal du système | `Remove-EventLog -Source HGPM`, sur chaque poste Windows |
-| Le module | supprimez son dossier `HMAD` dans le dossier de modules ; les données de chaque compte : les dossiers `PSGPOTools`, `OADUC` et `HMAD` de `%LOCALAPPDATA%` et `%APPDATA%`, ou de `~/.local/share`, `~/.config` et `~/.cache` |
+| Le module | supprimez son dossier `HMAD` dans le dossier de modules ; les données de chaque compte : le dossier `HMAD` de `%LOCALAPPDATA%` et `%APPDATA%`, ou de `~/.local/share`, `~/.config` et `~/.cache` (et `PSGPOTools` et `OADUC`, ceux de 1.0.0-preview4 et d'avant) |
 
 Les GPO, leurs liens et leurs approbations restent tels qu'ils sont : ils sont au domaine, comme
 GPMC les laisse.

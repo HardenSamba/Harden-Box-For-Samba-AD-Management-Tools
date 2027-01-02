@@ -99,8 +99,8 @@ the group of its tier.
   for the approval of a domain administrator.
 
 First, enable the workflow of the domain with both groups as its creators: in the console, as a
-domain administrator, **Settings**: `Workflow.Enabled` = `True`, `Workflow.Creators` =
-`GPO-Tier1-Admins, GPO-Tier2-Admins`, **Save** (step by step in
+domain administrator, **Settings**: `Workflow.Creators` = `GPO-Tier1-Admins, GPO-Tier2-Admins`, then
+`Workflow.Enabled` = `True`, **Save** (step by step in
 [Approval workflow](../workflows/approval.md#1-configure-the-workflow-tier-0-once)). Without it,
 the script stops before changing anything, and says what it read.
 

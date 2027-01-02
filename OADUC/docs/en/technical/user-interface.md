@@ -23,7 +23,7 @@ each platform with its SHA-256 ([file formats](file-formats.md#avaloniapackagesj
 opening of a window, the console downloads the packages of the runtime of the computer from
 nuget.org, checks each one before extracting anything, checks each file, stages them, and moves
 them into place at once: `Avalonia/bin/<rid>` of the module when it can be written to, else
-`OADUC/Avalonia/<version>/<rid>` in the data folder of the user. Each time it is loaded, the
+`HMAD/Avalonia/<version>/<rid>` in the data folder of the user. Each time it is loaded, the
 runtime is checked again: its files pinned, and no other library next to them.
 
 `OADUC_NUGET_SOURCE` gives another source (a NuGet feed, or a folder of `.nupkg` files);
@@ -31,8 +31,8 @@ runtime is checked again: its files pinned, and no other library next to them.
 installs the runtime beforehand, or for another platform.
 
 `Start-HMAD` loads the runtime with the function of the Group Policy (`Initialize-PSGPOAvaloniaRuntime`):
-the same packages and the same checks, with the variables `PSGPOTOOLS_NUGET_SOURCE` and
-`PSGPOTOOLS_AVALONIA_NO_DOWNLOAD`, and `PSGPOTools/Avalonia/<version>/<rid>` as the folder of the user.
+the same packages, the same checks and the same folders, with the variables `PSGPOTOOLS_NUGET_SOURCE`
+and `PSGPOTOOLS_AVALONIA_NO_DOWNLOAD`.
 
 ## The texts of the windows
 
@@ -45,7 +45,8 @@ translates the XAML of a window before it is parsed: the values of its `Header`,
 A window is in the language it is given (`-Language`), by default the one of the session. The list
 of the header of `Start-HMAD` changes the language of every tool: the window opens again on the same
 tool, its consoles are built again, and the choice is kept for the next start. The commands, their
-messages and their errors stay in English.
+messages and their errors stay in English, but for the connection errors, which are in the language of
+the last window shown in the session.
 
 ## The theme
 
@@ -53,7 +54,7 @@ The windows start on the theme of the system. The **Dark mode** / **Light mode**
 window (the one of `Start-HMAD`, a console opened alone) changes every window open, the text and the
 icon of their button too; a window opened later starts on it. The theme is the one of HMAD, for the
 Group Policy as for the directory: the choice is kept in the settings of the user (`Theme`, in
-`PSGPOTools/settings.json`), and while a process has a window, it looks at them once a second, so that
+`HMAD/settings.json`), and while a process has a window, it looks at them once a second, so that
 its windows follow a theme chosen in another process.
 
 The brushes of both themes (`PrimaryBrush`, `BackgroundBrush`, `TextBrush`...) are in

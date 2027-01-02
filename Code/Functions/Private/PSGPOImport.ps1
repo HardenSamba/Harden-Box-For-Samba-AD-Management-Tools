@@ -654,7 +654,7 @@ function Invoke-PSGPOImport {
         $NoBackup = $true
     }
     if (-not $NoBackup) {
-        if (-not $BackupPath) { $BackupPath = Get-PSGPODefaultBackupPath }
+        if (-not $BackupPath) { $BackupPath = Get-PSGPODefaultBackupPath -Directory $Directory }
         New-PSGPOFolder -Path $BackupPath
         $before = Save-PSGPOBackup -Directory $Directory -Gpo $Gpo -Path $BackupPath -Comment "Before the import of the settings of '$($Source.DisplayName)' ($($Source.Kind) backup of $(if ($Source.BackedUp) { $Source.BackedUp.ToString('u') }))."
     }

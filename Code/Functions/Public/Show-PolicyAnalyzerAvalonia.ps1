@@ -31,6 +31,9 @@ function Show-PolicyAnalyzerAvalonia {
         The domain of the GPOs (Get-PSGPODirectory), already read.
     .PARAMETER Server
         Domain controller to read the GPOs from: its DNS name. By default, the domain of the computer.
+    .PARAMETER DomainName
+        Domain to open, by its DNS name: one this computer may not be in. Its domain controllers are found
+        in the DNS, the PDC emulator first (see Get-PSGPODirectory).
     .PARAMETER Credential
         Account to read the domain with, instead of the current identity (Kerberos).
     .PARAMETER UseSsl
@@ -78,7 +81,10 @@ function Show-PolicyAnalyzerAvalonia {
 
         [string]$UICulture,
 
-        [string]$Language = [cultureinfo]::CurrentUICulture.Name
+        [string]$Language = [cultureinfo]::CurrentUICulture.Name,
+
+        [Parameter(ParameterSetName = 'Domain')]
+        [string]$DomainName
     )
 
     $Language = Set-PSGPOLanguage -Language $Language
@@ -97,7 +103,7 @@ function Show-PolicyAnalyzerAvalonia {
     }
 
     $parameters = @{}
-    foreach ($name in 'Server', 'Credential', 'UseSsl') {
+    foreach ($name in 'Server', 'DomainName', 'Credential', 'UseSsl') {
         if ($PSBoundParameters.ContainsKey($name)) { $parameters[$name] = $PSBoundParameters[$name] }
     }
     $window = @{ DomainParameters = $parameters; Language = $Language }

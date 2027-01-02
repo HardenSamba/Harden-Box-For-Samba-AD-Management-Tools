@@ -7,7 +7,7 @@ _The help of the command, as `Get-Help Show-PolicyAnalyzerAvalonia -Full` gives 
 ## Syntax
 
 ```powershell
-Show-PolicyAnalyzerAvalonia [-Path <string>] [-Server <string>] [-Credential <pscredential>] [-UseSsl] [-PolicyDefinitions <string>] [-UICulture <string>] [-Language <string>] [<CommonParameters>]
+Show-PolicyAnalyzerAvalonia [-Path <string>] [-Server <string>] [-Credential <pscredential>] [-UseSsl] [-PolicyDefinitions <string>] [-UICulture <string>] [-Language <string>] [-DomainName <string>] [<CommonParameters>]
 Show-PolicyAnalyzerAvalonia -Directory <GPOToolsDirectory> [-Path <string>] [-PolicyDefinitions <string>] [-UICulture <string>] [-Language <string>] [<CommonParameters>]
 ```
 
@@ -95,6 +95,14 @@ Language of the interface: en-US, or a language of Resources/Strings (fr-FR); by
 | Type | Required | Position | Default value | Accepts pipeline input |
 |---|---|---|---|---|
 | `String` | No | Named | `[cultureinfo]::CurrentUICulture.Name` | No |
+
+### -DomainName
+
+Domain to open, by its DNS name: one this computer may not be in. Its domain controllers are found in the DNS, the PDC emulator first (see Get-PSGPODirectory).
+
+| Type | Required | Position | Default value | Accepts pipeline input |
+|---|---|---|---|---|
+| `String` | No | Named | None | No |
 
 ## Examples
 

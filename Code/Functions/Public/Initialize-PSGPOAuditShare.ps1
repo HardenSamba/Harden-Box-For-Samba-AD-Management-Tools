@@ -81,7 +81,7 @@ function Initialize-PSGPOAuditShare {
         $Directory = Get-PSGPODirectory @read -ErrorAction Stop
     }
     Use-PSGPODomainConfiguration -Directory $Directory
-    $configuration = Get-PSGPOConfigurationData
+    $configuration = Get-PSGPOConfigurationData -Directory $Directory
     if (-not $Path) { $Path = "$($configuration.Audit.Path)".Trim() }
     if (-not $Path) { throw 'No share: give -Path, or set Audit.Path in the configuration of the domain.' }
 

@@ -7,7 +7,7 @@ _The help of the command, as `Get-Help Start-HMAD -Full` gives it._
 ## Syntax
 
 ```powershell
-Start-HMAD [[-View] <string>] [[-Server] <string>] [[-Credential] <pscredential>] [[-Language] <string>] [[-FormPath] <string>] [[-FormCommand] <string>] [-UseSsl] [<CommonParameters>]
+Start-HMAD [[-View] <string>] [[-Server] <string>] [[-Credential] <pscredential>] [[-Language] <string>] [[-FormPath] <string>] [[-FormCommand] <string>] [[-DomainName] <string>] [-UseSsl] [<CommonParameters>]
 ```
 
 ## Description
@@ -38,7 +38,7 @@ The tool shown first: Gpo, Users, Passwords, Delegation, Dns, Dhcp, Sites, Edito
 
 ### -Server
 
-Domain controller, or domain, to work on; by default, those of the computer.
+Domain controller to work on: its DNS name. By default, the PDC emulator of the domain of the computer. For a domain, give -DomainName: Kerberos and the certificates need the name of a domain controller, which HMAD then finds.
 
 | Type | Required | Position | Default value | Accepts pipeline input |
 |---|---|---|---|---|
@@ -78,11 +78,19 @@ A Forms.json of this computer, used instead of the one of the domain: to try it 
 
 ### -FormCommand
 
-Whether the commands of Forms.json run: Auto (by default: only those of the domain of this computer or of the account of the session, and those of -FormPath), Always (those of the domain of -Server too, which you trust) or Never (the forms are used without what their commands give).
+Whether the commands of Forms.json run: Auto (by default: only those of the domain of this computer or of the account of the session, and those of -FormPath), Always (those of the domain of -Server or -DomainName too, which you trust) or Never (the forms are used without what their commands give).
 
 | Type | Required | Position | Default value | Accepts pipeline input |
 |---|---|---|---|---|
 | `String` | No | 6 | `Auto` | No |
+
+### -DomainName
+
+Domain to work on, by its DNS name: one this computer may not be in. Its domain controllers are found in the DNS, the PDC emulator first; with -Server, this domain controller is used, and it must be one of this domain.
+
+| Type | Required | Position | Default value | Accepts pipeline input |
+|---|---|---|---|---|
+| `String` | No | 7 | None | No |
 
 ## Examples
 
@@ -97,12 +105,20 @@ Opens HMAD on the domain of the computer.
 ### Example 2
 
 ```powershell
-Start-HMAD -View Users -Server dc1.corp.example -Credential (Get-Credential)
+Start-HMAD -View Users -DomainName corp.example -Credential (Get-Credential) -UseSsl
 ```
 
-Opens it on the users and computers of a domain the computer is not in.
+Opens it on the users and computers of a domain the computer is not in, with an account of this domain.
 
 ### Example 3
+
+```powershell
+Start-HMAD -Server dc2.corp.example
+```
+
+Opens it on a domain controller, rather than on the PDC emulator.
+
+### Example 4
 
 ```powershell
 Start-HMAD -View Users -FormPath ./Forms.json
@@ -110,7 +126,7 @@ Start-HMAD -View Users -FormPath ./Forms.json
 
 Tries the forms of a file before the domain has them.
 
-### Example 4
+### Example 5
 
 ```powershell
 Start-OADUC

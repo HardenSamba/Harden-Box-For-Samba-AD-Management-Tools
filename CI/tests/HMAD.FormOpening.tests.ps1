@@ -19,41 +19,6 @@ InModuleScope -ModuleName HMAD {
         if (Get-OADUCAvaloniaPath -Rid (Get-OADUCAvaloniaRid)) { Initialize-OADUCAvaloniaRuntime }
         $script:Shown = [System.Collections.Generic.List[object]]::new()
         $script:HMADFormInline = $true
-        $script:GpoSample = Join-Path $PSScriptRoot '..' '..' 'HMAD' 'Samples'
-
-        # The window of each form, as its console makes it. Its controls, its form and its window.
-        $script:Maker = @{
-            NewUser = { param($Directory) New-OADUCNewObjectWindow -Directory $Directory -Kind User -Container $script:Paris }
-            NewGroup = { param($Directory) New-OADUCNewObjectWindow -Directory $Directory -Kind Group -Container $script:Paris }
-            NewComputer = { param($Directory) New-OADUCNewObjectWindow -Directory $Directory -Kind Computer -Container $script:Paris }
-            NewContact = { param($Directory) New-OADUCNewObjectWindow -Directory $Directory -Kind Contact -Container $script:Paris }
-            NewOrganizationalUnit = { param($Directory) New-OADUCNewObjectWindow -Directory $Directory -Kind OrganizationalUnit -Container $script:Paris }
-            ResetPassword = { param($Directory) New-OADUCResetPasswordWindow -Directory $Directory -Account @($Directory.FindObjects('DC=corp,DC=contoso,DC=com', '', @('User'), $false, 500) | Where-Object { $_ -is [OADUCUser] })[0] }
-            NewDirectoryEntry = { param($Directory) New-OADUCDirectoryEntryWindow -Directory $Directory -Parent $script:Paris -OnCreated {} }
-            DelegationRole = { param($Directory) New-OADUCDelegationRoleWindow -Directory $Directory }
-            PasswordSettings = { param($Directory) New-OADUCPasswordPolicyEditorWindow -Store (New-OADUCMemoryPasswordPolicyStore -Directory $Directory) }
-            DnsRecord = { param($Directory) New-OADUCDnsRecordWindow -Directory $Directory -Zone @($Directory.GetDnsZones() | Where-Object Kind -EQ 'Forward')[0] }
-            DnsZone = { param($Directory) New-OADUCDnsZoneWindow -Directory $Directory }
-            DhcpScope = { param($Directory) New-OADUCDhcpScopeWindow -DhcpServer @(Get-OADUCDhcpServer -Directory $Directory)[0] }
-            DhcpReservation = { param($Directory) New-OADUCDhcpReservationWindow -Scope @(@(Get-OADUCDhcpServer -Directory $Directory)[0].GetScopes())[0] }
-            DhcpExclusion = { param($Directory) New-OADUCDhcpFieldWindow -Title 'T' -Message 'M' -Field @{ Label = 'First:'; Value = '' }, @{ Label = 'Second:'; Value = '' } -OnAccept {} -FormName 'DhcpExclusion' -Directory $Directory }
-            DhcpOption = { param($Directory) New-OADUCDhcpOptionWindow -DhcpServer @(Get-OADUCDhcpServer -Directory $Directory)[0] }
-            DhcpPolicy = { param($Directory) $Server = @(Get-OADUCDhcpServer -Directory $Directory)[0]; New-OADUCDhcpPolicyWindow -DhcpServer $Server -Scope @($Server.GetScopes())[0] }
-            DhcpClass = { param($Directory) New-OADUCDhcpClassWindow -DhcpServer @(Get-OADUCDhcpServer -Directory $Directory)[0] }
-            DhcpDefinition = { param($Directory) New-OADUCDhcpDefinitionWindow -DhcpServer @(Get-OADUCDhcpServer -Directory $Directory)[0] }
-            Site = { param($Directory) New-OADUCSiteObjectWindow -Directory $Directory -Kind Site }
-            Subnet = { param($Directory) New-OADUCSiteObjectWindow -Directory $Directory -Kind Subnet }
-            SiteLink = { param($Directory) New-OADUCSiteObjectWindow -Directory $Directory -Kind SiteLink -Context 'IP' }
-            GpoPasswordSettings = {
-                param($Directory)
-                $Store = Import-PSGPOPasswordPolicyStore -Path (Join-Path $script:GpoSample 'PasswordPolicy.sample.json')
-                # As the one of a domain, read by LDAP.
-                $Store | Add-Member -NotePropertyName Directory -NotePropertyValue $Directory
-                $Made = New-PSGPOPasswordPolicyEditorWindow -Store $Store
-                $Made.Window.Tag = @{ Ui = $Made.Controls; Form = $Made.State.Form }
-                $Made.Window
-            }
-        }
 
         # A window made as its console does, shown; what it throws stops the test.
         function New-TestWindow {

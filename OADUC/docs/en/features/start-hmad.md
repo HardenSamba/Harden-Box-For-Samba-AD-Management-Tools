@@ -32,7 +32,10 @@ tools, its keyboard shortcuts, its language, its theme and **About**.
 | [Audit Log](audit-log.md), page **Directory** | `Audit` | `Show-OADUCAuditLog` | What the consoles and the commands changed in the directory: who, when, from where, on which object. The page **Group Policy** shows the changes of the GPOs |
 | [Configuration](../reference/configuration.md#configuration-window) | `Configuration` | `Show-OADUCConfiguration` | The settings of the directory for the domain: the audit log, the passwords, what the accounts that manage a part of it see |
 
-`-Server`, `-Credential` and `-UseSsl` of `Start-HMAD` go to every tool. The other parameters of a
+`-DomainName`, `-Server`, `-Credential` and `-UseSsl` of `Start-HMAD` go to every tool. The other parameters of a
 console (`-Path`, `-Identity`...) are those of its command, which opens it in a window of its own.
+Then **Change...**, at the top of each tool, chooses
+[another domain or another domain controller](https://hardensamba.github.io/Harden-Box-For-Samba-AD-Management-Tools/en/features/start-hmad/#change-the-domain) for this tool,
+in the window of HMAD as in its own.
 When a tool cannot open, its page says why, with **Retry**; the window writes the details to the
 [technical log of the Group Policy part](https://hardensamba.github.io/Harden-Box-For-Samba-AD-Management-Tools/en/features/audit-log/#the-technical-log).

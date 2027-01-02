@@ -31,6 +31,9 @@ $(Get-OADUCWindowResourceXaml)
                 <TextBlock Name='definitionServerTextBlock' FontSize='12' TextWrapping='Wrap' Foreground='{DynamicResource SecondaryTextBrush}'/>
             </StackPanel>
         </Grid>
+        <TabControl Name='definitionTabs' Classes='form'>
+        <TabItem Name='definitionGeneralTab' Header='General' Tag='General'>
+        <StackPanel Spacing='8' Margin='0,8,0,0'>
         <StackPanel Name='definitionVendorPanel' Spacing='4'>
             <TextBlock Text='Vendor class:'/>
             <ComboBox Name='definitionVendorComboBox' HorizontalAlignment='Stretch'/>
@@ -62,6 +65,9 @@ $(Get-OADUCWindowResourceXaml)
             <TextBlock Text='Default value (one a line):'/>
             <TextBox Name='definitionDefaultTextBox' AcceptsReturn='True' TextWrapping='NoWrap' Height='56'/>
         </StackPanel>
+        </StackPanel>
+        </TabItem>
+        </TabControl>
         <TextBlock Name='definitionErrorTextBlock' TextWrapping='Wrap' Foreground='#C42B1C'/>
         <StackPanel Orientation='Horizontal' HorizontalAlignment='Right' Spacing='8' Margin='0,8,0,0'>
             <Button Name='definitionOkButton' Content='OK' MinWidth='96' HorizontalContentAlignment='Center' IsDefault='True'/>
@@ -90,6 +96,7 @@ function New-OADUCDhcpDefinitionWindow {
     Set-OADUCWindowIcon -Window $window
     Register-OADUCThemeWindow -Window $window
     $ui = Get-OADUCAvaloniaNamedControl -Root $window -Xaml $xaml
+    Initialize-HMADFormTab -Tabs $ui.definitionTabs -SameHeight
     $behavior = Get-OADUCDhcpServerBehavior -DhcpServer $DhcpServer
 
     # The vendor classes of a server of Windows, its options defined apart.
@@ -136,7 +143,7 @@ function New-OADUCDhcpDefinitionWindow {
     }
     $ui.definitionOkButton.Add_Click({ param($control) Invoke-OADUCDhcpDefinitionWindowOk -State ([Avalonia.Controls.TopLevel]::GetTopLevel($control).Tag) })
     $ui.definitionCancelButton.Add_Click({ param($control) [Avalonia.Controls.TopLevel]::GetTopLevel($control).Close() })
-    $window.add_Opened({ param($opened) $null = $opened.Tag.Ui.definitionNameTextBox.Focus() })
+    $window.add_Opened({ param($opened) Show-HMADFormStart -Control $opened.Tag.Ui.definitionNameTextBox })
     # The form as the domain wants it (Forms.json).
     $state.Form = Initialize-HMADForm -Name 'DhcpDefinition' -Directory $DhcpServer.Directory -Ui $ui -Action $(if ($Definition) { 'Edit' } else { 'New' }) -Window $window -ErrorBlock $ui.definitionErrorTextBlock
     $window
@@ -164,8 +171,10 @@ function Invoke-OADUCDhcpDefinitionWindowOk {
     $name = "$($ui.definitionNameTextBox.Text)".Trim()
     $common = @{ Name = $name; Description = "$($ui.definitionDescriptionTextBox.Text)".Trim(); PassThru = $true; ErrorAction = 'Stop'; Confirm = $false }
     if ($State.Behavior -eq 'Windows') { $common.DefaultValue = [string[]]@("$($ui.definitionDefaultTextBox.Text)" -split '[\r\n]+' | ForEach-Object { $_.Trim() } | Where-Object { $_ }) }
+    # The field a check is about, shown when it refuses it.
+    $wrong = $null
     try {
-        if (-not $name) { throw (Get-OADUCText 'The name of the option is required.') }
+        if (-not $name) { $wrong = $ui.definitionNameTextBox; throw (Get-OADUCText 'The name of the option is required.') }
         if ($State.Definition) {
             $State.Saved = Set-OADUCDhcpOptionDefinition -Definition $State.Definition @common
         } else {
@@ -179,6 +188,7 @@ function Invoke-OADUCDhcpDefinitionWindowOk {
         }
     } catch {
         $ui.definitionErrorTextBlock.Text = Get-OADUCText 'Not saved: {0}' $_.Exception.GetBaseException().Message
+        Show-HMADFormControl -Control $wrong
         Write-OADUCLogEntry -Level Error -Source 'DHCP' -Message "The definition of the option $name of $($State.DhcpServer.Name) is not saved." -ErrorRecord $_
         return
     }

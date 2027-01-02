@@ -69,7 +69,7 @@ function Initialize-OADUCUsersChangeView {
         $roleMenu.IsVisible = $shown
         $roleMenu.Items.Clear()
         if (-not $shown) { return }
-        $roles = @(try { Get-OADUCDelegationRoleList } catch { Write-OADUCLogEntry -Level Warning -Source 'Users and Computers' -Message 'The roles of the domain cannot be read.' -ErrorRecord $_ })
+        $roles = @(try { Get-OADUCDelegationRoleList -Directory $console.Directory } catch { Write-OADUCLogEntry -Level Warning -Source 'Users and Computers' -Message 'The roles of the domain cannot be read.' -ErrorRecord $_ })
         foreach ($role in $roles) {
             $item = [Avalonia.Controls.MenuItem]::new()
             $item.Header = $role.Name

@@ -44,7 +44,7 @@ function Start-PSGPOWmiFilterCreatorWindow {
     Set-PSGPOWindowIcon -Window $window
     $names = 'logoImage', 'newFilterButton', 'openFilterButton', 'themeToggleButton', 'themeToggleIcon', 'themeToggleText',
     'openPanel', 'openPathTextBox', 'openBrowseButton', 'openConfirmButton', 'openCancelButton', 'openErrorTextBlock',
-    'libraryTabControl', 'templateSearchTextBox', 'templateCategoryComboBox', 'templatesList', 'templateEmptyTextBlock', 'templateNoteTextBlock',
+    'libraryBorder', 'libraryHeaderBorder', 'libraryTabControl', 'templatesGrid', 'templateSearchTextBox', 'templateCategoryComboBox', 'templatesList', 'templateBorder', 'templateEmptyTextBlock', 'templateNoteTextBlock',
     'templateParametersPanel', 'templateQueryTextBlock', 'templateErrorTextBlock', 'addTemplateButton',
     'builderClassComboBox', 'builderClassTextBlock', 'builderPropertyComboBox', 'builderOperatorComboBox', 'builderPropertyTextBlock',
     'builderValueTextBox', 'builderKnownValueComboBox', 'builderJoinComboBox', 'builderAddConditionButton', 'builderRemoveConditionButton',
@@ -112,14 +112,11 @@ function Start-PSGPOWmiFilterCreatorWindow {
         $queriesReady = $rows.Count -gt 0 -and -not $invalid
         $ui.testButton.IsEnabled = $IsWindows -and $queriesReady -and -not $test.PowerShell
         $ui.exportButton.IsEnabled = -not $problems.Count
-        $ui.createInDomainButton.IsEnabled = -not $problems.Count -and ($domain.Directory -or $domain.Parameters.Server -or (Get-PSGPOPlatform).DomainName)
+        $ui.createInDomainButton.IsEnabled = -not $problems.Count -and ($domain.Directory -or $domain.Parameters.Server -or $domain.Parameters.DomainName -or (Get-PSGPOPlatform).DomainName)
         $ui.removeQueryButton.IsEnabled = $null -ne $ui.queriesList.SelectedItem
         if ($state.ExportPathAuto) {
             $state.Updating = $true
-            # No Documents folder on a Linux account without one: its home.
-            $documents = [Environment]::GetFolderPath('MyDocuments')
-            if (-not $documents) { $documents = $HOME }
-            $ui.exportPathTextBox.Text = Join-Path $documents (Get-PSGPOWmiFilterFileName -Name $(if ("$($ui.filterNameTextBox.Text)".Trim()) { $ui.filterNameTextBox.Text } else { 'WMI filter' }))
+            $ui.exportPathTextBox.Text = Join-Path (Get-HMADUserRoot -Kind Documents) (Get-PSGPOWmiFilterFileName -Name $(if ("$($ui.filterNameTextBox.Text)".Trim()) { $ui.filterNameTextBox.Text } else { 'WMI filter' }))
             $state.Updating = $false
         }
         $state.ConfirmNew = $false
@@ -302,6 +299,19 @@ function Start-PSGPOWmiFilterCreatorWindow {
     })
     $ui.templateCategoryComboBox.add_SelectionChanged({ Update-TemplateList })
     $ui.templatesList.add_SelectionChanged({ Show-Template })
+    # On a low screen the tabs take the room of the title of the library: on a narrow one they are on two
+    # lines. By the height of the card, which its title does not change.
+    $ui.libraryBorder.add_SizeChanged({
+        param($control, $e)
+        $ui.libraryHeaderBorder.IsVisible = $e.NewSize.Height -ge 400
+    })
+    # On a low screen the selected query leaves the list its part of the room below the search box, and
+    # scrolls; else the list has two queries or more, as the query its 320 at most.
+    $ui.templatesGrid.add_SizeChanged({
+        param($control, $e)
+        $room = $e.NewSize.Height - $ui.templateSearchTextBox.Bounds.Height - 16
+        $ui.templateBorder.MaxHeight = [Math]::Clamp([Math]::Max($room - 140, $room * 0.6), 0, 320)
+    })
     $ui.addTemplateButton.Add_Click({
         if (-not $templateState.Item) { return }
         try { $query = Get-TemplateQuery } catch { $ui.templateErrorTextBlock.Text = $_.Exception.Message; return }
@@ -581,6 +591,8 @@ function Start-PSGPOWmiFilterCreatorWindow {
     function Get-FilterDomainName {
         if ($state.Domain) { return $state.Domain }
         if ($domain.Directory) { return $domain.Directory.DomainName }
+        # Not read yet: the domain given by its name, not the name of a domain controller.
+        if ($domain.Parameters.DomainName) { return Get-HMADConnectionName -DomainParameters $domain.Parameters }
         $platform = Get-PSGPOPlatform
         if ($platform.DomainName) { return $platform.DomainName }
         if ($env:USERDNSDOMAIN) { return $env:USERDNSDOMAIN.ToLowerInvariant() }
@@ -624,9 +636,9 @@ function Start-PSGPOWmiFilterCreatorWindow {
 
     # ---- Domain ------------------------------------------------------------------------------
     function Update-DomainHint {
-        $name = if ($domain.Directory) { $domain.Directory.DomainName } elseif ($domain.Parameters.Server) { $domain.Parameters.Server } else { (Get-PSGPOPlatform).DomainName }
+        $name = if ($domain.Directory) { $domain.Directory.DomainName } else { Get-HMADConnectionName -DomainParameters $domain.Parameters }
         $ui.domainHintTextBlock.Text = if ($name) { Get-PSGPOText 'Creates the filter in {0}, with the rights of the account, as New... on WMI Filters.' $name }
-        else { Get-PSGPOText 'No domain discovered: give -Server to Show-WmiFilterCreatorAvalonia to create the filter in a domain, or export it.' }
+        else { Get-PSGPOText 'No domain discovered: choose one with Change..., at the top, to create the filter in it, or export it.' }
     }
 
     function Submit-CreateInDomain {
@@ -635,6 +647,7 @@ function Start-PSGPOWmiFilterCreatorWindow {
                 $parameters = $domain.Parameters
                 $domain.Directory = Get-PSGPODirectory @parameters -ErrorAction Stop
                 Update-DomainHint
+                Update-HMADConnectionBar -Bar $connectionBar
             }
             $directory = $domain.Directory
             if ($directory.IsReadOnly -or -not $directory.CanCreateWmiFilter) { throw (Get-PSGPOText 'The account {0} cannot create WMI filters in {1}.' $directory.Account $directory.DomainName) }
@@ -656,6 +669,20 @@ function Start-PSGPOWmiFilterCreatorWindow {
     $window.Add_Closed({
         if ($test.PowerShell) { $test.Timer.Stop(); $test.PowerShell.Stop(); $test.PowerShell.Dispose(); $test.PowerShell = $null }
     })
+
+    # The bar of the connection: the domain the next filters are created in, read on the first one; the
+    # filter being built stays.
+    $connectionBar = Register-HMADConsoleConnection -Window $window -DomainParameters $domain.Parameters -Inline:([bool]$OnShown) -Contract @{
+        Directory = { $domain.Directory }
+        Change    = {
+            param($Parameters)
+            $domain.Directory = $null
+            $domain.Parameters = $Parameters
+            Update-DomainHint
+            Update-Filter
+        }
+        Lazy      = $true
+    }
     Show-PSGPOWindow -Window $window
 
     $onShownState = @{ Error = $null }

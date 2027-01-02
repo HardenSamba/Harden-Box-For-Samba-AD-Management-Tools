@@ -47,6 +47,9 @@ function Show-GPOManagerAvalonia {
         Import-PSGPODirectory (offline description, for demonstrations).
     .PARAMETER Server
         Domain controller to read the domain from (see Get-PSGPODirectory).
+    .PARAMETER DomainName
+        Domain to open, by its DNS name: one this computer may not be in. Its domain controllers are found
+        in the DNS, the PDC emulator first (see Get-PSGPODirectory).
     .PARAMETER Credential
         Account to read the domain with (see Get-PSGPODirectory).
     .PARAMETER UseSsl
@@ -105,7 +108,10 @@ function Show-GPOManagerAvalonia {
 
         [string]$UICulture,
 
-        [string]$Language = [cultureinfo]::CurrentUICulture.Name
+        [string]$Language = [cultureinfo]::CurrentUICulture.Name,
+
+        [Parameter(ParameterSetName = 'Domain')]
+        [string]$DomainName
     )
 
     # The language of the interface, for the ADMX window too.
@@ -120,13 +126,13 @@ function Show-GPOManagerAvalonia {
     }
 
     $directoryError = $null
+    $read = @{}
+    foreach ($name in 'Server', 'DomainName', 'Credential', 'UseSsl') {
+        if ($PSBoundParameters.ContainsKey($name)) { $read[$name] = $PSBoundParameters[$name] }
+    }
     if ($PSCmdlet.ParameterSetName -eq 'Domain') {
         $platform = Get-PSGPOPlatform
-        if ($Server -or $platform.DomainName) {
-            $read = @{}
-            foreach ($name in 'Server', 'Credential', 'UseSsl') {
-                if ($PSBoundParameters.ContainsKey($name)) { $read[$name] = $PSBoundParameters[$name] }
-            }
+        if ($Server -or $DomainName -or $platform.DomainName) {
             try {
                 $Directory = Get-PSGPODirectory @read -ErrorAction Stop
                 Write-Verbose "Domain read: $($Directory.Source)"
@@ -191,5 +197,5 @@ function Show-GPOManagerAvalonia {
     if ($Directory -and -not $Directory.IsDemonstration) { $null = Initialize-PSGPODomainConfiguration -Directory $Directory }
 
     $startView = if ($NoDirectory) { 'Editor' } else { 'Management' }
-    Open-HMADConsole -Name 'Start-PSGPOManagerWindow' -Parameter @{ Directory = $Directory; DirectoryError = $directoryError; StartView = $startView; Language = $Language; AdmxSource = $admxSource; ProposeCentralStore = $centralStore -eq 'Propose' }
+    Open-HMADConsole -Name 'Start-PSGPOManagerWindow' -Parameter @{ Directory = $Directory; DirectoryError = $directoryError; DomainParameters = $read; StartView = $startView; Language = $Language; AdmxSource = $admxSource; AdmxGiven = [bool]($PolicyDefinitions -or $UICulture); ProposeCentralStore = $centralStore -eq 'Propose' }
 }

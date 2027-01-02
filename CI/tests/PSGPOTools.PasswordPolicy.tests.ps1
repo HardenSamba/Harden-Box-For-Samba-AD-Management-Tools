@@ -278,6 +278,37 @@ InModuleScope -ModuleName HMAD {
         }
     }
 
+    Describe 'The domain given by its name' {
+        BeforeEach {
+            $script:Asked = [System.Collections.Generic.List[string]]::new()
+            Mock Get-PSGPOPlatform { [pscustomobject]@{ LdapAvailable = $true; DomainName = '' } }
+            Mock Resolve-HMADDomainServer { $script:Asked.Add("$DomainName $Port $UseSsl $WithCredential"); 'dc2.corp.contoso.com' }
+            Mock New-PSGPOLdapConnection { $script:Asked.Add($Server); [pscustomobject]@{} | Add-Member -MemberType ScriptMethod -Name Dispose -Value {} -PassThru }
+            Mock Invoke-PSGPOLdapSearch {
+                $Values = switch -Wildcard ($SearchBase) {
+                    '' { @{ defaultNamingContext = @('DC=corp,DC=contoso,DC=com'); dnsHostName = @('dc2.corp.contoso.com') } }
+                    'DC=*' { @{ fSMORoleOwner = @('CN=NTDS Settings,CN=DC1,CN=Servers,DC=corp,DC=contoso,DC=com') } }
+                    default { @{ dNSHostName = @('dc1.corp.contoso.com') } }
+                }
+                [pscustomobject]@{ DistinguishedName = $SearchBase; Attributes = $Values }
+            }
+            Mock Get-PSGPOLdapAccount { 'CORP\admin' }
+            Mock Read-PSGPODomainPasswordPolicy { }
+        }
+
+        It 'Reads the policies from a domain controller the DNS gives, and knows the PDC emulator' {
+            $Store = Connect-PSGPOPasswordPolicyStore -DomainName 'corp.contoso.com.' -Credential ([pscredential]::new('CORP\admin', [securestring]::new())) -UseSsl
+            $script:Asked | Should -Be @('corp.contoso.com 0 True True', 'dc2.corp.contoso.com')
+            "$($Store.DomainName) $($Store.Server) $($Store.Directory.PdcEmulator)" | Should -Be 'corp.contoso.com dc2.corp.contoso.com dc1.corp.contoso.com'
+        }
+
+        It 'Reads no other domain than this one' {
+            { Connect-PSGPOPasswordPolicyStore -DomainName 'fabrikam.com' -Server 'dc2.corp.contoso.com' } | Should -Throw -ExpectedMessage '*not of fabrikam.com*'
+            $script:Asked | Should -Be @('dc2.corp.contoso.com')
+            Should -Invoke Read-PSGPODomainPasswordPolicy -Times 0 -Exactly
+        }
+    }
+
     Describe 'Commands' {
         BeforeEach {
             $script:Store = Import-PSGPOPasswordPolicyStore -Path $SamplePath

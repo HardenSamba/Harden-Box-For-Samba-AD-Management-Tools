@@ -21,6 +21,34 @@ write it itself (a read-only one) answers with a referral to another one, which 
 an error. HMAD does not follow it: the change is an error that names the other domain controller, and
 nothing goes to the audit log.
 
+## A domain by its name { #a-domain-by-its-name }
+
+`-DomainName` (`Start-HMAD`, the commands of the tools, `Get-PSGPODirectory` and `Get-OADUCDirectory`) finds the
+domain controller without any program of the system, the same way on Windows and Linux
+(`Code/HMAD/Private/HMADLocator.ps1`):
+
+1. The records `_ldap._tcp.dc._msdcs.<domain>` and `_ldap._tcp.pdc._msdcs.<domain>` are asked to every DNS server of the
+   computer (the network interfaces on Windows, `/etc/resolv.conf` elsewhere), over UDP, over TCP when the answer is
+   truncated. An answer that is not for the question, or that is malformed, is left out.
+2. Without these records, the address of the domain name is used, and the domain controller there gives its name
+   (`dnsHostName` of its rootDSE).
+3. The system gives the addresses of the names, in 12 seconds at most: Linux waits 5 seconds for a DNS server that does
+   not answer before it asks the next one. Every address is then tried on the port of LDAP, at once, for 2.5 seconds: the
+   PDC emulator when it answers, else the first one that does, by priority then weight. Once one answers, those before it
+   have 2.5 seconds more, even when their address is not known yet.
+4. Once read, the domain must be the one asked for, else it is an error: nothing is done on another domain. With
+   `-Credential`, only a domain controller whose name is in the domain gets the password.
+
+Once connected, the `fSMORoleOwner` of the domain says which is the PDC emulator, and the domain is read from it, as
+without a parameter. An address is refused: Kerberos and the certificates need names.
+
+## Several domains in one session { #several-domains }
+
+Each directory read keeps the configuration of its own domain, freed with it: two tools on two domains, or a script that
+reads both, write each change to the audit log of its domain, and check it with the workflow of its domain. The objects
+of one domain read from the same domain controller share what was read last. One that cannot read the configuration (SYSVOL
+with a password, on Linux) says so and has the defaults: the others keep what they have.
+
 ## What is read
 
 `Get-PSGPODirectory` reads, in a few paged searches:

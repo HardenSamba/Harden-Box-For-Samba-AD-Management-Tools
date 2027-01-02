@@ -10,9 +10,9 @@ acceptent `-WhatIf` et `-Confirm`.
 
 | Commande | Fait |
 |---|---|
-| [`Get-OADUCDirectory`](commands/get-oaducdirectory.md) `[-Server] [-Credential] [-UseSsl] [-Port]` | lit le domaine en LDAP, comme le montre Utilisateurs et ordinateurs Active Directory : ses unités d'organisation, ses conteneurs et son domaine intégré (Builtin), les droits du compte, et la configuration du domaine |
+| [`Get-OADUCDirectory`](commands/get-oaducdirectory.md) `[-Server] [-DomainName] [-Credential] [-UseSsl] [-Port]` | lit le domaine en LDAP, comme le montre Utilisateurs et ordinateurs Active Directory : ses unités d'organisation, ses conteneurs et son domaine intégré (Builtin), les droits du compte, et la configuration du domaine |
 | [`Import-OADUCDirectory`](commands/import-oaducdirectory.md) `-Path` | lit un domaine depuis une description JSON (hors ligne, démonstrations, tests) |
-| [`Show-OADUCUsersAndComputers`](commands/show-oaducusersandcomputers.md) `[-Server] [-Credential] [-UseSsl] [-Directory] [-Language]` | ouvre la console des utilisateurs et des ordinateurs, comme Utilisateurs et ordinateurs Active Directory : l'arborescence du domaine, les conteneurs et les objets du conteneur sélectionné, les fonctionnalités avancées, Actualiser |
+| [`Show-OADUCUsersAndComputers`](commands/show-oaducusersandcomputers.md) `[-Server] [-DomainName] [-Credential] [-UseSsl] [-Directory] [-Language]` | ouvre la console des utilisateurs et des ordinateurs, comme Utilisateurs et ordinateurs Active Directory : l'arborescence du domaine, les conteneurs et les objets du conteneur sélectionné, les fonctionnalités avancées, Actualiser |
 | [`Get-OADUCObject`](commands/get-oaducobject.md) `[-Container] [-Type] [-Advanced] [-Directory] [-Server] [-Credential] [-UseSsl]` | donne les objets d'un conteneur, comme la liste d'Utilisateurs et ordinateurs Active Directory : ses utilisateurs, groupes, ordinateurs, contacts et autres objets, sur un niveau, lus quand la commande s'exécute |
 | [`Find-OADUCObject`](commands/find-oaducobject.md) `[[-Name]] [-SearchBase] [-Type] [-Advanced] [-First] [-Directory] [-Server] [-Credential] [-UseSsl]` | recherche les utilisateurs, groupes, ordinateurs et contacts d'un conteneur et en dessous dont le nom commence par le texte, comme Rechercher d'Utilisateurs et ordinateurs Active Directory (résolution de nom ambiguë), les 1000 premiers par défaut |
 | [`Get-OADUCObjectProperty`](commands/get-oaducobjectproperty.md) `[-DistinguishedName] [-Advanced] [-Directory] [-Server] [-Credential] [-UseSsl]` | donne les propriétés d'un objet, comme ses pages de propriétés dans Utilisateurs et ordinateurs Active Directory : Général, Compte, Membre de, Membres, Objet... selon son type, et avec `-Advanced` tous ses attributs |
@@ -136,7 +136,7 @@ du domaine lisent et modifient les PSO.
 
 | Commande | Fait |
 |---|---|
-| [`Show-OADUCPasswordSettings`](commands/show-oaducpasswordsettings.md) `[-Server] [-Credential] [-UseSsl] [-Directory] [-View] [-Identity] [-Language]` | ouvre la console des PSO, comme le Centre d'administration Active Directory : Paramètres de mot de passe (les PSO, Nouveau, Propriétés, Supprimer dans le menu d'un clic droit) et Paramètres de mot de passe résultants |
+| [`Show-OADUCPasswordSettings`](commands/show-oaducpasswordsettings.md) `[-Server] [-DomainName] [-Credential] [-UseSsl] [-Directory] [-View] [-Identity] [-Language]` | ouvre la console des PSO, comme le Centre d'administration Active Directory : Paramètres de mot de passe (les PSO, Nouveau, Propriétés, Supprimer dans le menu d'un clic droit) et Paramètres de mot de passe résultants |
 | [`Get-OADUCFineGrainedPasswordPolicy`](commands/get-oaducfinegrainedpasswordpolicy.md) `[[-Name]] [-Directory] [-Server] [-Credential] [-UseSsl]` | les PSO, par ordre de priorité, avec leurs paramètres et les utilisateurs et groupes auxquels ils s'appliquent directement |
 | [`New-OADUCFineGrainedPasswordPolicy`](commands/new-oaducfinegrainedpasswordpolicy.md) `-Name -Precedence [-MinPasswordLength] [-PasswordHistoryCount] [-ComplexityEnabled] [-ReversibleEncryptionEnabled] [-MinPasswordAge] [-MaxPasswordAge] [-LockoutThreshold] [-LockoutDuration] [-LockoutObservationWindow] [-Description] [-ProtectedFromAccidentalDeletion] [-AppliesTo]` `[-Directory] [-Server] [-Credential] [-UseSsl] [-WhatIf] [-Confirm]` | crée un PSO, avec les paramètres du Centre d'administration par défaut (protégé contre la suppression accidentelle) |
 | [`Set-OADUCFineGrainedPasswordPolicy`](commands/set-oaducfinegrainedpasswordpolicy.md) `-Name [-NewName] [-Precedence] [-MinPasswordLength] [-PasswordHistoryCount] [-ComplexityEnabled] [-ReversibleEncryptionEnabled] [-MinPasswordAge] [-MaxPasswordAge] [-LockoutThreshold] [-LockoutDuration] [-LockoutObservationWindow] [-Description] [-ProtectedFromAccidentalDeletion]` `[-Directory] [-Server] [-Credential] [-UseSsl] [-WhatIf] [-Confirm]` | modifie, renomme, protège un PSO : seulement les paramètres donnés |
@@ -227,7 +227,7 @@ attributs de LAPS que le schéma a.
 | [`Grant-OADUCDelegation`](commands/grant-oaducdelegation.md) `-Identity -Principal [-Task] [-Role] [-PassThru]` `[-Directory] [-Server] [-Credential] [-UseSsl]` `[-WhatIf] [-Confirm]` | le contrôle de conteneurs délégué à des comptes pour des tâches ou des rôles |
 | [`Revoke-OADUCDelegation`](commands/revoke-oaducdelegation.md) `-Identity -Principal [-Task] [-Role]` `[-Directory] [-Server] [-Credential] [-UseSsl]` `[-WhatIf] [-Confirm]` | les entrées de tâches ou de rôles reprises à des comptes |
 | [`Get-OADUCDelegation`](commands/get-oaducdelegation.md) `-Identity [-Principal]` `[-Directory] [-Server] [-Credential] [-UseSsl]` | les tâches qu'un conteneur délègue, et à qui : accordées, ou partielles |
-| [`Show-OADUCDelegation`](commands/show-oaducdelegation.md) `[-Server] [-Credential] [-UseSsl] [-Directory] [-View] [-Language]` | ouvre la console de la délégation : les rôles du domaine (Nouveau rôle, Modifier le rôle, Supprimer le rôle, Déléguer ce rôle) et qui détient quoi (Attribuer de nouveau les entrées manquantes, Retirer, Délégation de contrôle) |
+| [`Show-OADUCDelegation`](commands/show-oaducdelegation.md) `[-Server] [-DomainName] [-Credential] [-UseSsl] [-Directory] [-View] [-Language]` | ouvre la console de la délégation : les rôles du domaine (Nouveau rôle, Modifier le rôle, Supprimer le rôle, Déléguer ce rôle) et qui détient quoi (Attribuer de nouveau les entrées manquantes, Retirer, Délégation de contrôle) |
 
 ```powershell
 Grant-OADUCDelegation -Directory $Directory -Identity 'OU=Users,OU=Lyon,OU=Sites,DC=corp,DC=contoso,DC=com' -Principal 'GG-Paris-Helpdesk' -Task ResetUserPasswords, UnlockUsers
@@ -280,7 +280,7 @@ avertissement le dit.
 | [`Move-OADUCDnsZone`](commands/move-oaducdnszone.md) `-Zone -Partition [-Force] [-IgnoreReplicationError] [-PassThru]` `[-Directory] [-Server] [-Credential] [-UseSsl]` | déplace une zone stockée dans Active Directory vers une autre partition (DomainDnsZones, ForestDnsZones, System) avec ses enregistrements et ses autorisations ; sous Windows et Samba AD |
 | [`Convert-OADUCDnsZone`](commands/convert-oaducdnszone.md) `-Zone [-ZoneFile] [-Partition] [-Force] [-PassThru]` `[-Directory] [-Server] [-Credential] [-UseSsl]` | sort une zone principale d'Active Directory vers un fichier du serveur DNS, ou l'y remet ; un serveur DNS de Windows seulement |
 | [`Repair-OADUCDnsPartition`](commands/repair-oaducdnspartition.md) `[-Directory] [-Server] [-Credential] [-UseSsl]` | définit le domaine de référence des partitions DomainDnsZones et ForestDnsZones, que Samba n'écrit pas quand il crée un domaine, et sans lequel un contrôleur de domaine Windows y refuse les nouveaux noms |
-| [`Show-OADUCDnsManager`](commands/show-oaducdnsmanager.md) `[-Server] [-Credential] [-UseSsl] [-Directory] [-Zone] [-Language]` | ouvre la console du DNS, comme le Gestionnaire DNS : l'arborescence des zones et de leurs dossiers, les enregistrements du nœud sélectionné |
+| [`Show-OADUCDnsManager`](commands/show-oaducdnsmanager.md) `[-Server] [-DomainName] [-Credential] [-UseSsl] [-Directory] [-Zone] [-Language]` | ouvre la console du DNS, comme le Gestionnaire DNS : l'arborescence des zones et de leurs dossiers, les enregistrements du nœud sélectionné |
 
 ```powershell
 Get-OADUCDnsZone | Format-Table Name, Kind, Partition, DynamicUpdate, AgingEnabled
@@ -308,7 +308,7 @@ Les plannings sont en UTC, comme l'annuaire les garde.
 | [`Get-OADUCReplicationSiteLinkBridge`](commands/get-oaducreplicationsitelinkbridge.md) `[-Name] [-Transport]` `[-Directory] [-Server] [-Credential] [-UseSsl]` | les ponts de liens de sites et leurs liens |
 | [`Get-OADUCReplicationServer`](commands/get-oaducreplicationserver.md) `[-Name] [-Site]` `[-Directory] [-Server] [-Credential] [-UseSsl]` | les serveurs des sites : leur ordinateur, s'ils sont contrôleurs de domaine, catalogues globaux, en lecture seule, serveurs têtes de pont préférés |
 | [`Get-OADUCReplicationConnection`](commands/get-oaducreplicationconnection.md) `[-Name] [-ReplicatingServer] [-FromServer]` `[-Directory] [-Server] [-Credential] [-UseSsl]` | les connexions des contrôleurs de domaine : depuis lequel chacun réplique, son transport, créée par le KCC ou à la main, activée, son planning |
-| [`Show-OADUCSitesAndServices`](commands/show-oaducsitesandservices.md) `[-Server] [-Credential] [-UseSsl] [-Directory] [-Site] [-Language]` | ouvre la console des sites, comme Sites et services Active Directory : l'arbre des sites, transports, sous-réseaux et serveurs, ce que contient le nœud sélectionné |
+| [`Show-OADUCSitesAndServices`](commands/show-oaducsitesandservices.md) `[-Server] [-DomainName] [-Credential] [-UseSsl] [-Directory] [-Site] [-Language]` | ouvre la console des sites, comme Sites et services Active Directory : l'arbre des sites, transports, sous-réseaux et serveurs, ce que contient le nœud sélectionné |
 | [`New-OADUCReplicationSite`](commands/new-oaducreplicationsite.md) `-Name [-SiteLink] [-Description] [-Location]` | crée un site avec ses NTDS Site Settings et son conteneur Servers, dans les liens de sites donnés |
 | [`Set-OADUCReplicationSite`](commands/set-oaducreplicationsite.md) `-Identity [-NewName] [-Description] [-Location] [-UniversalGroupCaching] [-PassThru]` | modifie un site ; renommé, ses sous-réseaux, liens de sites et serveurs le suivent |
 | [`Remove-OADUCReplicationSite`](commands/remove-oaducreplicationsite.md) `-Identity` | supprime un site, retiré de ses liens de sites, ses sous-réseaux dans aucun site ; refusé tant qu'il a des contrôleurs de domaine |
@@ -359,7 +359,7 @@ schéma n'est jamais écrit.
 | Commande | Fait |
 |---|---|
 | [`Get-OADUCDirectoryEntry`](commands/get-oaducdirectoryentry.md) `-SearchBase [-Scope] [-Filter] [-Property]` `[-Directory] [-Server] [-Credential] [-UseSsl]` | recherche les entrées de n'importe quel contexte de nommage (Default, Configuration, Schema, ou un DN) : leur nom, leur classe et leurs attributs, les octets en tableaux d'octets |
-| [`Show-OADUCDirectoryEditor`](commands/show-oaducdirectoryeditor.md) `[-Server] [-Credential] [-UseSsl] [-Directory] [-Path] [-Language]` | ouvre l'Éditeur de l'annuaire, comme ADSI Edit : l'arborescence des contextes de nommage, les enfants de l'entrée sélectionnée, l'Éditeur d'attributs et la Sécurité d'une entrée |
+| [`Show-OADUCDirectoryEditor`](commands/show-oaducdirectoryeditor.md) `[-Server] [-DomainName] [-Credential] [-UseSsl] [-Directory] [-Path] [-Language]` | ouvre l'Éditeur de l'annuaire, comme ADSI Edit : l'arborescence des contextes de nommage, les enfants de l'entrée sélectionnée, l'Éditeur d'attributs et la Sécurité d'une entrée |
 
 ```powershell
 Get-OADUCDirectoryEntry -SearchBase Configuration -Scope OneLevel | Format-Table Name, ObjectClass
@@ -412,7 +412,7 @@ d'audit.
 | [`Remove-OADUCDhcpAuthorizedServer`](commands/remove-oaducdhcpauthorizedserver.md) `-AuthorizedServer [-DnsName] [-IPAddress]` `[-Directory] [-Server] [-Credential] [-UseSsl]` | retire l'autorisation d'un serveur DHCP |
 | [`Register-OADUCDhcpServer`](commands/register-oaducdhcpserver.md) `-Name -KeaUri [-UserName] -OmapiHost [-OmapiPort] [-KeyName] -ConfigurationPath [-LeasesPath]` `[-Directory] [-Server] [-Credential] [-UseSsl]` | ajoute un serveur Kea ou ISC dhcpd à la configuration du domaine, pour chaque console |
 | [`Unregister-OADUCDhcpServer`](commands/unregister-oaducdhcpserver.md) `-Name` `[-Directory] [-Server] [-Credential] [-UseSsl]` | l'en retire |
-| [`Show-OADUCDhcpManager`](commands/show-oaducdhcpmanager.md) `[-Server] [-Credential] [-UseSsl] [-Directory] [-DhcpServer] [-Language]` | ouvre la console du DHCP, comme la console DHCP de Windows : l'arborescence des serveurs, de leurs étendues et de leurs dossiers, ce que contient le nœud sélectionné |
+| [`Show-OADUCDhcpManager`](commands/show-oaducdhcpmanager.md) `[-Server] [-DomainName] [-Credential] [-UseSsl] [-Directory] [-DhcpServer] [-Language]` | ouvre la console du DHCP, comme la console DHCP de Windows : l'arborescence des serveurs, de leurs étendues et de leurs dossiers, ce que contient le nœud sélectionné |
 
 ```powershell
 $dhcp = Get-OADUCDhcpServer -ComputerName dhcp1.corp.contoso.com
@@ -427,7 +427,7 @@ Get-OADUCDhcpServer -KeaUri http://kea01.corp.contoso.com:8000/ -KeaCredential (
 | Commande | Fait |
 |---|---|
 | [`Get-OADUCConfiguration`](commands/get-oaducconfiguration.md) `[-Directory] [-Server]` | la configuration utilisée, et d'où elle vient : les valeurs par défaut du module, avec la configuration du domaine par-dessus |
-| [`Show-OADUCConfiguration`](commands/show-oaducconfiguration.md) `[-Server] [-Credential] [-UseSsl] [-Directory] [-Language]` | ouvre la fenêtre de la configuration du domaine : chaque paramètre, sa valeur et sa valeur par défaut, modifiés et enregistrés dans SYSVOL par un administrateur du domaine |
+| [`Show-OADUCConfiguration`](commands/show-oaducconfiguration.md) `[-Server] [-DomainName] [-Credential] [-UseSsl] [-Directory] [-Language]` | ouvre la fenêtre de la configuration du domaine : chaque paramètre, sa valeur et sa valeur par défaut, modifiés et enregistrés dans SYSVOL par un administrateur du domaine |
 
 Sans `-Directory` ni `-Server`, la configuration du dernier domaine lu. Chaque réglage est dans la
 [référence de la configuration](configuration.md).
@@ -441,7 +441,7 @@ Sans `-Directory` ni `-Server`, la configuration du dernier domaine lu. Chaque r
 | Commande | Fait |
 |---|---|
 | [`Get-OADUCAuditLog`](commands/get-oaducauditlog.md) `[-Path] [-Domain] [-Name] [-Action] [-Account] [-After] [-Before]` | ce que les consoles et les commandes ont modifié dans le domaine, le plus récent d'abord, chaque ligne vérifiée |
-| [`Show-OADUCAuditLog`](commands/show-oaducauditlog.md) `[-Path] [-Directory \| -Server [-Credential] [-UseSsl]] [-Language]` | ouvre le journal d'audit dans une fenêtre : filtré par période, domaine, action et une recherche, les détails d'une modification, les modifications affichées exportées en CSV |
+| [`Show-OADUCAuditLog`](commands/show-oaducauditlog.md) `[-Path] [-Directory \| -Server \| -DomainName [-Credential] [-UseSsl]] [-Language]` | ouvre le journal d'audit dans une fenêtre : filtré par période, domaine, action et une recherche, les détails d'une modification, les modifications affichées exportées en CSV |
 | [`Initialize-OADUCAuditShare`](commands/initialize-oaducauditshare.md) `[-Path] [-Directory \| -Server [-Credential]]` | prépare le partage du journal d'audit central : un dossier par tier, les droits des rôles |
 | [`Import-OADUCAuditLog`](commands/import-oaducauditlog.md) `-Path [-Destination] [-Remove] [-Directory \| -Server [-Credential]]` | déplace le journal d'une console dans le journal central, chaque modification dans le dossier du tier de son compte |
 | [`Invoke-OADUCAuditRetention`](commands/invoke-oaducauditretention.md) `[-Path] [-RetentionMonths] [-Directory \| -Server]` | archive les mois du journal d'audit plus anciens que sa rétention, puis supprime leurs fichiers |

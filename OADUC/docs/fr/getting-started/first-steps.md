@@ -93,7 +93,8 @@ $domain.FindContainer('CN=Users,DC=hardenbox,DC=labo').CanCreate('user')   # le 
 Sans `-Server`, HMAD lit le domaine sur son émulateur PDC, trouvé par l'ordinateur lui-même quand
 c'est un contrôleur de domaine, sinon par le domaine de l'ordinateur (Windows, ou `smb.conf` /
 `krb5.conf` sous Linux). Donnez le contrôleur de domaine par son nom DNS quand il ne peut pas :
-Kerberos demande le nom, pas l'adresse IP.
+Kerberos demande le nom, pas l'adresse IP. `-DomainName corp.contoso.com` lit un autre domaine, dont
+HMAD trouve les contrôleurs de domaine dans le DNS, l'émulateur PDC en tête.
 
 - `-Credential` le lit avec un autre compte ; sous Linux, avec `-UseSsl` (LDAPS) : un mot de passe
   n'est jamais envoyé en LDAP en clair.
@@ -132,7 +133,7 @@ propriétés d'Utilisateurs et ordinateurs Active Directory les montrent selon s
 Compte (ses noms d'ouverture de session et ses options), Membre de (son groupe principal compris),
 les Membres d'un groupe, Objet... `-Advanced` ajoute la page Attributs : tous les attributs et leurs
 valeurs. Dans la console, un double-clic sur un objet, ou **Propriétés** dans le menu de la liste,
-les ouvre dans une fenêtre, ses pages listées à gauche. Les noms des pages et des champs sont ceux
+les ouvre dans une fenêtre, un onglet par page. Les noms des pages et des champs sont ceux
 de l'aide, en anglais, en PowerShell.
 
 ```powershell
@@ -183,8 +184,8 @@ Import-OADUCDirectory -Path (Join-Path (Split-Path (Get-Module HMAD).Path) 'OADU
 
 ## La configuration du domaine
 
-Lire le domaine lit aussi sa configuration pour l'annuaire : `Configuration.psd1` dans
-`SYSVOL\<domaine>\OADUC`, la même pour toutes les consoles du domaine, écrite par ses
+Lire le domaine lit aussi sa configuration pour l'annuaire : `Directory.psd1` dans
+`SYSVOL\<domaine>\HMAD`, la même pour toutes les consoles du domaine, écrite par ses
 administrateurs seulement. Elle ne contient que les paramètres qu'elle change ; les autres gardent
 les valeurs par défaut du module. `Get-OADUCConfiguration` dit où elle est, si elle existe, et les
 valeurs utilisées.

@@ -15,7 +15,7 @@ New-OADUCDelegationRole -Predefined [-PassThru] [-Server <string>] [-Credential 
 
 ## Description
 
-A role (a helpdesk, a team, a service) is written to the configuration of the domain (Delegation.Roles of SYSVOL\<domain>\OADUC\Configuration.psd1), for every console of the domain: its tasks (those of Get-OADUCDelegationTask) and its own permissions, as Add-OADUCObjectPermission takes them (without the account: the role gives them to the account it is granted to). Grant-OADUCDelegation -Role gives it on containers.
+A role (a helpdesk, a team, a service) is written to the configuration of the domain (Delegation.Roles of SYSVOL\<domain>\HMAD\Directory.psd1), for every console of the domain: its tasks (those of Get-OADUCDelegationTask) and its own permissions, as Add-OADUCObjectPermission takes them (without the account: the role gives them to the account it is granted to). Grant-OADUCDelegation -Role gives it on containers.
 
 -Predefined adds the predefined roles of HMAD the domain has not yet, named in the language of the interface: Helpdesk, Account managers, Group managers, Group members, Workstation technicians, LAPS readers, Readers, Group Policy links, Phone book; then the roles of a tiered administration, one for each function a domain local group of the tiers is given (AGDLP): User accounts, Groups, Computers, Contact managers, Domain join, BitLocker recovery, LAPS expiration. A role of LAPS is left out when the schema has no LAPS, BitLocker recovery when it has no msFVE-RecoveryInformation. Once added, they are roles as the others: Set-OADUCDelegationRole and Remove-OADUCDelegationRole change and delete them.
 

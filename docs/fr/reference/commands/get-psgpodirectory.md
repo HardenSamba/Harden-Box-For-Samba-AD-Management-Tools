@@ -7,14 +7,14 @@ _L'aide de la commande, telle que `Get-Help Get-PSGPODirectory -Full` la donne (
 ## Syntaxe
 
 ```powershell
-Get-PSGPODirectory [[-Server] <string>] [[-Credential] <pscredential>] [[-Port] <int>] [-UseSsl] [<CommonParameters>]
+Get-PSGPODirectory [[-Server] <string>] [[-Credential] <pscredential>] [[-Port] <int>] [[-DomainName] <string>] [-UseSsl] [<CommonParameters>]
 ```
 
 ## Description
 
 Reads the domain as GPMC shows it: the domain and its organizational units with their GPO links (gPLink, by link order, enforced and disabled links) and blocked inheritance (gPOptions), and the group policy containers (GPOs); and the sites of the forest with their links, read only (CN=Sites of the configuration: their links are changed with GPMC). Works with Windows and Samba domain controllers, from Windows and Linux, through System.DirectoryServices.Protocols.
 
-The configuration of HMAD for the domain (Get-PSGPOConfiguration: SYSVOL\<domain>\ PSGPOTools\Configuration.psd1) is read with it, and used from then on.
+The configuration of HMAD for the domain (Get-PSGPOConfiguration: SYSVOL\<domain>\ HMAD\GroupPolicy.psd1) is read with it, and used from then on.
 
 As GPMC, the domain is read from its PDC emulator (the fSMORoleOwner of the domain), where the changes go, unless -Server gives another domain controller: a warning then says it, as the other domain controllers replicate the GPOs from the PDC emulator (and Samba does not replicate SYSVOL).
 
@@ -60,6 +60,14 @@ LDAP port, when not 389 (636 with -UseSsl).
 |---|---|---|---|---|
 | `Int32` | Non | 3 | `0` | Non |
 
+### -DomainName
+
+Domain to read, by its DNS name: one this computer may not be in. Its domain controllers are found in the DNS (the SRV records _ldap._tcp.dc._msdcs.<domain>): the PDC emulator when it answers, else the first one that does. With -Server, the domain is read from this domain controller. Another domain than this one is never read: it is an error. An address is refused: Kerberos and the certificates need names.
+
+| Type | Obligatoire | Position | Valeur par défaut | Accepte le pipeline |
+|---|---|---|---|---|
+| `String` | Non | 4 | Aucune | Non |
+
 ## Exemples
 
 ### Exemple 1
@@ -81,6 +89,14 @@ Get-PSGPODirectory -Server dc.hardenbox.labo
 ```powershell
 Get-PSGPODirectory -Server dc.contoso.com -Credential (Get-Credential) -UseSsl
 ```
+
+### Exemple 4
+
+```powershell
+Get-PSGPODirectory -DomainName fabrikam.com
+```
+
+Another domain, which the DNS servers of this computer know, with the account of the session.
 
 ## Sorties
 

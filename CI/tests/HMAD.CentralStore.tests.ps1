@@ -405,15 +405,20 @@ InModuleScope -ModuleName HMAD {
         }
 
         It 'Keeps the domain controller while the store is written' {
-            Mock Read-PSGPODirectoryFromDomain { throw 'not here' }
+            Mock Get-PSGPODirectory { throw 'not here' }
+            Mock Find-HMADDomainController { }
+            Mock Get-OADUCDomainController { }
             Start-PSGPOManagerWindow -Directory (New-TestAdministeredDirectory) -OnShown {
                 param($Ui)
+                $Bar = Get-HMADConnectionBar -Window $Ui.Window
                 $centralStore.Running = $true
-                Invoke-DirectoryRefresh -Server 'dc2.hardenbox.labo'
-                $Ui.directoryResultTextBlock.Text | Should -BeLike 'The central store is being written*'
+                Open-HMADConnectionBar -Bar $Bar
+                Connect-HMADConnectionBar -Bar $Bar
+                $Bar.Ui.connectionMessageTextBlock.Text | Should -BeLike 'The central store is being written*'
                 $consoleOperation.Running | Should -BeFalse
                 $centralStore.Running = $false
             }
+            Should -Invoke Get-PSGPODirectory -Times 0 -Exactly
         }
 
         It 'Has its buttons on the screen, whatever its height' {

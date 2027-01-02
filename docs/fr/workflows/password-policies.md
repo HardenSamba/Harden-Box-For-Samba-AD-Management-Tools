@@ -34,6 +34,9 @@ kinit administrator@HARDENBOX.LABO     # Linux ; Windows : la session de l'admin
 Show-PSOManagerAvalonia -Server dc.hardenbox.labo -Language fr-FR
 ```
 
+La ligne en haut de la fenêtre dit sur quel domaine et sur quel contrôleur de domaine elle travaille ;
+**Modifier...** en choisit un autre.
+
 Le domaine n'a encore aucun PSO : chaque utilisateur reçoit la **stratégie de mot de passe par
 défaut du domaine**, affichée sous la liste.
 

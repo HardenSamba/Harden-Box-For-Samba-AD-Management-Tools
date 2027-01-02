@@ -45,6 +45,9 @@ emulator cannot be reached, a warning says it and the domain is read from the do
 reached. The configuration of the domain is written where the directory was read from, and Samba
 does not replicate SYSVOL ([SYSVOL](sysvol.md)).
 
+`-DomainName` gives another domain, whose domain controllers are found in the DNS: see
+[a domain by its name](https://hardensamba.github.io/Harden-Box-For-Samba-AD-Management-Tools/en/technical/ldap/#a-domain-by-its-name).
+
 `PdcEmulator` keeps the name of the PDC emulator, and `IsPdcEmulator()` says whether the directory
 was read from it (yes too when the PDC emulator is not known: nothing says another one is). `Get-OADUCDomainController` lists the domain
 controllers of the domain (`userAccountControl` with `SERVER_TRUST_ACCOUNT`, 8192), by DNS name,

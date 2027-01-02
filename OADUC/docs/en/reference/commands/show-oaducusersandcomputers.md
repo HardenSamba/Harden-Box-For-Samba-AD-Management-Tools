@@ -7,7 +7,7 @@ _The help of the command, as `Get-Help Show-OADUCUsersAndComputers -Full` gives 
 ## Syntax
 
 ```powershell
-Show-OADUCUsersAndComputers [-Server <string>] [-Credential <pscredential>] [-UseSsl] [-Language <string>] [<CommonParameters>]
+Show-OADUCUsersAndComputers [-Server <string>] [-Credential <pscredential>] [-UseSsl] [-Language <string>] [-DomainName <string>] [<CommonParameters>]
 Show-OADUCUsersAndComputers -Directory <OADUCDirectory> [-Language <string>] [<CommonParameters>]
 ```
 
@@ -43,7 +43,7 @@ Rename. Each change goes to the audit log; a directory read only shows none.
 - The status bar gives this computer, its domain, the domain controller read and the account
 it was read with, and the version of HMAD.
 
-The domain is read before the window opens (-Server, else the domain of the computer, from its PDC emulator); -Directory gives one already read. When the computer is in no domain and no -Server is given, the sample domain of HMAD is shown, as a demonstration: its changes stay in memory. When the domain cannot be read, the window says why, and Refresh tries again.
+The domain is read before the window opens (-Server, else the domain of the computer, from its PDC emulator); -Directory gives one already read. When the computer is in no domain and neither -Server nor -DomainName is given, the sample domain of HMAD is shown, as a demonstration: its changes stay in memory. When the domain cannot be read, the window says why, and Refresh tries again.
 
 Hosted on Avalonia UI under PowerShell 7.4+, as Start-HMAD; the call blocks until the window is closed.
 
@@ -88,6 +88,14 @@ Language of the interface: en-US, or a language of Resources/Strings (fr-FR); by
 | Type | Required | Position | Default value | Accepts pipeline input |
 |---|---|---|---|---|
 | `String` | No | Named | `[cultureinfo]::CurrentUICulture.Name` | No |
+
+### -DomainName
+
+Domain to open, by its DNS name: one this computer may not be in. Its domain controllers are found in the DNS, the PDC emulator first (see Get-OADUCDirectory).
+
+| Type | Required | Position | Default value | Accepts pipeline input |
+|---|---|---|---|---|
+| `String` | No | Named | None | No |
 
 ## Examples
 

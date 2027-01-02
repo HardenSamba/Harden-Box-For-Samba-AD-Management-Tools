@@ -146,7 +146,7 @@ function Update-OADUCDelegationRole {
     $ui.delegationRolePanel.Children.Clear()
     # On a zone of the DNS or CN=MicrosoftDNS: no role.
     if ($State.Target -and $State.Target -ne 'Directory') { return }
-    foreach ($role in @(Get-OADUCDelegationRoleList)) {
+    foreach ($role in @(Get-OADUCDelegationRoleList -Directory $State.Directory)) {
         $box = [Avalonia.Controls.CheckBox]::new()
         $box.Content = if ($role.Description) { "$($role.Name) - $($role.Description)" } else { $role.Name }
         $box.IsChecked = $checked -contains $role.Name
@@ -176,7 +176,7 @@ function Show-OADUCDelegationRoleEditor {
     [CmdletBinding()]
     param([Parameter(Mandatory)] [hashtable]$State, [string]$Role)
 
-    $editor = New-OADUCDelegationRoleWindow -Directory $State.Directory -Role $(if ($Role) { Get-OADUCDelegationRoleByName -Name $Role }) -Context $State -OnSaved {
+    $editor = New-OADUCDelegationRoleWindow -Directory $State.Directory -Role $(if ($Role) { Get-OADUCDelegationRoleByName -Name $Role -Directory $State.Directory }) -Context $State -OnSaved {
         param($Context)
         Update-OADUCDelegationRole -State $Context
     }
@@ -193,7 +193,7 @@ function Show-OADUCDelegationRoleDelete {
         -Message (Get-OADUCText "Delete the role '{0}' of the domain? The containers it was given on keep their entries." $Role) -Context @{ State = $State; Role = $Role } -OnAccept {
             param($Answer, $Context)
             Use-OADUCDomainConfiguration -Directory $Context.State.Directory -Force -WarningAction SilentlyContinue
-            Save-OADUCDelegationRoleList -Directory $Context.State.Directory -Role @(Get-OADUCDelegationRoleList | Where-Object { $_.Name -ne $Context.Role })
+            Save-OADUCDelegationRoleList -Directory $Context.State.Directory -Role @(Get-OADUCDelegationRoleList -Directory $Context.State.Directory | Where-Object { $_.Name -ne $Context.Role })
             Update-OADUCDelegationRole -State $Context.State
         }
     $State.ActionWindow = $confirm
@@ -258,7 +258,7 @@ function Invoke-OADUCDelegationOk {
     }
     try {
         foreach ($name in $roles) {
-            $role = Get-OADUCDelegationRoleByName -Name $name
+            $role = Get-OADUCDelegationRoleByName -Name $name -Directory $State.Directory
             foreach ($account in $State.Principals) { $null = $State.Directory.AddPermission($State.Container, @(Get-OADUCDelegationRoleAce -Directory $State.Directory -Role $role -Sid $account.Sid)) }
         }
         foreach ($task in $tasks) {

@@ -30,9 +30,9 @@ function Import-OADUCAuditLog {
     .PARAMETER Credential
         Account to read the domain with, instead of the current identity.
     .EXAMPLE
-        Import-OADUCAuditLog -Path "$HOME/.local/share/OADUC/Audit" -WhatIf
+        Import-OADUCAuditLog -Path "$HOME/.local/share/HMAD/Audit" -WhatIf
     .EXAMPLE
-        Import-OADUCAuditLog -Path "$env:LOCALAPPDATA\OADUC\Audit" -Server dc.contoso.com -Remove
+        Import-OADUCAuditLog -Path "$env:LOCALAPPDATA\HMAD\Audit" -Server dc.contoso.com -Remove
     .OUTPUTS
         OADUC.AuditImport
     .LINK
@@ -71,7 +71,7 @@ function Import-OADUCAuditLog {
         $Directory = Get-OADUCDirectory @read -ErrorAction Stop
     }
     Use-OADUCDomainConfiguration -Directory $Directory
-    if (-not $Destination) { $Destination = "$((Get-OADUCConfigurationData).Audit.Path)".Trim() }
+    if (-not $Destination) { $Destination = "$((Get-OADUCConfigurationData -Directory $Directory).Audit.Path)".Trim() }
     if (-not $Destination) { throw 'No central audit log: give -Destination, or set Audit.Path in the configuration of the domain.' }
 
     $files = @(Get-ChildItem -LiteralPath $source -File -Recurse -Filter '*.jsonl')

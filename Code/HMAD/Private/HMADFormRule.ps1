@@ -403,6 +403,10 @@ function Complete-HMADFormRule {
     } finally { $form.Applying = $before }
     Update-HMADFormMessage -Field $field
     Update-HMADFormLook -Field $field
+    # Try again had the keyboard, and goes away with the error: the field has it, or the first one that can be used.
+    if ($field.Link.Retry -and $field.Link.Retry.IsKeyboardFocusWithin -and -not $field.Link.Message.IsVisible) {
+        if ($field.Visible) { Show-HMADFormField -Field $field } else { Show-HMADFormStart -Control $field.Control }
+    }
 }
 
 # The value a command gives to a field: while the user has not typed another one there.

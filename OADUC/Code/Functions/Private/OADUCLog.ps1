@@ -3,7 +3,7 @@
 
     - The technical log: what goes wrong where the console runs (LDAP, SYSVOL, samba-tool,
       smbclient, the commands with their output), to find the cause afterwards. One file per day in
-      the data of the user (%LOCALAPPDATA%\OADUC\Logs, ~/.local/share/OADUC/Logs):
+      the data of the user (%LOCALAPPDATA%\HMAD\Logs, ~/.local/share/HMAD/Logs):
       oaduc-<yyyy-MM-dd>.log, an entry per line, its details indented below it. Log.Level of the
       configuration says what it keeps; the files older than Log.RetentionDays are deleted the first
       time the console writes there.
@@ -57,17 +57,15 @@ $script:OADUCAuditEventId = @{
     NewDirectoryObject = 1221
 }
 
-# The folder of the data of the user: OADUC_DATA_PATH (the tests), else %LOCALAPPDATA%\OADUC or
-# ~/.local/share/OADUC ($XDG_DATA_HOME/OADUC).
+# The folder of the data of the user: OADUC_DATA_PATH, else %LOCALAPPDATA%\HMAD or
+# ~/.local/share/HMAD ($XDG_DATA_HOME/HMAD).
 function Get-OADUCDataPath {
     [CmdletBinding()]
     [OutputType([string])]
     param()
 
     if ($env:OADUC_DATA_PATH) { return $env:OADUC_DATA_PATH }
-    $data = if ($IsWindows) { [Environment]::GetFolderPath([Environment+SpecialFolder]::LocalApplicationData) } elseif ($env:XDG_DATA_HOME) { $env:XDG_DATA_HOME } else { Join-Path $HOME '.local' 'share' }
-    if (-not $data) { $data = $HOME }
-    Join-Path $data 'OADUC'
+    Get-HMADUserFolder -Kind Data
 }
 
 # The folder of the technical log: OADUC_LOG_PATH, else the data of the user.
@@ -149,13 +147,15 @@ function Write-OADUCSystemLog {
     param(
         [Parameter(Mandatory)] [ValidateSet('Error', 'Warning', 'Information')] [string]$Level,
         [Parameter(Mandatory)] [int]$EventId,
-        [Parameter(Mandatory)] [string]$Message
+        [Parameter(Mandatory)] [string]$Message,
+        # Of the change told, whose domain says if it goes there; else the configuration in use.
+        [AllowNull()] [OADUCDirectory]$Directory
     )
 
     # The tests (CI/Invoke-Tests.ps1) write nothing there.
     if ($script:OADUCLogState.InSystemLog -or $env:OADUC_SKIP_SYSTEM_LOG) { return }
     try {
-        if ((Get-OADUCConfigurationData).Log.SystemLog -eq $false) { return }
+        if ((Get-OADUCConfigurationData -Directory $Directory).Log.SystemLog -eq $false) { return }
     } catch { return }
     $script:OADUCLogState.InSystemLog = $true
     try {

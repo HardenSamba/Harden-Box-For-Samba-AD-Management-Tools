@@ -36,8 +36,16 @@ Invoke-Pester -Configuration $Config
 | `HMAD.Module.tests.ps1` | un seul module : ses fonctions publiques, aucune fonction ni classe définie deux fois, sa licence et ses crédits, la section de `CHANGELOG.md` pour sa version |
 | `HMAD.Gui.tests.ps1` | la vraie fenêtre de `Start-HMAD` : chaque outil dedans avec ses propres variables, laissé comme il était, un outil qui ne peut pas s'ouvrir, le thème et la langue de tous les outils, À propos |
 | `HMAD.CentralStore.tests.ps1` | le magasin central : quand la console le propose, sa fenêtre, un produit en échec, le menu du domaine |
+| `HMAD.Configuration.tests.ps1`, `HMAD.MoveConfiguration.tests.ps1` | les configurations du domaine dans le dossier HMAD de SYSVOL : lues là, sinon dans les anciens dossiers, un fichier illisible, `Move-HMADConfiguration` |
+| `HMAD.ConfigurationState.tests.ps1` | deux domaines dans une session : chaque annuaire garde sa propre configuration, libérée avec lui, dans les workers aussi |
+| `HMAD.Locator.tests.ps1` | les contrôleurs de domaine trouvés par le nom DNS du domaine, contre des serveurs DNS et TCP que les tests font sur l'ordinateur : une réponse tronquée, une mauvaise réponse, une boucle dans les noms, aucune réponse, les priorités, l'émulateur PDC en tête |
+| `HMAD.Connection.tests.ps1` | `-DomainName` des consoles et des commandes : le domaine lu est celui demandé, avec le même compte |
+| `HMAD.ConnectionBar.tests.ps1` | la barre de la connexion dans chaque console : un autre domaine, un autre contrôleur de domaine, depuis l'annuaire d'exemple et après une lecture en échec, ce qu'elle refuse, son worker, la mémoire ; dans la fenêtre de `Start-HMAD`, deux outils sur deux domaines |
+| `HMAD.FormTarget.tests.ps1` | le contrôleur de domaine où travaillent `Import-HMADForm`, `Remove-HMADForm` et `Export-HMADForm` : l'émulateur PDC, ou celui de `-Server`, rien d'écrit quand il ne répond pas |
+| `HMAD.UserFolder.tests.ps1`, `HMAD.FolderTakeOver.tests.ps1` | les dossiers de l'utilisateur : aucun test dans ceux de la personne qui les lance, les anciens dossiers repris (les deux présents, pas le droit d'écrire, plusieurs consoles à la fois, les variables) |
 | `HMAD.LdapReferral.tests.ps1` | un contrôleur de domaine qui renvoie une modification vers un autre : une erreur et rien dans le journal d'audit, pour chaque sorte de modification ; aucune requête qui écrit envoyée sans `Send-HMADLdapChange` |
-| `HMAD.Ldap.tests.ps1` | les commandes aux noms de celles des modules GroupPolicy et ActiveDirectory, appelées comme les appellent les scripts écrits pour ces modules, contre un contrôleur de domaine seulement |
+| `HMAD.Ldap.tests.ps1` | les commandes aux noms de celles des modules GroupPolicy et ActiveDirectory, appelées comme les appellent les scripts écrits pour ces modules, et les fichiers du dossier `HMAD` de SYSVOL, contre un contrôleur de domaine seulement |
+| `HMAD.TwoControllers.tests.ps1` | le contrôleur de domaine sur lequel HMAD travaille, et celui qui reçoit les formulaires et la configuration, entre deux contrôleurs seulement (`CI/Start-SambaReplicationLab.sh`) |
 | `HMAD.Release.tests.ps1` | la construction reproductible, le paquet d'une release (SHA256SUMS, signature, catalogue), les règles des workflows |
 | `PSGPOTools.Public.tests.ps1` | les commandes exportées |
 | `PSGPOTools.Update.tests.ps1` | les versions de HMAD et `Test-PSGPOUpdate` (les releases de GitHub simulées) |
@@ -63,7 +71,9 @@ par les groupes, une modification faite entre-temps refusée, le PSO trouvé par
 `msDS-ResultantPSO` ; puis ils les suppriment. Les commandes aux noms de celles de GroupPolicy et
 d'ActiveDirectory (`HMAD.Ldap.tests.ps1`) écrivent dans des unités et des GPO nommées
 `HMAD Tests ...`, supprimées à la fin : à la racine du domaine, ou sous l'unité dont le nom distinctif
-est dans `HMAD_TEST_OU`.
+est dans `HMAD_TEST_OU`. Ils écrivent et suppriment aussi les fichiers du dossier `HMAD` de SYSVOL,
+seulement dans un domaine qui n'en a aucun ; une configuration sans aucun réglage, comme celle que HMAD
+crée, est mise de côté, puis remise. Et seulement sur l'émulateur PDC, où ces commandes écrivent sans `-Server`.
 
 Avec aussi `PSGPOTOOLS_TEST_LAB_SCRIPTS=1` (Linux), ils lancent les scripts Linux du
 [labo](../getting-started/lab.md), `New-PSGPOTierLab.ps1` et `Grant-PSGPOTierDelegation.ps1`, deux fois
@@ -100,7 +110,7 @@ GitHub (`GITHUB_STEP_SUMMARY`).
 
 ## CI
 
-`.github/workflows/ci.yml` lance sept jobs à chaque push sur `master` et `main`, et à chaque pull
+`.github/workflows/ci.yml` lance huit jobs à chaque push sur `master` et `main`, et à chaque pull
 request (avec le seul droit de lire le dépôt ; les actions épinglées à un commit, Pester,
 PSScriptAnalyzer et le générateur du site à une version) :
 
@@ -109,8 +119,8 @@ PSScriptAnalyzer et le générateur du site à une version) :
 | `build` | construit le module une fois (`CI/03_Build.ps1`), vérifie que son manifeste est celui du dépôt, et le donne aux autres jobs (l'artefact `module`) : ils testent celui-là, et la release le publie |
 | `test` | reconstruit le module sous Windows et vérifie qu'il a les mêmes octets (la construction est reproductible), PSScriptAnalyzer sur `Code/` et `OADUC/Code/` (`PSScriptAnalyzerSettings.psd1` : aucune erreur, aucun avertissement), puis tous les tests sur `windows-latest`, un lancement par suite ; les fenêtres doivent tourner (`-RequireRun`) |
 | `test-linux` | tous les tests sur `ubuntu-latest` (Avalonia sur Xvfb), un lancement par suite ; les fenêtres doivent tourner |
-| `test-samba` | les tests qui écrivent dans un domaine, contre un contrôleur Samba AD provisionné sur la machine de la CI (`CI.TEST`, Ubuntu 24.04 et 26.04), avec un ticket Kerberos de son administrateur ; la lecture du domaine, les scripts du lab, l'approbation, les modifications, les stratégies de mot de passe, les tests de l'annuaire et les commandes aux noms de celles de GroupPolicy et d'ActiveDirectory doivent tourner |
-| `test-replication` | `OADUC.Replication.tests.ps1` entre deux contrôleurs de domaine Samba AD sur la machine de la CI (Ubuntu 26.04), chacun dans ses propres espaces de noms (réseau et montages) |
+| `test-samba` | les tests qui écrivent dans un domaine, contre un contrôleur Samba AD provisionné sur la machine de la CI (`CI.TEST`, Ubuntu 24.04 et 26.04), avec un ticket Kerberos de son administrateur ; la lecture du domaine, les scripts du lab, l'approbation, les modifications, les stratégies de mot de passe, les tests de l'annuaire et les commandes aux noms de celles de GroupPolicy et d'ActiveDirectory, avec les fichiers du dossier `HMAD` de SYSVOL, doivent tourner |
+| `test-replication` | `OADUC.Replication.tests.ps1` et `HMAD.TwoControllers.tests.ps1` entre deux contrôleurs de domaine Samba AD sur la machine de la CI (Ubuntu 26.04), chacun dans ses propres espaces de noms (réseau et montages) |
 | `test-windows-dns` | `OADUC.DnsServer.tests.ps1` sur le serveur DNS de Windows installé sur la machine de la CI, qui n'est pas un contrôleur de domaine : une zone déplacée entre les partitions, ou placée dans Active Directory, n'y est pas testée |
 | `test-dhcp` | les tests des serveurs DHCP de l'annuaire, contre Kea et ISC dhcpd installés sur la machine de la CI (Ubuntu 24.04) ; les deux doivent tourner |
 | `test-debian` | les paquets Debian (`CI/06_Debian.ps1`) et leur dépôt APT, signé avec une clé du job (`CI/07_AptRepository.ps1`) ; puis, dans un conteneur neuf de Debian 12 et 13 et d'Ubuntu 24.04 et 26.04, `CI/Test-DebianPackage.sh` : `apt` refuse un index modifié, installe HMAD, la commande `hmad` ouvre la fenêtre, une purge ne laisse rien |

@@ -118,7 +118,7 @@ function New-OADUCPassword {
         }
         $minimum = $policy.MinPasswordLength
     }
-    $settings = (Get-OADUCConfigurationData).Password
+    $settings = (Get-OADUCConfigurationData -Directory $Directory).Password
     if (-not $Kind) { $Kind = $settings.Kind }
     if ($PSBoundParameters.ContainsKey('Length')) {
         if ($Length -lt $minimum) { throw "The password policy '$($policy.Name)' of $($Directory.DomainName) asks $minimum characters at least, not $Length." }

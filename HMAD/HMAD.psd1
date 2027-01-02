@@ -142,7 +142,7 @@ FunctionsToExport = 'Add-ADFineGrainedPasswordPolicySubject', 'Add-ADGroupMember
                'Install-PSGPOProductAdmx', 'Invoke-GPUpdate', 
                'Invoke-OADUCAuditRetention', 'Invoke-PSGPOAuditRetention', 
                'Invoke-PSGPOUpdate', 'Move-ADDirectoryServer', 'Move-ADObject', 
-               'Move-OADUCDnsZone', 'Move-OADUCObject', 
+               'Move-HMADConfiguration', 'Move-OADUCDnsZone', 'Move-OADUCObject', 
                'Move-OADUCReplicationServer', 'New-ADComputer', 
                'New-ADFineGrainedPasswordPolicy', 'New-ADGroup', 'New-ADObject', 
                'New-ADOrganizationalUnit', 'New-ADReplicationSite', 

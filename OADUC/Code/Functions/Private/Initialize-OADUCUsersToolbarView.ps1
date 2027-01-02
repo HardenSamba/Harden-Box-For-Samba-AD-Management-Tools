@@ -30,19 +30,14 @@ function Initialize-OADUCUsersToolbarView {
 
     # The domain read again from its domain controller (a directory read from a file: the tree
     # built again from it), the selection and the advanced view kept.
+    # -Connection: another domain, or another domain controller (the bar of the connection), in place of
+    # the one shown; it throws, and nothing changed, when it cannot be read.
     function Invoke-ConsoleRefresh {
+        param([hashtable]$Connection)
         $selected = if ($console.Container) { $console.Container.DistinguishedName }
         $directory = $console.Directory
-        if (-not $directory -or $directory -is [OADUCLdapDirectory]) {
-            $read = @{}
-            if ($directory) {
-                $read.Server = $directory.Server
-                if ($directory.Credential) { $read.Credential = $directory.Credential }
-                if ($directory.UseSsl) { $read.UseSsl = $true }
-                if ($directory.Port) { $read.Port = $directory.Port }
-            } else {
-                foreach ($name in $console.DomainParameters.Keys) { $read[$name] = $console.DomainParameters[$name] }
-            }
+        if ($Connection -or -not $directory -or $directory -is [OADUCLdapDirectory]) {
+            $read = if ($Connection) { $Connection } else { Get-HMADConnectionParameter -Directory $directory -DomainParameters $console.DomainParameters }
             try {
                 $again = Get-OADUCDirectory @read -ErrorAction Stop -WarningAction SilentlyContinue
                 if ($console.Advanced) { $again.ReadAdvancedContainers() }
@@ -53,15 +48,23 @@ function Initialize-OADUCUsersToolbarView {
             } catch {
                 $message = $_.Exception.GetBaseException().Message
                 Write-OADUCLogEntry -Level Error -Source 'Users and Computers' -Message 'The domain cannot be read again.' -ErrorRecord $_
+                if ($Connection) { throw }
                 if (-not $directory) { $console.DirectoryError = $message; Update-ConsoleHeader; Update-ConsoleTree; return }
                 $objectStatusTextBlock.Text = Get-OADUCText 'The domain could not be read again: {0}' $message
                 return
+            }
+            if ($Connection) {
+                $console.DomainParameters = $Connection
+                # What a reading was to say or to select in the former domain.
+                $console.StatusAfterRead = $null
+                $console.SelectAfterRead = $null
             }
         }
         # A directory read from a file: what its containers delegate read again too.
         $console.Delegation = $null
         Update-ConsoleHeader
         Update-ConsoleTree -Select $selected
+        Update-HMADConnectionBar -Bar $connectionBar
     }
     $refreshButton.Add_Click({ Invoke-ConsoleRefresh })
     (Get-HMADKeyTarget -Window $window).add_KeyDown({

@@ -55,12 +55,12 @@ the list, opens the container of an object found, the object selected.
 ## The properties { #properties }
 
 A double-click on an object, or **Properties** in its menu, opens its properties in a window of
-their own, beside the console, its pages listed on the left, as the property pages of Active
-Directory Users and Computers for its kind: General, Address, Account (its logon names and its
-options), Profile, Telephones, Organization, Member Of (its primary group said under it), Members,
-Managed By, Operating System, Location, [LAPS](#laps), Object, [Security](#security) in the
-advanced view, and [Attributes](#attributes). They are read when the window opens; several can be
-open at once, and they close with the console.
+their own, beside the console, its pages in tabs above, as the property pages of Active Directory
+Users and Computers for its kind: General, Address, Account (its logon names and its options),
+Profile, Telephones, Organization, Member Of (its primary group said under it), Members, Managed By,
+Operating System, Location, Object, [Security](#security) in the advanced view, [LAPS](#laps), and
+[Attribute Editor](#attributes). They are read when the window opens; several can be open at once,
+and they close with the console.
 
 ![The properties of a user](../assets/screenshots/07-users-computers-properties.png)
 
@@ -70,27 +70,28 @@ the logon names (the account name after the NetBIOS name of the domain), the opt
 password at next logon; Unlock account, when it is locked out), **Account expires** (Never, or a
 date), the profile, the telephones, the organization, and **Manager** and **Managed By**
 (**Change...** chooses the user or contact in the window Select, **Clear**). **Apply** writes what
-changed in one change of the domain (the add-ons, then the [audit log](audit-log.md), `SetAttributes`:
-each attribute, its values before and after), **OK** writes and closes, **Cancel** forgets it; a
-refusal of the domain controller (an account name used twice, a right the account has not) is said
-under the pages, the fields kept. What the account may not write (the domain controller says it:
-`allowedAttributesEffective`), what the domain controller keeps (the GUID, the SID, the times), the
-names (Rename), the groups (Member Of) and the scope of a group stay read only.
+changed in one change of the domain (the add-ons, then the [audit log](audit-log.md),
+`SetAttributes`: each attribute, its values before and after), **OK** writes and closes, **Cancel**
+forgets it; a refusal of the domain controller (an account name used twice, a right the account has
+not) is said under the pages, the fields kept; a date not valid shows its page and its field.
+What the account may not write (the domain controller says it: `allowedAttributesEffective`), what
+the domain controller keeps (the GUID, the SID, the times), the names (Rename), the groups (Member
+Of) and the scope of a group stay read only.
 
 ![The page General being changed](../assets/screenshots/38-users-computers-edit.png)
 
-### Attributes { #attributes }
+### Attribute Editor { #attributes }
 
-The page **Attributes**, as the Attribute Editor of Active Directory Users and Computers: every
-attribute of the object, its name as the schema writes it, its values in words (a time in local
-time, `(never)`, the flags of `userAccountControl` and `groupType`); the text above filters them,
-**Show only attributes that have values** cleared lists those it may have too (`<not set>`). A
-double-click or **Edit...** opens the editor of an attribute: one value (String Attribute Editor:
-**Clear**) or several (Multi-valued String Editor: **Add**, **Remove**), the values checked against
-its syntax (a number, TRUE or FALSE, a distinguished name, a generalized time) and written at once.
-An attribute in bytes (a SID, a security descriptor...) is shown, not changed.
+The page **Attribute Editor**, as in Active Directory Users and Computers: every attribute of the
+object, its name as the schema writes it, its values in words (a time in local time, `(never)`, the
+flags of `userAccountControl` and `groupType`); the text above filters them, **Show only attributes
+that have values** cleared lists those it may have too (`<not set>`). A double-click or **Edit...**
+opens the editor of an attribute: one value (String Attribute Editor: **Clear**) or several
+(Multi-valued String Editor: **Add**, **Remove**), the values checked against its syntax (a number,
+TRUE or FALSE, a distinguished name, a generalized time) and written at once. An attribute in bytes
+(a SID, a security descriptor...) is shown, not changed.
 
-![The page Attributes](../assets/screenshots/39-users-computers-attributes.png)
+![The page Attribute Editor](../assets/screenshots/39-users-computers-attributes.png)
 
 ![The editor of an attribute](../assets/screenshots/40-users-computers-attribute-editor.png)
 
@@ -132,8 +133,8 @@ account (legacy LAPS does not keep it) and when the password was set.
   only.
 - Why a password is not read (the account may not, it is not decrypted) is said under the pages.
 
-The passwords are never among the attributes of the properties, not even on the page Attributes:
-only the LAPS page reads them, so that each read is in the audit log.
+The passwords are never among the attributes of the properties, not even on the page Attribute
+Editor: only the LAPS page reads them, so that each read is in the audit log.
 
 ![The LAPS page of a computer](../assets/screenshots/17-users-computers-laps.png)
 
@@ -200,14 +201,14 @@ selected, and the list says it under it; a refusal is said there too, and in the
 
 ### New { #new }
 
-**New** opens the window New Object, as the wizards of Active Directory Users and Computers on one
-page, for the container right-clicked:
+**New** opens the window New Object, as the wizards of Active Directory Users and Computers but in one
+window, for the container right-clicked:
 
 - **a user**: its first name and its last name; its full name, its logon name and its
-  pre-Windows 2000 name follow from them until they are typed. Its password is typed twice, or
-  **generated**: at least as long as the password policy of the domain asks, without the names of
-  the account, **Copy** and **Show the password** to keep it. The account is enabled when it has a
-  password; *User must change password at next logon*, *Password never expires*, *Account is
+  pre-Windows 2000 name follow from them until they are typed. On the tab **Account**, its password is
+  typed twice, or **generated**: at least as long as the password policy of the domain asks, without the
+  names of the account, **Copy** and **Show the password** to keep it. The account is enabled when it has
+  a password; under it, *User must change password at next logon*, *Password never expires*, *Account is
   disabled*.
 - **a group**: its name, its pre-Windows 2000 name, its scope (Domain Local, Global, Universal) and
   its type (Security, Distribution).

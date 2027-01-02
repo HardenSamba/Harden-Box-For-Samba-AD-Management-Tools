@@ -13,7 +13,7 @@ Unregister-OADUCDhcpServer [-Name] <string> -Directory <OADUCDirectory> [-WhatIf
 
 ## Description
 
-The server is removed from the configuration of the domain (Dhcp.Servers of SYSVOL\<domain>\OADUC\Configuration.psd1), which only the administrators of the domain can write. The server itself is not changed.
+The server is removed from the configuration of the domain (Dhcp.Servers of SYSVOL\<domain>\HMAD\Directory.psd1), which only the administrators of the domain can write. The server itself is not changed.
 
 ## Parameters
 

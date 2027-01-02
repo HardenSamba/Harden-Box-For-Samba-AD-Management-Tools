@@ -76,10 +76,11 @@ $(Get-PSGPOWindowResourceXaml)
         <Grid Grid.Row='2' ColumnDefinitions='5*,Auto,6*'>
 
             <!-- Library of queries: the ready-made ones and the builder -->
-            <Border Grid.Column='0' Background='{DynamicResource BackgroundBrush}' Margin='16,16,4,16' CornerRadius='8'
+            <Border Grid.Column='0' Name='libraryBorder' Background='{DynamicResource BackgroundBrush}' Margin='16,16,4,16' CornerRadius='8'
                     BorderThickness='1' BorderBrush='{DynamicResource BorderBrush}' BoxShadow='0 2 10 0 #1A000000'>
                 <Grid RowDefinitions='Auto,*'>
-                    <Border Grid.Row='0' Background='{DynamicResource HeaderBackgroundBrush}' Padding='16,12' CornerRadius='8,8,0,0'>
+                    <!-- Not in a low window (Start-PSGPOWmiFilterCreatorWindow) -->
+                    <Border Grid.Row='0' Name='libraryHeaderBorder' Background='{DynamicResource HeaderBackgroundBrush}' Padding='16,12' CornerRadius='8,8,0,0'>
                         <StackPanel>
                             <StackPanel Orientation='Horizontal' Spacing='8'>
                                 <PathIcon Data='{StaticResource Icon.library}' Foreground='{DynamicResource HeaderTextBrush}'/>
@@ -91,12 +92,12 @@ $(Get-PSGPOWindowResourceXaml)
                     </Border>
                     <TabControl Grid.Row='1' Name='libraryTabControl' Margin='8,4,8,8'>
                         <TabItem Header='Ready-made queries' FontSize='14'>
-                            <Grid RowDefinitions='Auto,*,Auto' Margin='0,8,0,0'>
+                            <Grid Name='templatesGrid' RowDefinitions='Auto,*,Auto' Margin='0,8,0,0'>
                                 <Grid Grid.Row='0' ColumnDefinitions='*,Auto'>
                                     <TextBox Grid.Column='0' Name='templateSearchTextBox' Watermark='Search a query' FontSize='12'/>
                                     <ComboBox Grid.Column='1' Name='templateCategoryComboBox' MinWidth='170' Margin='6,0,0,0' FontSize='12'/>
                                 </Grid>
-                                <ListBox Grid.Row='1' Name='templatesList' Margin='0,8,0,8' MinHeight='140' ScrollViewer.HorizontalScrollBarVisibility='Disabled'>
+                                <ListBox Grid.Row='1' Name='templatesList' Margin='0,8,0,8' ScrollViewer.HorizontalScrollBarVisibility='Disabled'>
                                     <ListBox.ItemTemplate>
                                         <DataTemplate>
                                             <StackPanel Spacing='2' Margin='0,2'>
@@ -107,25 +108,27 @@ $(Get-PSGPOWindowResourceXaml)
                                         </DataTemplate>
                                     </ListBox.ItemTemplate>
                                 </ListBox>
-                                <!-- The selected query: at most half of the card, the list keeps the rest -->
-                                <Border Grid.Row='2' Padding='10,10,0,10' CornerRadius='6' Background='{DynamicResource SecondaryBackgroundBrush}' MaxHeight='320'>
-                                    <ScrollViewer HorizontalScrollBarVisibility='Disabled'>
-                                        <StackPanel Spacing='6' Margin='0,0,12,0'>
-                                            <TextBlock Name='templateEmptyTextBlock' Text='Select a query of the list.' FontSize='12' TextWrapping='Wrap'
-                                                       Foreground='{DynamicResource SecondaryTextBrush}'/>
-                                            <TextBlock Name='templateNoteTextBlock' FontSize='12' TextWrapping='Wrap' Foreground='{DynamicResource SecondaryTextBrush}'/>
-                                            <StackPanel Name='templateParametersPanel' Spacing='6'/>
-                                            <TextBlock Name='templateQueryTextBlock' FontFamily='Cascadia Mono,Consolas,Menlo,DejaVu Sans Mono,monospace' FontSize='12'
-                                                       TextWrapping='Wrap' Foreground='{DynamicResource TextBrush}'/>
-                                            <TextBlock Name='templateErrorTextBlock' FontSize='12' TextWrapping='Wrap' Foreground='#D13438'/>
-                                            <Button Name='addTemplateButton' HorizontalAlignment='Right' Classes='accent' IsEnabled='False'>
-                                                <StackPanel Orientation='Horizontal' Spacing='8'>
-                                                    <PathIcon Data='{StaticResource Icon.add}'/>
-                                                    <TextBlock Text='Add to the filter' VerticalAlignment='Center'/>
-                                                </StackPanel>
-                                            </Button>
-                                        </StackPanel>
-                                    </ScrollViewer>
+                                <!-- The selected query: at most half of the card, less in a low window (Start-PSGPOWmiFilterCreatorWindow) -->
+                                <Border Grid.Row='2' Name='templateBorder' Padding='10,10,0,10' CornerRadius='6' Background='{DynamicResource SecondaryBackgroundBrush}' MaxHeight='320'>
+                                    <Grid RowDefinitions='*,Auto'>
+                                        <ScrollViewer Grid.Row='0' HorizontalScrollBarVisibility='Disabled'>
+                                            <StackPanel Spacing='6' Margin='0,0,12,0'>
+                                                <TextBlock Name='templateEmptyTextBlock' Text='Select a query of the list.' FontSize='12' TextWrapping='Wrap'
+                                                           Foreground='{DynamicResource SecondaryTextBrush}'/>
+                                                <TextBlock Name='templateNoteTextBlock' FontSize='12' TextWrapping='Wrap' Foreground='{DynamicResource SecondaryTextBrush}'/>
+                                                <StackPanel Name='templateParametersPanel' Spacing='6'/>
+                                                <TextBlock Name='templateQueryTextBlock' FontFamily='Cascadia Mono,Consolas,Menlo,DejaVu Sans Mono,monospace' FontSize='12'
+                                                           TextWrapping='Wrap' Foreground='{DynamicResource TextBrush}'/>
+                                                <TextBlock Name='templateErrorTextBlock' FontSize='12' TextWrapping='Wrap' Foreground='#D13438'/>
+                                            </StackPanel>
+                                        </ScrollViewer>
+                                        <Button Grid.Row='1' Name='addTemplateButton' HorizontalAlignment='Right' Margin='0,6,12,0' Classes='accent' IsEnabled='False'>
+                                            <StackPanel Orientation='Horizontal' Spacing='8'>
+                                                <PathIcon Data='{StaticResource Icon.add}'/>
+                                                <TextBlock Text='Add to the filter' VerticalAlignment='Center'/>
+                                            </StackPanel>
+                                        </Button>
+                                    </Grid>
                                 </Border>
                             </Grid>
                         </TabItem>

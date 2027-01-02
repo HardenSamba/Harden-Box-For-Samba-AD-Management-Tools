@@ -306,7 +306,7 @@ InModuleScope -ModuleName HMAD {
             Copy-Item -LiteralPath $script:Source -Destination (Join-Path $TestDrive 'data-admx') -Recurse
             Mock Get-PSGPOUserSetting { [pscustomobject]@{ PolicyDefinitions = $null } }
             @(Get-PSGPOAdmxCandidate) | Should -Contain ([System.IO.Path]::GetFullPath((Join-Path $TestDrive 'data-admx')))
-            $Data | Should -BeLike '*PSGPOTools*PolicyDefinitions'
+            $Data | Should -BeLike '*HMAD?PolicyDefinitions'
         }
 
         It 'Tries the folder to install in under -WhatIf without leaving its probe' {
