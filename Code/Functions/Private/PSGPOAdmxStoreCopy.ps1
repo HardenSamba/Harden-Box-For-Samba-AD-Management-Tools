@@ -2,7 +2,7 @@
     The central store of a domain read through SMB on Linux and macOS, where there is no path to a
     share. When SYSVOL is not mounted and the SYSVOL of the disk cannot be read
     (Get-PSGPOAdmxCentralStore), the console copies the store into the cache of the user,
-    <cache>/PSGPOTools/CentralStore/<domain>/Policies/PolicyDefinitions, with smbclient and the
+    <cache>/HMAD/CentralStore/<domain>/Policies/PolicyDefinitions, with smbclient and the
     Kerberos ticket of the session, as it reads the GPOs. Each start lists the store (one
     smbclient) and copies again only the files whose size or date changed, deleting the files gone:
     the copy is the store, loaded as the central store (the node Administrative Templates is blue)

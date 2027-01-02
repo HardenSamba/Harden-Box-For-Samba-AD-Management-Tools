@@ -130,7 +130,7 @@ InModuleScope -ModuleName HMAD {
             Test-PSGPOAdmxCentralStorePath -Path '/mnt/sysvol/hardenbox.labo/Policies/PolicyDefinitions/' | Should -BeTrue
             Test-PSGPOAdmxCentralStorePath -Path '/var/lib/samba/sysvol/hardenbox.labo/Policies/PolicyDefinitions' | Should -BeTrue
             Test-PSGPOAdmxCentralStorePath -Path 'C:\Windows\PolicyDefinitions' | Should -BeFalse
-            Test-PSGPOAdmxCentralStorePath -Path '/home/admin/.local/share/PSGPOTools/PolicyDefinitions' | Should -BeFalse
+            Test-PSGPOAdmxCentralStorePath -Path '/home/admin/.local/share/HMAD/PolicyDefinitions' | Should -BeFalse
         }
     }
 

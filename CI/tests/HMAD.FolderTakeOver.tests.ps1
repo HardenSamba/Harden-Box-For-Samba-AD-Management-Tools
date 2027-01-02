@@ -1,0 +1,480 @@
+#Requires -Modules @{ ModuleName = 'Pester'; ModuleVersion = '5.5.0' }
+
+# The folders of the user of HMAD until 1.0.0-preview4, HGPM and OADUC (PSGPOTools, OADUC) taken over in
+# the folder HMAD: everything in a temporary folder (HMAD_USER_PATH stands for the places of the system).
+BeforeDiscovery {
+    $ModuleManifest = Join-Path $PSScriptRoot '..' '..' 'HMAD' 'HMAD.psd1'
+    Get-Module HMAD | Remove-Module -Force
+    Import-Module $ModuleManifest -Force
+}
+
+InModuleScope -ModuleName HMAD {
+    BeforeAll {
+        # Every variable of HMAD that gives a path: none is set but HMAD_USER_PATH.
+        $Variables = @('PSGPOTOOLS_SETTINGS_PATH', 'PSGPOTOOLS_LOG_PATH', 'PSGPOTOOLS_CACHE_PATH', 'PSGPOTOOLS_BACKUP_PATH',
+            'OADUC_SETTINGS_PATH', 'OADUC_LOG_PATH', 'OADUC_DATA_PATH', 'HMAD_USER_PATH')
+        $Before = @{}
+        foreach ($Name in $Variables) { $Before[$Name] = [Environment]::GetEnvironmentVariable($Name) }
+
+        function New-TestUser {
+            foreach ($Name in $Variables) { [Environment]::SetEnvironmentVariable($Name, $null) }
+            $env:HMAD_USER_PATH = Join-Path $TestDrive "user-$([guid]::NewGuid().ToString('N').Substring(0, 8))"
+            $env:HMAD_USER_PATH
+        }
+        # A file of the user, by its path below HMAD_USER_PATH, with /.
+        function Set-TestFile {
+            param([string]$Path, [string]$Text)
+            $File = Join-Path $env:HMAD_USER_PATH $Path
+            $null = New-Item -ItemType Directory -Path (Split-Path -Parent $File) -Force
+            [System.IO.File]::WriteAllText($File, $Text)
+        }
+        function Get-TestFile {
+            param([string]$Path)
+            $File = Join-Path $env:HMAD_USER_PATH $Path
+            if (Test-Path -LiteralPath $File -PathType Leaf) { [System.IO.File]::ReadAllText($File) }
+        }
+        # Every file of the user, with /, without the lock.
+        function Get-TestTree {
+            param([string]$Path = '')
+            $Root = Join-Path $env:HMAD_USER_PATH $Path
+            @(Get-ChildItem -LiteralPath $Root -Recurse -File -Force | Where-Object Name -NE '.lock' | ForEach-Object { [System.IO.Path]::GetRelativePath($env:HMAD_USER_PATH, $_.FullName).Replace('\', '/') } | Sort-Object)
+        }
+        function Test-TestFolder { param([string]$Path) Test-Path -LiteralPath (Join-Path $env:HMAD_USER_PATH $Path) -PathType Container }
+        # The next session of the user.
+        function Start-TestSession { [AppDomain]::CurrentDomain.SetData('HMAD.FolderTakeOver', $null); Invoke-HMADFolderTakeOver }
+        # The mode of a folder, for an account that has no right to write there.
+        function Set-TestMode { param([string]$Path, [string]$Mode) chmod $Mode (Join-Path $env:HMAD_USER_PATH $Path) }
+
+        $AvaloniaVersion = (Get-PSGPOAvaloniaPackage | Where-Object Id -EQ 'Avalonia').Version
+        $IsRoot = [Environment]::IsPrivilegedProcess
+    }
+    AfterAll {
+        foreach ($Name in $Variables) { [Environment]::SetEnvironmentVariable($Name, $Before[$Name]) }
+        [AppDomain]::CurrentDomain.SetData('HMAD.FolderTakeOver', $null)
+    }
+
+    Describe 'The folder HMAD of the user' {
+        BeforeEach { $null = New-TestUser }
+
+        It 'Holds everything, in each place of the system, and is not created before it is needed' {
+            $Root = $env:HMAD_USER_PATH
+            Get-PSGPOUserSettingPath | Should -Be (Join-Path $Root 'config' 'HMAD' 'settings.json')
+            Get-OADUCUserSettingPath | Should -Be (Join-Path $Root 'config' 'HMAD' 'settings.json')
+            Get-PSGPOLogPath | Should -Be (Join-Path $Root 'data' 'HMAD' 'Logs')
+            Get-OADUCLogPath | Should -Be (Join-Path $Root 'data' 'HMAD' 'Logs')
+            Get-PSGPOAuditSpoolPath | Should -Be (Join-Path $Root 'data' 'HMAD' 'Logs' 'hgpm-audit-waiting.jsonl')
+            Get-OADUCAuditSpoolPath | Should -Be (Join-Path $Root 'data' 'HMAD' 'Logs' 'oaduc-audit-waiting.jsonl')
+            Get-OADUCAuditPath | Should -Be (Join-Path $Root 'data' 'HMAD' 'Audit')
+            @(Get-PSGPOAdmxInstallFolder)[-1] | Should -Be (Join-Path $Root 'data' 'HMAD' 'PolicyDefinitions')
+            @(Get-PSGPOAvaloniaFolder -Rid 'linux-x64')[-1] | Should -Be (Join-Path $Root 'data' 'HMAD' 'Avalonia' $AvaloniaVersion 'linux-x64')
+            @(Get-OADUCAvaloniaFolder -Rid 'linux-x64')[-1] | Should -Be (Join-Path $Root 'data' 'HMAD' 'Avalonia' $AvaloniaVersion 'linux-x64')
+            Get-PSGPOAdmxCacheFolder | Should -Be (Join-Path $Root 'cache' 'HMAD' 'Admx')
+            (Get-PSGPOAdmxStoreCopyPath -DomainName 'contoso.com').Root | Should -Be (Join-Path $Root 'cache' 'HMAD' 'CentralStore' 'contoso.com')
+            Test-Path -LiteralPath $Root | Should -BeFalse -Because 'asking for a path creates nothing'
+        }
+
+        It 'Names the local audit log of the AD editor apart from the one of the GPO console' {
+            $Directory = Import-OADUCDirectory -Path (Join-Path $PSScriptRoot '..' '..' 'HMAD' 'OADUC' 'Samples' 'Directory.sample.json')
+            Use-OADUCDomainConfiguration -Directory $null
+            Get-OADUCAuditFileName -Directory $Directory -Time ([datetime]'2027-01-02') | Should -Be 'corp.contoso.com-2027-01-oaduc.jsonl'
+            $env:OADUC_DATA_PATH = Join-Path $TestDrive 'oaduc-data'
+            Get-OADUCAuditFileName -Directory $Directory -Time ([datetime]'2027-01-02') | Should -Be 'corp.contoso.com-2027-01.jsonl' -Because 'the folder of a variable keeps its names'
+            Get-OADUCAuditSpoolPath | Should -Be (Join-Path $TestDrive 'oaduc-data' 'Logs' 'audit-waiting.jsonl')
+        }
+
+        It 'Keeps the backups in the folder they are in: documents are not moved' {
+            Get-PSGPOLocalBackupPath | Should -Be (Join-Path $env:HMAD_USER_PATH 'documents' 'HMAD Backups')
+            Set-TestFile 'documents/PSGPOTools Backups/Audit/contoso.com-2026-12.jsonl' '{}'
+            Get-PSGPOLocalBackupPath | Should -Be (Join-Path $env:HMAD_USER_PATH 'documents' 'PSGPOTools Backups')
+            Start-TestSession
+            Get-TestFile 'documents/PSGPOTools Backups/Audit/contoso.com-2026-12.jsonl' | Should -Be '{}'
+            # Once the user has the new one, it is the one in use.
+            Set-TestFile 'documents/HMAD Backups/x' ''
+            Get-PSGPOLocalBackupPath | Should -Be (Join-Path $env:HMAD_USER_PATH 'documents' 'HMAD Backups')
+        }
+    }
+
+    Describe 'The settings of both sides in one file' {
+        BeforeEach { $null = New-TestUser }
+
+        It 'Keeps the settings of the other side, and leaves no other file' {
+            Set-PSGPOUserSetting -Values @{ Theme = 'Dark'; CentralStoreDeclined = @('contoso.com', 'fabrikam.com') }
+            Set-OADUCUserSetting -Values @{ ManagedOnly = $true }
+            Set-PSGPOUserSetting -Values @{ Language = 'fr-FR' }
+            (Get-PSGPOUserSetting).Theme | Should -Be 'Dark'
+            @((Get-PSGPOUserSetting).CentralStoreDeclined) | Should -Be @('contoso.com', 'fabrikam.com')
+            (Get-OADUCUserSetting).ManagedOnly | Should -BeTrue
+            (Get-PSGPOUserSetting).Language | Should -Be 'fr-FR'
+            Get-TestTree | Should -Be @('config/HMAD/settings.json')
+        }
+
+        It 'Does not write over settings it cannot read: unreadable is not absent' -Skip:($IsWindows -or [Environment]::IsPrivilegedProcess) {
+            Set-TestFile 'config/HMAD/settings.json' '{"Theme":"Dark"}'
+            Set-TestMode 'config/HMAD/settings.json' '000'
+            (Read-HMADSettingFile -Path (Get-PSGPOUserSettingPath)).State | Should -Be 'Unreadable'
+            Set-PSGPOUserSetting -Values @{ Language = 'fr-FR' }
+            Set-TestMode 'config/HMAD/settings.json' '600'
+            Get-TestFile 'config/HMAD/settings.json' | Should -Be '{"Theme":"Dark"}'
+            Get-TestTree | Should -Be @('config/HMAD/settings.json') -Because 'nothing is left aside'
+        }
+
+        It 'Writes the file a link leads to, and keeps its mode' -Skip:$IsWindows {
+            Set-TestFile 'dotfiles/hmad.json' '{"Theme":"Dark"}'
+            Set-TestMode 'dotfiles/hmad.json' '600'
+            $null = New-Item -ItemType Directory -Path (Join-Path $env:HMAD_USER_PATH 'config' 'HMAD') -Force
+            $null = New-Item -ItemType SymbolicLink -Path (Get-PSGPOUserSettingPath) -Target (Join-Path $env:HMAD_USER_PATH 'dotfiles' 'hmad.json')
+            Set-PSGPOUserSetting -Values @{ Language = 'fr-FR' }
+            (Get-Item -LiteralPath (Get-PSGPOUserSettingPath)).LinkTarget | Should -Not -BeNullOrEmpty
+            Get-TestFile 'dotfiles/hmad.json' | Should -BeLike '*fr-FR*'
+            [System.IO.File]::GetUnixFileMode((Join-Path $env:HMAD_USER_PATH 'dotfiles' 'hmad.json')) | Should -Be ([System.IO.UnixFileMode]'UserRead, UserWrite')
+        }
+
+        It 'Loses no setting when several consoles write at once' {
+            # Only the files of the settings, in processes of their own: no window, no domain.
+            $Private = Join-Path $PSScriptRoot '..' '..' 'Code' 'HMAD' 'Private'
+            $Script = Join-Path $TestDrive 'write.ps1'
+            Set-Content -LiteralPath $Script -Value @'
+param([string]$Private, [string]$Path, [string]$Name)
+foreach ($File in 'HMADUserFolder', 'HMADFolderTakeOver', 'HMADUserSetting') { . (Join-Path $Private "$File.ps1") }
+foreach ($Number in 1..20) { Set-HMADSetting -Path $Path -Values @{ "$Name$Number" = $Number } -Shared }
+'@
+            $Path = Get-PSGPOUserSettingPath
+            $Processes = foreach ($Name in 'a', 'b', 'c') { Start-Process -FilePath (Get-Process -Id $PID).Path -ArgumentList '-NoProfile', '-File', "`"$Script`"", "`"$Private`"", "`"$Path`"", $Name -PassThru -NoNewWindow }
+            $Processes | Wait-Process -Timeout 60
+            (Read-HMADSettingFile -Path $Path).Values.Count | Should -Be 60
+            Get-TestTree | Should -Be @('config/HMAD/settings.json')
+        }
+    }
+
+    Describe 'The former folders taken over' {
+        BeforeEach { $null = New-TestUser }
+
+        It 'Moves everything to the folder HMAD, once, and deletes the former folders' {
+            $Store = Join-Path $env:HMAD_USER_PATH 'cache' 'PSGPOTools' 'CentralStore' 'contoso.com' 'Policies' 'PolicyDefinitions'
+            Set-TestFile 'config/PSGPOTools/settings.json' (@{ Theme = 'Dark'; PolicyDefinitions = $Store; AdmxFallback = (Join-Path $env:HMAD_USER_PATH 'data' 'PSGPOTools' 'PolicyDefinitions'); BackupPath = (Join-Path $env:HMAD_USER_PATH 'my backups') } | ConvertTo-Json)
+            Set-TestFile 'config/OADUC/settings.json' '{"ManagedOnly":true}'
+            Set-TestFile 'data/PSGPOTools/Logs/hgpm-2026-12-31.log' 'hgpm'
+            Set-TestFile 'data/PSGPOTools/PolicyDefinitions/a.admx' 'admx'
+            Set-TestFile 'data/PSGPOTools/PolicyDefinitions/en-US/a.adml' 'adml'
+            Set-TestFile "data/PSGPOTools/Avalonia/$AvaloniaVersion/linux-x64/Avalonia.dll" 'dll'
+            Set-TestFile 'data/OADUC/Logs/oaduc-2026-12-31.log' 'oaduc'
+            Set-TestFile 'data/OADUC/Audit/contoso.com-2026-12.jsonl' "{`"Seq`":1}`n{`"Seq`":2}`n"
+            Set-TestFile "data/OADUC/Avalonia/$AvaloniaVersion/linux-x64/Avalonia.dll" 'dll'
+            Set-TestFile 'data/HMAD/UpdateCheck.json' '{}'
+            Set-TestFile 'cache/PSGPOTools/Admx/0123.json' 'cache'
+            Set-TestFile 'cache/PSGPOTools/CentralStore/contoso.com/Policies/PolicyDefinitions/b.admx' 'store'
+
+            # The first path asked does it.
+            $null = Get-OADUCLogPath
+            Get-TestTree | Should -Be @(@(
+                    'cache/HMAD/Admx/0123.json'
+                    'cache/HMAD/CentralStore/contoso.com/Policies/PolicyDefinitions/b.admx'
+                    'config/HMAD/settings.json'
+                    'data/HMAD/Audit/contoso.com-2026-12-oaduc.jsonl'
+                    "data/HMAD/Avalonia/$AvaloniaVersion/linux-x64/Avalonia.dll"
+                    'data/HMAD/Logs/hgpm-2026-12-31.log'
+                    'data/HMAD/Logs/oaduc-2026-12-31.log'
+                    'data/HMAD/PolicyDefinitions/a.admx'
+                    'data/HMAD/PolicyDefinitions/en-US/a.adml'
+                    'data/HMAD/UpdateCheck.json') | Sort-Object)
+            foreach ($Folder in 'config/PSGPOTools', 'config/OADUC', 'data/PSGPOTools', 'data/OADUC', 'cache/PSGPOTools') { Test-TestFolder $Folder | Should -BeFalse -Because $Folder }
+            Get-TestFile 'data/HMAD/Audit/contoso.com-2026-12-oaduc.jsonl' | Should -Be "{`"Seq`":1}`n{`"Seq`":2}`n"
+
+            $Settings = Get-PSGPOUserSetting
+            $Settings.Theme | Should -Be 'Dark'
+            (Get-OADUCUserSetting).ManagedOnly | Should -BeTrue
+            $Settings.BackupPath | Should -Be (Join-Path $env:HMAD_USER_PATH 'my backups')
+            # What they name was moved.
+            $Written = (Read-HMADSettingFile -Path (Get-PSGPOUserSettingPath)).Values
+            $Written.PolicyDefinitions | Should -Be (Join-Path $env:HMAD_USER_PATH 'cache' 'HMAD' 'CentralStore' 'contoso.com' 'Policies' 'PolicyDefinitions')
+            $Written.AdmxFallback | Should -Be (Join-Path $env:HMAD_USER_PATH 'data' 'HMAD' 'PolicyDefinitions')
+
+            # Once by session: a folder an older console makes again waits for the next one.
+            Set-TestFile 'data/PSGPOTools/Logs/hgpm-2027-01-01.log' 'again'
+            $null = Get-PSGPOLogPath
+            Test-TestFolder 'data/PSGPOTools' | Should -BeTrue
+            Start-TestSession
+            Get-TestFile 'data/HMAD/Logs/hgpm-2027-01-01.log' | Should -Be 'again'
+            Test-TestFolder 'data/PSGPOTools' | Should -BeFalse
+        }
+
+        It 'Writes over nothing when both are there: the new one stays, a log and an audit file get a name of their own, any other stays' {
+            Set-TestFile 'data/HMAD/Logs/hgpm-2026-12-31.log' 'new'
+            Set-TestFile 'data/PSGPOTools/Logs/hgpm-2026-12-31.log' 'former'
+            Set-TestFile 'data/HMAD/Logs/hgpm-2026-12-30.log' 'same'
+            Set-TestFile 'data/PSGPOTools/Logs/hgpm-2026-12-30.log' 'same'
+            Set-TestFile 'data/HMAD/Audit/contoso.com-2026-12-oaduc.jsonl' '{"new":1}'
+            Set-TestFile 'data/OADUC/Audit/contoso.com-2026-12.jsonl' '{"former":1}'
+            Set-TestFile 'data/HMAD/notes.txt' 'new'
+            Set-TestFile 'data/PSGPOTools/notes.txt' 'former'
+            Set-TestFile 'data/HMAD/PolicyDefinitions/a.admx' 'new'
+            Set-TestFile 'data/PSGPOTools/PolicyDefinitions/a.admx' 'former'
+            Set-TestFile 'data/PSGPOTools/PolicyDefinitions/b.admx' 'former'
+            Set-TestFile 'cache/HMAD/Admx/1.json' 'new'
+            Set-TestFile 'cache/PSGPOTools/Admx/1.json' 'former'
+            Start-TestSession
+            Get-TestFile 'data/HMAD/Logs/hgpm-2026-12-31.log' | Should -Be 'new'
+            $Logs = @(Get-ChildItem -LiteralPath (Get-PSGPOLogPath) -Filter 'hgpm-*.log' | ForEach-Object Name)
+            $Logs.Count | Should -Be 3 -Because 'the one with the same content is there once'
+            $Logs = @($Logs -match '^hgpm-2026-12-31-[0-9a-f]{8}\.log$')
+            $Logs.Count | Should -Be 1
+            Get-TestFile "data/HMAD/Logs/$($Logs[0])" | Should -Be 'former'
+            Get-TestFile 'data/HMAD/Audit/contoso.com-2026-12-oaduc.jsonl' | Should -Be '{"new":1}'
+            $Audit = @(Get-ChildItem -LiteralPath (Get-OADUCAuditPath) | Where-Object Name -Match '^contoso\.com-2026-12-oaduc-[0-9a-f]{8}\.jsonl$')
+            $Audit.Count | Should -Be 1
+            Get-TestFile "data/HMAD/Audit/$($Audit[0].Name)" | Should -Be '{"former":1}'
+            Get-TestFile 'data/HMAD/notes.txt' | Should -Be 'new'
+            Get-TestFile 'data/PSGPOTools/notes.txt' | Should -Be 'former'
+            # One thing: not mixed with the other.
+            Get-TestTree 'data/HMAD/PolicyDefinitions' | Should -Be @('data/HMAD/PolicyDefinitions/a.admx')
+            Get-TestTree 'data/PSGPOTools/PolicyDefinitions' | Should -Be @('data/PSGPOTools/PolicyDefinitions/a.admx', 'data/PSGPOTools/PolicyDefinitions/b.admx')
+            Get-PSGPOAdmxCandidate -CentralStore @() | Should -Contain (Join-Path $env:HMAD_USER_PATH 'data' 'PSGPOTools' 'PolicyDefinitions') -Because 'it is still read'
+            # A cache is made again.
+            Get-TestFile 'cache/HMAD/Admx/1.json' | Should -Be 'new'
+            Test-TestFolder 'cache/PSGPOTools' | Should -BeFalse
+        }
+
+        It 'Deletes the second of two identical runtimes, and leaves one that differs' {
+            foreach ($Former in 'PSGPOTools', 'OADUC') {
+                Set-TestFile "data/$Former/Avalonia/1.0.0/linux-x64/Avalonia.dll" 'dll'
+                Set-TestFile "data/$Former/Avalonia/1.0.0/linux-x64/sub/native.so" 'so'
+                Set-TestFile "data/$Former/Avalonia/2.0.0/linux-x64/Avalonia.dll" "dll of $Former"
+            }
+            Start-TestSession
+            Get-TestTree | Should -Be @('data/HMAD/Avalonia/1.0.0/linux-x64/Avalonia.dll', 'data/HMAD/Avalonia/1.0.0/linux-x64/sub/native.so',
+                'data/HMAD/Avalonia/2.0.0/linux-x64/Avalonia.dll', 'data/OADUC/Avalonia/2.0.0/linux-x64/Avalonia.dll')
+            Get-TestFile 'data/HMAD/Avalonia/2.0.0/linux-x64/Avalonia.dll' | Should -Be 'dll of PSGPOTools'
+        }
+
+        It 'Merges the settings of both folders under those of HMAD, and keeps beside them a file with another value' {
+            Set-TestFile 'config/HMAD/settings.json' '{"Theme":"Light"}'
+            Set-TestFile 'config/PSGPOTools/settings.json' '{"Theme":"Dark","Language":"fr-FR"}'
+            Set-TestFile 'config/OADUC/settings.json' '{"ManagedOnly":true,"Theme":"Light"}'
+            Start-TestSession
+            $Settings = Get-PSGPOUserSetting
+            $Settings.Theme | Should -Be 'Light'
+            $Settings.Language | Should -Be 'fr-FR'
+            (Get-OADUCUserSetting).ManagedOnly | Should -BeTrue
+            Get-TestFile 'config/HMAD/settings.PSGPOTools.json' | Should -Be '{"Theme":"Dark","Language":"fr-FR"}'
+            Get-TestTree | Should -Be @('config/HMAD/settings.json', 'config/HMAD/settings.PSGPOTools.json')
+        }
+
+        It 'Leaves settings that are not valid where they are, and reads the others' {
+            Set-TestFile 'config/PSGPOTools/settings.json' '{ not json'
+            Set-TestFile 'config/OADUC/settings.json' '{"ManagedOnly":true}'
+            Start-TestSession
+            Get-TestFile 'config/PSGPOTools/settings.json' | Should -Be '{ not json'
+            (Get-OADUCUserSetting).ManagedOnly | Should -BeTrue
+            (Get-PSGPOUserSetting).Theme | Should -BeNullOrEmpty
+
+            # Those of HMAD are not valid: the former ones are used, and not lost.
+            $null = New-TestUser
+            Set-TestFile 'config/HMAD/settings.json' '{ not json'
+            Set-TestFile 'config/PSGPOTools/settings.json' '{"Theme":"Dark"}'
+            Start-TestSession
+            (Get-PSGPOUserSetting).Theme | Should -Be 'Dark'
+            Get-TestFile 'config/PSGPOTools/settings.json' | Should -Be '{"Theme":"Dark"}'
+        }
+
+        It 'Reads the former folders when it has no right to take them over, and does it once it has' -Skip:($IsWindows -or [Environment]::IsPrivilegedProcess) {
+            Set-TestFile 'config/PSGPOTools/settings.json' (@{ Theme = 'Dark'; PolicyDefinitions = (Join-Path $env:HMAD_USER_PATH 'data' 'PSGPOTools' 'PolicyDefinitions') } | ConvertTo-Json)
+            Set-TestFile 'data/PSGPOTools/PolicyDefinitions/a.admx' 'admx'
+            Set-TestFile "data/OADUC/Avalonia/$AvaloniaVersion/linux-x64/Avalonia.dll" 'dll'
+            Set-TestFile 'data/PSGPOTools/Logs/audit-waiting.jsonl' '{"Folder":"/x","Name":"a.jsonl","Line":"{}"}'
+            $Folders = 'config/PSGPOTools', 'data/PSGPOTools', 'data/PSGPOTools/Logs', 'data/OADUC'
+            try {
+                foreach ($Folder in $Folders) { Set-TestMode $Folder '500' }
+                Start-TestSession
+                (Get-PSGPOUserSetting).Theme | Should -Be 'Dark'
+                (Get-PSGPOUserSetting).PolicyDefinitions | Should -Be (Join-Path $env:HMAD_USER_PATH 'data' 'PSGPOTools' 'PolicyDefinitions')
+                Resolve-PSGPOAdmxInstallPath -PreferExisting | Should -Not -BeNullOrEmpty
+                Get-PSGPOAdmxCandidate -CentralStore @() | Should -Contain (Join-Path $env:HMAD_USER_PATH 'data' 'PSGPOTools' 'PolicyDefinitions')
+                @(Get-HMADFormerPath -Kind Install -Path "Avalonia/$AvaloniaVersion/linux-x64") | Should -Be @(Join-Path $env:HMAD_USER_PATH 'data' 'OADUC' 'Avalonia' $AvaloniaVersion 'linux-x64')
+                Mock Get-PSGPOAvaloniaFolder { Join-Path $TestDrive 'no runtime' }
+                Get-PSGPOAvaloniaPath -Rid 'linux-x64' | Should -Be (Join-Path $env:HMAD_USER_PATH 'data' 'OADUC' 'Avalonia' $AvaloniaVersion 'linux-x64')
+                @(Read-PSGPOAuditSpool).Count | Should -Be 0 -Because 'lines that cannot be taken out would be written again with each change'
+                Get-TestTree 'data/HMAD' | Should -BeNullOrEmpty -Because 'nothing is there twice'
+                # A setting changed meanwhile goes to the new file, and wins.
+                Set-PSGPOUserSetting -Values @{ Theme = 'Light' }
+                (Get-PSGPOUserSetting).Theme | Should -Be 'Light'
+                (Get-PSGPOUserSetting).PolicyDefinitions | Should -Not -BeNullOrEmpty
+            } finally {
+                foreach ($Folder in $Folders) { Set-TestMode $Folder '700' }
+            }
+            # The lines are taken as soon as they can be.
+            @(Read-PSGPOAuditSpool).Count | Should -Be 1
+            Start-TestSession
+            (Get-PSGPOUserSetting).Theme | Should -Be 'Light'
+            (Get-PSGPOUserSetting).PolicyDefinitions | Should -Be (Join-Path $env:HMAD_USER_PATH 'data' 'HMAD' 'PolicyDefinitions')
+            foreach ($Folder in 'config/PSGPOTools', 'data/PSGPOTools', 'data/OADUC') { Test-TestFolder $Folder | Should -BeFalse -Because $Folder }
+        }
+
+        It 'Leaves a file another process has open where it is, and takes the others over' -Skip:(-not $IsWindows) {
+            Set-TestFile 'data/PSGPOTools/Logs/hgpm-2026-12-31.log' 'open'
+            Set-TestFile 'data/PSGPOTools/Logs/hgpm-2026-12-30.log' 'closed'
+            $Stream = [System.IO.File]::Open((Join-Path $env:HMAD_USER_PATH 'data' 'PSGPOTools' 'Logs' 'hgpm-2026-12-31.log'), 'Open', 'Read', 'ReadWrite')
+            try { Start-TestSession } finally { $Stream.Dispose() }
+            Get-TestFile 'data/PSGPOTools/Logs/hgpm-2026-12-31.log' | Should -Be 'open'
+            Get-TestFile 'data/HMAD/Logs/hgpm-2026-12-30.log' | Should -Be 'closed'
+            Start-TestSession
+            Get-TestFile 'data/HMAD/Logs/hgpm-2026-12-31.log' | Should -Be 'open'
+            Test-TestFolder 'data/PSGPOTools' | Should -BeFalse
+        }
+
+        It 'Leaves what a variable replaces as it is, and takes over the rest: <Variable>' -ForEach @(
+            @{ Variable = 'PSGPOTOOLS_SETTINGS_PATH'; Kept = @('config/PSGPOTools/settings.json') }
+            @{ Variable = 'PSGPOTOOLS_LOG_PATH'; Kept = @('data/PSGPOTools/Logs/audit-waiting.jsonl', 'data/PSGPOTools/Logs/hgpm-2026-12-31.log') }
+            @{ Variable = 'PSGPOTOOLS_CACHE_PATH'; Kept = @('cache/PSGPOTools/Admx/1.json') }
+            @{ Variable = 'OADUC_SETTINGS_PATH'; Kept = @('config/OADUC/settings.json') }
+            @{ Variable = 'OADUC_LOG_PATH'; Kept = @('data/OADUC/Logs/oaduc-2026-12-31.log') }
+            @{ Variable = 'OADUC_DATA_PATH'; Kept = @('data/OADUC/Audit/contoso.com-2026-12.jsonl', 'data/OADUC/Logs/oaduc-2026-12-31.log') }
+            @{ Variable = 'PSGPOTOOLS_BACKUP_PATH'; Kept = @() }
+        ) {
+            Set-TestFile 'config/PSGPOTools/settings.json' '{"Theme":"Dark"}'
+            Set-TestFile 'config/OADUC/settings.json' '{"ManagedOnly":true}'
+            Set-TestFile 'data/PSGPOTools/Logs/hgpm-2026-12-31.log' 'x'
+            Set-TestFile 'data/PSGPOTools/Logs/audit-waiting.jsonl' '{"Folder":"/x","Name":"a.jsonl","Line":"{}"}'
+            Set-TestFile 'data/OADUC/Logs/oaduc-2026-12-31.log' 'x'
+            Set-TestFile 'data/OADUC/Audit/contoso.com-2026-12.jsonl' '{}'
+            Set-TestFile 'cache/PSGPOTools/Admx/1.json' 'x'
+            $Other = Join-Path $TestDrive "other-$([guid]::NewGuid())"
+            [Environment]::SetEnvironmentVariable($Variable, $Other)
+            Start-TestSession
+            @(Get-TestTree | Where-Object { $_ -notlike '*/HMAD/*' }) | Should -Be $Kept
+            # The two files of settings become one.
+            $Taken = 7 - $Kept.Count - [int](-not ($Kept -like '*settings.json'))
+            @(Get-TestTree | Where-Object { $_ -like '*/HMAD/*' }).Count | Should -Be $Taken
+            Test-Path -LiteralPath $Other | Should -BeFalse
+            if ($Variable -eq 'PSGPOTOOLS_SETTINGS_PATH') { (Get-PSGPOUserSetting).Theme | Should -BeNullOrEmpty -Because 'the file of the variable only' }
+        }
+
+        It 'Leaves a path a variable names inside a former folder' {
+            Set-TestFile 'data/PSGPOTools/Logs/hgpm-2026-12-31.log' 'hgpm'
+            Set-TestFile 'data/PSGPOTools/shared/oaduc/oaduc-2026-12-31.log' 'oaduc'
+            Set-TestFile 'data/PSGPOTools/shared/other.txt' 'other'
+            $env:OADUC_LOG_PATH = Join-Path $env:HMAD_USER_PATH 'data' 'PSGPOTools' 'shared' 'oaduc'
+            Start-TestSession
+            Get-TestTree | Should -Be @('data/HMAD/Logs/hgpm-2026-12-31.log', 'data/HMAD/shared/other.txt', 'data/PSGPOTools/shared/oaduc/oaduc-2026-12-31.log')
+        }
+
+        It 'Changes nothing for a command run with -WhatIf, which still reads the former folders' {
+            Set-TestFile 'config/PSGPOTools/settings.json' '{"Theme":"Dark"}'
+            & { $WhatIfPreference = $true; (Get-PSGPOUserSetting).Theme } | Should -Be 'Dark'
+            Get-TestTree | Should -Be @('config/PSGPOTools/settings.json')
+            $null = Get-PSGPOUserSetting
+            Get-TestTree | Should -Be @('config/HMAD/settings.json')
+        }
+
+        It 'Deletes nothing when a former folder is the folder HMAD by another name' -Skip:$IsWindows {
+            Set-TestFile 'data/HMAD/Logs/hgpm-2026-12-31.log' 'x'
+            Set-TestFile 'data/HMAD/PolicyDefinitions/a.admx' 'x'
+            $null = New-Item -ItemType SymbolicLink -Path (Join-Path $env:HMAD_USER_PATH 'data' 'PSGPOTools') -Target (Join-Path $env:HMAD_USER_PATH 'data' 'HMAD')
+            # And one of its folders only.
+            Set-TestFile 'data/OADUC/Logs/oaduc-2026-12-31.log' 'y'
+            $null = New-Item -ItemType SymbolicLink -Path (Join-Path $env:HMAD_USER_PATH 'data' 'OADUC' 'PolicyDefinitions') -Target (Join-Path $env:HMAD_USER_PATH 'data' 'HMAD' 'PolicyDefinitions')
+            Start-TestSession
+            Get-TestFile 'data/HMAD/Logs/hgpm-2026-12-31.log' | Should -Be 'x'
+            Get-TestFile 'data/HMAD/PolicyDefinitions/a.admx' | Should -Be 'x'
+            Get-TestFile 'data/HMAD/Logs/oaduc-2026-12-31.log' | Should -Be 'y'
+        }
+
+        It 'Deletes nothing a link of the folder HMAD leads to' -Skip:$IsWindows {
+            Set-TestFile 'config/PSGPOTools/settings.json' '{"Theme":"Dark"}'
+            Set-TestFile 'data/PSGPOTools/Logs/hgpm-2026-12-31.log' 'x'
+            foreach ($Path in 'config/{0}/settings.json', 'data/{0}/Logs/hgpm-2026-12-31.log') {
+                $Link = Join-Path $env:HMAD_USER_PATH ($Path -f 'HMAD')
+                $null = New-Item -ItemType Directory -Path (Split-Path -Parent $Link) -Force
+                $null = New-Item -ItemType SymbolicLink -Path $Link -Target (Join-Path $env:HMAD_USER_PATH ($Path -f 'PSGPOTools'))
+            }
+            Start-TestSession
+            Get-TestFile 'config/PSGPOTools/settings.json' | Should -Be '{"Theme":"Dark"}'
+            (Get-PSGPOUserSetting).Theme | Should -Be 'Dark'
+            Get-TestFile 'data/HMAD/Logs/hgpm-2026-12-31.log' | Should -Be 'x'
+        }
+
+        It 'Loses nothing when several consoles begin at once' {
+            # The start of several processes, each with the files of the take-over only.
+            foreach ($Number in 1..40) {
+                Set-TestFile "data/PSGPOTools/Logs/hgpm-2026-11-$('{0:00}' -f $Number).log" "hgpm $Number"
+                Set-TestFile "data/OADUC/Logs/oaduc-2026-11-$('{0:00}' -f $Number).log" "oaduc $Number"
+                Set-TestFile "data/OADUC/Audit/domain$Number-2026-11.jsonl" "{`"n`":$Number}"
+            }
+            Set-TestFile 'data/PSGPOTools/Logs/audit-waiting.jsonl' 'hgpm'
+            Set-TestFile 'data/OADUC/Logs/audit-waiting.jsonl' 'oaduc'
+            Set-TestFile 'config/PSGPOTools/settings.json' '{"Theme":"Dark"}'
+            Set-TestFile 'config/OADUC/settings.json' '{"ManagedOnly":true}'
+            $Private = Join-Path $PSScriptRoot '..' '..' 'Code' 'HMAD' 'Private'
+            $Script = Join-Path $TestDrive 'begin.ps1'
+            Set-Content -LiteralPath $Script -Value @'
+param([string]$Private, [string]$Go)
+foreach ($File in 'HMADUserFolder', 'HMADFolderTakeOver', 'HMADUserSetting') { . (Join-Path $Private "$File.ps1") }
+[System.IO.File]::WriteAllText("$Go.$PID", '')
+while (-not [System.IO.File]::Exists($Go)) { [System.Threading.Thread]::Sleep(2) }
+Invoke-HMADFolderTakeOver
+'@
+            $Go = Join-Path $TestDrive 'go'
+            $Processes = @(foreach ($Number in 1..4) { Start-Process -FilePath (Get-Process -Id $PID).Path -ArgumentList '-NoProfile', '-File', "`"$Script`"", "`"$Private`"", "`"$Go`"" -PassThru -NoNewWindow })
+            $Until = [datetime]::UtcNow.AddSeconds(60)
+            while (@(Get-ChildItem -Path "$Go.*").Count -lt 4 -and [datetime]::UtcNow -lt $Until) { Start-Sleep -Milliseconds 50 }
+            Set-Content -LiteralPath $Go -Value ''
+            $Processes | Wait-Process -Timeout 60
+            @(Get-TestTree | Where-Object { $_ -notlike '*/HMAD/*' }) | Should -BeNullOrEmpty
+            @(Get-TestTree 'data/HMAD/Logs').Count | Should -Be 82
+            @(Get-TestTree 'data/HMAD/Audit').Count | Should -Be 40
+            foreach ($Number in 1..40) {
+                Get-TestFile "data/HMAD/Logs/hgpm-2026-11-$('{0:00}' -f $Number).log" | Should -Be "hgpm $Number"
+                Get-TestFile "data/HMAD/Audit/domain$Number-2026-11-oaduc.jsonl" | Should -Be "{`"n`":$Number}"
+            }
+            $Settings = (Read-HMADSettingFile -Path (Join-Path $env:HMAD_USER_PATH 'config' 'HMAD' 'settings.json')).Values
+            "$($Settings.Theme) $($Settings.ManagedOnly)" | Should -Be 'Dark True'
+        }
+    }
+
+    Describe 'The changes that wait for the audit log, of a former folder' {
+        BeforeEach {
+            $null = New-TestUser
+            Use-PSGPODomainConfiguration -Directory $null
+            Use-OADUCDomainConfiguration -Directory $null
+            Mock Write-PSGPOSystemLog { }
+            Mock Write-OADUCSystemLog { }
+        }
+
+        It 'Are written with the next change, before it, then deleted (GPO console)' {
+            $Directory = Import-PSGPODirectory -Path (Join-Path $PSScriptRoot '..' '..' 'HMAD' 'Samples' 'Directory.sample.json')
+            $Folder = Join-Path $env:HMAD_USER_PATH 'share'
+            $Line = { param($Text) ConvertTo-Json -InputObject @{ Folder = $Folder; Name = 'x-2026-12.jsonl'; Line = "{`"Text`":`"$Text`"}" } -Compress }
+            Set-TestFile 'data/PSGPOTools/Logs/audit-waiting.jsonl' "$(& $Line 'one')`n$(& $Line 'two')`n"
+            Set-TestFile 'data/HMAD/Logs/hgpm-audit-waiting.jsonl' "$(& $Line 'three')`n"
+            @(Read-PSGPOAuditSpool | ForEach-Object { ($_.Line | ConvertFrom-Json).Text }) | Should -Be @('one', 'two', 'three')
+            Write-PSGPOAuditEntry -Directory $Directory -Action 'SaveConfiguration' -Target 'here'
+            @((Get-TestFile 'share/x-2026-12.jsonl') -split "`n" | Where-Object { $_ } | ForEach-Object { ($_ | ConvertFrom-Json).Text }) | Should -Be @('one', 'two', 'three')
+            @(Get-TestTree 'data') | Should -BeNullOrEmpty -Because 'nothing waits any more'
+            Write-PSGPOAuditEntry -Directory $Directory -Action 'SaveConfiguration' -Target 'here'
+            @((Get-TestFile 'share/x-2026-12.jsonl') -split "`n" | Where-Object { $_ }).Count | Should -Be 3 -Because 'each is written once'
+        }
+
+        It 'Go on waiting in the file of the console when they cannot be written' {
+            $Directory = Import-PSGPODirectory -Path (Join-Path $PSScriptRoot '..' '..' 'HMAD' 'Samples' 'Directory.sample.json')
+            # A file where the folder should be.
+            Set-TestFile 'share' ''
+            Set-TestFile 'data/PSGPOTools/Logs/audit-waiting.jsonl' (ConvertTo-Json -InputObject @{ Folder = (Join-Path $env:HMAD_USER_PATH 'share'); Name = 'x.jsonl'; Line = '{"Text":"one"}' } -Compress)
+            Write-PSGPOAuditEntry -Directory $Directory -Action 'SaveConfiguration' -Target 'here' -WarningAction SilentlyContinue
+            @(Get-TestTree 'data' | Where-Object { $_ -like '*waiting*' }) | Should -Be @('data/HMAD/Logs/hgpm-audit-waiting.jsonl')
+            @(Read-PSGPOAuditSpool).Count | Should -Be 1
+        }
+
+        It 'Go to the local log in the folder HMAD when they were for the one of the former folder (AD editor)' {
+            $Directory = Import-OADUCDirectory -Path (Join-Path $PSScriptRoot '..' '..' 'HMAD' 'OADUC' 'Samples' 'Directory.sample.json')
+            $Month = [datetime]::UtcNow.ToString('yyyy-MM')
+            Set-TestFile "data/OADUC/Audit/corp.contoso.com-$Month.jsonl" "$(Add-OADUCAuditChain -Line '{"Text":"first"}')`n"
+            Set-TestFile 'data/OADUC/Logs/audit-waiting.jsonl' (ConvertTo-Json -InputObject @{ Folder = (Join-Path $env:HMAD_USER_PATH 'data' 'OADUC' 'Audit'); Name = "corp.contoso.com-$Month.jsonl"; Line = '{"Text":"waited"}' } -Compress)
+            Write-OADUCAuditEntry -Directory $Directory -Action 'SaveConfiguration' -Target 'here'
+            Get-TestTree 'data' | Should -Be @("data/HMAD/Audit/corp.contoso.com-$Month-oaduc.jsonl")
+            $Lines = @((Get-TestFile "data/HMAD/Audit/corp.contoso.com-$Month-oaduc.jsonl") -split "`n" | Where-Object { $_ })
+            $Lines.Count | Should -Be 3
+            @($Lines | ForEach-Object { ($_ | ConvertFrom-Json).Seq }) | Should -Be @(1, 2, 3) -Because 'the chain of the file goes on'
+            ($Lines[1] | ConvertFrom-Json).PrevHash | Should -Be (Get-OADUCAuditLineHash -Line $Lines[0])
+            @(Get-OADUCAuditLog -Path (Get-OADUCAuditPath) -WarningAction SilentlyContinue | Where-Object Action -EQ 'SaveConfiguration').Count | Should -Be 1
+        }
+    }
+}

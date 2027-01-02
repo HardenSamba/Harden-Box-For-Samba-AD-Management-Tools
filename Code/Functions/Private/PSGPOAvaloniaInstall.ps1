@@ -82,16 +82,18 @@ function Get-PSGPOAvaloniaFolder {
 
     Join-Path $PSScriptRoot 'Avalonia' 'bin' $Rid
     $version = (Get-PSGPOAvaloniaPackage | Where-Object Id -EQ 'Avalonia').Version
-    Join-Path (Get-HMADUserRoot -Kind Install) 'PSGPOTools' 'Avalonia' $version $Rid
+    Join-Path (Get-HMADUserFolder -Kind Install) 'Avalonia' $version $Rid
 }
 
-# The folder holding the runtime of this computer, $null when it is not installed.
+# The folder holding the runtime of this computer, $null when it is not installed: one of those above,
+# else the one of a former folder it could not be taken out of (another console uses it).
 function Get-PSGPOAvaloniaPath {
     [CmdletBinding()]
     [OutputType([string])]
     param([string]$Rid = (Get-PSGPOAvaloniaRid))
 
-    Get-PSGPOAvaloniaFolder -Rid $Rid | Where-Object { Test-Path -LiteralPath (Join-Path $_ 'Avalonia.dll') -PathType Leaf } | Select-Object -First 1
+    $version = (Get-PSGPOAvaloniaPackage | Where-Object Id -EQ 'Avalonia').Version
+    @(Get-PSGPOAvaloniaFolder -Rid $Rid) + @(Get-HMADFormerPath -Kind Install -Path "Avalonia/$version/$Rid") | Where-Object { Test-Path -LiteralPath (Join-Path $_ 'Avalonia.dll') -PathType Leaf } | Select-Object -First 1
 }
 
 # Where the packages come from, as a text for the messages: nuget.org, or PSGPOTOOLS_NUGET_SOURCE,

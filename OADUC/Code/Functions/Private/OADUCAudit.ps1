@@ -17,8 +17,8 @@
     the account can read. On Linux the share is reached with smbclient (Kerberos).
 
     Without Audit.Path, the folder Audit of the data of the account (Get-OADUCDataPath), one file per
-    domain and month: <domain>-<yyyy-MM>.jsonl. On by default: Audit.Enabled = $false in the configuration of
-    the domain stops it.
+    domain and month: <domain>-<yyyy-MM>-oaduc.jsonl. On by default: Audit.Enabled = $false in the
+    configuration of the domain stops it.
 #>
 
 $script:OADUCAuditFormat = 'OADUC.Audit/1'
@@ -161,8 +161,8 @@ function Get-OADUCAuditShare {
 }
 
 # The file of the log an account writes, below the folder of the log: <tier>\<domain>-<yyyy-MM>-
-# <account>-<computer>-oaduc.jsonl in the central log, <domain>-<yyyy-MM>.jsonl in the folder of the
-# account.
+# <account>-<computer>-oaduc.jsonl in the central log, <domain>-<yyyy-MM>-oaduc.jsonl in the folder of
+# the account (<domain>-<yyyy-MM>.jsonl in the one of OADUC_DATA_PATH).
 function Get-OADUCAuditFileName {
     [CmdletBinding()]
     [OutputType([string])]
@@ -171,7 +171,7 @@ function Get-OADUCAuditFileName {
         [Parameter(Mandatory)] [datetime]$Time
     )
 
-    if (-not "$((Get-OADUCConfigurationData).Audit.Path)".Trim()) { return '{0}-{1}.jsonl' -f ($Directory.DomainName -replace '[^\w.-]', '_'), $Time.ToString('yyyy-MM', [cultureinfo]::InvariantCulture) }
+    if (-not "$((Get-OADUCConfigurationData).Audit.Path)".Trim()) { return '{0}-{1}{2}.jsonl' -f ($Directory.DomainName -replace '[^\w.-]', '_'), $Time.ToString('yyyy-MM', [cultureinfo]::InvariantCulture), $(if (-not $env:OADUC_DATA_PATH) { '-oaduc' }) }
     Get-OADUCAuditCentralFileName -Tier $Directory.AuditTier -Domain $Directory.DomainName -Time $Time `
         -Account $(if ($Directory.Account) { $Directory.Account } else { [Environment]::UserName }) -Computer ([Environment]::MachineName)
 }
@@ -329,24 +329,48 @@ function Write-OADUCAuditEntry {
 }
 
 # The local file of the changes not written to the audit log yet (the share could not be
-# reached), one JSON line each: Folder, Name, Line.
+# reached), one JSON line each: Folder, Name, Line. Each side of HMAD has its own in the folder of the
+# logs; in the folder of a variable (OADUC_LOG_PATH or OADUC_DATA_PATH), it has the name it always had.
 function Get-OADUCAuditSpoolPath {
     [CmdletBinding()]
     [OutputType([string])]
     param()
 
-    Join-Path (Get-OADUCLogPath) 'audit-waiting.jsonl'
+    Join-Path (Get-OADUCLogPath) $(if ($env:OADUC_LOG_PATH -or $env:OADUC_DATA_PATH) { 'audit-waiting.jsonl' } else { 'oaduc-audit-waiting.jsonl' })
 }
+
+# The files of a former folder the last Read-OADUCAuditSpool read.
+$script:OADUCAuditSpoolTaken = @()
 
 function Read-OADUCAuditSpool {
     [CmdletBinding()]
     param()
 
     $path = Get-OADUCAuditSpoolPath
-    if (-not (Test-Path -LiteralPath $path -PathType Leaf)) { return }
-    foreach ($text in [System.IO.File]::ReadAllLines($path)) {
-        if (-not $text.Trim()) { continue }
-        try { [pscustomobject](ConvertFrom-Json -InputObject $text -AsHashtable) } catch { Write-Warning "A line of $path is not a change of the audit log: left out." }
+    # Those of a former folder first, the oldest: each in a file of its own (HMADFolderTakeOver.ps1),
+    # deleted once its lines are written or kept in the file of this console (Save-OADUCAuditSpool).
+    $script:OADUCAuditSpoolTaken = @(Get-HMADWaitingFile -Path $path -Former 'OADUC')
+    $former = if (-not $env:OADUC_DATA_PATH) { Join-Path (Get-HMADUserRoot -Kind Data) 'OADUC' 'Audit' }
+    foreach ($file in @($script:OADUCAuditSpoolTaken) + $path) {
+        if (-not (Test-Path -LiteralPath $file -PathType Leaf)) { continue }
+        try { $lines = [System.IO.File]::ReadAllLines($file) } catch {
+            if ($file -eq $path) { throw }
+            # Another console has just written what it held, or has it open: not deleted by this one.
+            $script:OADUCAuditSpoolTaken = @($script:OADUCAuditSpoolTaken | Where-Object { $_ -ne $file })
+            continue
+        }
+        foreach ($text in $lines) {
+            if (-not $text.Trim()) { continue }
+            try {
+                $item = [pscustomobject](ConvertFrom-Json -InputObject $text -AsHashtable)
+                # The local log of a former folder: in the folder HMAD now.
+                if ($former -and "$($item.Folder)" -eq $former) {
+                    $item.Name = Get-HMADTakenOverName -Former 'OADUC' -Relative "Audit/$($item.Name)"
+                    $item.Folder = Join-Path (Get-OADUCDataPath) 'Audit'
+                }
+                $item
+            } catch { Write-Warning "A line of $file is not a change of the audit log: left out." }
+        }
     }
 }
 
@@ -356,10 +380,14 @@ function Save-OADUCAuditSpool {
 
     $path = Get-OADUCAuditSpoolPath
     if (-not $PSCmdlet.ShouldProcess($path, 'Keep the changes not written to the audit log')) { return }
-    if (-not $Item.Count) { Remove-Item -LiteralPath $path -Force -ErrorAction SilentlyContinue; return }
+    $taken = @($script:OADUCAuditSpoolTaken | Where-Object { $_ })
+    $script:OADUCAuditSpoolTaken = @()
+    if (-not $Item.Count) { Remove-Item -LiteralPath (@($path) + $taken) -Force -ErrorAction SilentlyContinue; return }
     New-OADUCFolder -Path ([System.IO.Path]::GetDirectoryName($path))
     $lines = foreach ($one in $Item) { ConvertTo-Json -InputObject ([ordered]@{ Folder = $one.Folder; Name = $one.Name; Line = $one.Line }) -Compress }
     [System.IO.File]::WriteAllLines($path, [string[]]$lines)
+    # Their lines are in the file above now.
+    if ($taken.Count) { Remove-Item -LiteralPath $taken -Force -ErrorAction SilentlyContinue }
 }
 
 # A line chained to the last line of its file: {"Seq":<n>,"PrevHash":"<SHA-256>",...}. The first

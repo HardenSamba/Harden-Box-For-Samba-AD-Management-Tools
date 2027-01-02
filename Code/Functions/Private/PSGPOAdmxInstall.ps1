@@ -162,7 +162,7 @@ function Get-PSGPOAdmxInstallFolder {
     param()
 
     Join-Path $PSScriptRoot 'sources' 'PolicyDefinitions'
-    Join-Path (Get-HMADUserRoot -Kind Install) 'PSGPOTools' 'PolicyDefinitions'
+    Join-Path (Get-HMADUserFolder -Kind Install) 'PolicyDefinitions'
 }
 
 # The folder to install ADMX files in without -Path: the first folder of
@@ -175,7 +175,8 @@ function Resolve-PSGPOAdmxInstallPath {
 
     $candidates = @(Get-PSGPOAdmxInstallFolder)
     if ($PreferExisting) {
-        $existing = @($candidates | Where-Object { Get-ChildItem -LiteralPath $_ -File -Filter '*.admx' -ErrorAction SilentlyContinue | Select-Object -First 1 })
+        # Those of the former folder too, when they could not be taken out of it.
+        $existing = @(@($candidates) + @(Get-HMADFormerPath -Kind Install -Path 'PolicyDefinitions') | Where-Object { Get-ChildItem -LiteralPath $_ -File -Filter '*.admx' -ErrorAction SilentlyContinue | Select-Object -First 1 })
         if ($existing.Count) { return $existing[0] }
     }
     foreach ($candidate in $candidates) {

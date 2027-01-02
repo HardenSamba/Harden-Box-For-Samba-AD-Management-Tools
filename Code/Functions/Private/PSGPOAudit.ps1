@@ -309,24 +309,42 @@ function Write-PSGPOAuditEntry {
 }
 
 # The local file of the changes not written to the audit log yet (the share could not be
-# reached), one JSON line each: Folder, Name, Line.
+# reached), one JSON line each: Folder, Name, Line. Each side of HMAD has its own in the folder of the
+# logs; in the folder of a variable (PSGPOTOOLS_LOG_PATH), it has the name it always had.
 function Get-PSGPOAuditSpoolPath {
     [CmdletBinding()]
     [OutputType([string])]
     param()
 
-    Join-Path (Get-PSGPOLogPath) 'audit-waiting.jsonl'
+    Join-Path (Get-PSGPOLogPath) $(if ($env:PSGPOTOOLS_LOG_PATH) { 'audit-waiting.jsonl' } else { 'hgpm-audit-waiting.jsonl' })
 }
+
+# The files of a former folder the last Read-PSGPOAuditSpool read.
+$script:PSGPOAuditSpoolTaken = @()
 
 function Read-PSGPOAuditSpool {
     [CmdletBinding()]
     param()
 
     $path = Get-PSGPOAuditSpoolPath
-    if (-not (Test-Path -LiteralPath $path -PathType Leaf)) { return }
-    foreach ($text in [System.IO.File]::ReadAllLines($path)) {
-        if (-not $text.Trim()) { continue }
-        try { [pscustomobject](ConvertFrom-Json -InputObject $text -AsHashtable) } catch { Write-Warning "A line of $path is not a change of the audit log: left out." }
+    # Those of a former folder first, the oldest: each in a file of its own (HMADFolderTakeOver.ps1),
+    # deleted once its lines are written or kept in the file of this console (Save-PSGPOAuditSpool).
+    $script:PSGPOAuditSpoolTaken = @(Get-HMADWaitingFile -Path $path -Former 'PSGPOTools')
+    foreach ($file in @($script:PSGPOAuditSpoolTaken) + $path) {
+        if (-not (Test-Path -LiteralPath $file -PathType Leaf)) { continue }
+        try { $lines = [System.IO.File]::ReadAllLines($file) } catch {
+            if ($file -eq $path) { throw }
+            # Another console has just written what it held, or has it open: not deleted by this one.
+            $script:PSGPOAuditSpoolTaken = @($script:PSGPOAuditSpoolTaken | Where-Object { $_ -ne $file })
+            continue
+        }
+        foreach ($text in $lines) {
+            if (-not $text.Trim()) { continue }
+            try {
+                $item = [pscustomobject](ConvertFrom-Json -InputObject $text -AsHashtable)
+                $item
+            } catch { Write-Warning "A line of $file is not a change of the audit log: left out." }
+        }
     }
 }
 
@@ -336,10 +354,14 @@ function Save-PSGPOAuditSpool {
 
     $path = Get-PSGPOAuditSpoolPath
     if (-not $PSCmdlet.ShouldProcess($path, 'Keep the changes not written to the audit log')) { return }
-    if (-not $Item.Count) { Remove-Item -LiteralPath $path -Force -ErrorAction SilentlyContinue; return }
+    $taken = @($script:PSGPOAuditSpoolTaken | Where-Object { $_ })
+    $script:PSGPOAuditSpoolTaken = @()
+    if (-not $Item.Count) { Remove-Item -LiteralPath (@($path) + $taken) -Force -ErrorAction SilentlyContinue; return }
     New-PSGPOFolder -Path ([System.IO.Path]::GetDirectoryName($path))
     $lines = foreach ($one in $Item) { ConvertTo-Json -InputObject ([ordered]@{ Folder = $one.Folder; Name = $one.Name; Line = $one.Line }) -Compress }
     [System.IO.File]::WriteAllLines($path, [string[]]$lines)
+    # Their lines are in the file above now.
+    if ($taken.Count) { Remove-Item -LiteralPath $taken -Force -ErrorAction SilentlyContinue }
 }
 
 # A line chained to the last line of its file: {"Seq":<n>,"PrevHash":"<SHA-256>",...}. The first

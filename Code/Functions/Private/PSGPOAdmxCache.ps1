@@ -3,7 +3,7 @@
     takes seconds (about a millisecond per policy), and each console opens in a process of its
     own. The cache holds what Initialize-PSGPOAdmx loads from a folder in a language: it is used
     while the .admx and .adml files keep their names, sizes and dates, for the same HMAD.psm1.
-    <cache>/PSGPOTools/Admx/<hash>.json: %LOCALAPPDATA% on Windows, $XDG_CACHE_HOME or ~/.cache
+    <cache>/HMAD/Admx/<hash>.json: %LOCALAPPDATA% on Windows, $XDG_CACHE_HOME or ~/.cache
     elsewhere ($env:PSGPOTOOLS_CACHE_PATH for the tests). The first line of a file is its stamp,
     the rest a GPOToolsAdmxCache as JSON. A load with an error, or with a file left out for a reason
     that may pass, is not written (Initialize-PSGPOAdmx).
@@ -18,9 +18,9 @@ function Get-PSGPOAdmxCacheFolder {
     param()
 
     if ($env:PSGPOTOOLS_CACHE_PATH) { return $env:PSGPOTOOLS_CACHE_PATH }
-    $root = Get-HMADUserRoot -Kind Cache
-    if (-not $root) { return $null }
-    Join-Path $root 'PSGPOTools' 'Admx'
+    $cache = Get-HMADUserFolder -Kind Cache
+    if (-not $cache) { return $null }
+    Join-Path $cache 'Admx'
 }
 
 # The cache file of a folder in a language, and the stamp of what it was made from: the format,

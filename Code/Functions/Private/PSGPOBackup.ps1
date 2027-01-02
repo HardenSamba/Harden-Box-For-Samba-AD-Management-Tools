@@ -641,8 +641,7 @@ function Compare-PSGPOSettingReport {
 }
 
 # Folder of the backups of the console: the central backups of the domain (Backup.Path, where
-# the share is mounted on Linux), else the one chosen last, else "PSGPOTools Backups" in the
-# documents of the user.
+# the share is mounted on Linux), else the one of the account.
 function Get-PSGPODefaultBackupPath {
     [CmdletBinding()]
     [OutputType([string])]
@@ -653,8 +652,9 @@ function Get-PSGPODefaultBackupPath {
     Get-PSGPOLocalBackupPath
 }
 
-# The folder of the account: the one chosen last in the History tab, else "PSGPOTools Backups"
-# in the documents of the user.
+# The folder of the account: the one chosen last in the History tab, else "HMAD Backups" in the
+# documents of the user. The backups are documents: those of "PSGPOTools Backups", the folder of HMAD
+# until 1.0.0-preview4, are not moved, and the folder stays in use when it is there.
 function Get-PSGPOLocalBackupPath {
     [CmdletBinding()]
     [OutputType([string])]
@@ -664,7 +664,10 @@ function Get-PSGPOLocalBackupPath {
     if ($saved) { return $saved }
     # The tests (CI/Invoke-Tests.ps1): a folder of their own, not the documents of the user.
     if ($env:PSGPOTOOLS_BACKUP_PATH) { return $env:PSGPOTOOLS_BACKUP_PATH }
-    Join-Path (Get-HMADUserRoot -Kind Documents) 'PSGPOTools Backups'
+    $documents = Get-HMADUserRoot -Kind Documents
+    $folder = Join-Path $documents 'HMAD Backups'
+    $former = Join-Path $documents 'PSGPOTools Backups'
+    if (-not [System.IO.Directory]::Exists($folder) -and [System.IO.Directory]::Exists($former)) { $former } else { $folder }
 }
 
 # The files of a backup, checked against the SHA-256 of its manifest: a file missing or changed

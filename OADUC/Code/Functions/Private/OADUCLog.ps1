@@ -3,7 +3,7 @@
 
     - The technical log: what goes wrong where the console runs (LDAP, SYSVOL, samba-tool,
       smbclient, the commands with their output), to find the cause afterwards. One file per day in
-      the data of the user (%LOCALAPPDATA%\OADUC\Logs, ~/.local/share/OADUC/Logs):
+      the data of the user (%LOCALAPPDATA%\HMAD\Logs, ~/.local/share/HMAD/Logs):
       oaduc-<yyyy-MM-dd>.log, an entry per line, its details indented below it. Log.Level of the
       configuration says what it keeps; the files older than Log.RetentionDays are deleted the first
       time the console writes there.
@@ -57,15 +57,15 @@ $script:OADUCAuditEventId = @{
     NewDirectoryObject = 1221
 }
 
-# The folder of the data of the user: OADUC_DATA_PATH (the tests), else %LOCALAPPDATA%\OADUC or
-# ~/.local/share/OADUC ($XDG_DATA_HOME/OADUC).
+# The folder of the data of the user: OADUC_DATA_PATH, else %LOCALAPPDATA%\HMAD or
+# ~/.local/share/HMAD ($XDG_DATA_HOME/HMAD).
 function Get-OADUCDataPath {
     [CmdletBinding()]
     [OutputType([string])]
     param()
 
     if ($env:OADUC_DATA_PATH) { return $env:OADUC_DATA_PATH }
-    Join-Path (Get-HMADUserRoot -Kind Data) 'OADUC'
+    Get-HMADUserFolder -Kind Data
 }
 
 # The folder of the technical log: OADUC_LOG_PATH, else the data of the user.
