@@ -568,6 +568,27 @@ InModuleScope -ModuleName HMAD {
             }
         }
 
+        It 'Exports a WMI filter with the domain <What>' -ForEach @(
+            @{ What = 'of the bar'; Parameters = @{}; Change = $true; Expected = 'corp.fabrikam.com' }
+            @{ What = 'given by its name'; Parameters = @{ DomainName = 'corp.fabrikam.com' }; Change = $false; Expected = 'corp.fabrikam.com' }
+            @{ What = 'of the computer, not with the name of a domain controller'; Parameters = @{ Server = 'dc1.corp.fabrikam.com' }; Change = $false; Expected = 'corp.contoso.com' }
+        ) {
+            $Filter = [GPOToolsWmiFilter]::new()
+            $Filter.Name = 'Laptops only'
+            $Filter.Queries = @([pscustomobject]@{ Namespace = 'root\CIMv2'; Query = 'SELECT * FROM Win32_Battery' })
+            $script:TestPlatforms.PSGPO.DomainName = 'corp.contoso.com'
+            try {
+                Start-PSGPOWmiFilterCreatorWindow -DomainParameters $Parameters -Filter $Filter -OnShown {
+                    param($Ui)
+                    if ($Change) { Connect-TestConsole (Get-HMADConnectionBar -Window $Ui.Window) -DomainName 'corp.fabrikam.com' }
+                    $File = Join-Path $TestDrive "$([guid]::NewGuid()).mof"
+                    $Ui.exportPathTextBox.Text = $File
+                    Invoke-Click $Ui.exportButton
+                    @(ConvertFrom-PSGPOWmiFilterMof -Bytes ([System.IO.File]::ReadAllBytes($File)))[0].Domain | Should -Be $Expected
+                }
+            } finally { $script:TestPlatforms.PSGPO.DomainName = '' }
+        }
+
         It 'Is not there for what is of no domain: a folder of an audit log, the DHCP servers given' {
             foreach ($Start in 'Start-OADUCAuditLogWindow', 'Start-PSGPOAuditLogWindow') {
                 & $Start -Path $TestDrive -OnShown { param($Ui) (Get-HMADConnectionBar -Window $Ui.Window).Ui.connectionBar.IsVisible | Should -BeFalse -Because $Start }

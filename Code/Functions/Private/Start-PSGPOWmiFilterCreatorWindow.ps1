@@ -578,6 +578,8 @@ function Start-PSGPOWmiFilterCreatorWindow {
     function Get-FilterDomainName {
         if ($state.Domain) { return $state.Domain }
         if ($domain.Directory) { return $domain.Directory.DomainName }
+        # Not read yet: the domain given by its name, not the name of a domain controller.
+        if ($domain.Parameters.DomainName) { return Get-HMADConnectionName -DomainParameters $domain.Parameters }
         $platform = Get-PSGPOPlatform
         if ($platform.DomainName) { return $platform.DomainName }
         if ($env:USERDNSDOMAIN) { return $env:USERDNSDOMAIN.ToLowerInvariant() }
