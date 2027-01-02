@@ -3,9 +3,9 @@
     default), then the configuration of the domain, which only holds the keys it changes:
     Directory.psd1 in SYSVOL\<domain>\HMAD on the domain controller the console reads the domain
     from (OADUCDirectory.ReadConfigurationFile); while it is not there, the former file is read,
-    SYSVOL\<domain>\OADUC\Configuration.psd1 (Move-HMADConfiguration). One configuration for every console of the
-    domain, written by its administrators: SYSVOL lets Authenticated Users read it and only the
-    administrators write it, so a technician cannot give itself another one. There is no
+    SYSVOL\<domain>\OADUC\Configuration.psd1 (Move-HMADConfiguration). One configuration for every
+    console of the domain, written by its administrators: SYSVOL lets Authenticated Users read it and
+    only the administrators write it, so a technician cannot give itself another one. There is no
     configuration of the user, and no local file says where the configuration is: the domain does.
 
     Both files are read as data (Import-PowerShellDataFile), never run. A configuration of the

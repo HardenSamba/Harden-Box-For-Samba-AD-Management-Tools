@@ -7,10 +7,11 @@ function Get-OADUCConfiguration {
         default, commented), with over it the configuration of the domain: Directory.psd1 in
         SYSVOL\<domain>\HMAD on the domain controller, which holds only the settings it changes
         (while it is not there, the file of HMAD until 1.0.0-preview4,
-        SYSVOL\<domain>\OADUC\Configuration.psd1: Move-HMADConfiguration). It is the same for every console of the domain, and only the administrators of
-        the domain can write it (SYSVOL: Authenticated Users read it); there is no configuration
-        of the user. It is read as data, never run; one that cannot be read or holds a wrong value
-        is reported and left out.
+        SYSVOL\<domain>\OADUC\Configuration.psd1: Move-HMADConfiguration). It is the same for
+        every console of the domain, and only the administrators of the domain can write it
+        (SYSVOL: Authenticated Users read it); there is no configuration of the user. It is read
+        as data, never run; one that cannot be read or holds a wrong value is reported and left
+        out.
 
         The configuration in use is the one of the last domain read (Get-OADUCDirectory, the
         window, or a command given -Directory); -Directory or -Server reads another one.
