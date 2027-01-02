@@ -40,7 +40,7 @@ function Get-HMADConnectionBarXaml {
     @"
 <Border xmlns='https://github.com/avaloniaui'
         xmlns:x='http://schemas.microsoft.com/winfx/2006/xaml'
-        Name='connectionBar' IsVisible='False' Padding='16,5' BorderThickness='0,0,0,1'
+        Name='connectionBar' IsVisible='False' Focusable='True' KeyboardNavigation.IsTabStop='False' Padding='16,5' BorderThickness='0,0,0,1'
         Background='{DynamicResource SecondaryBackgroundBrush}' BorderBrush='{DynamicResource BorderBrush}'>
     <StackPanel Spacing='8'>
         <Grid ColumnDefinitions='Auto,*,Auto'>
@@ -54,15 +54,15 @@ function Get-HMADConnectionBarXaml {
         <StackPanel Name='connectionPanel' IsVisible='False' Spacing='2' Margin='0,0,0,6'>
             <WrapPanel Orientation='Horizontal'>
                 <StackPanel Spacing='3' Margin='0,0,10,6' Width='230'>
-                    <TextBlock Text='Domain' FontSize='12' Foreground='{DynamicResource SecondaryTextBrush}'/>
+                    <TextBlock Name='connectionDomainLabel' Text='Domain' FontSize='12' Foreground='{DynamicResource SecondaryTextBrush}'/>
                     <TextBox Name='connectionDomainTextBox' Watermark='corp.contoso.com'/>
                 </StackPanel>
                 <StackPanel Spacing='3' Margin='0,0,10,6' Width='280'>
-                    <TextBlock Text='Domain controller' FontSize='12' Foreground='{DynamicResource SecondaryTextBrush}'/>
+                    <TextBlock Name='connectionServerListLabel' Text='Domain controller' FontSize='12' Foreground='{DynamicResource SecondaryTextBrush}'/>
                     <ComboBox Name='connectionServerComboBox' HorizontalAlignment='Stretch' MaxDropDownHeight='320'/>
                 </StackPanel>
                 <StackPanel Name='connectionServerPanel' IsVisible='False' Spacing='3' Margin='0,0,10,6' Width='230'>
-                    <TextBlock Text='Its name' FontSize='12' Foreground='{DynamicResource SecondaryTextBrush}'/>
+                    <TextBlock Name='connectionServerLabel' Text='Its name' FontSize='12' Foreground='{DynamicResource SecondaryTextBrush}'/>
                     <TextBox Name='connectionServerTextBox' Watermark='dc1.corp.contoso.com'/>
                 </StackPanel>
                 <StackPanel Orientation='Horizontal' Spacing='8' Margin='0,0,0,6' VerticalAlignment='Bottom'>
@@ -102,6 +102,9 @@ function New-HMADConnectionBar {
         Worker = $null; Operation = 0; Waiting = $null; Connecting = $false; Filling = $false; Servers = @(); ListName = $null; Timer = $null
     }
     foreach ($control in $controls.Values) { $control.Tag = $bar }
+    # What a screen reader says of the fields.
+    $labels = @{ connectionDomainTextBox = 'connectionDomainLabel'; connectionServerComboBox = 'connectionServerListLabel'; connectionServerTextBox = 'connectionServerLabel' }
+    foreach ($name in $labels.Keys) { [Avalonia.Automation.AutomationProperties]::SetName($controls[$name], $controls[$labels[$name]].Text) }
 
     $controls.connectionChangeButton.Add_Click({
             param($control)
@@ -119,6 +122,10 @@ function New-HMADConnectionBar {
             param($control)
             $another = $control.SelectedIndex -gt $control.Tag.Servers.Count
             $control.Tag.Ui.connectionServerPanel.IsVisible = $another
+            # The role of a domain controller is cut in the closed list.
+            [Avalonia.Controls.ToolTip]::SetTip($control, $control.SelectedItem)
+            # A name given up for another choice: the list read next would choose it again.
+            if (-not $another -and -not $control.Tag.Filling) { $control.Tag.Ui.connectionServerTextBox.Text = '' }
             if ($another -and -not $control.Tag.Filling) { $null = $control.Tag.Ui.connectionServerTextBox.Focus() }
         })
     # Enter connects, Escape closes; those of the list opened are its own.
@@ -320,7 +327,10 @@ function Close-HMADConnectionBar {
     $Bar.Connecting = $false
     Set-HMADConnectionEnabled -Bar $Bar
     Set-HMADConnectionMessage -Bar $Bar
+    # Hidden first: the field of the domain, left while it is shown, looks for its domain controllers.
+    $barFocused = $Bar.Ui.connectionBar.IsKeyboardFocusWithin
     $Bar.Ui.connectionPanel.IsVisible = $false
+    if ($barFocused) { $null = $Bar.Ui.connectionChangeButton.Focus() }
 }
 
 # The fields, while a connection is tried and after.
@@ -328,6 +338,9 @@ function Set-HMADConnectionEnabled {
     [CmdletBinding()]
     param([Parameter(Mandatory)] [hashtable]$Bar)
 
+    # A control that is disabled loses the focus, and the bar its keys: the bar itself has it meanwhile.
+    # Not Cancel, which Enter still held would press.
+    if ($Bar.Connecting -and $Bar.Ui.connectionBar.IsKeyboardFocusWithin) { $null = $Bar.Ui.connectionBar.Focus() }
     foreach ($name in 'connectionDomainTextBox', 'connectionServerComboBox', 'connectionServerTextBox', 'connectionConnectButton') { $Bar.Ui[$name].IsEnabled = -not $Bar.Connecting }
     $Bar.Ui.connectionCancelButton.IsEnabled = -not ($Bar.Connecting -and $Bar.Contract.Async)
     $Bar.Ui.connectionChangeButton.IsEnabled = $Bar.Ui.connectionCancelButton.IsEnabled
@@ -592,6 +605,10 @@ function Complete-HMADConnectionChange {
     if ($Problem) {
         Set-HMADConnectionEnabled -Bar $Bar
         Set-HMADConnectionMessage -Bar $Bar -Text $Problem -Problem
+        if ($Bar.Ui.connectionBar.IsKeyboardFocusWithin) {
+            $barBox = if ($Bar.Ui.connectionServerPanel.IsVisible) { 'connectionServerTextBox' } else { 'connectionDomainTextBox' }
+            $null = $Bar.Ui[$barBox].Focus()
+        }
         Update-HMADConnectionBar -Bar $Bar
         return
     }

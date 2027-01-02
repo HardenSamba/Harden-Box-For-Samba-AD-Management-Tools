@@ -113,6 +113,22 @@ function New-HMADConsoleWindow {
     $script:HMADHost.Window
 }
 
+# A main window before it is shown: as large as the working area of its screen at most, under its title
+# bar. It opens in the middle of the screen: a larger one would have its title bar above the screen.
+function Limit-HMADWindowSize {
+    [CmdletBinding()]
+    param([Parameter(Mandatory)] $Window)
+
+    $screen = $Window.Screens.ScreenFromWindow($Window) ?? $Window.Screens.Primary
+    if (-not $screen) { return }
+    $width = $screen.WorkingArea.Width / $screen.Scaling
+    $height = $screen.WorkingArea.Height / $screen.Scaling - 40
+    $Window.MinWidth = [Math]::Min($Window.MinWidth, $width)
+    $Window.MinHeight = [Math]::Min($Window.MinHeight, $height)
+    $Window.Width = [Math]::Min($Window.Width, $width)
+    $Window.Height = [Math]::Min($Window.Height, $height)
+}
+
 # Where the names of a window are: its own scope, or the one of the page being built.
 function Get-HMADNameScope {
     [CmdletBinding()]

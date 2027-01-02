@@ -9,7 +9,8 @@ BeforeDiscovery {
 }
 
 InModuleScope -ModuleName HMAD {
-    $Commands = @(Get-HMADTool | ForEach-Object { $_.Pages } | ForEach-Object { @{ Command = $_.Command } })
+    # Every command that opens a console, the tools of Start-HMAD and the others.
+    $Commands = @((Get-Module HMAD).ExportedFunctions.Keys | Where-Object { $_ -like 'Show-*' } | Sort-Object | ForEach-Object { @{ Command = $_ } })
 
     BeforeAll {
         $script:Secret = [pscredential]::new('CONTOSO\admin', [securestring]::new())
@@ -92,6 +93,8 @@ InModuleScope -ModuleName HMAD {
             foreach ($Each in 'PSGPO', 'OADUC') { Mock "Get-${Each}Platform" { [pscustomobject]@{ DomainName = $null } } }
             Mock Get-PSGPODirectory { $script:Asked.Add("$DomainName|$Server|$UseSsl"); New-TestDirectory -Domain 'fabrikam.com' -Gpo }
             Mock Get-OADUCDirectory { $script:Asked.Add("$DomainName|$Server|$UseSsl"); New-TestDirectory -Domain 'fabrikam.com' }
+            Mock Connect-PSGPOPasswordPolicyStore { $script:Asked.Add("$DomainName|$Server|$UseSsl"); [GPOToolsPasswordPolicyStore]::new('fabrikam.com') }
+            Mock Import-PSGPOPasswordPolicyStore { throw 'The sample is not for a domain given.' }
             Mock Import-OADUCDirectory { throw 'The sample is not for a domain given.' }
             Mock Import-PSGPODirectory { throw 'The sample is not for a domain given.' }
             Mock Initialize-PSGPODomainConfiguration { }

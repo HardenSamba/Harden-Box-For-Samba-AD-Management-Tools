@@ -122,7 +122,8 @@ function Initialize-PSGPOManagerDirectoryView {
         }
     }
 
-    # Rebuilds the tree and selects the first node whose Tag is $Select, its parents expanded.
+    # Rebuilds the tree and selects the first node whose Tag is $Select, its parents expanded; the domain
+    # when none has it (no GPO waits for approval anymore), as the tree would keep its former node.
     function Update-DirectoryTree {
         param($Select)
         Update-BackupList
@@ -144,11 +145,13 @@ function Initialize-PSGPOManagerDirectoryView {
         if ($null -ne $Select) {
             $stack = [System.Collections.Generic.Stack[object]]::new()
             foreach ($root in $roots) { $stack.Push($root) }
+            $target = $roots[0]
             while ($stack.Count) {
                 $node = $stack.Pop()
-                if ([object]::ReferenceEquals($node.Tag, $Select) -or ($Select -is [string] -and $node.Tag -is [string] -and $node.Tag -eq $Select)) { $domainTreeView.SelectedItem = $node; break }
+                if ([object]::ReferenceEquals($node.Tag, $Select) -or ($Select -is [string] -and $node.Tag -is [string] -and $node.Tag -eq $Select)) { $target = $node; break }
                 foreach ($child in $node.Children) { $stack.Push($child) }
             }
+            $domainTreeView.SelectedItem = $target
         }
     }
 }

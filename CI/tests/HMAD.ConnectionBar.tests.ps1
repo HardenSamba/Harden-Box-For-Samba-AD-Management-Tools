@@ -13,7 +13,8 @@ InModuleScope -ModuleName HMAD {
     $Rid = Get-PSGPOAvaloniaRid
     $AvaloniaMissing = -not (Get-PSGPOAvaloniaPath -Rid $Rid)
     # Lazy: the console reads its domain once something needs it. Says: the control that names the
-    # domain, the text under the title without it.
+    # domain, the text under the title without it. Takes: what it is given of its domain, a directory
+    # without it.
     $Consoles = @(
         @{ Console = 'Users and Computers'; Start = 'Start-OADUCUsersWindow'; Side = 'OADUC' }
         @{ Console = 'Passwords'; Start = 'Start-OADUCPasswordPolicyWindow'; Side = 'OADUC' }
@@ -25,6 +26,7 @@ InModuleScope -ModuleName HMAD {
         @{ Console = 'Configuration'; Start = 'Start-OADUCConfigurationConsole'; Side = 'OADUC' }
         @{ Console = 'Audit log of the directory'; Start = 'Start-OADUCAuditLogWindow'; Side = 'OADUC' }
         @{ Console = 'Group Policy Management'; Start = 'Start-PSGPOManagerWindow'; Side = 'PSGPO' }
+        @{ Console = 'PSO Manager'; Start = 'Start-PSGPOPasswordPolicyWindow'; Side = 'PSGPO'; Takes = 'Store' }
         @{ Console = 'Audit log of the GPOs'; Start = 'Start-PSGPOAuditLogWindow'; Side = 'PSGPO' }
         @{ Console = 'WMI filters'; Start = 'Start-PSGPOWmiFilterCreatorWindow'; Side = 'PSGPO'; Lazy = $true; Says = 'domainHintTextBlock' }
         @{ Console = 'Policy Analyzer'; Start = 'Start-PSGPOPolicyAnalyzerWindow'; Side = 'PSGPO'; Lazy = $true; Says = 'connectionTextBlock' }
@@ -42,15 +44,47 @@ InModuleScope -ModuleName HMAD {
         Mock Get-PSGPOAdmxStartSource { @{ Path = (Join-Path $PSScriptRoot 'NoAdmx'); UICulture = 'en-US'; CentralStore = @(); StoreProblem = $null } }
         function Get-TestConfigurationInUse { param([string]$Side) & "Get-${Side}ConfigurationData" | ForEach-Object { $_.Audit.Path } }
         function New-TestConsoleDirectory { param([string]$Side, [string]$DomainName = 'corp.contoso.com') if ($Side -eq 'PSGPO') { New-TestGpoDirectory -DomainName $DomainName } else { New-TestMemoryDirectory -DomainName $DomainName } }
+        # A key as the keyboard sends it: to the control that has the focus, else to the window.
+        function Send-TestKey {
+            param($Window, [Avalonia.Input.Key]$Key)
+            $Target = $Window.FocusManager.GetFocusedElement()
+            if (-not $Target) { $Target = $Window }
+            $e = [Avalonia.Input.KeyEventArgs]::new()
+            $e.RoutedEvent = [Avalonia.Input.InputElement]::KeyDownEvent
+            $e.Key = $Key
+            $Target.RaiseEvent($e)
+        }
+        # What the bar runs waits for Complete-TestOperation, as a domain controller that is slow.
+        function Enable-TestHold {
+            $script:TestHeld = $null
+            Set-TestCommand -Name 'Start-HMADConnectionOperation' -Body {
+                param([hashtable]$Bar, [scriptblock]$ScriptBlock, [object[]]$ArgumentList = @(), [scriptblock]$Done, [scriptblock]$Failed)
+                $Bar.Operation++
+                $script:TestHeld = @{ Bar = $Bar; Number = $Bar.Operation; Done = $Done; Failed = $Failed; ScriptBlock = $ScriptBlock; ArgumentList = $ArgumentList }
+            }
+        }
+        function Complete-TestOperation {
+            param([string]$Problem)
+            $Held = $script:TestHeld
+            $script:TestHeld = $null
+            if ($Held.Number -ne $Held.Bar.Operation) { return }
+            if ($Problem) { & $Held.Failed ([System.Management.Automation.ErrorRecord]::new([System.Exception]::new($Problem), 'Test', 'NotSpecified', $null)) $Held; return }
+            $Arguments = @($Held.ArgumentList)
+            & $Held.Done @(& $Held.ScriptBlock @Arguments) $Held
+        }
     }
     Describe 'Another domain in place of the one shown: <Console>' -ForEach $Consoles -Skip:$AvaloniaMissing {
         BeforeEach { Set-TestDirectoryCommand }
         AfterEach { Restore-TestCommand; Use-OADUCDomainConfiguration -Directory $null; Use-PSGPODomainConfiguration -Directory $null }
 
         It 'Is connected from the sample directory, then to another domain controller, where Refresh stays' {
-            $Sample = if ($Side -eq 'PSGPO') { Import-PSGPODirectory -Path (Join-Path $PSScriptRoot '..' '..' 'HMAD' 'Samples' 'Directory.sample.json') } else { Import-OADUCDirectory -Path (Join-Path $PSScriptRoot '..' '..' 'HMAD' 'OADUC' 'Samples' 'Directory.sample.json') }
+            $Samples = Join-Path $PSScriptRoot '..' '..' 'HMAD' 'Samples'
+            $Sample = if ($Takes -eq 'Store') { Import-PSGPOPasswordPolicyStore -Path (Join-Path $Samples 'PasswordPolicy.sample.json') }
+            elseif ($Side -eq 'PSGPO') { Import-PSGPODirectory -Path (Join-Path $Samples 'Directory.sample.json') }
+            else { Import-OADUCDirectory -Path (Join-Path $PSScriptRoot '..' '..' 'HMAD' 'OADUC' 'Samples' 'Directory.sample.json') }
             $Sample.IsDemonstration = $true
-            & $Start -Directory $Sample -OnShown {
+            $Given = @{ ($Takes ?? 'Directory') = $Sample }
+            & $Start @Given -OnShown {
                 param($Ui)
                 $Bar = Get-HMADConnectionBar -Window $Ui.Window
                 $Bar.Ui.connectionBar.IsVisible | Should -BeTrue
@@ -85,7 +119,8 @@ InModuleScope -ModuleName HMAD {
         It 'Is connected after a first reading that failed, and keeps what it has when the next one fails' {
             $script:TestProblem = 'The server is not operational.'
             $Given = @{ DomainParameters = @{ Server = 'dc9.corp.contoso.com' } }
-            if ((Get-Command $Start).Parameters.ContainsKey('DirectoryError')) { $Given.DirectoryError = $script:TestProblem }
+            $Why = "$($Takes ?? 'Directory')Error"
+            if ((Get-Command $Start).Parameters.ContainsKey($Why)) { $Given.$Why = $script:TestProblem }
             & $Start @Given -OnShown {
                 param($Ui)
                 Invoke-UiLoop -TimeoutMilliseconds 200
@@ -112,7 +147,7 @@ InModuleScope -ModuleName HMAD {
         }
 
         It 'Keeps in memory none of the domains shown before, after ten changes' -Skip:([bool]$Lazy) {
-            $Given = @{ Directory = New-TestConsoleDirectory $Side }
+            $Given = @{ ($Takes ?? 'Directory') = if ($Takes -eq 'Store') { New-TestPasswordPolicyStore } else { New-TestConsoleDirectory $Side } }
             & $Start @Given -OnShown {
                 param($Ui)
                 $Bar = Get-HMADConnectionBar -Window $Ui.Window
@@ -198,6 +233,33 @@ InModuleScope -ModuleName HMAD {
             }
         }
 
+        It 'Asks again for a value of the configuration typed after <What>' -ForEach @(@{ What = 'Save' }, @{ What = 'Cancel' }) {
+            Set-TestCommand -Name 'Save-OADUCDomainConfiguration' -Body { [CmdletBinding(SupportsShouldProcess)] param($Directory, $Values) }
+            Start-OADUCConfigurationConsole -Directory (New-TestMemoryDirectory) -OnShown {
+                param($Ui)
+                $Bar = Get-HMADConnectionBar -Window $Ui.Window
+                function Select-TestSetting { param([string]$Key) $configUi.settingsList.SelectedItem = @($configUi.settingsList.ItemsSource | Where-Object { $_.Setting.Key -eq $Key })[0] }
+                Select-TestSetting 'Password.Words'
+                $configUi.valueTextBox.Text = '5'
+                if ($What -eq 'Save') { Set-ConfigValue }
+                Connect-TestConsole $Bar -DomainName 'corp.fabrikam.com'
+                $Bar.Ui.connectionMessageTextBlock.Text | Should -BeLike 'Your changes of the configuration are not saved*'
+                if ($What -eq 'Save') {
+                    Save-ConfigValue
+                    $config.Dirty | Should -BeFalse
+                    Select-TestSetting 'Log.RetentionDays'
+                } else { Invoke-Click $Bar.Ui.connectionCancelButton }
+                Start-Sleep -Milliseconds 1100
+                $configUi.valueTextBox.Text = '77'
+                Connect-TestConsole $Bar -DomainName 'corp.fabrikam.com'
+                $config.Directory.DomainName | Should -Be 'corp.contoso.com' -Because 'the value is another one'
+                $configUi.valueTextBox.Text | Should -Be '77'
+                Start-Sleep -Milliseconds 1100
+                Connect-TestConsole $Bar -DomainName 'corp.fabrikam.com'
+                $config.Directory.DomainName | Should -Be 'corp.fabrikam.com' -Because 'it was asked for this value'
+            }
+        }
+
         It 'Changes nothing while the GPO console writes, edits a GPO, or has a comment not saved' {
             Start-PSGPOManagerWindow -Directory (New-TestGpoDirectory) -OnShown {
                 param($Ui)
@@ -246,6 +308,45 @@ InModuleScope -ModuleName HMAD {
                 $analyzer.Directory | Should -BeNullOrEmpty -Because 'read when GPOs are asked for'
                 (Get-AnalyzerDirectory).DomainName | Should -Be 'corp.fabrikam.com'
                 $Bar.Ui.connectionTextBlock.Text | Should -Be 'corp.fabrikam.com - dc1.corp.fabrikam.com (PDC emulator)'
+            }
+        }
+
+        It 'Is in every console' {
+            $Made = @(Get-ChildItem -Path 'function:Start-*' | Where-Object { $_.ModuleName -eq 'HMAD' -and $_.Definition -match 'New-HMADConsoleWindow' })
+            $Made.Count | Should -BeGreaterThan 10
+            @($Made | Where-Object Definition -NotMatch 'Register-HMADConsoleConnection').Name | Should -BeNullOrEmpty
+        }
+
+        It 'Changes nothing while a PSO is open or its deletion not confirmed, then forgets the account chosen' {
+            Start-PSGPOPasswordPolicyWindow -Store (New-TestPasswordPolicyStore) -OnShown {
+                param($Ui)
+                $Bar = Get-HMADConnectionBar -Window $Ui.Window
+                Invoke-Click $Ui.newPolicyButton
+                Connect-TestConsole $Bar -DomainName 'corp.fabrikam.com'
+                $Bar.Ui.connectionMessageTextBlock.Text | Should -Be 'Close the windows opened from this tool first: Create Password Settings.'
+                $Ui.Editor.Ui.Window.Close()
+
+                $Ui.policiesList.SelectedItem = @($Ui.policiesList.ItemsSource | Where-Object { -not $_.Policy.ProtectedFromAccidentalDeletion })[0]
+                Invoke-Click $Ui.deletePolicyButton
+                $Ui.deletePolicyPanel.IsVisible | Should -BeTrue
+                Connect-TestConsole $Bar -DomainName 'corp.fabrikam.com'
+                $Bar.Ui.connectionMessageTextBlock.Text | Should -BeLike 'A form is open*'
+                $Bar.Ui.connectionTextBlock.Text | Should -Be 'corp.contoso.com - dc1.corp.contoso.com (PDC emulator)'
+                $Ui.Pso.Store.DomainName | Should -Be 'corp.contoso.com'
+                Invoke-Click $Ui.deletePolicyCancelButton
+
+                $Account = [GPOToolsPasswordAccount]::new()
+                $Account.Name = 'Alice Martin'
+                $Account.DistinguishedName = 'CN=Alice Martin,DC=corp,DC=contoso,DC=com'
+                $Ui.identitiesList.ItemsSource = @(ConvertTo-PSGPOPasswordAccountRow -Account $Account)
+                $Ui.identitiesList.SelectedIndex = 0
+                Connect-TestConsole $Bar -DomainName 'corp.fabrikam.com' -Server 'dc2.corp.fabrikam.com'
+                $Bar.Ui.connectionPanel.IsVisible | Should -BeFalse -Because 'it is connected'
+                $Ui.Pso.Store.DomainName | Should -Be 'corp.fabrikam.com'
+                $Ui.Resultant.Account | Should -BeNullOrEmpty
+                $Ui.identitiesList.ItemCount | Should -Be 0
+                @($Ui.policiesList.ItemsSource).Count | Should -Be 7
+                "$($Ui.statusBarList.ItemsSource.Text)" | Should -Match 'DC dc2\.corp\.fabrikam\.com'
             }
         }
 
@@ -306,6 +407,102 @@ InModuleScope -ModuleName HMAD {
                 & $Key 'Escape'
                 $Bar.Ui.connectionPanel.IsVisible | Should -BeFalse
                 $Bar.Timer | Should -BeNullOrEmpty
+            }
+        }
+
+        It 'Keeps the keys while it connects and after: Enter tries again what failed, Escape leaves what waits' {
+            Enable-TestHold
+            Start-OADUCUsersWindow -Directory (New-TestMemoryDirectory) -OnShown {
+                param($Ui)
+                $Bar = Get-HMADConnectionBar -Window $Ui.Window
+                Invoke-Click $Bar.Ui.connectionChangeButton
+                Complete-TestOperation
+                $Bar.Ui.connectionDomainTextBox.Text = 'corp.fabrikam.com'
+                Send-TestKey $Ui.Window Enter
+                Invoke-UiLoop -TimeoutMilliseconds 100
+                $Bar.Connecting | Should -BeTrue
+                Send-TestKey $Ui.Window Enter
+                $Bar.Connecting | Should -BeTrue -Because 'Enter still held does not cancel'
+                Complete-TestOperation -Problem 'No answer.'
+                Invoke-UiLoop -TimeoutMilliseconds 100
+                $Bar.Ui.connectionMessageTextBlock.Text | Should -Be 'No answer.'
+                Send-TestKey $Ui.Window Enter
+                $Bar.Connecting | Should -BeTrue -Because 'Enter tries again'
+                Invoke-UiLoop -TimeoutMilliseconds 100
+                Send-TestKey $Ui.Window Escape
+                $Bar.Ui.connectionPanel.IsVisible | Should -BeFalse
+                $Bar.Connecting | Should -BeFalse
+                [object]::ReferenceEquals($Ui.Window.FocusManager.GetFocusedElement(), $Bar.Ui.connectionChangeButton) | Should -BeTrue
+            }
+        }
+
+        It 'Looks for no domain controller once it is left, a domain just typed' {
+            Enable-TestHold
+            Start-OADUCUsersWindow -Directory (New-TestMemoryDirectory) -OnShown {
+                param($Ui)
+                $Bar = Get-HMADConnectionBar -Window $Ui.Window
+                Invoke-Click $Bar.Ui.connectionChangeButton
+                Complete-TestOperation
+                $Bar.Ui.connectionDomainTextBox.Text = 'corp.fabrikam.com'
+                Send-TestKey $Ui.Window Escape
+                Invoke-UiLoop -TimeoutMilliseconds 100
+                $Bar.Ui.connectionPanel.IsVisible | Should -BeFalse
+                $script:TestHeld | Should -BeNullOrEmpty -Because 'without its worker, it would stop the window'
+                [object]::ReferenceEquals($Ui.Window.FocusManager.GetFocusedElement(), $Bar.Ui.connectionChangeButton) | Should -BeTrue
+            }
+        }
+
+        It 'Keeps the automatic domain controller chosen while the list is read, after one given by its name' {
+            Enable-TestHold
+            Start-OADUCUsersWindow -DirectoryError 'No answer.' -DomainParameters @{ Server = 'dc1.corp.contoso.com'; DomainName = 'corp.contoso.com' } -OnShown {
+                param($Ui)
+                $Bar = Get-HMADConnectionBar -Window $Ui.Window
+                Invoke-Click $Bar.Ui.connectionChangeButton
+                $Bar.Ui.connectionServerTextBox.Text | Should -Be 'dc1.corp.contoso.com'
+                $Bar.Ui.connectionServerComboBox.SelectedIndex = 0
+                Complete-TestOperation
+                @($Bar.Servers).Count | Should -Be 2
+                $Bar.Ui.connectionServerComboBox.SelectedIndex | Should -Be 0
+                Invoke-Click $Bar.Ui.connectionConnectButton
+                $Bar.Asked.Server | Should -BeNullOrEmpty
+            }
+        }
+
+        It 'Forgets the name typed when <Choice> is chosen after it, also for another domain' -ForEach @(
+            @{ Choice = 'the automatic domain controller'; Index = 0 }
+            @{ Choice = 'one of the list'; Index = 2 }
+        ) {
+            Start-OADUCUsersWindow -Directory (New-TestMemoryDirectory) -OnShown {
+                param($Ui)
+                $Bar = Get-HMADConnectionBar -Window $Ui.Window
+                Invoke-Click $Bar.Ui.connectionChangeButton
+                Invoke-UiLoop -Until { @($Bar.Servers).Count }
+                $Bar.Ui.connectionServerComboBox.SelectedIndex = 3
+                $Bar.Ui.connectionServerTextBox.Text = 'dc7'
+                $Bar.Ui.connectionServerComboBox.SelectedIndex = $Index
+                $Bar.Ui.connectionDomainTextBox.Text = 'corp.fabrikam.com'
+                Invoke-UiLoop -Until { @($Bar.Servers) -contains 'dc2.corp.fabrikam.com' }
+                $Bar.Ui.connectionServerComboBox.SelectedIndex | Should -Be 0
+                Invoke-Click $Bar.Ui.connectionConnectButton
+                Invoke-UiLoop -Until { -not $Bar.Connecting }
+                $console.Directory.Server | Should -Be 'dc1.corp.fabrikam.com'
+            }
+        }
+
+        It 'Names its fields for a screen reader, and says the whole domain controller chosen' {
+            Start-OADUCUsersWindow -Directory (New-TestMemoryDirectory) -DomainParameters @{ Server = 'dc1.corp.contoso.com'; DomainName = 'corp.contoso.com' } -OnShown {
+                param($Ui)
+                $Bar = Get-HMADConnectionBar -Window $Ui.Window
+                Invoke-Click $Bar.Ui.connectionChangeButton
+                Invoke-UiLoop -Until { @($Bar.Servers).Count }
+                $Names = foreach ($Name in 'connectionDomainTextBox', 'connectionServerComboBox', 'connectionServerTextBox') {
+                    [Avalonia.Automation.Peers.ControlAutomationPeer]::CreatePeerForElement($Bar.Ui[$Name]).GetName()
+                }
+                $Names | Should -Be @('Domain', 'Domain controller', 'Its name')
+                # Its role is cut in the closed list.
+                [Avalonia.Controls.ToolTip]::GetTip($Bar.Ui.connectionServerComboBox) | Should -Be 'dc1.corp.contoso.com (PDC emulator, current)'
+                $Bar.Ui.connectionServerComboBox.SelectedIndex = 0
+                [Avalonia.Controls.ToolTip]::GetTip($Bar.Ui.connectionServerComboBox) | Should -Be 'PDC emulator (automatic)'
             }
         }
 
@@ -433,9 +630,129 @@ InModuleScope -ModuleName HMAD {
             }
         }
 
+        It 'Exports a WMI filter with the domain <What>' -ForEach @(
+            @{ What = 'of the bar'; Parameters = @{}; Change = $true; Expected = 'corp.fabrikam.com' }
+            @{ What = 'given by its name'; Parameters = @{ DomainName = 'corp.fabrikam.com' }; Change = $false; Expected = 'corp.fabrikam.com' }
+            @{ What = 'of the computer, not with the name of a domain controller'; Parameters = @{ Server = 'dc1.corp.fabrikam.com' }; Change = $false; Expected = 'corp.contoso.com' }
+        ) {
+            $Filter = [GPOToolsWmiFilter]::new()
+            $Filter.Name = 'Laptops only'
+            $Filter.Queries = @([pscustomobject]@{ Namespace = 'root\CIMv2'; Query = 'SELECT * FROM Win32_Battery' })
+            $script:TestPlatforms.PSGPO.DomainName = 'corp.contoso.com'
+            try {
+                Start-PSGPOWmiFilterCreatorWindow -DomainParameters $Parameters -Filter $Filter -OnShown {
+                    param($Ui)
+                    if ($Change) { Connect-TestConsole (Get-HMADConnectionBar -Window $Ui.Window) -DomainName 'corp.fabrikam.com' }
+                    $File = Join-Path $TestDrive "$([guid]::NewGuid()).mof"
+                    $Ui.exportPathTextBox.Text = $File
+                    Invoke-Click $Ui.exportButton
+                    @(ConvertFrom-PSGPOWmiFilterMof -Bytes ([System.IO.File]::ReadAllBytes($File)))[0].Domain | Should -Be $Expected
+                }
+            } finally { $script:TestPlatforms.PSGPO.DomainName = '' }
+        }
+
         It 'Is not there for what is of no domain: a folder of an audit log, the DHCP servers given' {
             foreach ($Start in 'Start-OADUCAuditLogWindow', 'Start-PSGPOAuditLogWindow') {
                 & $Start -Path $TestDrive -OnShown { param($Ui) (Get-HMADConnectionBar -Window $Ui.Window).Ui.connectionBar.IsVisible | Should -BeFalse -Because $Start }
+            }
+        }
+    }
+
+    Describe 'What stays selected in the tree of the GPOs' -Skip:$AvaloniaMissing {
+        BeforeAll {
+            # corp.contoso.com has an OU, a GPO, one that waits for approval and a WMI filter that
+            # corp.fabrikam.com does not have.
+            function New-TestOwnDirectory {
+                param([string]$DomainName = 'corp.contoso.com', [string]$Server = "dc1.$DomainName")
+                $Read = New-TestGpoDirectory -DomainName $DomainName -Server $Server
+                if ($DomainName -eq 'corp.contoso.com') {
+                    $Filter = [GPOToolsWmiFilter]::new()
+                    $Filter.Id = [guid]'11111111-2222-4333-8444-555555555555'
+                    $Filter.Name = 'Laptops only'
+                    $Filter.Queries = @([pscustomobject]@{ Namespace = 'root\CIMv2'; Query = 'SELECT * FROM Win32_Battery' })
+                    $Read.WmiFilters.Add($Filter)
+                    @($Read.Gpos | Where-Object DisplayName -EQ 'Workstations')[0].ApprovalState = 'Pending'
+                } else {
+                    foreach ($Gpo in @($Read.Gpos | Where-Object DisplayName -EQ 'Workstations')) { $null = $Read.Gpos.Remove($Gpo) }
+                    $null = $Read.Domain.Children.Remove(@($Read.Domain.Children | Where-Object Name -EQ 'Lyon')[0])
+                }
+                foreach ($Gpo in $Read.Gpos) { $Gpo.CanEdit = $true }
+                $Read
+            }
+            function Find-TestNode {
+                param($Tree, [scriptblock]$Where)
+                $Stack = [System.Collections.Generic.Stack[object]]::new()
+                foreach ($Root in @($Tree.ItemsSource)) { $Stack.Push($Root) }
+                while ($Stack.Count) { $Node = $Stack.Pop(); if (& $Where $Node) { return $Node }; foreach ($Child in $Node.Children) { $Stack.Push($Child) } }
+            }
+            function Update-TestConsole { Invoke-Click $refreshButton; Invoke-UiLoop -Until { $directoryResultTextBlock.Text -like '*is read again*' } }
+        }
+        BeforeEach {
+            Set-TestDirectoryCommand
+            Set-TestCommand -Name 'Get-PSGPODirectory' -Body {
+                [CmdletBinding()] param([string]$Server, [string]$DomainName, [pscredential]$Credential, [switch]$UseSsl, [int]$Port)
+                $Name = if ($DomainName) { $DomainName } else { $Server -replace '^[^.]+\.' }
+                New-TestOwnDirectory -DomainName $Name -Server $(if ($Server) { $Server } else { "dc1.$Name" })
+            }
+        }
+        AfterEach { Restore-TestCommand; Use-PSGPODomainConfiguration -Directory $null }
+
+        It 'Is the domain when the other one does not have <What>' -ForEach @(
+            @{ What = 'the OU'; Where = { param($Node) $Node.Tag -is [GPOToolsSom] -and $Node.Tag.Name -eq 'Lyon' } }
+            @{ What = 'the GPO'; Where = { param($Node) $Node.Tag -is [GPOToolsGpo] -and $Node.Tag.DisplayName -eq 'Workstations' } }
+            @{ What = 'the link'; Where = { param($Node) $Node.Tag -is [GPOToolsGpoLink] } }
+            @{ What = 'the WMI filter'; Where = { param($Node) $Node.Tag -is [GPOToolsWmiFilter] } }
+            @{ What = 'the GPOs waiting for approval'; Where = { param($Node) $Node.Tag -is [string] -and $Node.Tag -eq 'PendingGpos' } }
+        ) {
+            Start-PSGPOManagerWindow -Directory (New-TestOwnDirectory) -OnShown {
+                param($Ui)
+                $domainTreeView.SelectedItem = Find-TestNode $domainTreeView $Where
+                $domainTreeView.SelectedItem | Should -Not -BeNullOrEmpty
+                Connect-TestConsole (Get-HMADConnectionBar -Window $Ui.Window) -DomainName 'corp.fabrikam.com'
+                $Directory.DomainName | Should -Be 'corp.fabrikam.com'
+                [object]::ReferenceEquals($domainTreeView.SelectedItem.Tag, $Directory.Domain) | Should -BeTrue
+                $directoryTitleTextBlock.Text | Should -Be 'corp.fabrikam.com'
+                $editGpoButton.IsVisible | Should -BeFalse
+                "$(@($directoryPropertiesList.ItemsSource | ForEach-Object { $_.Value }))" | Should -Not -Match 'contoso'
+            }
+        }
+
+        It 'Is the domain after Refresh when the OU is not there anymore' {
+            Start-PSGPOManagerWindow -Directory (New-TestOwnDirectory) -OnShown {
+                param($Ui)
+                $domainTreeView.SelectedItem = Find-TestNode $domainTreeView { param($Node) $Node.Tag -is [GPOToolsSom] -and $Node.Tag.Name -eq 'Lyon' }
+                Set-TestCommand -Name 'Get-PSGPODirectory' -Body {
+                    [CmdletBinding()] param($Server, $DomainName, $Credential, [switch]$UseSsl, $Port)
+                    $Read = New-TestOwnDirectory
+                    $null = $Read.Domain.Children.Remove(@($Read.Domain.Children | Where-Object Name -EQ 'Lyon')[0])
+                    $Read
+                }
+                Update-TestConsole
+                [object]::ReferenceEquals($domainTreeView.SelectedItem.Tag, $Directory.Domain) | Should -BeTrue
+                $directoryTitleTextBlock.Text | Should -Be 'corp.contoso.com'
+            }
+        }
+
+        It 'Is the same WMI filter, of the domain read, after <What>' -ForEach @(@{ What = 'Refresh' }, @{ What = 'another domain controller' }) {
+            Start-PSGPOManagerWindow -Directory (New-TestOwnDirectory) -OnShown {
+                param($Ui)
+                $domainTreeView.SelectedItem = Find-TestNode $domainTreeView { param($Node) $Node.Tag -is [GPOToolsWmiFilter] }
+                if ($What -eq 'Refresh') { Update-TestConsole }
+                else { Connect-TestConsole (Get-HMADConnectionBar -Window $Ui.Window) -DomainName 'corp.contoso.com' -Server 'dc2.corp.contoso.com' }
+                $domainTreeView.SelectedItem.Tag | Should -BeOfType ([GPOToolsWmiFilter])
+                $Directory.WmiFilters.Contains($domainTreeView.SelectedItem.Tag) | Should -BeTrue
+            }
+        }
+
+        It 'Is the list of a Starter GPO after Refresh, which reads it again' {
+            Mock Get-PSGPOStarterGpoData { [pscustomobject]@{ PSTypeName = 'PSGPOTools.StarterGpo'; Id = [guid]::NewGuid(); DisplayName = 'Base'; Type = 'Custom'; Files = @{}; Problem = $null } }
+            Start-PSGPOManagerWindow -Directory (New-TestOwnDirectory) -OnShown {
+                param($Ui)
+                $starterGpos.List = @(Get-PSGPOStarterGpoData -Directory $Directory)
+                Update-DirectoryTree -Select $starterGpos.List[0]
+                $domainTreeView.SelectedItem.Header | Should -Be 'Base'
+                Update-TestConsole
+                $domainTreeView.SelectedItem.Tag | Should -Be 'StarterGpos'
             }
         }
     }
@@ -455,6 +772,16 @@ InModuleScope -ModuleName HMAD {
             }
             function Get-TestVariable { param($Page, [string]$Name) $Page.Module.SessionState.PSVariable.GetValue($Name) }
             function Select-TestLanguage { param($Ui, [string]$Name) $Ui.hmadLanguageComboBox.SelectedItem = @($Ui.hmadLanguageComboBox.Items | Where-Object Tag -EQ $Name)[0] }
+            # The window maximized on a screen of 1366x768, and its bar.
+            function Set-TestLowScreen {
+                param($Ui, [hashtable]$Bar, [switch]$Open)
+                $Ui.Window.Width = 1366
+                $Ui.Window.Height = 698
+                $Bar.Ui.connectionPanel.IsVisible = [bool]$Open
+                Invoke-UiLoop -TimeoutMilliseconds 300
+            }
+            function Get-TestTop { param($Control, $Window) [Avalonia.VisualExtensions]::TranslatePoint($Control, [Avalonia.Point]::new(0, 0), $Window).Y }
+            function Get-TestBottom { param($Control, $Window) (Get-TestTop $Control $Window) + $Control.Bounds.Height }
             Mock Get-HMADDnsPartitionAdvice { }
             Mock Set-PSGPOUserSetting { }
         }
@@ -534,6 +861,24 @@ InModuleScope -ModuleName HMAD {
             }
         }
 
+        It 'Shows the domain controller of no other tool in the status bar of one that has none: <Page>' -ForEach @(
+            @{ Page = 'WmiFilter' }, @{ Page = 'PolicyAnalyzer' }, @{ Page = 'DirectoryAudit' }, @{ Page = 'GpoAudit' }
+        ) {
+            Start-HMADWindow -View 'Users' -DomainParameters @{ DomainName = 'corp.contoso.com' } -OnShown {
+                param($Ui)
+                $null = Open-TestPage $Ui 'Users'
+                "$($Ui.hmadStatusList.ItemsSource.Text)" | Should -Match 'DC dc1\.corp\.contoso\.com'
+                Connect-TestConsole (Open-TestPage $Ui $Page) -DomainName 'corp.fabrikam.com'
+                "$($Ui.hmadStatusList.ItemsSource.Text)" | Should -Not -Match 'contoso'
+                Invoke-UiLoop -TimeoutMilliseconds 100
+                $Drawn = @([Avalonia.VisualTree.VisualExtensions]::GetVisualDescendants($Ui.hmadStatusList) | Where-Object { $_ -is [Avalonia.Controls.TextBlock] } | ForEach-Object { $_.Text })
+                $Drawn.Count | Should -Be 4 -Because 'the computer, its addresses, its domain and the version of HMAD stay'
+                $Drawn | Should -Not -Contain $null
+                $null = Open-TestPage $Ui 'Users'
+                "$($Ui.hmadStatusList.ItemsSource.Text)" | Should -Match 'DC dc1\.corp\.contoso\.com'
+            }
+        }
+
         It 'Opens the window again in another language on the tool shown and its connection' {
             $script:Seen = [System.Collections.Generic.List[string]]::new()
             Start-HMADWindow -View 'Sites' -DomainParameters @{ Server = 'dc1.corp.contoso.com' } -OnShown {
@@ -609,6 +954,47 @@ InModuleScope -ModuleName HMAD {
                 Invoke-UiLoop -Until { $Ui.State.Page.State -ne 'Opening' }
                 $Ui.State.Page.State | Should -Be 'Open'
                 $Ui.hmadDomainTextBlock.Text | Should -Be 'corp.fabrikam.com - dc1.corp.fabrikam.com (PDC emulator)'
+            }
+        }
+
+        It 'Leaves its room to the Policy Analyzer on a low screen, the bar <State>' -ForEach @(@{ State = 'closed' }, @{ State = 'open' }) {
+            $Folder = Join-Path $TestDrive 'sets'
+            $null = New-Item -ItemType Directory -Path $Folder -Force
+            foreach ($Number in 1..4) { Copy-Item (Join-Path $PSScriptRoot 'Fixtures' 'PolicyRules' 'gpo2policyrules.PolicyRules') (Join-Path $Folder "Set $Number.PolicyRules") }
+            Start-HMADWindow -View 'PolicyAnalyzer' -Language 'fr-FR' -OnShown {
+                param($Ui)
+                $Bar = Open-TestPage $Ui 'PolicyAnalyzer'
+                $Scope = $Ui.State.Page.Scope
+                Set-TestLowScreen $Ui $Bar -Open:($State -eq 'open')
+                $List = $Scope.Find('analyzerSetsList')
+                $Scope.Find('analyzerFolderTextBox').Text = $Folder
+                Invoke-Click $Scope.Find('analyzerFolderReadButton')
+                $List.ItemCount | Should -Be 4
+                $Scope.Find('analyzerGposList').ItemsSource = [object[]]@(1..30 | ForEach-Object { [GPOToolsGpo]@{ DisplayName = "GPO $_" } })
+                Invoke-UiLoop -TimeoutMilliseconds 200
+                $List.Bounds.Height | Should -BeGreaterThan 100 -Because 'two sets are seen'
+                (Get-TestBottom $Scope.Find('analyzerCompareButton') $Ui.Window) | Should -BeLessOrEqual (Get-TestTop $Ui.hmadStatusList $Ui.Window)
+
+                # The form of the GPOs: what it asks scrolls, its buttons stay.
+                $Scope.Find('analyzerGposPanel').IsVisible = $true
+                Invoke-UiLoop -TimeoutMilliseconds 200
+                (Get-TestBottom $Scope.Find('analyzerGposConfirmButton') $Ui.Window) | Should -BeLessOrEqual (Get-TestTop $Ui.hmadStatusList $Ui.Window)
+            }
+        }
+
+        It 'Leaves its room to the WMI Filter Creator on a low screen, the bar <State>' -ForEach @(@{ State = 'closed' }, @{ State = 'open' }) {
+            Start-HMADWindow -View 'WmiFilter' -Language 'fr-FR' -OnShown {
+                param($Ui)
+                $Bar = Open-TestPage $Ui 'WmiFilter'
+                $Scope = $Ui.State.Page.Scope
+                $List = $Scope.Find('templatesList')
+                # One that asks for two values.
+                $List.SelectedItem = @($List.ItemsSource | Where-Object { @($_.Template.Parameters).Count -gt 1 })[0]
+                Set-TestLowScreen $Ui $Bar -Open:($State -eq 'open')
+                $List.Bounds.Height | Should -BeGreaterThan 60 -Because 'a query is seen'
+                (Get-TestTop $List $Ui.Window) | Should -BeGreaterOrEqual (Get-TestBottom $Scope.Find('templateSearchTextBox') $Ui.Window)
+                (Get-TestTop $Scope.Find('templateBorder') $Ui.Window) | Should -BeGreaterOrEqual (Get-TestBottom $List $Ui.Window)
+                (Get-TestBottom $Scope.Find('addTemplateButton') $Ui.Window) | Should -BeLessOrEqual (Get-TestTop $Ui.hmadStatusList $Ui.Window)
             }
         }
 

@@ -67,6 +67,17 @@ InModuleScope -ModuleName HMAD {
             $Page.Module.SessionState.PSVariable.GetValue($Name)
         }
 
+        # A window that opened, on a screen that can be smaller than it asks.
+        function Assert-TestWindowInScreen {
+            param($Window)
+            Invoke-UiLoop -TimeoutMilliseconds 200
+            $Screen = $Window.Screens.ScreenFromWindow($Window)
+            $Area = $Screen.WorkingArea
+            $Window.ClientSize.Width * $Screen.Scaling | Should -BeLessOrEqual $Area.Width
+            $Window.ClientSize.Height * $Screen.Scaling | Should -BeLessThan $Area.Height -Because 'its title bar has its room'
+            $Window.Position.Y | Should -BeGreaterOrEqual $Area.Y -Because 'its title bar is seen'
+        }
+
         # No domain: the consoles open on the samples, nothing is read from a real one.
         $script:TestPlatform = Get-PSGPOPlatform
         $script:TestPlatform.DomainName = ''
@@ -516,6 +527,16 @@ InModuleScope -ModuleName HMAD {
             foreach ($Name in 'Window', 'Page', 'Worker') { $First[$Name].IsAlive | Should -BeFalse -Because "$Name of a window closed" }
         }
 
+        It 'Is not larger than the working area of its screen when it opens' {
+            $script:TestXaml = (Get-HMADWindowXaml) -replace "Width='1500' Height='880'", "Width='9000' Height='8000'" -replace "MinWidth='1000' MinHeight='600'", "MinWidth='7000' MinHeight='6000'"
+            $script:TestXaml | Should -Match '9000[\s\S]*7000'
+            Mock Get-HMADWindowXaml { $script:TestXaml }
+            Start-HMADWindow -OnShown {
+                param($Ui)
+                Assert-TestWindowInScreen $Ui.Window
+            }
+        }
+
         It 'Is opened by Start-HMAD, Start-HGPM and Start-OADUC, on the tool asked for' {
             Mock Start-HMADWindow { }
             Start-HMAD -Language 'fr-FR'
@@ -537,6 +558,33 @@ InModuleScope -ModuleName HMAD {
             foreach ($Name in @(Get-HMADTool).Name) { { Start-HMAD -View $Name } | Should -Not -Throw }
             (Get-Command Start-HGPM).ResolvedCommand.Name | Should -Be 'Start-HMAD'
             (Get-Command Start-OADUC).ResolvedCommand.Name | Should -Be 'Start-HMAD'
+        }
+    }
+
+    Describe 'Window of a console opened alone: <_>' -ForEach 'Show-PSGPOWindow', 'Show-OADUCWindow' -Skip:$AvaloniaMissing {
+        BeforeEach {
+            Initialize-PSGPOAvaloniaRuntime
+            $Window = [Avalonia.Controls.Window]::new()
+            $Window.WindowStartupLocation = 'CenterScreen'
+        }
+        AfterEach { $Window.Close() }
+
+        It 'Is not larger than the working area of its screen when it opens' {
+            $Window.Width = 9000
+            $Window.Height = 8000
+            $Window.MinWidth = 7000
+            $Window.MinHeight = 6000
+            & $_ -Window $Window
+            Assert-TestWindowInScreen $Window
+        }
+
+        It 'Keeps its size when it has the room' {
+            $Window.Width = 640
+            $Window.Height = 480
+            $Window.MinWidth = 320
+            & $_ -Window $Window
+            Invoke-UiLoop -TimeoutMilliseconds 200
+            "$($Window.ClientSize) $($Window.MinWidth) $($Window.MinHeight)" | Should -Be '640, 480 320 0'
         }
     }
 }

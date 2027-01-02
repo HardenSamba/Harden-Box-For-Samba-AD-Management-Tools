@@ -15,7 +15,14 @@ Show-PSOManagerAvalonia
 # Linux, Samba AD
 kinit administrator@HARDENBOX.LABO
 Show-PSOManagerAvalonia -Server dc.hardenbox.labo
+
+# A domain the computer is not in
+Show-PSOManagerAvalonia -DomainName corp.contoso.com -Credential (Get-Credential) -UseSsl
 ```
+
+**Change...**, at the top of the window, shows [another domain or another domain
+controller](start-hmad.md#change-the-domain) in place of this one. It is refused while the window of a PSO is
+open, or a deletion not confirmed.
 
 A PSO replaces, for the users it applies to, the password policy of the domain (the one the
 *Default Domain Policy* sets): minimum length, history, complexity, ages, lockout. It is an

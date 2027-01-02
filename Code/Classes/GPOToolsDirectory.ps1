@@ -853,6 +853,7 @@ class GPOToolsDirectory {
     # Deletes a WMI filter no GPO is linked to, as GPMC does.
     [void] RemoveWmiFilter([GPOToolsWmiFilter]$Filter) {
         $this.AssertWritable()
+        if (-not $this.WmiFilters.Contains($Filter)) { throw "The WMI filter '$($Filter.Name)' is not a filter of $($this.DomainName)." }
         if (-not $Filter.CanEdit) { throw "The account $($this.Account) cannot delete the WMI filter '$($Filter.Name)'." }
         $Linked = @($this.Gpos | Where-Object { $_.WmiFilterId -eq $Filter.Id } | ForEach-Object { $_.DisplayName })
         if ($Linked.Count) { throw "The WMI filter '$($Filter.Name)' is used by $($Linked -join ', '): it is not deleted." }

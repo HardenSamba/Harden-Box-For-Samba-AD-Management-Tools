@@ -67,8 +67,15 @@ function Initialize-PSGPOManagerToolbarView {
     $refresh = @{ Item = $null; LinkSom = $null }
     function Save-DirectorySelection {
         $selected = $domainTreeView.SelectedItem
-        $refresh.Item = if ($selected) { $selected.Tag }
+        # A Starter GPO and a deleted GPO are read again with their list: its node.
+        $refresh.Item = if ($selected.Parent.Tag -in 'StarterGpos', 'DeletedGpos') { $selected.Parent.Tag } elseif ($selected) { $selected.Tag }
         $refresh.LinkSom = if ($refresh.Item -is [GPOToolsGpoLink] -and $selected.Parent.Tag -is [GPOToolsSom]) { $selected.Parent.Tag.DistinguishedName }
+    }
+    # The same object in the domain read; the domain when it is not there: the tree would keep the former
+    # node, and the details and the menu with it.
+    function Restore-DirectorySelection {
+        $item = Find-PSGPODirectoryItem -Directory $Directory -Item $refresh.Item -LinkSom $refresh.LinkSom
+        Update-DirectoryTree -Select $(if ($null -ne $item) { $item } elseif ($null -ne $refresh.Item) { $Directory.Domain })
     }
     function Invoke-DirectoryRefresh {
         if ($Directory -isnot [GPOToolsLdapDirectory] -or -not $refreshButton.IsEnabled) { return }
@@ -91,7 +98,7 @@ function Initialize-PSGPOManagerToolbarView {
             $starterGpos.List = $null
             $history.Current = @{}
             $backupLists.Root = $null
-            Update-DirectoryTree -Select (Find-PSGPODirectoryItem -Directory $Directory -Item $refresh.Item -LinkSom $refresh.LinkSom)
+            Restore-DirectorySelection
             # The domain controller and its role in the status bar.
             $statusBarList.ItemsSource = @(Get-PSGPOStatusBarItem -Platform (Get-PSGPOPlatform) -Directory $Directory) + $versionStatusItems
             Show-DirectoryResult -Text (Get-PSGPOText 'The domain is read again from {0}, at {1}.' $Directory.Server (Get-Date).ToString('T'))
@@ -209,7 +216,7 @@ function Initialize-PSGPOManagerToolbarView {
 
         Update-DirectoryState
         Show-View $(if ($editorView.IsVisible) { 'Editor' } else { 'Management' })
-        Update-DirectoryTree -Select (Find-PSGPODirectoryItem -Directory $Directory -Item $refresh.Item -LinkSom $refresh.LinkSom)
+        Restore-DirectorySelection
         $statusBarList.ItemsSource = @(Get-PSGPOStatusBarItem -Platform (Get-PSGPOPlatform) -Directory $Directory) + $versionStatusItems
         Show-DirectoryResult -Text (Get-PSGPOText 'The domain is read from {0}, at {1}.' $Directory.Server (Get-Date).ToString('T'))
     }

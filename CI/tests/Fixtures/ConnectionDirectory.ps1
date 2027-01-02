@@ -87,6 +87,14 @@ function New-TestGpoDirectory {
     $Directory
 }
 
+# The password policies of a domain as Show-PSOManagerAvalonia reads them: those of the sample.
+function New-TestPasswordPolicyStore {
+    param([string]$DomainName = 'corp.contoso.com', [string]$Server = "dc1.$DomainName")
+    $Store = [GPOToolsLdapPasswordPolicyStore]::new((New-TestGpoDirectory -DomainName $DomainName -Server $Server))
+    $Store.Refresh()
+    $Store
+}
+
 # A function of the module with other code until Restore-TestCommand: not a mock, which the pages of the
 # window of Start-HMAD do not see (Open-HMADConsole), and which keeps in memory what it is given.
 function Set-TestCommand {
@@ -125,6 +133,20 @@ function Set-TestDirectoryCommand {
             if (`$Credential) { `$Directory.Credential = `$Credential }
             `$Directory
 "@))
+    }
+    Set-TestCommand -Name 'Connect-PSGPOPasswordPolicyStore' -Body {
+        [CmdletBinding()]
+        param([string]$Server, [string]$DomainName, [pscredential]$Credential, [switch]$UseSsl, [int]$Port)
+        $Store = [GPOToolsLdapPasswordPolicyStore]::new((Get-PSGPODirectory @PSBoundParameters))
+        $Store.Refresh()
+        $Store
+    }
+    Set-TestCommand -Name 'Read-PSGPODomainPasswordPolicy' -Body {
+        param($Store)
+        $script:TestAsked.Add(@{ Command = 'Read-PSGPODomainPasswordPolicy'; Server = $Store.Server })
+        $Sample = Import-PSGPOPasswordPolicyStore -Path (Join-Path $PSScriptRoot '..' '..' '..' 'HMAD' 'Samples' 'PasswordPolicy.sample.json')
+        $Store.Policies.Clear()
+        foreach ($Policy in $Sample.Policies) { $Store.Policies.Add($Policy) }
     }
 }
 

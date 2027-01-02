@@ -55,9 +55,10 @@ function Start-OADUCConfigurationConsole {
     # them); Changed: the keys changed since they were read; Problem: why the configuration read is not
     # used; Settings: each setting with its value; CanSave: the account writes the configuration;
     # Dirty: changes not saved; CloseAsked: closing asked once with changes not saved; ConnectAsked: when
-    # another domain was asked for with them; Saved: saved once; Closing: the tests close it; SelectWindow: the window Select of the groups, open.
+    # another domain was asked for with them; ConnectFor: what they were then; Saved: saved once;
+    # Closing: the tests close it; SelectWindow: the window Select of the groups, open.
     $config = @{
-        Directory = $Directory; DirectoryError = $DirectoryError; DomainParameters = $DomainParameters; ConnectAsked = $null; Values = @{}; Changed = @{}; Problem = $null; Settings = @(); CanSave = $false; Dirty = $false; CloseAsked = $false; Saved = $false
+        Directory = $Directory; DirectoryError = $DirectoryError; DomainParameters = $DomainParameters; ConnectAsked = $null; ConnectFor = ''; Values = @{}; Changed = @{}; Problem = $null; Settings = @(); CanSave = $false; Dirty = $false; CloseAsked = $false; Saved = $false
         Closing = $false; SelectWindow = $null; VersionItems = @(Get-OADUCVersionStatusItem)
     }
 
@@ -283,12 +284,29 @@ function Start-OADUCConfigurationConsole {
         }
     }
 
+    # The changes not saved and the value typed, as one text.
+    function Get-ConfigUnsavedText {
+        $unsaved = @(foreach ($key in $config.Changed.Keys | Sort-Object) { "$key=$($config.Values[$key])" })
+        if (Test-ConfigTyped) {
+            $setting = Get-ConfigSelected
+            $typed = switch ($setting.Kind) {
+                'Bool' { $configUi.valueCheckBox.IsChecked }
+                'Choice' { $configUi.valueComboBox.SelectedItem }
+                default { $configUi.valueTextBox.Text }
+            }
+            $unsaved += "$($setting.Key):$typed"
+        }
+        $unsaved -join "`n"
+    }
+
     # Why another domain cannot be shown now: changes not saved, which the next Connect drops, as closing
-    # twice does. A double click is one answer, not two.
+    # twice does. A double click is one answer, not two; another value typed since is another question.
     function Get-ConfigConnectProblem {
         if (-not $config.Dirty -and -not (Test-ConfigTyped)) { return }
-        if ($config.ConnectAsked -and [DateTime]::UtcNow -gt $config.ConnectAsked.AddSeconds(1)) { return }
+        $unsaved = Get-ConfigUnsavedText
+        if ($config.ConnectAsked -and $config.ConnectFor -ceq $unsaved -and [DateTime]::UtcNow -gt $config.ConnectAsked.AddSeconds(1)) { return }
         $config.ConnectAsked = [DateTime]::UtcNow
+        $config.ConnectFor = $unsaved
         Get-OADUCText 'Your changes of the configuration are not saved: Save them, or connect again to drop them.'
     }
 

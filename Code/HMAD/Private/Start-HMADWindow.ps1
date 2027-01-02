@@ -127,11 +127,11 @@ function Show-HMADWindow {
         $null = $hmadUi.hmadToolList.Items.Add($item)
     }
 
-    # The status bar of the page shown, else the last one with the version of HMAD.
+    # The status bar of the page shown; that of the window when it has none (the version of HMAD), and
+    # not the one of another tool, which may be on another domain.
     function Update-HMADStatus {
         $list = if ($hmad.Page -and $hmad.Page.Scope) { $hmad.Page.Scope.Find('statusBarList') }
-        if ($list -and @($list.ItemsSource).Count) { $hmad.StatusItems = @($list.ItemsSource) }
-        $hmadUi.hmadStatusList.ItemsSource = @($hmad.StatusItems)
+        $hmadUi.hmadStatusList.ItemsSource = @(if ($list -and @($list.ItemsSource).Count) { $list.ItemsSource } else { $hmad.StatusItems })
     }
 
     # The tool of a page and the page, from the name of a tool (the page seen last) or of a page.
@@ -467,7 +467,8 @@ function Show-HMADWindow {
         })
 
     # The version of HMAD first: the consoles add the domain once they are open.
-    $hmad.StatusItems = @(Get-PSGPOStatusBarItem -Platform $hmadPlatform | Select-Object -First 3) + @(Get-PSGPOVersionStatusItem)
+    # Without Select-Object: a binding of Avalonia does not see the properties of the PSObject it gives.
+    $hmad.StatusItems = @(Get-PSGPOStatusBarItem -Platform $hmadPlatform)[0..2] + @(Get-PSGPOVersionStatusItem)
 
     try {
         Show-PSGPOWindow -Window $hmadWindow

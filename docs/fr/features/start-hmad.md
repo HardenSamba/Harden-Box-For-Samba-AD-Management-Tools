@@ -76,8 +76,7 @@ l'ouvre :
 - **Le compte reste le même** : celui de la session, ou celui de `-Credential`, que la barre nomme.
 - F5 relit le domaine depuis le même contrôleur de domaine.
 - Les outils dans leur propre fenêtre ont la même barre. Les serveurs DHCP donnés par `-DhcpServer` et un journal
-  d'audit ouvert depuis un dossier (`-Path`) ne sont d'aucun domaine : pas de barre. `Show-PSOManagerAvalonia` n'en a
-  pas non plus.
+  d'audit ouvert depuis un dossier (`-Path`) ne sont d'aucun domaine : pas de barre.
 
 Quand le domaine n'a pas de magasin central et que votre compte l'administre, l'outil Stratégies de
 groupe propose de le créer : voir

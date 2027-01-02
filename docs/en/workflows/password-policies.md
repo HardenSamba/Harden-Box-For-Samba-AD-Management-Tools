@@ -33,6 +33,9 @@ kinit administrator@HARDENBOX.LABO     # Linux; Windows: the session of the admi
 Show-PSOManagerAvalonia -Server dc.hardenbox.labo
 ```
 
+The line at the top of the window says which domain and which domain controller it works on; **Change...** chooses
+another one.
+
 The domain has no PSO yet: every user gets the **default domain password policy**, shown under the
 list.
 
