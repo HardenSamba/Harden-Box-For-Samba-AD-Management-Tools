@@ -163,7 +163,11 @@ l'ordre de ses onglets et leurs noms.
   (`Member Of`), ses attributs (`Attributes`)... Aucun champ n'y va. `tabs` peut les ordonner et les nommer.
 - OK montre l'onglet du champ qu'il refuse.
 
-`page`, le nom de cette clé dans 1.0.0-preview4, est lu comme `tab`.
+`page`, le nom de cette clé dans 1.0.0-preview4, est lu comme `tab`. Une page nommée `Attribute Editor` est maintenant celle
+de HMAD, où aucun champ ne va : donnez-lui un autre nom.
+
+**Mettez d'abord à jour toutes les consoles.** Une console en 1.0.0-preview4 n'utilise pas un formulaire qui a `tab` ou `tabs`,
+comme presque tous ceux d'`Export-HMADForm` : elle affiche celui de HMAD et dit pourquoi.
 
 ## Les commandes
 
@@ -339,7 +343,8 @@ Deux choses n'y sont pas :
 
 - `required`, pour un champ dont le formulaire ne peut pas se passer (le nom d'un groupe, les adresses d'une étendue DHCP) :
   HMAD le demande quoi que dise le fichier ;
-- `label`, pour les quelques champs dont le nom suit ce qui est choisi, comme les données d'un enregistrement DNS.
+- `label`, pour les quelques champs dont le nom suit ce qui est choisi, comme les données d'un enregistrement DNS, et pour
+  ceux que la fenêtre affiche sans libellé, comme le nom d'un nouveau GPO : celui que vous écrivez est alors affiché.
 
 ## Quand le fichier a une erreur
 

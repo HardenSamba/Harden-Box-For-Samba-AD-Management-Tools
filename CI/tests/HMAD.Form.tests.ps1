@@ -255,6 +255,12 @@ InModuleScope -ModuleName HMAD {
             $Schema.properties.forms.additionalProperties.properties.Keys | Sort-Object | Should -Be ($script:HMADFormKey.Form | Sort-Object)
         }
 
+        It 'Says in the documentation that a console of the preview 4 does not read the tabs: <_>' -ForEach @('en', 'fr') {
+            $Page = Get-Content -LiteralPath (Join-Path $PSScriptRoot '..' '..' 'docs' $_ 'features' 'forms.md') -Raw
+            # A paragraph.
+            $Page | Should -Match '1\.0\.0-preview4(?:(?!\r?\n\r?\n)[\s\S])*`tabs`'
+        }
+
         It 'Accepts the example of the documentation: <_>' -ForEach @('en', 'fr') {
             $Page = Get-Content -LiteralPath (Join-Path $PSScriptRoot '..' '..' 'docs' $_ 'features' 'forms.md') -Raw
             $Examples = [regex]::Matches($Page, '(?s)```json\r?\n(.+?)```')

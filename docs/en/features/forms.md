@@ -161,7 +161,11 @@ field of any form, one of HMAD or an attribute you add. `tabs`, in a form, gives
   attributes (`Attributes`)... No field goes there. `tabs` can order and name them.
 - OK shows the tab of the field it refuses.
 
-`page`, the name of this key in 1.0.0-preview4, is read as `tab`.
+`page`, the name of this key in 1.0.0-preview4, is read as `tab`. A page named `Attribute Editor` is now the one of HMAD,
+where no field goes: give it another name.
+
+**Update every console first.** A console in 1.0.0-preview4 does not use a form that has `tab` or `tabs`, as almost all those
+of `Export-HMADForm` have: it shows the one of HMAD and says why.
 
 ## Commands
 
@@ -338,7 +342,8 @@ Two things are not in it:
 
 - `required`, for a field the form cannot do without (the name of a group, the addresses of a DHCP scope): HMAD asks for it
   whatever the file says;
-- `label`, for the few fields whose name follows what is chosen, such as the data of a DNS record.
+- `label`, for the few fields whose name follows what is chosen, such as the data of a DNS record, and for those the window
+  shows without a label, such as the name of a new GPO: one you write is then shown.
 
 ## When the file is wrong
 

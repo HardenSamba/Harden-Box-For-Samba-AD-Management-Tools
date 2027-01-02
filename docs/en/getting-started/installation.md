@@ -140,7 +140,7 @@ console does not read the new files. Without the former ones, it has the default
 workflow, no central audit log. So, in this order:
 
 1. **Update every console first**: each computer, each scheduled task. Until then, do not change the
-   configuration of the domain with HMAD.
+   configuration of the domain with HMAD, nor import a `Forms.json` with [tabs](../features/forms.md#tabs).
 2. **Move the files**, as an administrator of the domain:
 
     ```powershell
