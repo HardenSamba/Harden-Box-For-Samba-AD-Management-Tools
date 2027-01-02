@@ -177,7 +177,7 @@ $logs | ForEach-Object { Import-PSGPOAuditLog -Path $_ -WhatIf }
 $logs | ForEach-Object { Import-PSGPOAuditLog -Path $_ -Remove }
 ```
 
-Quand un autre dossier des sauvegardes a été choisi dans l'onglet **History**, donnez son `Audit` à `-Path`.
+Quand un autre dossier des sauvegardes a été choisi dans l'onglet **Historique**, donnez son `Audit` à `-Path`.
 
 Chaque modification va dans le fichier de son compte, de son ordinateur et de son mois, dans le
 dossier du tier de son compte ; une modification déjà présente n'est pas écrite deux fois, et
