@@ -54,7 +54,7 @@ function Export-HMADForm {
 
         [Parameter(Mandatory, ParameterSetName = 'Directory')] [OADUCDirectory]$Directory,
 
-        [Parameter(ParameterSetName = 'Directory')] [Parameter(Mandatory, ParameterSetName = 'Server')] [object]$Server,
+        [Parameter(ParameterSetName = 'Directory')] [Parameter(Mandatory, ParameterSetName = 'Server')] [ValidateNotNullOrEmpty()] [object]$Server,
 
         [switch]$Force
     )
