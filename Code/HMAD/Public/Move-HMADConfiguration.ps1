@@ -28,7 +28,8 @@ function Move-HMADConfiguration {
         does nothing where nothing is left to move. Each file moved is in the audit log
         (SaveConfiguration).
     .PARAMETER Directory
-        Directory of the domain (Get-OADUCDirectory). By default, the domain of the computer.
+        Directory of the domain (Get-OADUCDirectory). By default, the domain of -Server, else the domain
+        of the computer.
     .PARAMETER Server
         Domain controller whose SYSVOL is changed: its DNS name, or an object of
         Get-ADDomainController. By default, the PDC emulator of the domain. A read-only domain
@@ -65,7 +66,7 @@ function Move-HMADConfiguration {
         [switch]$Force
     )
 
-    if (-not $Directory) { $Directory = Get-OADUCDirectory }
+    if (-not $Directory) { $Directory = Get-HMADCommandDirectory -Server $Server }
     # Of this domain: whether and where its changes are in the audit log.
     Use-OADUCDomainConfiguration -Directory $Directory
     $target = Get-HMADTargetDirectory -Directory $Directory -Server $Server

@@ -7,7 +7,8 @@ function Export-HMADForm {
         the interface, visible, not read only and not required. Change what you want and remove the rest:
         a field that is not in the file stays as HMAD makes it.
 
-        With -Directory, the Forms.json the domain has now, as it is.
+        With -Directory or -Server, the Forms.json the domain has now, as it is, on its PDC emulator or
+        on the domain controller of -Server: the one Import-HMADForm replaces.
 
         Test-HMADForm checks the file, Start-HMAD -FormPath tries it, Import-HMADForm gives it to the
         domain.
@@ -17,6 +18,9 @@ function Export-HMADForm {
         The names of the forms; * and ? make a pattern (Get-HMADForm gives them).
     .PARAMETER Directory
         Directory of the domain (Get-OADUCDirectory) whose Forms.json is saved.
+    .PARAMETER Server
+        Domain controller whose Forms.json is saved: its DNS name, or an object of
+        Get-ADDomainController. By default, the PDC emulator of the domain of -Directory.
     .PARAMETER Force
         Replaces a file that exists.
     .EXAMPLE
@@ -25,6 +29,10 @@ function Export-HMADForm {
         Export-HMADForm -Directory (Get-OADUCDirectory) -Path ./Forms.json -Force
 
         Saves the forms of the domain, before another file replaces them.
+    .EXAMPLE
+        Export-HMADForm -Server dc2.contoso.com -Path ./Forms-dc2.json
+
+        Saves the forms this domain controller has.
     .LINK
         https://github.com/HardenSamba/Harden-Box-For-Samba-AD-Management-Tools/blob/master/docs/en/reference/commands/export-hmadform.md
     .LINK
@@ -39,14 +47,18 @@ function Export-HMADForm {
 
         [Parameter(Mandatory, ParameterSetName = 'Directory')] [OADUCDirectory]$Directory,
 
+        [Parameter(ParameterSetName = 'Directory')] [Parameter(Mandatory, ParameterSetName = 'Server')] [object]$Server,
+
         [switch]$Force
     )
 
     $target = $PSCmdlet.GetUnresolvedProviderPathFromPSPath($Path)
     if ((Test-Path -LiteralPath $target) -and -not $Force) { throw "The file '$target' exists: -Force replaces it." }
-    if ($Directory) {
-        $bytes = $Directory.ReadFormFile()
-        if ($null -eq $bytes) { throw "The domain $($Directory.DomainName) has no Forms.json: its forms are those of HMAD." }
+    if ($PSCmdlet.ParameterSetName -ne 'Name') {
+        if (-not $Directory) { $Directory = Get-HMADCommandDirectory -Server $Server }
+        $source = Get-HMADTargetDirectory -Directory $Directory -Server $Server
+        $bytes = Read-HMADTargetFormFile -Target $source -Directory $Directory -Consequence 'Nothing is saved.'
+        if ($null -eq $bytes) { throw "The domain $($Directory.DomainName) has no Forms.json ($($source.GetFormPath())): its forms are those of HMAD." }
     } else {
         $forms = @(Get-HMADForm -Name $Name -ErrorAction Stop)
         if (-not $forms.Count) { throw "HMAD has no form $($Name -join ', ')." }
