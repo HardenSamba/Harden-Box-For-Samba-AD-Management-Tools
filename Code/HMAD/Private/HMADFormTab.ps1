@@ -84,16 +84,64 @@ function Get-HMADFormTab {
     }
 }
 
-# Shows or hides a tab: one that has nothing to show for this object is hidden. The one selected is
-# always one that is shown.
+# Shows or hides a tab: one that has nothing to show for this object is hidden. -Form: said by Forms.json, which
+# hides its fields, not by the window; it is shown when neither hides it. The one selected is always one that
+# is shown.
 function Set-HMADFormTabVisible {
     [CmdletBinding()]
     [Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSUseShouldProcessForStateChangingFunctions', '', Justification = 'A tab of a window.')]
-    param([Parameter(Mandatory)] $Tab, [Parameter(Mandatory)] [bool]$Visible)
+    param([Parameter(Mandatory)] $Tab, [Parameter(Mandatory)] [bool]$Visible, [switch]$Form)
 
-    $Tab.IsVisible = $Visible
+    $link = Get-HMADFormLink -Control $Tab
+    $link[$(if ($Form) { 'Emptied' } else { 'Unused' })] = -not $Visible
+    $Tab.IsVisible = -not $link.Emptied -and -not $link.Unused
     $tabs = $Tab.Parent
-    if (-not $Visible -and $tabs -is [Avalonia.Controls.TabControl] -and [object]::ReferenceEquals($tabs.SelectedItem, $Tab)) { Select-HMADFormFirstTab -Tabs $tabs }
+    if ($tabs -is [Avalonia.Controls.TabControl] -and -not ($tabs.SelectedItem -and $tabs.SelectedItem.IsVisible)) { Select-HMADFormFirstTab -Tabs $tabs }
+}
+
+# The tabs of a form that hold its fields, or held them: those of the properties of an object are not among them
+# (Update-HMADFormPropertyPage).
+function Get-HMADFormFieldTab {
+    [CmdletBinding()]
+    param([Parameter(Mandatory)] [hashtable]$Form)
+
+    $pages = @((Get-HMADFormCatalog)[$Form.Name].Fields.Page)
+    $strips = [System.Collections.Generic.HashSet[object]]::new([System.Collections.Generic.ReferenceEqualityComparer]::Instance)
+    $tabs = [System.Collections.Generic.HashSet[object]]::new([System.Collections.Generic.ReferenceEqualityComparer]::Instance)
+    foreach ($field in $Form.Fields.Values) {
+        $tab = Get-HMADFormTab -Control $field.Control
+        if ($tab -and $tab.Tag -isnot [OADUCPropertyPage]) { $null = $tabs.Add($tab); $null = $strips.Add($tab.Parent) }
+    }
+    foreach ($strip in $strips) { foreach ($tab in $strip.Items) { if ((Get-HMADFormTabName -Tab $tab) -in $pages) { $null = $tabs.Add($tab) } } }
+    $tabs
+}
+
+# The tabs Forms.json leaves without a field to show are hidden too; shown again when one of their fields is. One
+# that has something else (a button, a list) stays.
+function Update-HMADFormEmptyTab {
+    [CmdletBinding()]
+    [Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSUseShouldProcessForStateChangingFunctions', '', Justification = 'The tabs of a window.')]
+    param([Parameter(Mandatory)] [hashtable]$Form)
+
+    foreach ($tab in Get-HMADFormFieldTab -Form $Form) {
+        $shown = @($Form.Fields.Values | Where-Object { $_.Visible -and [object]::ReferenceEquals((Get-HMADFormTab -Control $_.Control), $tab) }).Count -or (Test-HMADFormTabUsed -Tab $tab)
+        Set-HMADFormTabVisible -Tab $tab -Visible ([bool]$shown) -Form
+    }
+}
+
+# A tab has a control that is shown, other than a text.
+function Test-HMADFormTabUsed {
+    [CmdletBinding()]
+    [OutputType([bool])]
+    param([Parameter(Mandatory)] $Tab)
+
+    if ($Tab.Content -isnot [Avalonia.Controls.Control]) { return $false }
+    foreach ($control in @($Tab.Content) + @([Avalonia.LogicalTree.LogicalExtensions]::GetLogicalDescendants($Tab.Content))) {
+        if ($control -isnot [Avalonia.Controls.Primitives.TemplatedControl] -or $control -is [Avalonia.Controls.ScrollViewer] -or $control -is [Avalonia.Controls.IconElement]) { continue }
+        for ($element = $control; $element -and $element.IsVisible -and -not [object]::ReferenceEquals($element, $Tab); $element = $element.Parent) { }
+        if ([object]::ReferenceEquals($element, $Tab)) { return $true }
+    }
+    $false
 }
 
 # The first tab shown: where a form opens, a panel of a console each time it does. Its tabs are measured

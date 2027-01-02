@@ -205,6 +205,49 @@ InModuleScope -ModuleName HMAD {
             $Window.Tag.Ui.policyRangeTab.IsVisible | Should -BeFalse
         }
 
+        It 'Hides a tab when Forms.json hides its every field, and shows it again with one of them' {
+            $Directory = New-TestDirectory -Form 'DhcpScope' -Fields '{ "field": "exclusions", "visible": false }, { "field": "leaseDays", "visible": { "command": "$Request.name -ne ''Short''" } }, { "field": "leaseHours", "visible": { "command": "$Request.name -ne ''Short''" } }, { "field": "leaseMinutes", "visible": { "command": "$Request.name -ne ''Short''" } }'
+            $Window = Show-TestForm -Form 'DhcpScope' -Directory $Directory
+            $Ui = $Window.Tag.Ui
+            $Window.Tag.Form | Should -Not -BeNullOrEmpty -Because $Ui.scopeErrorTextBlock.Text
+            $Ui.scopeExclusionTab.IsVisible | Should -BeFalse
+            $Ui.scopeLeaseTab.IsVisible | Should -BeTrue
+            $Ui.scopeTabs.SelectedItem = $Ui.scopeLeaseTab
+            $Ui.scopeNameTextBox.Text = 'Short'
+            $Ui.scopeLeaseTab.IsVisible | Should -BeFalse
+            $Ui.scopeGeneralTab.IsSelected | Should -BeTrue -Because 'the tab it was on is hidden'
+            $Ui.scopeNameTextBox.Text = 'Long'
+            $Ui.scopeLeaseTab.IsVisible | Should -BeTrue
+        }
+
+        It 'Keeps hidden a tab the window hides, whatever Forms.json says of its fields' {
+            $Directory = New-TestDirectory -Form 'DhcpPolicy' -Fields '{ "field": "range", "label": "Addresses" }'
+            $Window = New-OADUCDhcpPolicyWindow -DhcpServer @(Get-OADUCDhcpServer -Directory $Directory)[0]
+            $script:Shown.Add($Window)
+            $Window.Tag.Ui.policyRangeTab.IsVisible | Should -BeFalse
+        }
+
+        It 'Keeps a tab that has something else than the fields hidden' {
+            $Names = @((Get-HMADFormCatalog).DnsZone.Fields | Where-Object Page -EQ 'General' | ForEach-Object { "{ `"field`": `"$($_.Name)`", `"visible`": false }" }) -join ', '
+            $Directory = New-TestDirectory -Form 'DnsZone' -Fields $Names
+            $Window = New-OADUCDnsZoneWindow -Directory $Directory -Zone @($Directory.GetDnsZones() | Where-Object Name -EQ 'corp.contoso.com')[0] -OnStorage {}
+            $script:Shown.Add($Window)
+            $Window.Tag.Ui.zoneChangeTypeButton.IsVisible | Should -BeTrue
+            $Window.Tag.Ui.zoneGeneralTab.IsVisible | Should -BeTrue
+        }
+
+        It 'Shows the tabs of a panel that stays again, once its form is as HMAD makes it' {
+            $Source = Get-PSGPOManagerWindowXaml
+            $Window = [Avalonia.Markup.Xaml.AvaloniaRuntimeXamlLoader]::Parse($Source)
+            $Ui = Get-OADUCAvaloniaNamedControl -Root $Window -Xaml $Source
+            $Names = @((Get-HMADFormCatalog).NewGpo.Fields | Where-Object Page -EQ 'Security Filtering' | ForEach-Object { "{ `"field`": `"$($_.Name)`", `"visible`": false }" }) -join ', '
+            $Form = Initialize-HMADForm -Name 'NewGpo' -Directory (New-TestDirectory -Form 'NewGpo' -Fields $Names) -Ui $Ui -ErrorBlock $Ui.newGpoErrorTextBlock
+            $Form | Should -Not -BeNullOrEmpty -Because $Ui.newGpoErrorTextBlock.Text
+            $Ui.newGpoFilteringTab.IsVisible | Should -BeFalse
+            Reset-HMADForm -Form $Form
+            $Ui.newGpoFilteringTab.IsVisible | Should -BeTrue
+        }
+
         It 'Selects another tab when the one shown is hidden' {
             $Window = Show-TestForm -Form 'DhcpScope'
             $Ui = $Window.Tag.Ui

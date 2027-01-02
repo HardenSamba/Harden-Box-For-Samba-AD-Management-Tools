@@ -1029,6 +1029,7 @@ function Reset-HMADForm {
     if (-not $Form -or $Form.Closed) { return }
     $Form.Closed = $true
     Stop-HMADFormRule -Form $Form
+    foreach ($tab in Get-HMADFormFieldTab -Form $Form) { Set-HMADFormTabVisible -Tab $tab -Visible $true -Form }
     foreach ($field in $Form.Fields.Values) {
         $link = $field.Link
         foreach ($target in @($field.Control) + @($field.Buttons) + @(if ($field.Edit) { $field.Edit.Name })) { if ($target) { (Get-HMADFormLink -Control $target).Field = $null } }
@@ -1211,6 +1212,8 @@ function Initialize-HMADForm {
         if ($field.List -and -not $field.List.Command -and $field.Visible -and $field.Link.Box) { Set-HMADFormItem -Field $field -Item (Get-HMADFormFixedItem -List $field.List) }
         Update-HMADFormLook -Field $field
     }
+    $form.OnVisible = { param($Form) Update-HMADFormEmptyTab -Form $Form }
+    Update-HMADFormEmptyTab -Form $form
     $form.Starting = $false
     # What is shown first, then what has a value the lists may ask.
     foreach ($type in 'visible', 'readOnly', 'default', 'list') {
