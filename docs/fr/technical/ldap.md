@@ -32,8 +32,10 @@ de domaine sans aucun programme du système, de la même façon sous Windows et 
    est tronquée. Une réponse qui n'est pas celle de la question, ou mal formée, est écartée.
 2. Sans ces enregistrements, l'adresse du nom du domaine est utilisée, et le contrôleur de domaine qui s'y trouve donne son
    nom (`dnsHostName` de son rootDSE).
-3. Les noms sont essayés sur le port LDAP, tous à la fois, pendant 2,5 secondes : l'émulateur PDC quand il répond, sinon le
-   premier qui répond, par priorité puis par poids.
+3. Le système donne les adresses des noms, en 12 secondes au plus : Linux attend 5 secondes un serveur DNS qui ne répond pas
+   avant de demander au suivant. Chaque adresse est ensuite essayée sur le port LDAP, toutes à la fois, pendant
+   2,5 secondes : l'émulateur PDC quand il répond, sinon le premier qui répond, par priorité puis par poids. Dès que l'un
+   répond, ceux qui le précèdent ont encore 2,5 secondes, même si leur adresse n'est pas encore connue.
 4. Le domaine lu doit être celui demandé, sinon c'est une erreur : rien n'est fait sur un autre domaine. Avec
    `-Credential`, seul un contrôleur de domaine dont le nom est dans le domaine reçoit le mot de passe.
 
