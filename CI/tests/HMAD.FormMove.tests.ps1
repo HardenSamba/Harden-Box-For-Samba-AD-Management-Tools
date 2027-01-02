@@ -430,6 +430,27 @@ InModuleScope -ModuleName HMAD {
             if ($Key -eq 'readOnly') { [object]::ReferenceEquals($Focused, $State.Form.Fields.sn.Link.ViewText) | Should -BeTrue } else { $Focused | Should -BeNullOrEmpty }
         }
 
+        It 'Gives the keyboard to the field once Try again has its answer: <What>' -ForEach @(
+            @{ What = 'visible'; Rule = '"visible": { "command": "if ($env:HMADTestDown) { throw ''No server'' }; $true" }'; Box = 'newLastNameTextBox' }
+            @{ What = 'hidden'; Rule = '"visible": { "command": "if ($env:HMADTestDown) { throw ''No server'' }; $false" }'; Box = 'newFirstNameTextBox' }
+            @{ What = 'not read only'; Rule = '"readOnly": { "command": "if ($env:HMADTestDown) { throw ''No server'' }; $false" }'; Box = 'newLastNameTextBox' }
+        ) {
+            $env:HMADTestDown = '1'
+            $script:HMADFormInline = $false
+            try {
+                $State = Show-TestForm -Form 'NewUser' -Fields "{ `"field`": `"sn`", $Rule }"
+                $Retry = $State.Form.Fields.sn.Link.Retry
+                $Retry.Focus() | Should -BeTrue
+                Invoke-Click $Retry
+                Wait-TestRule -Form $State.Form
+                $Retry.IsKeyboardFocusWithin | Should -BeTrue -Because 'it failed again, and can be asked again'
+                $env:HMADTestDown = ''
+                Invoke-Click $Retry
+                Wait-TestRule -Form $State.Form
+                $State.Ui[$Box].IsKeyboardFocusWithin | Should -BeTrue
+            } finally { Remove-Item -Path Env:HMADTestDown -ErrorAction Ignore }
+        }
+
         It 'Gives tabs to a window of one question once a field goes to one' {
             $State = Show-TestForm -Form 'ResetPassword' -Fields '{ "field": "unlockAccount", "tab": "Options" }, { "field": "mustChangePassword", "tab": "Options", "label": "Change it" }'
             Get-TestTab $State | Should -Be @('General', 'Options')
