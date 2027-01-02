@@ -623,7 +623,7 @@ function Start-PSGPOWmiFilterCreatorWindow {
     function Update-DomainHint {
         $name = if ($domain.Directory) { $domain.Directory.DomainName } else { Get-HMADConnectionName -DomainParameters $domain.Parameters }
         $ui.domainHintTextBlock.Text = if ($name) { Get-PSGPOText 'Creates the filter in {0}, with the rights of the account, as New... on WMI Filters.' $name }
-        else { Get-PSGPOText 'No domain discovered: give -Server to Show-WmiFilterCreatorAvalonia to create the filter in a domain, or export it.' }
+        else { Get-PSGPOText 'No domain discovered: choose one with Change..., at the top, to create the filter in it, or export it.' }
     }
 
     function Submit-CreateInDomain {
@@ -632,6 +632,7 @@ function Start-PSGPOWmiFilterCreatorWindow {
                 $parameters = $domain.Parameters
                 $domain.Directory = Get-PSGPODirectory @parameters -ErrorAction Stop
                 Update-DomainHint
+                Update-HMADConnectionBar -Bar $connectionBar
             }
             $directory = $domain.Directory
             if ($directory.IsReadOnly -or -not $directory.CanCreateWmiFilter) { throw (Get-PSGPOText 'The account {0} cannot create WMI filters in {1}.' $directory.Account $directory.DomainName) }
@@ -653,6 +654,20 @@ function Start-PSGPOWmiFilterCreatorWindow {
     $window.Add_Closed({
         if ($test.PowerShell) { $test.Timer.Stop(); $test.PowerShell.Stop(); $test.PowerShell.Dispose(); $test.PowerShell = $null }
     })
+
+    # The bar of the connection: the domain the next filters are created in, read on the first one; the
+    # filter being built stays.
+    $connectionBar = Register-HMADConsoleConnection -Window $window -DomainParameters $domain.Parameters -Inline:([bool]$OnShown) -Contract @{
+        Directory = { $domain.Directory }
+        Change    = {
+            param($Parameters)
+            $domain.Directory = $null
+            $domain.Parameters = $Parameters
+            Update-DomainHint
+            Update-Filter
+        }
+        Lazy      = $true
+    }
     Show-PSGPOWindow -Window $window
 
     $onShownState = @{ Error = $null }

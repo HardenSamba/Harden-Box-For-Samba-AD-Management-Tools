@@ -146,10 +146,14 @@ function Initialize-PSGPOManagerRestrictedGroupView {
             if ($e.Key -eq [Avalonia.Input.Key]::Enter -and -not $control.IsDropDownOpen) { Add-RestrictedGroupEntry -Box $control -List $restrictedGroups.MemberOf; $e.Handled = $true }
         })
     # The accounts suggested while typing (Register-PSGPOAccountSuggestion): as *S-1-... in
-    # GptTmpl.inf, by their name for a permission, the security filtering and an approval.
-    foreach ($box in $restrictedGroupNameTextBox, $restrictedGroupMemberBox, $restrictedGroupMemberOfBox) { Register-PSGPOAccountSuggestion -Box $box -Directory $Directory -Insert Sid }
-    foreach ($box in $filteringNameTextBox, $delegationNameTextBox, $wmiDelegationNameTextBox, $approveGpoApplyToTextBox, $approveGpoDenyToTextBox) {
-        Register-PSGPOAccountSuggestion -Box $box -Directory $Directory -Insert Name
+    # GptTmpl.inf, by their name for a permission, the security filtering and an approval. Another
+    # domain is given to those boxes when it is shown (Switch-Directory).
+    $accountBoxes = @{
+        Sid  = @($restrictedGroupNameTextBox, $restrictedGroupMemberBox, $restrictedGroupMemberOfBox)
+        Name = @($filteringNameTextBox, $delegationNameTextBox, $wmiDelegationNameTextBox, $approveGpoApplyToTextBox, $approveGpoDenyToTextBox)
+    }
+    foreach ($insert in 'Sid', 'Name') {
+        foreach ($box in $accountBoxes[$insert]) { Register-PSGPOAccountSuggestion -Box $box -Directory $Directory -Insert $insert }
     }
 
     # A change of the restricted groups: on a copy of GptTmpl.inf, written, then kept.

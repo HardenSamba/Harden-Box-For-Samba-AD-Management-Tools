@@ -250,6 +250,42 @@ function Start-OADUCAuditLogWindow {
             Start-AuditPicker -Mode Save -Title (Get-OADUCText 'Export to CSV...') -FileName $name -Done { param($Chosen) Export-AuditShown -File $Chosen }
         })
 
+    # The domain read, then its log: the folder of its configuration. -Connection: another domain, or
+    # another domain controller (the bar of the connection), in place of the one shown; it throws, and
+    # nothing changed, when it cannot be read.
+    function Read-AuditDomain {
+        param([hashtable]$Connection)
+        $read = if ($Connection) { $Connection } else { $audit.DomainParameters }
+        if ($read.Server -or $read.DomainName -or (Get-OADUCPlatform).DomainName) {
+            try {
+                $audit.Directory = Get-OADUCDirectory @read -ErrorAction Stop -WarningAction SilentlyContinue
+                $ui.auditFolderTextBox.Text = Get-AuditDefaultFolder
+                $ui.subtitleTextBlock.Text = Get-AuditDomainText
+            } catch {
+                if ($Connection) { throw }
+                $ui.subtitleTextBlock.Text = Get-OADUCText 'The domain could not be read ({0}): the audit log of your account.' $_.Exception.GetBaseException().Message
+            }
+        } else {
+            $ui.subtitleTextBlock.Text = Get-OADUCText 'No domain: the audit log of your account.'
+        }
+        if ($Connection) { $audit.DomainParameters = $Connection }
+        $ui.auditFolderTextBox.Text = Get-AuditDefaultFolder
+        Read-AuditLog
+        # Read, or not: no longer a domain that is only named.
+        if ($connectionBar) { $connectionBar.Contract.Lazy = $false }
+        Update-HMADConnectionBar -Bar $connectionBar
+    }
+
+    # The bar of the connection: another domain, or another domain controller, in place of this one. None
+    # for the folder given: it is of no domain.
+    $connectionBar = if (-not $Path) {
+        Register-HMADConsoleConnection -Window $window -DomainParameters $audit.DomainParameters -Inline:([bool]$OnShown) -Contract @{
+            Directory = { $audit.Directory }
+            Change    = { param($Parameters) Read-AuditDomain -Connection $Parameters }
+            Lazy      = -not $Directory
+        }
+    }
+
     # The folder at start: the one given, else the one of the configuration of the domain, read once
     # the window is shown.
     if ($Path) {
@@ -263,22 +299,7 @@ function Start-OADUCAuditLogWindow {
     } else {
         $ui.auditEmptyTextBlock.Text = Get-OADUCText 'Reading the configuration of the domain...'
         $ui.auditGrid.IsVisible = $false
-        [Avalonia.Threading.Dispatcher]::UIThread.Post([System.Action] {
-                $read = $audit.DomainParameters
-                if ($read.Server -or $read.DomainName -or (Get-OADUCPlatform).DomainName) {
-                    try {
-                        $audit.Directory = Get-OADUCDirectory @read -ErrorAction Stop -WarningAction SilentlyContinue
-                        $ui.auditFolderTextBox.Text = Get-AuditDefaultFolder
-                        $ui.subtitleTextBlock.Text = Get-AuditDomainText
-                    } catch {
-                        $ui.subtitleTextBlock.Text = Get-OADUCText 'The domain could not be read ({0}): the audit log of your account.' $_.Exception.GetBaseException().Message
-                    }
-                } else {
-                    $ui.subtitleTextBlock.Text = Get-OADUCText 'No domain: the audit log of your account.'
-                }
-                $ui.auditFolderTextBox.Text = Get-AuditDefaultFolder
-                Read-AuditLog
-            }, [Avalonia.Threading.DispatcherPriority]::Background)
+        [Avalonia.Threading.Dispatcher]::UIThread.Post([System.Action] { Read-AuditDomain }, [Avalonia.Threading.DispatcherPriority]::Background)
     }
 
     Show-OADUCWindow -Window $window

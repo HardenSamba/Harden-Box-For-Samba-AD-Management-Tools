@@ -2480,35 +2480,42 @@ InModuleScope -ModuleName HMAD {
             }
         }
 
-        It 'Changes the domain controller from the context menu of the domain, as GPMC' {
+        It 'Changes the domain controller from the context menu of the domain, as GPMC: in the bar of the connection' {
             $Ldap = New-TestLdapDirectory
             $Ldap.PdcEmulator = 'dc.hardenbox.labo'
-            Mock Get-PSGPODomainController { 'dc.hardenbox.labo', 'dc2.hardenbox.labo' }
-            Mock Read-PSGPODirectoryFromDomain { $Directory }
-            Mock Update-PSGPODirectoryFromDomain { $Directory.Server = $Server }
+            Mock Get-OADUCDomainController { 'dc.hardenbox.labo', 'dc2.hardenbox.labo' }
+            Mock Use-PSGPODomainConfiguration { }
+            Mock Get-PSGPODirectory {
+                $Read = New-TestLdapDirectory
+                $Read.Server = $PesterBoundParameters.Server
+                $Read.PdcEmulator = 'dc.hardenbox.labo'
+                $Read
+            }
             Start-PSGPOManagerWindow -Directory $Ldap -OnShown {
                 param($Ui)
+                $Bar = Get-HMADConnectionBar -Window $Ui.Window
                 $Ui.domainTreeView.SelectedItem = @($Ui.domainTreeView.ItemsSource)[0]
                 $Ui.changeDcMenuItem.IsVisible | Should -BeTrue
+                $Bar.Ui.connectionPanel.IsVisible | Should -BeFalse
                 Invoke-Click $Ui.changeDcMenuItem
-                $Ui.changeDcPanel.IsVisible | Should -BeTrue
-                $Ui.changeDcTitleTextBlock.Text | Should -Be 'Domain controller of hardenbox.labo: dc.hardenbox.labo now'
-                @($Ui.changeDcList.ItemsSource) | Should -Be @('dc.hardenbox.labo (PDC emulator, current)', 'dc2.hardenbox.labo')
-                $Ui.changeDcConfirmButton.IsEnabled | Should -BeFalse
-                $Ui.changeDcList.SelectedIndex = 0
-                $Ui.changeDcConfirmButton.IsEnabled | Should -BeFalse -Because 'the domain is read from it now'
-                $Ui.changeDcList.SelectedIndex = 1
-                $Ui.changeDcConfirmButton.IsEnabled | Should -BeTrue
-                Invoke-Click $Ui.changeDcConfirmButton
-                $Ui.changeDcPanel.IsVisible | Should -BeFalse
+                $Bar.Ui.connectionPanel.IsVisible | Should -BeTrue
+                $Bar.Ui.connectionTextBlock.Text | Should -Be 'hardenbox.labo - dc.hardenbox.labo (PDC emulator)'
+                $Bar.Ui.connectionDomainTextBox.Text | Should -Be 'hardenbox.labo'
+                $Bar.Ui.connectionNoteTextBlock.Text | Should -BeLike 'GPMC changes the GPOs on the PDC emulator*'
+                Invoke-UiLoop -Until { @($Bar.Servers).Count }
+                @($Bar.Ui.connectionServerComboBox.ItemsSource) | Should -Be @('PDC emulator (automatic)', 'dc.hardenbox.labo (PDC emulator, current)', 'dc2.hardenbox.labo', 'Another one, by its name')
+                $Bar.Ui.connectionServerComboBox.SelectedIndex = 2
+                Invoke-Click $Bar.Ui.connectionConnectButton
                 Invoke-UiLoop -Until { $Ui.directoryResultTextBlock.Text -like 'The domain is read from*' }
                 $Ui.directoryResultTextBlock.Text | Should -BeLike 'The domain is read from dc2.hardenbox.labo, at *'
+                $Bar.Ui.connectionPanel.IsVisible | Should -BeFalse
+                $Bar.Ui.connectionTextBlock.Text | Should -Be 'hardenbox.labo - dc2.hardenbox.labo'
                 @($Ui.statusBarList.ItemsSource.Text) | Should -Contain 'DC dc2.hardenbox.labo (Samba AD, not the PDC emulator (dc.hardenbox.labo))'
                 # The domain only.
                 $Ui.domainTreeView.SelectedItem = Get-DomainNode $Ui 'Lyon'
                 $Ui.changeDcMenuItem.IsVisible | Should -BeFalse
             }
-            Should -Invoke Update-PSGPODirectoryFromDomain -Times 1 -Exactly -ParameterFilter { $Server -eq 'dc2.hardenbox.labo' }
+            Should -Invoke Get-PSGPODirectory -Times 1 -Exactly -ParameterFilter { $Server -eq 'dc2.hardenbox.labo' -and $DomainName -eq 'hardenbox.labo' }
         }
 
         It 'Shows the status of the domain on Detect Now, as the Status tab of GPMC' {
@@ -3479,7 +3486,10 @@ InModuleScope -ModuleName HMAD {
                 $Ui.Window.UpdateLayout()
                 $Ui.statusBar.IsVisible | Should -BeTrue
                 $Ui.statusBar.Bounds.Height | Should -BeGreaterThan 15
-                $Ui.statusBar.Bounds.Bottom | Should -BeGreaterThan ($Ui.Window.Bounds.Height - 2)
+                # In the window, not in the content below the bar of the connection.
+                $Bottom = [Avalonia.VisualExtensions]::TranslatePoint($Ui.statusBar, [Avalonia.Point]::new(0, $Ui.statusBar.Bounds.Height), $Ui.Window)
+                $Bottom.Y | Should -BeGreaterThan ($Ui.Window.Bounds.Height - 2)
+                $Bottom.Y | Should -BeLessOrEqual $Ui.Window.Bounds.Height
                 $Ui.statusBar.Bounds.Top | Should -BeGreaterOrEqual $Ui.managementView.Bounds.Bottom
                 $Icons = @([Avalonia.VisualTree.VisualExtensions]::GetVisualDescendants($Ui.statusBarList) | Where-Object { $_ -is [Avalonia.Controls.PathIcon] })
                 $Icons.Count | Should -Be 5
@@ -3656,7 +3666,7 @@ InModuleScope -ModuleName HMAD {
                 param($Ui)
                 Invoke-Click $Ui.analyzerAddGposButton
                 $Ui.analyzerGposPanel.IsVisible | Should -BeTrue
-                $Ui.analyzerGposErrorTextBlock.Text | Should -Be 'No domain: this computer is not in a domain, and no domain controller was given (-Server).'
+                $Ui.analyzerGposErrorTextBlock.Text | Should -Be 'No domain: this computer is not in a domain. Choose one with Change..., at the top.'
                 @($Ui.analyzerGposList.ItemsSource).Count | Should -Be 0
             }
             Mock Get-PSGPODirectory { Import-PSGPODirectory -Path $SamplePath }

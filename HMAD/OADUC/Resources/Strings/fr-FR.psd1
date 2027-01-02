@@ -1627,4 +1627,5 @@
     'the directory partition does not exist on this DNS server' = 'la partition d''annuaire n''existe pas sur ce serveur DNS'
     'the DNS server is not enlisted in this directory partition' = 'le serveur DNS n''est pas inscrit dans cette partition d''annuaire'
     'the directory partition is not ready: do it again later' = 'la partition d''annuaire n''est pas prête : recommencez plus tard'
+    'Your changes of the configuration are not saved: Save them, or connect again to drop them.' = 'Vos modifications de la configuration ne sont pas enregistrées : enregistrez-les, ou connectez-vous de nouveau pour les abandonner.'
 }

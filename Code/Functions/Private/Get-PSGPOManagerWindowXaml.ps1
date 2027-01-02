@@ -625,23 +625,6 @@ $(Get-PSGPOWindowResourceXaml)
                                         </StackPanel>
                                     </Border>
 
-                                    <!-- Change Domain Controller..., as GPMC: the domain read again from another one -->
-                                    <Border Name='changeDcPanel' IsVisible='False' Margin='0,8,0,8' Padding='12' CornerRadius='4'
-                                            BorderThickness='1' BorderBrush='{DynamicResource PrimaryBrush}'
-                                            Background='{DynamicResource SecondaryBackgroundBrush}'>
-                                        <StackPanel Spacing='8'>
-                                            <TextBlock Name='changeDcTitleTextBlock' FontWeight='SemiBold' TextWrapping='Wrap' Foreground='{DynamicResource TextBrush}'/>
-                                            <TextBlock TextWrapping='Wrap' Foreground='{DynamicResource TextBrush}'
-                                                       Text='GPMC changes the GPOs on the PDC emulator, which the other domain controllers replicate from. Samba does not replicate SYSVOL: a change made on another domain controller stays there.'/>
-                                            <ListBox Name='changeDcList' MaxHeight='200' SelectionMode='Single'/>
-                                            <TextBlock Name='changeDcErrorTextBlock' Foreground='#D13438' TextWrapping='Wrap' IsVisible='{Binding `$self.Text, Converter={x:Static StringConverters.IsNotNullOrEmpty}}'/>
-                                            <StackPanel Orientation='Horizontal' Spacing='8' HorizontalAlignment='Right'>
-                                                <Button Name='changeDcConfirmButton' Content='Change' MinWidth='110' IsEnabled='False'/>
-                                                <Button Name='changeDcCancelButton' Content='Cancel' Width='100'/>
-                                            </StackPanel>
-                                        </StackPanel>
-                                    </Border>
-
                                     <!-- Deletion of a WMI filter no GPO uses -->
                                     <Border Name='deleteWmiFilterPanel' IsVisible='False' Margin='0,8,0,8' Padding='12' CornerRadius='4'
                                             BorderThickness='1' BorderBrush='#D13438'

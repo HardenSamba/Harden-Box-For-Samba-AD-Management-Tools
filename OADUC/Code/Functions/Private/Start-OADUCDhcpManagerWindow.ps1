@@ -306,19 +306,14 @@ function Start-OADUCDhcpManagerWindow {
 
     # Refresh (F5): the domain read again from its domain controller, then its DHCP servers; the
     # node shown stays.
+    # -Connection: another domain, or another domain controller (the bar of the connection), in place of
+    # the one shown; it throws, and nothing changed, when it cannot be read.
     function Invoke-DhcpRefresh {
+        param([hashtable]$Connection)
         $path = Get-DhcpNodePath -Node $dhcp.Node
         $directory = $dhcp.Directory
-        if (-not $dhcp.Given.Count -and (-not $directory -or $directory -is [OADUCLdapDirectory])) {
-            $read = @{}
-            if ($directory) {
-                $read.Server = $directory.Server
-                if ($directory.Credential) { $read.Credential = $directory.Credential }
-                if ($directory.UseSsl) { $read.UseSsl = $true }
-                if ($directory.Port) { $read.Port = $directory.Port }
-            } else {
-                foreach ($name in $dhcp.DomainParameters.Keys) { $read[$name] = $dhcp.DomainParameters[$name] }
-            }
+        if (-not $dhcp.Given.Count -and ($Connection -or -not $directory -or $directory -is [OADUCLdapDirectory])) {
+            $read = if ($Connection) { $Connection } else { Get-HMADConnectionParameter -Directory $directory -DomainParameters $dhcp.DomainParameters }
             try {
                 $dhcp.Directory = Get-OADUCDirectory @read -ErrorAction Stop -WarningAction SilentlyContinue
                 $dhcp.DirectoryError = $null
@@ -326,9 +321,13 @@ function Start-OADUCDhcpManagerWindow {
             } catch {
                 $message = $_.Exception.GetBaseException().Message
                 Write-OADUCLogEntry -Level Error -Source 'DHCP' -Message 'The domain cannot be read again.' -ErrorRecord $_
+                if ($Connection) { throw }
                 if (-not $directory) { $dhcp.DirectoryError = $message; Read-DhcpServerList; Update-DhcpHeader; Update-DhcpTree; return }
                 Show-DhcpStatus -Text (Get-OADUCText 'The domain could not be read again: {0}' $message) -Problem
                 return
+            }
+            if ($Connection) {
+                $dhcp.DomainParameters = $Connection
             }
         }
         Read-DhcpServerList
@@ -337,6 +336,7 @@ function Start-OADUCDhcpManagerWindow {
         if (-not $dhcp.ReadError -and -not $dhcpUi.errorBanner.IsVisible) {
             Show-DhcpStatus -Text (Get-OADUCText 'The DHCP servers are read again, at {0}.' (Get-Date).ToString('T'))
         }
+        Update-HMADConnectionBar -Bar $connectionBar
     }
 
     # A server can change this part (Scopes, Reservations, Leases, Options, Policies,
@@ -769,6 +769,14 @@ function Start-OADUCDhcpManagerWindow {
     Read-DhcpServerList
     Update-DhcpHeader
     Update-DhcpTree
+    # The bar of the connection: another domain, or another domain controller, in place of this one. None
+    # for the servers given: they are of no domain.
+    $connectionBar = if (-not $dhcp.Given.Count) {
+        Register-HMADConsoleConnection -Window $dhcpWindow -DomainParameters $dhcp.DomainParameters -Inline:([bool]$OnShown) -Contract @{
+            Directory = { $dhcp.Directory }
+            Change    = { param($Parameters) Invoke-DhcpRefresh -Connection $Parameters }
+        }
+    }
     Show-OADUCWindow -Window $dhcpWindow
 
     $onShownState = @{ Error = $null }

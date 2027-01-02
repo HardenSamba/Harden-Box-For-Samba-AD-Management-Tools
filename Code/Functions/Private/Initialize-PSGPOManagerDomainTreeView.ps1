@@ -21,7 +21,7 @@ function Initialize-PSGPOManagerDomainTreeView {
 
         $pathParts = [System.Collections.Generic.List[string]]::new()
         for ($current = $selected; $current; $current = $current.Parent) { $pathParts.Insert(0, $current.Header) }
-        $directoryBreadcrumbTextBlock.Text = if ($pathParts.Count) { $pathParts -join ' > ' } else { $directoryHint }
+        $directoryBreadcrumbTextBlock.Text = if ($pathParts.Count) { $pathParts -join ' > ' } else { Get-DirectoryHint }
 
         $detail = Get-PSGPODirectoryDetail -Directory $Directory -Item $item -DeletedGpo $backupLists.Deleted -StarterGpo $starterGpos.List -StarterGpoProblem $starterGpos.Problem
         $directoryTitleTextBlock.Text = $detail.Title
@@ -63,7 +63,7 @@ function Initialize-PSGPOManagerDomainTreeView {
         $moveLinkDownMenuItem.IsVisible = $onLink -and $item.Order -lt $selected.Parent.Tag.Links.Count
         $blockInheritanceMenuItem.IsVisible = $item -is [GPOToolsSom] -and -not $Directory.IsReadOnly -and $item.CanLink
         $blockInheritanceMenuItem.IsChecked = $item -is [GPOToolsSom] -and $item.BlockInheritance
-        # The domain read from another domain controller, as GPMC.
+        # The domain read from another domain controller, as GPMC: the bar of the connection.
         $changeDcMenuItem.IsVisible = $Directory -is [GPOToolsLdapDirectory] -and [object]::ReferenceEquals($item, $Directory.Domain)
         # Its central store: created, or templates added to it.
         $centralStoreMenuItem.IsVisible = $changeDcMenuItem.IsVisible

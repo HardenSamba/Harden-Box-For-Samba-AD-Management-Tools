@@ -238,19 +238,14 @@ function Start-OADUCPasswordPolicyWindow {
 
     # Refresh (F5): the domain read again from its domain controller, then its password policies;
     # the selection stays.
+    # -Connection: another domain, or another domain controller (the bar of the connection), in place of
+    # the one shown; it throws, and nothing changed, when it cannot be read.
     function Invoke-PsoRefresh {
+        param([hashtable]$Connection)
         $selected = if ($psoUi.policiesList.SelectedItem) { $psoUi.policiesList.SelectedItem.Policy.DistinguishedName }
         $directory = $pso.Directory
-        if (-not $directory -or $directory -is [OADUCLdapDirectory]) {
-            $read = @{}
-            if ($directory) {
-                $read.Server = $directory.Server
-                if ($directory.Credential) { $read.Credential = $directory.Credential }
-                if ($directory.UseSsl) { $read.UseSsl = $true }
-                if ($directory.Port) { $read.Port = $directory.Port }
-            } else {
-                foreach ($name in $pso.DomainParameters.Keys) { $read[$name] = $pso.DomainParameters[$name] }
-            }
+        if ($Connection -or -not $directory -or $directory -is [OADUCLdapDirectory]) {
+            $read = if ($Connection) { $Connection } else { Get-HMADConnectionParameter -Directory $directory -DomainParameters $pso.DomainParameters }
             try {
                 $pso.Directory = Get-OADUCDirectory @read -ErrorAction Stop -WarningAction SilentlyContinue
                 $pso.DirectoryError = $null
@@ -258,9 +253,18 @@ function Start-OADUCPasswordPolicyWindow {
             } catch {
                 $message = $_.Exception.GetBaseException().Message
                 Write-OADUCLogEntry -Level Error -Source 'Password Settings' -Message 'The domain cannot be read again.' -ErrorRecord $_
+                if ($Connection) { throw }
                 if (-not $directory) { $pso.DirectoryError = $message; Read-PsoStore; Update-PsoHeader; Update-PsoList; return }
                 Show-PsoStatus -Text (Get-OADUCText 'The domain could not be read again: {0}' $message) -Problem
                 return
+            }
+            if ($Connection) {
+                $pso.DomainParameters = $Connection
+                # The account chosen and those found are of the former domain.
+                $pso.Account = $null
+                $psoUi.identitiesList.ItemsSource = @()
+                $psoUi.identityStatusTextBlock.Text = ''
+                Show-PsoResultant -Account $null
             }
         }
         Read-PsoStore -Refresh
@@ -274,6 +278,7 @@ function Start-OADUCPasswordPolicyWindow {
         if ($pso.Store) {
             Show-PsoStatus -Text (Get-OADUCText 'The domain is read again from {0}, at {1}.' $(if ($pso.Store -is [OADUCLdapPasswordPolicyStore]) { $pso.Store.Server } else { $pso.Store.Source }) (Get-Date).ToString('T'))
         }
+        Update-HMADConnectionBar -Bar $connectionBar
     }
 
     # Theme: the one of the session, the same in every window (OADUCTheme.ps1).
@@ -323,6 +328,11 @@ function Start-OADUCPasswordPolicyWindow {
         }
     }
     Show-PsoView $StartView
+    # The bar of the connection: another domain, or another domain controller, in place of this one.
+    $connectionBar = Register-HMADConsoleConnection -Window $psoWindow -DomainParameters $pso.DomainParameters -Inline:([bool]$OnShown) -Contract @{
+        Directory = { $pso.Directory }
+        Change    = { param($Parameters) Invoke-PsoRefresh -Connection $Parameters }
+    }
     Show-OADUCWindow -Window $psoWindow
 
     $onShownState = @{ Error = $null }

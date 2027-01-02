@@ -21,6 +21,10 @@ function Start-PSGPOManagerWindow {
         # Why the domain could not be read: shown in the Group Policy Management view.
         [string]$DirectoryError,
 
+        # Parameters of Get-PSGPODirectory (Server, DomainName, Credential, UseSsl): how the domain was
+        # read, or was to be, for the bar of the connection.
+        [hashtable]$DomainParameters = @{},
+
         # View shown at launch: the Group Policy Management view, or the policy editor.
         [ValidateSet('Management', 'Editor')]
         [string]$StartView = 'Management',
@@ -32,6 +36,9 @@ function Start-PSGPOManagerWindow {
         # The ADMX files to load the first time the console needs them (Path, UICulture), instead
         # of before it opens.
         [hashtable]$AdmxSource,
+
+        # The ADMX files were given (-PolicyDefinitions): they stay when another domain is shown.
+        [switch]$AdmxGiven,
 
         # The domain has no central store: the window that creates it, over the console once open.
         [switch]$ProposeCentralStore,
@@ -79,16 +86,7 @@ function Start-PSGPOManagerWindow {
     . Initialize-PSGPOManagerSomView
     . Initialize-PSGPOManagerStatusView
 
-    $directoryHint = if ($Directory.IsReadOnly) { Get-PSGPOText 'Read-only: {0}' $Directory.Source } else { Get-PSGPOText 'Right-click a domain or an OU to create a GPO' }
-    $directoryBreadcrumbTextBlock.Text = $directoryHint
-    $directoryEmptyTextBlock.IsVisible = -not $Directory
-    $demoBanner.IsVisible = [bool]$Directory.IsDemonstration
-    $domainTreeView.IsVisible = [bool]$Directory
-    if ($DirectoryError) {
-        $directoryEmptyTextBlock.Text = (Get-PSGPOText 'The domain could not be read.') + "`n`n$DirectoryError"
-        $directoryEmptyTextBlock.Foreground = [Avalonia.Media.SolidColorBrush]::new([Avalonia.Media.Color]::Parse('#D13438'))
-        $directoryBreadcrumbTextBlock.Text = Get-PSGPOText 'Domain not read'
-    }
+    Update-DirectoryState -Problem $DirectoryError
     if ($Directory) { Update-DirectoryTree }
     # The editor at once: through the gate of the ADMX files, so that they are read.
     if ($StartView -eq 'Editor' -and $AdmxSource) { Open-GpoEditor -Gpo $null } else { Show-View $StartView }
@@ -98,6 +96,15 @@ function Start-PSGPOManagerWindow {
     $versionStatusItems = @(Get-PSGPOVersionStatusItem)
     $statusBarList.ItemsSource = @(Get-PSGPOStatusBarItem -Platform (Get-PSGPOPlatform) -Directory $Directory -DirectoryError $DirectoryError) + $versionStatusItems
 
+    # The bar of the connection: another domain, or another domain controller, in place of this one.
+    $connectionBar = Register-HMADConsoleConnection -Window $window -DomainParameters $DomainParameters -Inline:([bool]$OnShown) -Contract @{
+        Directory = { $Directory }
+        Change    = { param($Parameters) Start-DirectoryConnection -Connection $Parameters }
+        Busy      = { Get-DirectoryConnectionProblem }
+        Async     = $true
+        Note      = Get-PSGPOText 'GPMC changes the GPOs on the PDC emulator, which the other domain controllers replicate from. Samba does not replicate SYSVOL: a change made on another domain controller stays there.'
+    }
+
     Show-PSGPOWindow -Window $window
     # Posted: the console is drawn first.
     if ($ProposeCentralStore) { [Avalonia.Threading.Dispatcher]::UIThread.Post([System.Action] { Open-CentralStoreWindow -Proposed }) }
@@ -105,7 +112,7 @@ function Start-PSGPOManagerWindow {
     # A hashtable, because assigning a variable inside the posted action would only set a child-scope copy.
     $onShownState = @{ Error = $null }
     if ($OnShown) {
-        $controls = @{ Window = $window; Editing = $editing; Clipboard = $clipboard; Directory = $Directory; Configuration = $configurationWindow; GpoReport = $gpoReport; SaveGpoReport = ${function:Save-GpoReport}; GpoReportFileType = ${function:Get-GpoReportFileType}; AddOnFields = $addOnFields; SubmitAddOnField = ${function:Submit-AddOnField} }
+        $controls = @{ Window = $window; Connection = $connectionBar; Editing = $editing; Clipboard = $clipboard; Directory = $Directory; Configuration = $configurationWindow; GpoReport = $gpoReport; SaveGpoReport = ${function:Save-GpoReport}; GpoReportFileType = ${function:Get-GpoReportFileType}; AddOnFields = $addOnFields; SubmitAddOnField = ${function:Submit-AddOnField} }
         foreach ($controlName in $ui.Keys) { $controls[$controlName] = $ui[$controlName] }
         [Avalonia.Threading.Dispatcher]::UIThread.Post([System.Action] {
             try { & $OnShown $controls } catch { $onShownState.Error = $_ } finally { $window.Close() }

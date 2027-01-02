@@ -126,13 +126,13 @@ function Show-GPOManagerAvalonia {
     }
 
     $directoryError = $null
+    $read = @{}
+    foreach ($name in 'Server', 'DomainName', 'Credential', 'UseSsl') {
+        if ($PSBoundParameters.ContainsKey($name)) { $read[$name] = $PSBoundParameters[$name] }
+    }
     if ($PSCmdlet.ParameterSetName -eq 'Domain') {
         $platform = Get-PSGPOPlatform
         if ($Server -or $DomainName -or $platform.DomainName) {
-            $read = @{}
-            foreach ($name in 'Server', 'DomainName', 'Credential', 'UseSsl') {
-                if ($PSBoundParameters.ContainsKey($name)) { $read[$name] = $PSBoundParameters[$name] }
-            }
             try {
                 $Directory = Get-PSGPODirectory @read -ErrorAction Stop
                 Write-Verbose "Domain read: $($Directory.Source)"
@@ -197,5 +197,5 @@ function Show-GPOManagerAvalonia {
     if ($Directory -and -not $Directory.IsDemonstration) { $null = Initialize-PSGPODomainConfiguration -Directory $Directory }
 
     $startView = if ($NoDirectory) { 'Editor' } else { 'Management' }
-    Open-HMADConsole -Name 'Start-PSGPOManagerWindow' -Parameter @{ Directory = $Directory; DirectoryError = $directoryError; StartView = $startView; Language = $Language; AdmxSource = $admxSource; ProposeCentralStore = $centralStore -eq 'Propose' }
+    Open-HMADConsole -Name 'Start-PSGPOManagerWindow' -Parameter @{ Directory = $Directory; DirectoryError = $directoryError; DomainParameters = $read; StartView = $startView; Language = $Language; AdmxSource = $admxSource; AdmxGiven = [bool]($PolicyDefinitions -or $UICulture); ProposeCentralStore = $centralStore -eq 'Propose' }
 }

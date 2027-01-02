@@ -85,11 +85,16 @@ function Start-OADUCUsersWindow {
 
     Update-ConsoleHeader
     Update-ConsoleTree -Select $(if ($Directory) { $Directory.Domain.DistinguishedName })
+    # The bar of the connection: another domain, or another domain controller, in place of this one.
+    $connectionBar = Register-HMADConsoleConnection -Window $window -DomainParameters $console.DomainParameters -Inline:([bool]$OnShown) -Contract @{
+        Directory = { $console.Directory }
+        Change    = { param($Parameters) Invoke-ConsoleRefresh -Connection $Parameters }
+    }
     Show-OADUCWindow -Window $window
 
     $onShownState = @{ Error = $null }
     if ($OnShown) {
-        $controls = @{ Window = $window; Console = $console; OpenContainer = ${function:Open-ConsoleContainer}; Refresh = ${function:Invoke-ConsoleRefresh}; Search = ${function:Start-ConsoleSearch}; ShowProperties = ${function:Show-ConsolePropertySheet}
+        $controls = @{ Window = $window; Connection = $connectionBar; Console = $console; OpenContainer = ${function:Open-ConsoleContainer}; Refresh = ${function:Invoke-ConsoleRefresh}; Search = ${function:Start-ConsoleSearch}; ShowProperties = ${function:Show-ConsolePropertySheet}
             SetAccountEnabled = ${function:Set-ConsoleAccountEnabled}; ShowResetPassword = ${function:Show-ConsoleResetPassword}
             UpdateAccountMenu = ${function:Update-ConsoleAccountMenu}; ShowNewObject = ${function:Show-ConsoleNewObject}
             UpdateObjectMenu = ${function:Update-ConsoleObjectMenu}; UpdateTreeMenu = ${function:Update-ConsoleTreeMenu}

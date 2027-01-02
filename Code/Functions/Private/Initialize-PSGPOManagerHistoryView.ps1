@@ -12,8 +12,6 @@ function Initialize-PSGPOManagerHistoryView {
     # Reports of the backups read once (by folder), and of the current state of each GPO (by its
     # version and last change); the GPO compared to its approved version (Get-PSGPODriftState).
     $history = @{ Reports = @{}; Current = @{}; Drift = $null; Backup = $null }
-    # The central backups of the domain: their folder, not another one.
-    $historyPathTextBox.IsReadOnly = [bool]"$((Get-PSGPOConfigurationData -Directory $Directory).Backup.Path)".Trim()
 
     # The folder of the backups; empty when the central backups are not reached (the share not
     # mounted on Linux): $backupLists.RootProblem says why.

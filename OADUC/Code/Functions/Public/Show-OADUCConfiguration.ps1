@@ -80,7 +80,7 @@ function Show-OADUCConfiguration {
     $Language = Set-OADUCLanguage -Language $Language
     $parameters = @{}
     foreach ($name in 'Server', 'DomainName', 'Credential', 'UseSsl') { if ($PSBoundParameters.ContainsKey($name)) { $parameters[$name] = $PSBoundParameters[$name] } }
-    $window = @{ Language = $Language }
+    $window = @{ Language = $Language; DomainParameters = $parameters }
     if ($Directory) {
         $window.Directory = $Directory
     } elseif ($Server -or $DomainName -or (Get-OADUCPlatform).DomainName) {

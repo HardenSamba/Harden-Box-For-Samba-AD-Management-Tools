@@ -11,8 +11,12 @@
     state of HMAD (the language, the theme, the caches, the add-ons).
 
     $script:HMADHost, while the window of Start-HMAD is open:
-        Window     the window
-        Building   the page being built (New-HMADPage), $null else
+        Window             the window
+        Building           the page being built (New-HMADPage), $null else
+        State              the state of the window: its pages, the one shown
+        Windows            the page that opened each window owned by it (Register-HMADPageWindow)
+        ConnectionChanged  a block: a page is connected to another domain (Update-HMADConnectionBar)
+        Inline             for the GUI tests: nothing of the bars runs in a worker
     A page: Tool, Container (the control its console is in), Scope (its name scope), Module.
 #>
 
@@ -75,24 +79,29 @@ function Test-HMADHostWindow {
 
 # The window of a console from its XAML: a window of its own; for a page of Start-HMAD, the window
 # of Start-HMAD, the content of the XAML in the container of the page with its resources and styles.
+# The bar of its connection is above the content, hidden until the console uses it
+# (HMADConnectionBar.ps1).
 function New-HMADConsoleWindow {
     [CmdletBinding()]
     param([Parameter(Mandatory)] [string]$Xaml)
 
     $window = [Avalonia.Markup.Xaml.AvaloniaRuntimeXamlLoader]::Parse($Xaml)
-    if (-not (Test-HMADConsoleBuilding)) { return $window }
+    $content = $window.Content
+    $window.Content = $null
+    if (-not (Test-HMADConsoleBuilding)) {
+        $window.Content = New-HMADConnectionBar -Content $content -Window $window
+        return $window
+    }
 
     $page = $script:HMADHost.Building
     $page.Scope = [Avalonia.Controls.NameScope]::GetNameScope($window)
-    $content = $window.Content
-    $window.Content = $null
     $styles = @($window.Styles)
     $window.Styles.Clear()
     $resources = $window.Resources
     $window.Resources = [Avalonia.Controls.ResourceDictionary]::new()
     $page.Container.Resources = $resources
     foreach ($style in $styles) { $page.Container.Styles.Add($style) }
-    $page.Container.Child = $content
+    $page.Container.Child = New-HMADConnectionBar -Content $content -Window $script:HMADHost.Window -Page $page
     # Never shown: only the reader of its XAML.
     $window.Close()
 

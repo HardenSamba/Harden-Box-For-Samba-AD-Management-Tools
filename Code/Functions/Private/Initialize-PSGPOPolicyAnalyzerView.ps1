@@ -68,15 +68,29 @@ function Initialize-PSGPOPolicyAnalyzerView {
         $read = @{}
         if ($analyzer.DomainParameters) { $read = $analyzer.DomainParameters }
         if (-not $read.Server -and -not $read.DomainName -and -not (Get-PSGPOPlatform).DomainName) {
-            $analyzerGposErrorTextBlock.Text = Get-PSGPOText 'No domain: this computer is not in a domain, and no domain controller was given (-Server).'
+            $analyzerGposErrorTextBlock.Text = Get-PSGPOText 'No domain: this computer is not in a domain. Choose one with Change..., at the top.'
             return
         }
         try {
             $analyzer.Directory = Get-PSGPODirectory @read -ErrorAction Stop -WarningAction SilentlyContinue
+            Update-HMADConnectionBar -Bar $connectionBar
         } catch {
             $analyzerGposErrorTextBlock.Text = Get-PSGPOText 'The domain could not be read: {0}' $_.Exception.GetBaseException().Message
         }
         $analyzer.Directory
+    }
+
+    # Another domain, or another domain controller (the bar of the connection): read when GPOs are asked
+    # for; the sets already added stay, those of the former domain too.
+    function Switch-AnalyzerDirectory {
+        param([Parameter(Mandatory)] [hashtable]$Connection)
+        Hide-AnalyzerForm
+        $analyzer.Directory = $null
+        $analyzer.DomainParameters = $Connection
+        $analyzer.Soms = @()
+        $analyzerGposErrorTextBlock.Text = ''
+        $analyzerGposList.ItemsSource = $null
+        $analyzerApplyGpoComboBox.ItemsSource = $null
     }
 
     # The .PolicyRules files of the folder, read again; the sets added (GPOs, GPMC backups) are kept,

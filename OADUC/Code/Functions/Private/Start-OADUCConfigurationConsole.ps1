@@ -29,6 +29,10 @@ function Start-OADUCConfigurationConsole {
         # Why the domain could not be read.
         [string]$DirectoryError,
 
+        # Parameters of Get-OADUCDirectory (Server, DomainName, Credential, UseSsl): how the console was
+        # opened, for the bar of the connection.
+        [hashtable]$DomainParameters = @{},
+
         # Language of the interface; English by default, so that the tests do not depend on the
         # language of the computer: Show-OADUCConfiguration gives the one of the session.
         [string]$Language = 'en-US',
@@ -50,10 +54,10 @@ function Start-OADUCConfigurationConsole {
     # Directory: the domain; Values: the settings the domain sets, by key, as changed (Save writes
     # them); Changed: the keys changed since they were read; Problem: why the configuration read is not
     # used; Settings: each setting with its value; CanSave: the account writes the configuration;
-    # Dirty: changes not saved; CloseAsked: closing asked once with changes not saved; Saved: saved
-    # once; Closing: the tests close it; SelectWindow: the window Select of the groups, open.
+    # Dirty: changes not saved; CloseAsked: closing asked once with changes not saved; ConnectAsked: when
+    # another domain was asked for with them; Saved: saved once; Closing: the tests close it; SelectWindow: the window Select of the groups, open.
     $config = @{
-        Directory = $Directory; DirectoryError = $DirectoryError; Values = @{}; Changed = @{}; Problem = $null; Settings = @(); CanSave = $false; Dirty = $false; CloseAsked = $false; Saved = $false
+        Directory = $Directory; DirectoryError = $DirectoryError; DomainParameters = $DomainParameters; ConnectAsked = $null; Values = @{}; Changed = @{}; Problem = $null; Settings = @(); CanSave = $false; Dirty = $false; CloseAsked = $false; Saved = $false
         Closing = $false; SelectWindow = $null; VersionItems = @(Get-OADUCVersionStatusItem)
     }
 
@@ -184,6 +188,7 @@ function Start-OADUCConfigurationConsole {
         $config.Changed[$setting.Key] = $true
         $config.Dirty = $true
         $config.CloseAsked = $false
+        $config.ConnectAsked = $null
         Update-ConfigList -Select $setting.Key
         Show-ConfigStatus -Text (Get-OADUCText '{0} = {1}: not saved yet.' $setting.Key (Get-ConfigText $value))
     }
@@ -196,6 +201,7 @@ function Start-OADUCConfigurationConsole {
         $config.Changed[$setting.Key] = $true
         $config.Dirty = $true
         $config.CloseAsked = $false
+        $config.ConnectAsked = $null
         Update-ConfigList -Select $setting.Key
         Show-ConfigStatus -Text (Get-OADUCText '{0} taken out of the configuration of the domain: its default applies. Not saved yet.' $setting.Key)
     }
@@ -250,6 +256,42 @@ function Start-OADUCConfigurationConsole {
         Show-ConfigStatus -Done -Text (Get-OADUCText 'Saved: {0}. The consoles open take it when they read the domain again (Refresh).' $config.Directory.GetConfigurationPath())
     }
 
+    # Another domain, or another domain controller (the bar of the connection), in place of the one shown;
+    # it throws, and nothing changed, when it cannot be read.
+    function Switch-ConfigDirectory {
+        param([Parameter(Mandatory)] [hashtable]$Connection)
+        $selected = Get-ConfigSelected
+        $config.Directory = Get-OADUCDirectory @Connection -ErrorAction Stop -WarningAction SilentlyContinue
+        $config.DirectoryError = $null
+        $config.DomainParameters = $Connection
+        $config.CloseAsked = $false
+        $config.ConnectAsked = $null
+        Read-ConfigValue
+        Update-ConfigHeader
+        Update-ConfigList -Select $(if ($selected) { $selected.Key })
+        Show-ConfigStatus -Text ''
+    }
+
+    # The value typed for the setting selected is not the one it has: Set the value was not pressed.
+    function Test-ConfigTyped {
+        $setting = Get-ConfigSelected
+        if (-not $setting -or -not $config.CanSave) { return $false }
+        switch ($setting.Kind) {
+            'Bool' { [bool]$configUi.valueCheckBox.IsChecked -ne [bool]$setting.Value }
+            'Choice' { "$($configUi.valueComboBox.SelectedItem)" -cne "$($setting.Value)" }
+            default { "$($configUi.valueTextBox.Text)".Trim() -cne "$($setting.Value)".Trim() }
+        }
+    }
+
+    # Why another domain cannot be shown now: changes not saved, which the next Connect drops, as closing
+    # twice does. A double click is one answer, not two.
+    function Get-ConfigConnectProblem {
+        if (-not $config.Dirty -and -not (Test-ConfigTyped)) { return }
+        if ($config.ConnectAsked -and [DateTime]::UtcNow -gt $config.ConnectAsked.AddSeconds(1)) { return }
+        $config.ConnectAsked = [DateTime]::UtcNow
+        Get-OADUCText 'Your changes of the configuration are not saved: Save them, or connect again to drop them.'
+    }
+
     # Theme: the one of the session, the same in every window (OADUCTheme.ps1).
     Register-OADUCThemeWindow -Window $configWindow -ToggleText $configUi.themeToggleText -ToggleIcon $configUi.themeToggleIcon
     $configUi.themeToggleButton.Add_Click({ Switch-OADUCTheme })
@@ -274,6 +316,12 @@ function Start-OADUCConfigurationConsole {
     Read-ConfigValue
     Update-ConfigHeader
     Update-ConfigList
+    # The bar of the connection: another domain, or another domain controller, in place of this one.
+    $null = Register-HMADConsoleConnection -Window $configWindow -DomainParameters $config.DomainParameters -Inline:([bool]$OnShown) -Contract @{
+        Directory = { $config.Directory }
+        Change    = { param($Parameters) Switch-ConfigDirectory -Connection $Parameters }
+        Busy      = { Get-ConfigConnectProblem }
+    }
     Show-OADUCWindow -Window $configWindow
 
     $onShownState = @{ Error = $null }
