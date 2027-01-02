@@ -226,6 +226,33 @@ InModuleScope -ModuleName HMAD {
             }
         }
 
+        It 'Asks again for a value of the configuration typed after <What>' -ForEach @(@{ What = 'Save' }, @{ What = 'Cancel' }) {
+            Set-TestCommand -Name 'Save-OADUCDomainConfiguration' -Body { [CmdletBinding(SupportsShouldProcess)] param($Directory, $Values) }
+            Start-OADUCConfigurationConsole -Directory (New-TestMemoryDirectory) -OnShown {
+                param($Ui)
+                $Bar = Get-HMADConnectionBar -Window $Ui.Window
+                function Select-TestSetting { param([string]$Key) $configUi.settingsList.SelectedItem = @($configUi.settingsList.ItemsSource | Where-Object { $_.Setting.Key -eq $Key })[0] }
+                Select-TestSetting 'Password.Words'
+                $configUi.valueTextBox.Text = '5'
+                if ($What -eq 'Save') { Set-ConfigValue }
+                Connect-TestConsole $Bar -DomainName 'corp.fabrikam.com'
+                $Bar.Ui.connectionMessageTextBlock.Text | Should -BeLike 'Your changes of the configuration are not saved*'
+                if ($What -eq 'Save') {
+                    Save-ConfigValue
+                    $config.Dirty | Should -BeFalse
+                    Select-TestSetting 'Log.RetentionDays'
+                } else { Invoke-Click $Bar.Ui.connectionCancelButton }
+                Start-Sleep -Milliseconds 1100
+                $configUi.valueTextBox.Text = '77'
+                Connect-TestConsole $Bar -DomainName 'corp.fabrikam.com'
+                $config.Directory.DomainName | Should -Be 'corp.contoso.com' -Because 'the value is another one'
+                $configUi.valueTextBox.Text | Should -Be '77'
+                Start-Sleep -Milliseconds 1100
+                Connect-TestConsole $Bar -DomainName 'corp.fabrikam.com'
+                $config.Directory.DomainName | Should -Be 'corp.fabrikam.com' -Because 'it was asked for this value'
+            }
+        }
+
         It 'Changes nothing while the GPO console writes, edits a GPO, or has a comment not saved' {
             Start-PSGPOManagerWindow -Directory (New-TestGpoDirectory) -OnShown {
                 param($Ui)
