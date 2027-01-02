@@ -34,7 +34,8 @@ Start-HMAD -Server dc.hardenbox.labo -Language fr-FR
 - **A tool opens the first time it is chosen**, and says meanwhile that it reads the domain. It then
   stays as it was left when another one is shown: the selection, a search, what is typed and not
   saved.
-- **A tool that cannot open** says why in its page, with **Retry**; the others go on.
+- **A tool that cannot open** says why in its page, with **Retry** and the line that [chooses another
+  domain](#change-the-domain); the others go on.
 - F5 reads the domain again in **Group Policy Management** and in the tools of the directory, except
   **Audit log** and **Configuration**; Ctrl+F searches in **Group Policy Management** and in **Users
   and computers**.
@@ -44,11 +45,35 @@ Start-HMAD -Server dc.hardenbox.labo -Language fr-FR
 
 ## The domain
 
-Every tool works on the same domain, the one of the computer by default; the header names it.
-`-DomainName` chooses another one, for all the tools: HMAD finds its domain controllers in the DNS, and works on its
-PDC emulator when it answers. `-Server` chooses the domain controller, by its DNS name; `-Credential` and `-UseSsl`,
-the account and LDAPS. When the computer is in no domain, the tools show a sample directory, whose changes
-stay in memory.
+HMAD opens on the domain of the computer. `-DomainName` chooses another one: HMAD finds its domain controllers in the
+DNS, and works on its PDC emulator when it answers. `-Server` chooses the domain controller, by its DNS name;
+`-Credential` and `-UseSsl`, the account and LDAPS. When the computer is in no domain, the tools show a sample
+directory, whose changes stay in memory.
+
+### Change the domain or the domain controller { #change-the-domain }
+
+The line at the top of each tool says which domain and which domain controller it works on. **Change...** opens it:
+
+![The bar of the connection, open](../assets/screenshots/83-change-dc.png)
+
+- **Domain**: the DNS name of a domain, the same or another one.
+- **Domain controller**: *PDC emulator (automatic)*, or one of the domain controllers found for the domain typed.
+  *Another one, by its name* takes the name of one that is not in the list.
+- **Connect**, or Enter, reads the domain and shows it in the tool, which stays open. **Cancel**, or Escape, closes the
+  bar.
+
+What to know:
+
+- **Each tool has its own connection.** Two tools can work on two domains: each one writes in its own, with the
+  configuration and the audit log of this domain. The header and the title of the window say where the tool shown works.
+  A tool opened for the first time starts on the connection of the tool shown before it.
+- **The tool keeps its domain when the other one cannot be read**, and the bar says why.
+- **The change is refused while something is in progress**: a window opened from the tool, an operation that runs, a GPO
+  being edited. Changes of **Configuration** not saved refuse it a first time; **Connect** again drops them.
+- **The account stays the same**: the one of the session, or the one of `-Credential`, which the bar names.
+- F5 reads the domain again from the same domain controller.
+- The tools in a window of their own have the same bar. The DHCP servers given by `-DhcpServer` and an audit log opened
+  from a folder (`-Path`) belong to no domain: no bar there. `Show-PSOManagerAvalonia` has none either.
 
 When the domain has no central store and your account administers it, the Group Policy tool offers to
 create it: see [the central store](../getting-started/installation.md#central-store-proposed).
@@ -56,7 +81,7 @@ create it: see [the central store](../getting-started/installation.md#central-st
 When a setting of the DNS partitions is missing (`msDS-SDReferenceDomain`, which Samba leaves out when
 it makes a domain) and your account may write it, a banner recommends the command
 `Repair-OADUCDnsPartition`: without the setting, a domain controller of Windows refuses new DNS names.
-It is optional, and HMAD writes nothing by itself. **Copy the command** takes it to run in another
+The banner is about the domain of the tool shown. The command is optional, and HMAD writes nothing by itself. **Copy the command** takes it to run in another
 PowerShell window, **Later** closes the banner until the next start, and **Do not recommend again** closes
 it for good for this domain.
 
@@ -70,8 +95,8 @@ HMAD: see [Forms of the domain](forms.md). `-FormPath` tries a file of this comp
 ## Language and theme
 
 - **The list of languages** (English, Français) changes the language of every tool. The window is
-  made again on the tool shown, and the tools open are read again: HMAD asks first, since what is
-  typed and not saved is lost. **At the next start** keeps the window as it is and only saves the
+  made again on the tool shown and the domain it works on, and the other tools start from there again: HMAD
+  asks first, since what is typed and not saved is lost. **At the next start** keeps the window as it is and only saves the
   choice. It is kept in the settings of the user, `Start-HMAD` starts on it the next time;
   `-Language` chooses another one.
 - **Dark mode / Light mode** changes the theme of every tool and of the windows they open. The choice

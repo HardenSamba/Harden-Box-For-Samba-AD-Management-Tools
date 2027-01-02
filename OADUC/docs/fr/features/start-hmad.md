@@ -35,5 +35,8 @@ outils, ses raccourcis clavier, sa langue, son thème et **À propos**.
 
 `-DomainName`, `-Server`, `-Credential` et `-UseSsl` de `Start-HMAD` vont à tous les outils. Les autres paramètres
 d'une console (`-Path`, `-Identity`...) sont ceux de sa commande, qui l'ouvre dans une fenêtre à elle.
+Ensuite, **Modifier...**, en haut de chaque outil, choisit
+[un autre domaine ou un autre contrôleur de domaine](https://hardensamba.github.io/Harden-Box-For-Samba-AD-Management-Tools/fr/features/start-hmad/#change-the-domain) pour cet
+outil, dans la fenêtre de HMAD comme dans la sienne.
 Quand un outil ne s'ouvre pas, sa page dit pourquoi, avec **Réessayer** ; la fenêtre écrit les détails
 dans le [journal technique de la partie stratégies de groupe](https://hardensamba.github.io/Harden-Box-For-Samba-AD-Management-Tools/fr/features/audit-log/#le-journal-technique).

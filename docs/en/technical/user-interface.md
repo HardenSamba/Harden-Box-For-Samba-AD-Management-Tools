@@ -99,10 +99,35 @@ right, for 30 seconds), and writes it to the technical log (`ERROR`, with the sc
 where it happened). The same error again within 5 seconds is said once. The GUI tests open the
 windows without it: an error there stops the loop and fails the test.
 
+## The bar of the connection { #the-bar-of-the-connection }
+
+`New-HMADConsoleWindow` puts the same bar above the content of every console, alone or in the window of
+`Start-HMAD` (`Code/HMAD/Private/HMADConnectionBar.ps1`). It stays hidden until the console says how it changes its
+domain, with `Register-HMADConsoleConnection` and a hashtable:
+
+| Key | What it is |
+|---|---|
+| `Directory` | a block: the directory the console has now, `$null` when it has none |
+| `Change` | a block that takes the parameters of `Get-OADUCDirectory` or `Get-PSGPODirectory`, reads the domain, then shows it; it throws, and has changed nothing, when it cannot |
+| `Busy` | a block: why the domain cannot be changed now (an operation, a change not saved), or nothing |
+| `Lazy` | the console reads its domain only when something needs it |
+| `Async` | `Change` reads in the worker of the console, which calls `Complete-HMADConnectionChange` at the end |
+| `Note` | a text shown under the fields |
+
+- The console is changed in place, not opened again: `Change` puts the new directory where the former one was, and reads
+  again all that depends on it. What does not depend on the domain stays.
+- The DNS, the list of the domain controllers and a first reading of the domain run in a worker of the bar, made when the
+  bar opens and removed when it closes. A wrong name or a domain controller that does not answer does not freeze the
+  window. The console then reads the domain as F5 does.
+- The bar refuses by itself while a window opened from the console is open. In the window of `Start-HMAD`, all the windows
+  are owned by the same one: each one counts for the tool that was shown when it opened.
+- The configuration of a domain goes with its directory. The one of the tool shown is the one in use for the code that has
+  no directory.
+
 ## Long operations in the background { #long-operations-in-the-background }
 
-The GPO console reads and writes some things that take seconds or minutes: Refresh (F5) and
-Change Domain Controller..., Detect Now (Status tab), Back up and Back up all (History tab), Save
+The GPO console reads and writes some things that take seconds or minutes: Refresh (F5), a change
+of domain or of domain controller, Detect Now (Status tab), Back up and Back up all (History tab), Save
 report.... They run in a worker of the console: a runspace of its own, opened as the console
 starts, with HMAD imported in it once (some seconds on Windows, where the module is scanned; the
 first operation waits for it). The window stays drawn and answers: a banner says what runs, the

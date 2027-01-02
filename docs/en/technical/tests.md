@@ -40,6 +40,7 @@ Invoke-Pester -Configuration $Config
 | `HMAD.ConfigurationState.tests.ps1` | two domains in one session: each directory keeps its own configuration, freed with it, in the workers too |
 | `HMAD.Locator.tests.ps1` | the domain controllers of a domain from its DNS name, against DNS and TCP servers the tests make on this computer: a truncated answer, a wrong one, a loop in the names, no answer, the priorities, the PDC emulator first |
 | `HMAD.Connection.tests.ps1` | `-DomainName` of the consoles and the commands: the domain read is the one asked for, with the same account |
+| `HMAD.ConnectionBar.tests.ps1` | the bar of the connection in every console: another domain, another domain controller, from the sample directory and after a reading that failed, what it refuses, its worker, the memory; in the window of `Start-HMAD`, two tools on two domains |
 | `HMAD.FormTarget.tests.ps1` | the domain controller `Import-HMADForm`, `Remove-HMADForm` and `Export-HMADForm` work on: the PDC emulator, or the one of `-Server`, nothing written when it does not answer |
 | `HMAD.UserFolder.tests.ps1`, `HMAD.FolderTakeOver.tests.ps1` | the folders of the user: no test in those of the person who runs them, the former folders taken over (both there, no right to write, several consoles at once, the variables) |
 | `HMAD.LdapReferral.tests.ps1` | a domain controller that refers a change to another one: an error and nothing in the audit log, for each kind of change; no request that writes sent without `Send-HMADLdapChange` |

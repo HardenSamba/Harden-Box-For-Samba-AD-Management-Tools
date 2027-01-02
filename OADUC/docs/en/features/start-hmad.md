@@ -34,5 +34,8 @@ tools, its keyboard shortcuts, its language, its theme and **About**.
 
 `-DomainName`, `-Server`, `-Credential` and `-UseSsl` of `Start-HMAD` go to every tool. The other parameters of a
 console (`-Path`, `-Identity`...) are those of its command, which opens it in a window of its own.
+Then **Change...**, at the top of each tool, chooses
+[another domain or another domain controller](https://hardensamba.github.io/Harden-Box-For-Samba-AD-Management-Tools/en/features/start-hmad/#change-the-domain) for this tool,
+in the window of HMAD as in its own.
 When a tool cannot open, its page says why, with **Retry**; the window writes the details to the
 [technical log of the Group Policy part](https://hardensamba.github.io/Harden-Box-For-Samba-AD-Management-Tools/en/features/audit-log/#the-technical-log).

@@ -11,8 +11,8 @@ sont lus tels quels, et les fichiers qu'écrit HMAD s'ouvrent dans Policy Analyz
 
 Policy Analyzer est une page de l'outil **Stratégies de groupe** de [Start-HMAD](start-hmad.md) ;
 `Show-PolicyAnalyzerAvalonia` l'ouvre dans sa propre fenêtre. Il n'a pas besoin de domaine : les GPO du
-domaine sont lues la première fois qu'elles sont demandées (`-Server`, sinon le domaine de
-l'ordinateur). Les paramètres sont nommés avec les fichiers ADMX chargés, sinon ceux du magasin
+domaine sont lues la première fois qu'elles sont demandées (celui affiché en haut, que
+**Modifier...** remplace ; les ensembles déjà chargés restent). Les paramètres sont nommés avec les fichiers ADMX chargés, sinon ceux du magasin
 central ou de `%windir%\PolicyDefinitions` (`-PolicyDefinitions` ailleurs) ; sans eux, une valeur
 de registre est montrée par sa clé.
 

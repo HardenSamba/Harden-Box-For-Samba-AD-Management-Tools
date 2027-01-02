@@ -42,8 +42,11 @@ HMAD trouve ses contrôleurs de domaine dans le DNS (les enregistrements `_ldap.
 sur l'émulateur PDC, ou sur un autre quand il ne répond pas. Chaque commande d'un outil et
 `Get-PSGPODirectory` prennent aussi `-DomainName`.
 
+Une fois HMAD ouvert, **Modifier...** en haut de chaque outil choisit [un autre domaine ou un autre
+contrôleur de domaine](../features/start-hmad.md#change-the-domain).
+
 Quand le domaine ne peut pas être lu (pas de ticket, serveur injoignable…), la fenêtre s'ouvre
-quand même et dit pourquoi. Quand aucun domaine n'est trouvé, elle montre un annuaire d'exemple
+quand même et dit pourquoi ; **Modifier...** la connecte ailleurs. Quand aucun domaine n'est trouvé, elle montre un annuaire d'exemple
 sous un bandeau **environnement de démonstration**, pour découvrir la console hors ligne.
 
 Chaque outil est aussi une commande, qui l'ouvre dans sa propre fenêtre et prend les paramètres que

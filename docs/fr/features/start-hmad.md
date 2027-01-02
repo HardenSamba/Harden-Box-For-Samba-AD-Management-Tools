@@ -34,8 +34,8 @@ Start-HMAD -Server dc.hardenbox.labo -Language en-US
 - **Un outil s'ouvre la première fois qu'il est choisi**, et dit pendant ce temps qu'il lit le
   domaine. Il reste ensuite comme vous l'avez laissé quand un autre est affiché : la sélection, une
   recherche, ce qui est saisi et pas enregistré.
-- **Un outil qui ne s'ouvre pas** dit pourquoi dans sa page, avec **Réessayer** ; les autres
-  continuent.
+- **Un outil qui ne s'ouvre pas** dit pourquoi dans sa page, avec **Réessayer** et la ligne qui
+  [choisit un autre domaine](#change-the-domain) ; les autres continuent.
 - F5 relit le domaine dans **Gestion de stratégie de groupe** et dans les outils de l'annuaire, sauf
   **Journal d'audit** et **Configuration** ; Ctrl+F cherche dans **Gestion de stratégie de groupe** et
   dans **Utilisateurs et ordinateurs**.
@@ -46,11 +46,38 @@ Start-HMAD -Server dc.hardenbox.labo -Language en-US
 
 ## Le domaine
 
-Tous les outils travaillent sur le même domaine, par défaut celui de l'ordinateur ; l'en-tête le
-nomme. `-DomainName` en choisit un autre, pour tous les outils : HMAD trouve ses contrôleurs de domaine
-dans le DNS, et travaille sur son émulateur PDC quand il répond. `-Server` choisit le contrôleur de
-domaine, par son nom DNS ; `-Credential` et `-UseSsl`, le compte et LDAPS. Quand l'ordinateur n'est dans aucun domaine, les outils montrent un
-annuaire d'exemple, dont les modifications restent en mémoire.
+HMAD s'ouvre sur le domaine de l'ordinateur. `-DomainName` en choisit un autre : HMAD trouve ses contrôleurs de
+domaine dans le DNS, et travaille sur son émulateur PDC quand il répond. `-Server` choisit le contrôleur de domaine,
+par son nom DNS ; `-Credential` et `-UseSsl`, le compte et LDAPS. Quand l'ordinateur n'est dans aucun domaine, les
+outils montrent un annuaire d'exemple, dont les modifications restent en mémoire.
+
+### Changer de domaine ou de contrôleur de domaine { #change-the-domain }
+
+La ligne en haut de chaque outil dit sur quel domaine et sur quel contrôleur de domaine il travaille. **Modifier...**
+l'ouvre :
+
+![La barre de la connexion, ouverte](../assets/screenshots/83-change-dc.fr.png)
+
+- **Domaine** : le nom DNS d'un domaine, le même ou un autre.
+- **Contrôleur de domaine** : *Émulateur PDC (automatique)*, ou un des contrôleurs trouvés pour le domaine saisi.
+  *Un autre, par son nom* prend le nom d'un contrôleur qui n'est pas dans la liste.
+- **Se connecter**, ou Entrée, lit le domaine et le montre dans l'outil, qui reste ouvert. **Annuler**, ou Échap, ferme
+  la barre.
+
+À savoir :
+
+- **Chaque outil a sa propre connexion.** Deux outils peuvent travailler sur deux domaines : chacun écrit dans le sien,
+  avec la configuration et le journal d'audit de ce domaine. L'en-tête et le titre de la fenêtre disent où travaille
+  l'outil affiché. Un outil ouvert pour la première fois part de la connexion de l'outil affiché avant lui.
+- **L'outil garde son domaine quand l'autre ne peut pas être lu**, et la barre dit pourquoi.
+- **Le changement est refusé quand quelque chose est en cours** : une fenêtre ouverte depuis l'outil, une opération qui
+  tourne, une GPO en cours de modification. Des modifications de **Configuration** non enregistrées le refusent une
+  première fois ; **Se connecter** de nouveau les abandonne.
+- **Le compte reste le même** : celui de la session, ou celui de `-Credential`, que la barre nomme.
+- F5 relit le domaine depuis le même contrôleur de domaine.
+- Les outils dans leur propre fenêtre ont la même barre. Les serveurs DHCP donnés par `-DhcpServer` et un journal
+  d'audit ouvert depuis un dossier (`-Path`) ne sont d'aucun domaine : pas de barre. `Show-PSOManagerAvalonia` n'en a
+  pas non plus.
 
 Quand le domaine n'a pas de magasin central et que votre compte l'administre, l'outil Stratégies de
 groupe propose de le créer : voir
@@ -59,7 +86,7 @@ groupe propose de le créer : voir
 Quand il manque un réglage des partitions DNS (`msDS-SDReferenceDomain`, que Samba n'écrit pas quand il
 crée un domaine) et que votre compte peut l'écrire, un bandeau recommande la commande
 `Repair-OADUCDnsPartition` : sans ce réglage, un contrôleur de domaine Windows refuse les nouveaux noms
-DNS. Elle est facultative, et HMAD n'écrit rien de lui-même. **Copier la commande** la prend pour la
+DNS. Le bandeau concerne le domaine de l'outil affiché. La commande est facultative, et HMAD n'écrit rien de lui-même. **Copier la commande** la prend pour la
 lancer dans une autre fenêtre PowerShell, **Plus tard** ferme le bandeau jusqu'au prochain démarrage, et
 **Ne plus recommander** le ferme pour de bon pour ce domaine.
 
@@ -73,8 +100,8 @@ ordinateur, et `-FormCommand` dit si les commandes des formulaires s'exécutent.
 ## Langue et thème
 
 - **La liste des langues** (English, Français) change la langue de tous les outils. La fenêtre est
-  refaite sur l'outil affiché, et les outils ouverts sont relus : HMAD demande d'abord, car ce qui est
-  saisi et n'est pas enregistré est perdu. **Au prochain démarrage** laisse la fenêtre telle quelle et
+  refaite sur l'outil affiché et le domaine où il travaille, et les autres outils repartent de là : HMAD
+  demande d'abord, car ce qui est saisi et n'est pas enregistré est perdu. **Au prochain démarrage** laisse la fenêtre telle quelle et
   enregistre seulement le choix. Il est gardé dans les paramètres de l'utilisateur, `Start-HMAD`
   démarre dessus la fois suivante ; `-Language` en choisit une autre.
 - **Mode sombre / Mode clair** change le thème de tous les outils et des fenêtres qu'ils ouvrent. Le

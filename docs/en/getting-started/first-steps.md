@@ -40,8 +40,11 @@ Start-HMAD -DomainName corp.contoso.com -Credential (Get-Credential) -UseSsl
 HMAD finds its domain controllers in the DNS (the records `_ldap._tcp.dc._msdcs`) and reads it from the
 PDC emulator, or from another one when it does not answer. Every command of a tool and `Get-PSGPODirectory` take `-DomainName` too.
 
+Once HMAD is open, **Change...** at the top of each tool chooses [another domain or another domain
+controller](../features/start-hmad.md#change-the-domain).
+
 When the domain cannot be read (no ticket, server unreachable...), the window still opens and
-says why. When no domain is found at all, it shows a sample directory under a
+says why; **Change...** connects it elsewhere. When no domain is found at all, it shows a sample directory under a
 **demonstration environment** banner, to discover the console offline.
 
 Each tool is also a command, which opens it in a window of its own and takes the parameters

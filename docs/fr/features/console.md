@@ -68,14 +68,14 @@ déplié et sélectionné. Sinon la console lit le domaine une fois ; une GPO mo
 lecture n'est pas écrasée ([éditeur de stratégies](policy-editor.md)) : rafraîchissez, puis refaites
 la modification.
 
-Comme GPMC, le domaine est lu depuis son émulateur PDC, où vont les modifications. **Changer de
-contrôleur de domaine...** (clic droit sur le domaine) liste les contrôleurs du domaine, l'émulateur
-PDC d'abord, et relit le domaine depuis celui choisi ; la barre d'état dit quand ce n'est pas
-l'émulateur PDC. Les détails d'une GPO montrent ses versions dans l'annuaire et dans SYSVOL
+Comme GPMC, le domaine est lu depuis son émulateur PDC, où vont les modifications. **Modifier...**, en
+haut, choisit un autre domaine ou un autre contrôleur de domaine
+([comment](start-hmad.md#change-the-domain)) ; **Changer de contrôleur de domaine...** (clic droit sur
+le domaine) ouvre la même barre. La barre d'état dit quand le contrôleur de domaine n'est pas l'émulateur
+PDC. Après un changement de domaine, les fichiers ADMX sont ceux du magasin central du nouveau domaine
+quand il en a un, sauf si `-PolicyDefinitions` a donné un dossier. Les détails d'une GPO montrent ses versions dans l'annuaire et dans SYSVOL
 (*Version utilisateur : 2 (AD), 2 (SYSVOL)*), et disent quand elles diffèrent : les ordinateurs
 appliquent SYSVOL ([durcissement](../technical/hardening.md#domain-controller)).
-
-![Changer de contrôleur de domaine...](../assets/screenshots/83-change-dc.fr.png){ width="640" }
 
 **Magasin central (ADMX)...**, dans le même menu, crée le magasin central du domaine, ou y ajoute les
 fichiers ADMX d'autres produits et d'autres langues. La console le propose d'elle-même quand le domaine

@@ -352,8 +352,8 @@ its end whatever offset the writer gives. The chain shows what Samba allows.
 - **The PDC emulator**: the domain is read from the PDC emulator (the `fSMORoleOwner` of the
   domain), found by the domain controller the computer reaches; the changes go there. `-Server`
   another domain controller warns, and the status bar says *not the PDC emulator*;
-  **Change Domain Controller...** (right click on the domain) lists the domain controllers, the PDC
-  emulator first, and reads the domain again from the one chosen.
+  **Change...**, at the top of the console, or **Change Domain Controller...** (right click on the
+  domain) lists the domain controllers, the PDC emulator first, and reads the domain from the one chosen.
 - **A file written aside, then renamed** over the former one (the UNC path on Windows, `put` then
   `rename -f` with `smbclient`): a computer reads the former file or the new one.
 - **Put back as they were**: the files of the GPO are read before the change; when a file cannot
@@ -374,7 +374,7 @@ domain read from its PDC emulator found by another domain controller, `-Server` 
 warned, the domain controller found used when the PDC emulator cannot be reached; the domain
 controllers listed, the PDC emulator first; the versions of both in the details, read once for a
 version of the GPO. `PSGPOTools.Gui.tests.ps1`: **Change Domain Controller...** on the domain
-only, the domain read again from the one chosen, the status bar updated.
+only, the domain read again from the one chosen in the bar, the status bar updated.
 
 On both labs (one domain controller each, so the PDC emulator), the administrator writes a
 `Registry.pol` in a new GPO, then the directory refuses the next version (a former value that is

@@ -366,8 +366,9 @@ ajoute à la fin quel que soit l'offset donné. La chaîne montre ce que Samba p
 - **L'émulateur PDC** : le domaine est lu depuis l'émulateur PDC (le `fSMORoleOwner` du domaine),
   trouvé par le contrôleur de domaine que l'ordinateur atteint ; les modifications y vont.
   `-Server` sur un autre contrôleur avertit, et la barre d'état dit *pas l'émulateur PDC* ;
-  **Changer de contrôleur de domaine...** (clic droit sur le domaine) liste les contrôleurs de
-  domaine, l'émulateur PDC d'abord, et relit le domaine depuis celui choisi.
+  **Modifier...**, en haut de la console, ou **Changer de contrôleur de domaine...** (clic droit sur
+  le domaine) liste les contrôleurs de domaine, l'émulateur PDC d'abord, et lit le domaine depuis
+  celui choisi.
 - **Un fichier écrit à côté, puis renommé** sur l'ancien (le chemin UNC sous Windows, `put` puis
   `rename -f` avec `smbclient`) : un ordinateur lit l'ancien fichier ou le nouveau.
 - **Remis comme ils étaient** : les fichiers de la GPO sont lus avant la modification ; quand un
@@ -389,7 +390,7 @@ commande ; le domaine lu depuis son émulateur PDC trouvé par un autre contrôl
 autre averti, le contrôleur trouvé utilisé quand l'émulateur PDC est injoignable ; les contrôleurs
 listés, l'émulateur PDC d'abord ; les versions des deux dans les détails, lues une fois par version
 de la GPO. `PSGPOTools.Gui.tests.ps1` : **Changer de contrôleur de domaine...** sur le domaine
-seulement, le domaine relu depuis celui choisi, la barre d'état mise à jour.
+seulement, le domaine relu depuis celui choisi dans la barre, la barre d'état mise à jour.
 
 Sur les deux labos (un contrôleur de domaine chacun, donc l'émulateur PDC), l'administrateur écrit
 un `Registry.pol` dans une nouvelle GPO, puis l'annuaire refuse la version suivante (une ancienne

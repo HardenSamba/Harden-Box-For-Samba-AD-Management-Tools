@@ -11,7 +11,7 @@ writes open in Policy Analyzer.
 
 Policy Analyzer is a page of the tool **Group Policy** of [Start-HMAD](start-hmad.md);
 `Show-PolicyAnalyzerAvalonia` opens it in a window of its own. It needs no domain: the GPOs of the
-domain are read the first time they are asked for (`-Server`, else the domain of the computer). The settings
+domain are read the first time they are asked for (the one shown at the top, which **Change...** replaces; the sets already loaded stay). The settings
 are named with the ADMX files loaded, else those of the central store or of
 `%windir%\PolicyDefinitions` (`-PolicyDefinitions` elsewhere); without them, a registry value is
 shown by its key.
