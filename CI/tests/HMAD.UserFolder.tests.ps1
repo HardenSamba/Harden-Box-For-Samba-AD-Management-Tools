@@ -6,6 +6,13 @@ BeforeDiscovery {
     $ModuleManifest = Join-Path $PSScriptRoot '..' '..' 'HMAD' 'HMAD.psd1'
     Get-Module HMAD | Remove-Module -Force
     Import-Module $ModuleManifest -Force
+
+    # An account that is root in a namespace of its own: the files of the real root are those of another one there.
+    $NoNamespace = $true
+    if ($IsLinux -and -not [Environment]::IsPrivilegedProcess -and (Get-Command -Name 'unshare' -CommandType Application -ErrorAction Ignore)) {
+        $null = unshare --map-root-user true 2>&1
+        $NoNamespace = $LASTEXITCODE -ne 0
+    }
 }
 
 InModuleScope -ModuleName HMAD {
@@ -96,6 +103,36 @@ InModuleScope -ModuleName HMAD {
         It 'Gives a folder for each place' {
             foreach ($Kind in 'Config', 'Data', 'Install', 'Cache', 'Documents') { Get-HMADUserRoot -Kind $Kind | Should -Not -BeNullOrEmpty }
         }
+
+        It 'Gives root folders of its own when the home folder is the one of another account, the documents aside' -Skip:$IsWindows {
+            Mock Test-HMADOtherAccountPlace { $true }
+            $Own = if ($IsMacOS) { '/var/root' } else { '/root' }
+            Get-HMADUserRoot -Kind Config | Should -Be $(if ($IsMacOS) { "$Own/Library/Application Support" } else { "$Own/.config" })
+            Get-HMADUserRoot -Kind Install | Should -Be $(if ($IsMacOS) { "$Own/Library/Application Support" } else { "$Own/.local/share" })
+            Get-HMADUserRoot -Kind Data | Should -Be "$Own/.local/share"
+            Get-HMADUserRoot -Kind Cache | Should -Be "$Own/.cache"
+            Get-HMADUserRoot -Kind Documents | Should -Not -BeLike "$Own/*"
+        }
+
+        It 'Knows the folders of another account by their owner, or the one above them, for root only' -Skip:$NoNamespace {
+            Test-HMADOtherAccountPlace -Path '/usr' | Should -BeFalse -Because 'this account is not root'
+            $Script = Join-Path $TestDrive 'root.ps1'
+            Set-Content -LiteralPath $Script -Value @'
+param([string]$Private, [string]$Own)
+. (Join-Path $Private 'HMADUserFolder.ps1')
+$env:HMAD_USER_PATH = $null
+# Its own folder first, then one of the real root: there, or not made yet.
+foreach ($Root in $Own, '/usr', '/usr/not/made') {
+    $env:XDG_DATA_HOME = $env:XDG_CACHE_HOME = $Root
+    "$(Get-HMADUserRoot -Kind Data) $(Get-HMADUserRoot -Kind Cache)"
+}
+'@
+            $Own = Join-Path $TestDrive 'own' 'share'
+            $Private = Join-Path $PSScriptRoot '..' '..' 'Code' 'HMAD' 'Private'
+            unshare --map-root-user pwsh -NoProfile -NonInteractive -File $Script $Private $Own |
+                Should -Be @("$Own $Own", '/root/.local/share /root/.cache', '/root/.local/share /root/.cache')
+        }
+
         It 'Gives the path of the logs to an account that has no place for its settings' {
             # A service without HOME: XDG_DATA_HOME only.
             $Data = Join-Path $TestDrive 'data'

@@ -321,7 +321,17 @@ function Write-OADUCAuditEntry {
             if ([object]::ReferenceEquals($line.Line, $item.Line) -or -not $failure) { $failure = $_ }
         }
     }
-    if ($waiting.Count -or $left.Count) { Save-OADUCAuditSpool -Item @($left) }
+    if ($waiting.Count -or $left.Count) {
+        try {
+            Save-OADUCAuditSpool -Item @($left)
+        } catch {
+            # The change is made, whatever happens to its line.
+            $lost = "$Action of $Target is done, but $($left.Count) change(s) are neither in the audit log ($($failure.Exception.GetBaseException().Message)) nor kept in $(Get-OADUCAuditSpoolPath)"
+            Write-OADUCLogEntry -Level Warning -Source 'Audit log' -Message "$lost." -ErrorRecord $_
+            Write-Warning "${lost}: $($_.Exception.GetBaseException().Message)"
+            return
+        }
+    }
     if (-not $left.Count) { return }
     $done = if (@($left | Where-Object { [object]::ReferenceEquals($_.Line, $item.Line) }).Count) { "$Action of $Target is done, but not written to the audit log yet" } else { "$Action of $Target is written to the audit log, but older changes are not yet" }
     Write-OADUCLogEntry -Level Warning -Source 'Audit log' -Message "${done}: $($left.Count) change(s) wait in $(Get-OADUCAuditSpoolPath)." -ErrorRecord $failure

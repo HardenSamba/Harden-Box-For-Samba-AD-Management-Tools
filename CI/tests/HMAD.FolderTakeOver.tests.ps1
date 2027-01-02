@@ -364,6 +364,29 @@ Invoke-HMADFolderTakeOver
             }
         }
 
+        It 'Says once in the session that root made a folder HMAD of the user, and how to have it back' -Skip:($IsWindows -or [Environment]::IsPrivilegedProcess) {
+            Set-TestFile 'data/HMAD/UpdateCheck.json' '{}'
+            Set-TestFile 'config/HMAD/settings.json' '{}'
+            Set-TestFile 'data/PSGPOTools/Logs/hgpm-2026-12-31.log' 'x'
+            Mock Get-Item { [pscustomobject]@{ UnixStat = [pscustomobject]@{ UserId = 0 } } } -ParameterFilter { "$LiteralPath" -like '*HMAD' }
+            try {
+                foreach ($Folder in 'data/HMAD', 'config/HMAD') { Set-TestMode $Folder '555' }
+                $Said = @(Start-TestSession 3>&1)
+                $Said.Count | Should -Be 1
+                $Folders = foreach ($Folder in 'data', 'config') { Join-Path $env:HMAD_USER_PATH $Folder 'HMAD' }
+                "$Said" | Should -BeLike "*sudo chown -R '$([Environment]::UserName)' '$($Folders[0])' '$($Folders[1])'*"
+                # A path asked again, and with another variable.
+                $env:OADUC_LOG_PATH = Join-Path $TestDrive 'other'
+                @(Get-PSGPOUserSettingPath 3>&1) | Should -Be (Join-Path $Folders[1] 'settings.json')
+            } finally {
+                foreach ($Folder in 'data/HMAD', 'config/HMAD') { Set-TestMode $Folder '755' }
+            }
+            # Nothing to say of one of root where the account can write.
+            $env:OADUC_LOG_PATH = $null
+            Start-TestSession 3>&1 | Should -BeNullOrEmpty
+            Get-TestFile 'data/HMAD/Logs/hgpm-2026-12-31.log' | Should -Be 'x'
+        }
+
         It 'Leaves a file another process has open where it is, and takes the others over' -Skip:(-not $IsWindows) {
             Set-TestFile 'data/PSGPOTools/Logs/hgpm-2026-12-31.log' 'open'
             Set-TestFile 'data/PSGPOTools/Logs/hgpm-2026-12-30.log' 'closed'
@@ -516,6 +539,31 @@ Invoke-HMADFolderTakeOver
             Write-PSGPOAuditEntry -Directory $Directory -Action 'SaveConfiguration' -Target 'here' -WarningAction SilentlyContinue
             @(Get-TestTree 'data' | Where-Object { $_ -like '*waiting*' }) | Should -Be @('data/HMAD/Logs/hgpm-audit-waiting.jsonl')
             @(Read-PSGPOAuditSpool).Count | Should -Be 1
+        }
+
+        It 'Do not make a failure of the change when they can be neither written nor kept: a warning says it (<Side>)' -Skip:($IsWindows -or [Environment]::IsPrivilegedProcess) -ForEach @(
+            @{ Side = 'GPO console' }
+            @{ Side = 'AD editor' }
+        ) {
+            # A folder HMAD root made, and a file where the backups, which hold the audit log of the GPO console, should be.
+            Set-TestFile 'data/HMAD/UpdateCheck.json' '{}'
+            Set-TestFile 'documents' ''
+            Set-TestMode 'data/HMAD' '555'
+            try {
+                $Said = @(
+                    if ($Side -eq 'GPO console') {
+                        $Directory = Import-PSGPODirectory -Path (Join-Path $PSScriptRoot '..' '..' 'HMAD' 'Samples' 'Directory.sample.json')
+                        Write-PSGPOAuditEntry -Directory $Directory -Action 'SaveConfiguration' -Target 'here' -ErrorAction Stop 3>&1
+                    } else {
+                        $Directory = Import-OADUCDirectory -Path (Join-Path $PSScriptRoot '..' '..' 'HMAD' 'OADUC' 'Samples' 'Directory.sample.json')
+                        Write-OADUCAuditEntry -Directory $Directory -Action 'SaveConfiguration' -Target 'here' -ErrorAction Stop 3>&1
+                    }
+                )
+            } finally { Set-TestMode 'data/HMAD' '755' }
+            $Said.Count | Should -Be 1
+            "$Said" | Should -BeLike "SaveConfiguration of here is done, but 1 change(s) are neither in the audit log (*) nor kept in $(Join-Path $env:HMAD_USER_PATH 'data' 'HMAD' 'Logs')*"
+            # The log of the system has it: the only other trace.
+            Should -Invoke $(if ($Side -eq 'GPO console') { 'Write-PSGPOSystemLog' } else { 'Write-OADUCSystemLog' }) -Times 1 -Exactly -ParameterFilter { $Level -eq 'Warning' -and $Message -like '*neither in the audit log*' }
         }
 
         It 'Go to the local log in the folder HMAD when they were for the one of the former folder (AD editor)' {

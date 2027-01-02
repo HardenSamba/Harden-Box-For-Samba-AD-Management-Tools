@@ -18,8 +18,9 @@
     - Two processes at once: the second one waits for the first (Open-HMADFolderLock).
 
     What a variable replaces (PSGPOTOOLS_LOG_PATH...) is left as it is, as any path a variable names. So is
-    everything for a command run with -WhatIf, and for root in the folders of another account (sudo with
-    the home folder of the user): the new folder would be root's.
+    everything for a command run with -WhatIf, and a former folder of another account for root, which has
+    folders of its own (Get-HMADUserRoot). Where root made the folder HMAD of the user before that, nothing
+    can be taken over: a warning names it, with the command that gives it back.
 
     Only .NET calls here: the commands of PowerShell follow -WhatIf and -Confirm of the command that asked.
 #>
@@ -46,6 +47,7 @@ function Invoke-HMADFolderTakeOver {
     $key = @(foreach ($name in $script:HMADPlaceVariable) { [Environment]::GetEnvironmentVariable($name) }) -join '|'
     $done = [AppDomain]::CurrentDomain.GetData('HMAD.FolderTakeOver')
     if ($done -and $done.ContainsKey($key)) { return }
+    $closed = @()
     # The same object in every runspace.
     $gate = [string]::Intern('HMAD.FolderTakeOver')
     [System.Threading.Monitor]::Enter($gate)
@@ -64,8 +66,31 @@ function Invoke-HMADFolderTakeOver {
             catch { Write-Verbose "The former folders of $place are not taken over: $($_.Exception.GetBaseException().Message)" }
         }
         $done[$key] = $true
+        # Each folder once, whatever the variables become.
+        $closed = @(Get-HMADRootFolder | Where-Object { $done.TryAdd($_, $true) })
     } finally {
         [System.Threading.Monitor]::Exit($gate)
+    }
+    if ($closed.Count) {
+        $command = "sudo chown -R '$([Environment]::UserName)' $(@($closed | ForEach-Object { "'$_'" }) -join ' ')"
+        Write-Warning "$($closed -join ', ') is root's: HMAD can keep neither your settings, nor its logs, nor the audit log of your account there. Give it back to your account, then open a new session: $command"
+    }
+}
+
+# The folders HMAD root made in those of the user (sudo with the home folder of the user, until
+# 1.0.0-preview4), where this account cannot write.
+function Get-HMADRootFolder {
+    [CmdletBinding()]
+    [OutputType([string])]
+    param()
+
+    if ($IsWindows -or [Environment]::IsPrivilegedProcess) { return }
+    foreach ($place in Get-HMADUserPlace) {
+        $folder = [System.IO.Path]::Combine($place, 'HMAD')
+        if (-not [System.IO.Directory]::Exists($folder)) { continue }
+        if ((Get-Item -LiteralPath $folder -Force -ErrorAction Ignore).UnixStat.UserId -ne 0) { continue }
+        $lock = Open-HMADFolderLock -Folder $folder
+        if ($lock) { $lock.Dispose() } else { $folder }
     }
 }
 
