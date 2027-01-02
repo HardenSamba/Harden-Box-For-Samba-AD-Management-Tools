@@ -164,7 +164,7 @@ function New-OADUCDhcpScopeWindow {
     }
     $ui.scopeOkButton.Add_Click({ param($control) Invoke-OADUCDhcpScopeWindowOk -State ([Avalonia.Controls.TopLevel]::GetTopLevel($control).Tag) })
     $ui.scopeCancelButton.Add_Click({ param($control) [Avalonia.Controls.TopLevel]::GetTopLevel($control).Close() })
-    $window.add_Opened({ param($opened) $null = $opened.Tag.Ui.scopeNameTextBox.Focus() })
+    $window.add_Opened({ param($opened) Show-HMADFormStart -Control $opened.Tag.Ui.scopeNameTextBox })
     # The form as the domain wants it (Forms.json).
     $state.Form = Initialize-HMADForm -Name 'DhcpScope' -Directory $DhcpServer.Directory -Ui $ui -Action $(if ($Scope) { 'Edit' } else { 'New' }) -Window $window -ErrorBlock $ui.scopeErrorTextBlock
     $window

@@ -177,7 +177,7 @@ function New-OADUCDnsRecordWindow {
     $window.add_Opened({
             param($opened)
             $box = if ($opened.Tag.Record) { $opened.Tag.Ui.recordDataTextBox } else { $opened.Tag.Ui.recordNameTextBox }
-            $null = $box.Focus()
+            Show-HMADFormStart -Control $box
         })
     # The form as the domain wants it (Forms.json).
     $state.Form = Initialize-HMADForm -Name 'DnsRecord' -Directory $Directory -Ui $ui -Action $(if ($Record) { 'Edit' } else { 'New' }) -Window $window -Container $Zone.Name -DistinguishedName $(if ($Record) { $Record.NodeDistinguishedName }) -ErrorBlock $ui.recordErrorTextBlock `

@@ -66,8 +66,11 @@ function ConvertFrom-HMADFormElement {
         'Object' {
             $table = [System.Collections.Specialized.OrderedDictionary]::new([System.StringComparer]::Ordinal)
             foreach ($property in $Element.EnumerateObject()) {
-                if ($table.Contains($property.Name)) { throw "the key '$($property.Name)' is twice in the same object." }
-                $table[$property.Name] = ConvertFrom-HMADFormElement -Element $property.Value
+                $name = $property.Name
+                if ($table.Contains($name)) { throw "the key '$name' is twice in the same object." }
+                # The texts here: nearly all a file of every form has, read while a window opens.
+                $value = $property.Value
+                $table[$name] = if ($value.ValueKind -eq [System.Text.Json.JsonValueKind]::String) { $value.GetString() } else { ConvertFrom-HMADFormElement -Element $value }
             }
             return $table
         }
@@ -121,7 +124,7 @@ function Get-HMADFormLabel {
             $label[$language] = $Value[$language].Trim()
         }
     } else { throw "$What must be a text, or a text by language ({ `"en`": `"...`", `"fr`": `"...`" })." }
-    if (@($label.Values | Where-Object { -not $_ }).Count) { throw "$What is empty." }
+    foreach ($text in $label.Values) { if (-not $text) { throw "$What is empty." } }
     $label
 }
 
@@ -286,7 +289,8 @@ function Get-HMADFormWantedTab {
     if ($names[0] -ne $names[-1]) { throw "$What has the 'tab' '$($names[0])' and the 'page' '$($names[-1])': 'page' is the older name of 'tab', write 'tab' only." }
     $name = $names[0]
     if ($name -eq 'Attribute Editor') { $name = 'Attributes' }
-    $known = @($Form.Tabs | Where-Object { $_.Name -eq $name })[0]
+    $known = $null
+    foreach ($tab in $Form.Tabs) { if ($tab.Name -eq $name) { $known = $tab } }
     if ($known -and $known.IsReserved) { throw "$What cannot go to the tab '$name', which has no field: 'tabs' can only order it and name it." }
     # Nor can a tab be made with the name of one that shows something else: every one of the properties, and the permissions.
     if (-not $known -and ($name -eq 'Security' -or ($Form.Mode -eq 'Edit' -and $Form.Class -and $name -in $script:HMADFormReservedTab))) { throw "$What cannot go to a tab '$name': HMAD keeps this name for a tab that has no field." }
@@ -333,7 +337,7 @@ function Resolve-HMADFormTab {
     foreach ($change in $Fields.Values) {
         if (-not $change.Tab) { continue }
         $change.Tab = $names[$change.Tab]
-        $own = if (-not $change.IsAdded) { @($Form.Fields | Where-Object { $_.Name -eq $change.Name })[0].Page }
+        $own = if (-not $change.IsAdded) { $Form.Index[$change.Name].Page }
         if ($change.Tab -eq $(if ($own) { $own } else { 'General' })) { $change.Tab = '' }
     }
     $result = [System.Collections.Specialized.OrderedDictionary]::new([System.StringComparer]::OrdinalIgnoreCase)
@@ -366,9 +370,18 @@ function Test-HMADFormFieldChange {
     param([Parameter(Mandatory)] [hashtable]$Change, [AllowNull()] [hashtable]$Field, [Parameter(Mandatory)] [hashtable]$Form)
 
     if ($Change.IsAdded -or $Change.Tab -or -not $Change.Visible -or $Change.ReadOnly -or $Change.Required -or $Change.Rules.Count -or $Change.List -or $null -ne $Change.Default -or $null -ne $Change.Recalculate) { return $true }
+    Test-HMADFormFieldLabel -Change $Change -Field $Field -Form $Form
+}
+
+# It gives the field another label than the one of HMAD.
+function Test-HMADFormFieldLabel {
+    [CmdletBinding()]
+    [OutputType([bool])]
+    param([Parameter(Mandatory)] [hashtable]$Change, [AllowNull()] [hashtable]$Field, [Parameter(Mandatory)] [hashtable]$Form)
+
     if (-not $Change.Label) { return $false }
     # One that the window does not write is added, whatever its text.
-    if ($Field.NoLabel -or -not $Field.Label) { return $true }
+    if (-not $Field -or $Field.NoLabel -or -not $Field.Label) { return $true }
     -not (Test-HMADFormOwnLabel -Label $Change.Label -Own (Get-HMADFormSpecLabel -Label $Field.Label -Form $Form) -English $Field.Label)
 }
 
@@ -410,8 +423,11 @@ function Select-HMADFormChange {
 
     $fields = [System.Collections.Specialized.OrderedDictionary]::new([System.StringComparer]::OrdinalIgnoreCase)
     foreach ($change in $Layout.Fields.Values) {
-        $field = @($Form.Fields | Where-Object { $_.Name -eq $change.Name })[0]
-        if (Test-HMADFormFieldChange -Change $change -Field $field -Form $Form) { $fields[$change.Name] = $change }
+        $field = $Form.Index[$change.Name]
+        if (-not (Test-HMADFormFieldChange -Change $change -Field $field -Form $Form)) { continue }
+        # Changed otherwise: its label stays the one the window writes.
+        if ($change.Label -and -not (Test-HMADFormFieldLabel -Change $change -Field $field -Form $Form)) { $change = $change.Clone(); $change.Label = $null }
+        $fields[$change.Name] = $change
     }
     $moved = @($fields.Values | Where-Object { $_.Tab }).Count
     $tabs = [System.Collections.Specialized.OrderedDictionary]::new([System.StringComparer]::OrdinalIgnoreCase)
@@ -459,7 +475,7 @@ function ConvertTo-HMADFormFieldChange {
     if ($name -isnot [string] -or -not $name.Trim()) { throw "A field of $($Form.Name) has no name." }
     $name = $name.Trim()
     $what = "The field '$name' of $($Form.Name)"
-    $known = @($Form.Fields | Where-Object { $_.Name -eq $name })[0]
+    $known = $Form.Index[$name]
     # One the form has: by 'field' or by 'attribute', whatever it is.
     if ($known) { $isAttribute = $known.IsAttribute }
     if (-not $known) {
@@ -585,14 +601,15 @@ function ConvertFrom-HMADFormJson {
             }
             # The fields a command says it depends on: those of the form.
             foreach ($change in $fields.Values) {
+                if (-not $change.Rules.Count -and -not $change.List) { continue }
                 $commands = @($change.Rules.Values) + @($change.List) | Where-Object { $_ -and $_.Command }
                 # A name $Request has of its own hides the field of that name: $Request.Action is the one of the form,
                 # $Request.action was meant to be the field.
                 foreach ($direct in @($commands | ForEach-Object { $_.Direct } | Where-Object { $_ -in $script:HMADFormReservedName -and $_ -cnotin $script:HMADFormReservedName } | Select-Object -Unique)) {
-                    if (@($form.Fields | Where-Object { $_.Name -eq $direct }).Count) { throw "A command of '$($change.Name)' of $($form.Name) reads `$Request.$direct, which is not the field '$direct' of this form: write `$Request.Values.$direct." }
+                    if ($form.Index.ContainsKey($direct)) { throw "A command of '$($change.Name)' of $($form.Name) reads `$Request.$direct, which is not the field '$direct' of this form: write `$Request.Values.$direct." }
                 }
                 foreach ($other in @($commands | ForEach-Object { $_.Declared } | Where-Object { $_ })) {
-                    if (-not $fields.Contains($other) -and -not @($form.Fields | Where-Object { $_.Name -eq $other }).Count) { throw "'dependsOn' of '$($change.Name)' of $($form.Name) names '$other', which the form does not have." }
+                    if (-not $fields.Contains($other) -and -not $form.Index.ContainsKey($other)) { throw "'dependsOn' of '$($change.Name)' of $($form.Name) names '$other', which the form does not have." }
                 }
             }
             $tabs = ConvertTo-HMADFormTabChange -Data $(if ($table.ContainsKey('tabs')) { , $table.tabs } else { , @() }) -Form $form

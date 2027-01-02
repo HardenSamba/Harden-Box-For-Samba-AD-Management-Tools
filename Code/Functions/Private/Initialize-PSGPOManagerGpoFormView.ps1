@@ -72,7 +72,7 @@ function Initialize-PSGPOManagerGpoFormView {
         Select-HMADFormFirstTab -Tabs $newGpoTabs
         Show-DirectoryForm $newGpoPanel
         $newGpo.Form = Initialize-HMADForm -Name 'NewGpo' -Directory $Directory -Ui $ui -Container $(if ($Som) { $Som.DistinguishedName }) -ErrorBlock $newGpoErrorTextBlock -Keep $keep
-        Show-HMADFormControl -Control $newGpoNameTextBox
+        Show-HMADFormStart -Control $newGpoNameTextBox
         $newGpoNameTextBox.SelectAll()
     }
 
@@ -546,7 +546,7 @@ function Initialize-PSGPOManagerGpoFormView {
         $directoryResultTextBlock.Text = ''
         Show-DirectoryForm $renamePanel
         $rename.Form = Initialize-HMADForm -Name 'RenameGpo' -Directory $Directory -Ui $ui -Action Edit -DistinguishedName "$($target.DistinguishedName)" -ErrorBlock $renameErrorTextBlock
-        $renameTextBox.Focus()
+        Show-HMADFormStart -Control $renameTextBox
         $renameTextBox.SelectAll()
     }
 

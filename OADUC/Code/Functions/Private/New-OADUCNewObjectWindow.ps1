@@ -62,7 +62,7 @@ $(Get-OADUCWindowResourceXaml)
                 <TextBlock Grid.Column='0' Name='newSamPrefixTextBlock' VerticalAlignment='Center' Margin='0,0,8,0' Foreground='{DynamicResource SecondaryTextBrush}'/>
                 <TextBox Grid.Column='1' Name='newSamTextBox' MaxLength='20'/>
             </Grid>
-            <TextBlock Text='Its password and its options are on the tab Account: without a password, the account is disabled.' TextWrapping='Wrap' FontSize='12' Margin='0,4,0,0' Foreground='{DynamicResource SecondaryTextBrush}'/>
+            <TextBlock Name='newAccountTextBlock' Text='Its password and its options are on the tab Account: without a password, the account is disabled.' TextWrapping='Wrap' FontSize='12' Margin='0,4,0,0' Foreground='{DynamicResource SecondaryTextBrush}'/>
         </StackPanel>
 
         <!-- A group -->
@@ -220,11 +220,16 @@ function New-OADUCNewObjectWindow {
         })
     $ui.newCancelButton.Add_Click({ param($control) $control.Tag.Window.Close() })
     $ui.newOkButton.Add_Click({ param($control) Invoke-OADUCNewObjectOk -State $control.Tag })
-    $window.add_Opened({ param($opened) $null = $opened.Tag.First.Focus() })
+    $window.add_Opened({ param($opened) Show-HMADFormStart -Control $opened.Tag.First })
     # The form as the domain wants it (Forms.json): its fields, their labels, their lists.
     $state.Form = Initialize-HMADForm -Name "New$Kind" -Directory $Directory -Ui $ui -Window $window -Container $Container -Panel $ui.newFormPanel -ErrorBlock $ui.newErrorTextBlock
-    # A name the form takes back from what was typed is filled from the others again.
-    if ($state.Form) { $state.Form.OnFill = { param($Field) $of = $Field.Form.Window.Tag; $of.Auto[$Field.Spec.Control] = "$($Field.Control.Text)"; Update-OADUCNewObjectName -State $of } }
+    if ($state.Form) {
+        # What the window says of the tab Account is true where the domain leaves the password there.
+        $tab = Get-HMADFormTab -Control $ui.newPasswordTextBox
+        $ui.newAccountTextBlock.IsVisible = $Kind -eq 'User' -and ($state.Form.Fields.password.Visible -and (Get-HMADFormTabName -Tab $tab) -eq 'Account' -and "$($tab.Header)" -ceq (Get-HMADFormTabText -Name 'Account'))
+        # A name the form takes back from what was typed is filled from the others again.
+        $state.Form.OnFill = { param($Field) $of = $Field.Form.Window.Tag; $of.Auto[$Field.Spec.Control] = "$($Field.Control.Text)"; Update-OADUCNewObjectName -State $of }
+    }
     $window
 }
 

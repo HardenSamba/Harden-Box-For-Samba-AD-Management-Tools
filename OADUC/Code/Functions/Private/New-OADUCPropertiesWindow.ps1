@@ -84,7 +84,7 @@ function New-OADUCPropertiesWindow {
         [switch]$ReadOnly
     )
 
-    # The attributes the domain adds to the pages (Forms.json); the controls of the fields, for its form.
+    # The pages as the domain wants them (Forms.json); the controls of the fields, for its form.
     Add-HMADFormPropertyField -Sheet $Sheet -Directory $Directory
     $formControls = @{}
     $xaml = Get-OADUCPropertiesWindowXaml
@@ -201,7 +201,8 @@ function New-OADUCPropertiesWindow {
         }
         # The objects the page lists: their name and folder.
         if ($page.IsList -or $page.Items.Count) {
-            if ($page.Fields.Count) {
+            # The direct reports, below the fields of the page, or alone when Forms.json has put them on others.
+            if (-not $page.IsList) {
                 $title = [Avalonia.Controls.TextBlock]::new()
                 $title.Text = Get-OADUCText 'Direct reports'
                 $title.FontWeight = [Avalonia.Media.FontWeight]::SemiBold

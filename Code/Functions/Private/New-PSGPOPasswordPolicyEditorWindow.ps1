@@ -283,7 +283,7 @@ function Get-PSGPOPasswordPolicyEditorXaml {
                                 <TextBlock Text='Reset failed logon attempts count after (mins):' TextWrapping='Wrap' VerticalAlignment='Center' Margin='0,0,8,0'/>
                                 <NumericUpDown Grid.Column='1' Name='observationUpDown' Minimum='1' Maximum='99999' Increment='1' FormatString='0' Width='130'/>
                             </Grid>
-                            <TextBlock Text='Account will be locked out'/>
+                            <TextBlock Name='lockoutTextBlock' Text='Account will be locked out'/>
                             <Grid ColumnDefinitions='*,Auto'>
                                 <RadioButton Name='lockForDurationRadio' GroupName='lockout' Content='For a duration of (mins):' Margin='0,0,8,0'/>
                                 <NumericUpDown Grid.Column='1' Name='durationUpDown' Minimum='1' Maximum='99999' Increment='1' FormatString='0' Width='130'/>

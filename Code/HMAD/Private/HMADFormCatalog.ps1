@@ -5,7 +5,7 @@
     changed; Both; Action: something is done, without values of its own), Class (any attribute of this class of objects can be added to the form),
     Part (the texts of its window: Directory or GroupPolicy), Tabs (in the order of its window: Name, the English
     one; Label, what the window writes; IsReserved: it holds none of the fields, and no field can go there; none for
-    a window of one question), Fields. A field: Name (the attribute it writes, or a name for the others), IsAttribute, Label
+    a window of one question), Fields (Index: the same by their name whatever its case). A field: Name (the attribute it writes, or a name for the others), IsAttribute, Label
     (the English text of the window, without its colon), Kind, Control (the name of its control in
     the window), and:
         With       the names of the controls hidden with it
@@ -80,7 +80,7 @@ function Get-HMADFormPasswordSettingField {
     New-HMADFormField enforceLockout 'Enforce account lockout policy' Check (& $of 'enforceLockoutCheckBox') @{ Page = 'Account lockout' }
     New-HMADFormField lockoutThreshold 'Number of failed logon attempts allowed' Number (& $of 'thresholdUpDown') @{ Page = 'Account lockout' }
     New-HMADFormField lockoutObservation 'Reset failed logon attempts count after (mins)' Number (& $of 'observationUpDown') @{ Page = 'Account lockout' }
-    New-HMADFormField lockoutDuration 'For a duration of (mins)' Number (& $of 'durationUpDown') @{ Page = 'Account lockout'; LabelName = (& $of 'lockForDurationRadio'); With = @((& $of 'lockForDurationRadio'), (& $of 'lockUntilUnlockRadio')) }
+    New-HMADFormField lockoutDuration 'For a duration of (mins)' Number (& $of 'durationUpDown') @{ Page = 'Account lockout'; LabelName = (& $of 'lockForDurationRadio'); With = @((& $of 'lockForDurationRadio'), (& $of 'lockUntilUnlockRadio'), (& $of 'lockoutTextBlock')) }
 }
 
 # The conditions of a policy of the DHCP, as its window names them.
@@ -438,6 +438,10 @@ function Get-HMADFormCatalog {
     )
     & $add 'GpoPasswordSettings' 'Group Policy - Password Settings' 'Both' '' @(Get-HMADFormPasswordSettingField)
     foreach ($form in @(Get-HMADFormPreferenceCatalog)) { $catalog[$form.Name] = $form }
+    foreach ($form in $catalog.Values) {
+        $form.Index = [hashtable]::new([System.StringComparer]::OrdinalIgnoreCase)
+        foreach ($field in $form.Fields) { $form.Index[$field.Name] = $field }
+    }
 
     $script:HMADFormCatalog = $catalog
     $catalog

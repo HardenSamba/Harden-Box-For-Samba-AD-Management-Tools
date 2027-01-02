@@ -57,7 +57,7 @@ function Initialize-PSGPOManagerWmiFilterView {
         Select-HMADFormFirstTab -Tabs $newWmiFilterTabs
         Show-DirectoryForm $newWmiFilterPanel
         $wmiFilterForm.Form = Initialize-HMADForm -Name 'NewWmiFilter' -Directory $Directory -Ui $ui -Action $(if ($Filter) { 'Edit' } else { 'New' }) -ErrorBlock $newWmiFilterErrorTextBlock
-        Show-HMADFormControl -Control $newWmiFilterNameTextBox
+        Show-HMADFormStart -Control $newWmiFilterNameTextBox
     }
     function Submit-NewWmiFilter {
         $problem = Get-HMADFormProblem -Form $wmiFilterForm.Form
@@ -239,7 +239,7 @@ function Initialize-PSGPOManagerWmiFilterView {
         $directoryResultTextBlock.Text = ''
         Show-DirectoryForm $importWmiFilterPanel
         $importWmiFilter.Form = Initialize-HMADForm -Name 'ImportWmiFilter' -Directory $Directory -Ui $ui -ErrorBlock $importWmiFilterErrorTextBlock
-        [void]$importWmiFilterPathTextBox.Focus()
+        Show-HMADFormStart -Control $importWmiFilterPathTextBox
     }
     function Read-ImportWmiFilterFile {
         $importWmiFilter.Source = $null

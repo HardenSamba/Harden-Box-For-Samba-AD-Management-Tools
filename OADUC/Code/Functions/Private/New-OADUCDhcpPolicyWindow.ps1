@@ -200,7 +200,7 @@ function New-OADUCDhcpPolicyWindow {
     }
     $ui.policyOkButton.Add_Click({ param($control) Invoke-OADUCDhcpPolicyWindowOk -State ([Avalonia.Controls.TopLevel]::GetTopLevel($control).Tag) })
     $ui.policyCancelButton.Add_Click({ param($control) [Avalonia.Controls.TopLevel]::GetTopLevel($control).Close() })
-    $window.add_Opened({ param($opened) $null = $opened.Tag.Ui.policyNameTextBox.Focus() })
+    $window.add_Opened({ param($opened) Show-HMADFormStart -Control $opened.Tag.Ui.policyNameTextBox })
     # The form as the domain wants it (Forms.json).
     $state.Form = Initialize-HMADForm -Name 'DhcpPolicy' -Directory $DhcpServer.Directory -Ui $ui -Action $(if ($Policy) { 'Edit' } else { 'New' }) -Window $window -ErrorBlock $ui.policyErrorTextBlock
     $window

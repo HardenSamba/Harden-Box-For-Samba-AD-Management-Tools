@@ -78,7 +78,7 @@ function Initialize-PSGPOManagerStarterGpoView {
         Select-HMADFormFirstTab -Tabs $starterGpoTabs
         Show-DirectoryForm $starterGpoPanel
         $starterGpos.Form = Initialize-HMADForm -Name 'NewStarterGpo' -Directory $Directory -Ui $ui -ErrorBlock $starterGpoErrorTextBlock
-        Show-HMADFormControl -Control $starterGpoNameTextBox
+        Show-HMADFormStart -Control $starterGpoNameTextBox
     }
 
     function Submit-StarterGpo {

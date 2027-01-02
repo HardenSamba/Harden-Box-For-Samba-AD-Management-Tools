@@ -203,8 +203,8 @@ function Update-OADUCPropertiesValue {
     Add-HMADFormPropertyField -Sheet $sheet -Directory $State.Directory
     $State.Sheet = $sheet
     foreach ($edit in $State.Edits) {
-        $page = $sheet.GetPage($edit.Page)
-        $field = if ($page) { @($page.Fields | Where-Object { $_.Label -eq $edit.Label -and $_.Attribute -eq $edit.Attribute })[0] }
+        # On its page; on another one when Forms.json, read again, has moved it since the window is open.
+        $field = @(@($sheet.Pages | Sort-Object -Stable -Property { $_.Name -ne $edit.Page }) | Where-Object { $_.Name -ne 'Attributes' } | ForEach-Object { $_.Fields } | Where-Object { $_.Label -eq $edit.Label -and $_.Attribute -eq $edit.Attribute })[0]
         if (-not $field) { continue }
         switch ($edit.Kind) {
             { $_ -in 'Text', 'Values', 'Expires' } { $edit.Original = $field.Value; $edit.Control.Text = $field.Value; if ($edit.Kind -eq 'Expires') { $edit.Raw = $field.Raw } }

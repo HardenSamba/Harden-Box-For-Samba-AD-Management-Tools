@@ -143,7 +143,7 @@ function New-OADUCDhcpDefinitionWindow {
     }
     $ui.definitionOkButton.Add_Click({ param($control) Invoke-OADUCDhcpDefinitionWindowOk -State ([Avalonia.Controls.TopLevel]::GetTopLevel($control).Tag) })
     $ui.definitionCancelButton.Add_Click({ param($control) [Avalonia.Controls.TopLevel]::GetTopLevel($control).Close() })
-    $window.add_Opened({ param($opened) $null = $opened.Tag.Ui.definitionNameTextBox.Focus() })
+    $window.add_Opened({ param($opened) Show-HMADFormStart -Control $opened.Tag.Ui.definitionNameTextBox })
     # The form as the domain wants it (Forms.json).
     $state.Form = Initialize-HMADForm -Name 'DhcpDefinition' -Directory $DhcpServer.Directory -Ui $ui -Action $(if ($Definition) { 'Edit' } else { 'New' }) -Window $window -ErrorBlock $ui.definitionErrorTextBlock
     $window

@@ -42,7 +42,8 @@ function New-HMADFormTab {
 
     $tab = [Avalonia.Controls.TabItem]::new()
     $tab.Tag = $Name
-    $tab.Header = Get-HMADFormTabText -Name $Name
+    # _ would be the mark of an access key.
+    $tab.Header = (Get-HMADFormTabText -Name $Name).Replace('_', '__')
     $tab.Content = $Content
     Set-HMADFormTabLook -Tab $tab
     $tab
@@ -96,8 +97,8 @@ function Get-HMADFormTab {
 }
 
 # Shows or hides a tab: one that has nothing to show for this object is hidden. -Form: said by Forms.json, which
-# hides its fields, not by the window; it is shown when neither hides it. The one selected is always one that
-# is shown.
+# hides its fields, not by the window; it is shown when neither hides it. One the window does not use is shown for the
+# fields Forms.json puts there (Received). The one selected is always one that is shown.
 function Set-HMADFormTabVisible {
     [CmdletBinding()]
     [Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSUseShouldProcessForStateChangingFunctions', '', Justification = 'A tab of a window.')]
@@ -105,9 +106,11 @@ function Set-HMADFormTabVisible {
 
     $link = Get-HMADFormLink -Control $Tab
     $link[$(if ($Form) { 'Emptied' } else { 'Unused' })] = -not $Visible
-    $Tab.IsVisible = -not $link.Emptied -and -not $link.Unused
+    $Tab.IsVisible = -not $link.Emptied -and (-not $link.Unused -or $link.Received)
     $tabs = $Tab.Parent
     if ($tabs -is [Avalonia.Controls.TabControl] -and -not ($tabs.SelectedItem -and $tabs.SelectedItem.IsVisible)) { Select-HMADFormFirstTab -Tabs $tabs }
+    # The fields of this tab that are on another one.
+    if (-not $Form) { Update-HMADFormFollower -Control $Tab }
 }
 
 # The tabs of a form that hold its fields, or held them: those of the properties of an object are not among them
@@ -116,7 +119,9 @@ function Get-HMADFormFieldTab {
     [CmdletBinding()]
     param([Parameter(Mandatory)] [hashtable]$Form)
 
-    $pages = @((Get-HMADFormCatalog)[$Form.Name].Fields.Page)
+    $pages = @((Get-HMADFormCatalog)[$Form.Name].Fields.Page | Where-Object { $_ })
+    # A window of one question: Forms.json has made its tabs, all it had is on the first one.
+    if (-not $pages.Count) { $pages = @('General') }
     $strips = [System.Collections.Generic.HashSet[object]]::new([System.Collections.Generic.ReferenceEqualityComparer]::Instance)
     $tabs = [System.Collections.Generic.HashSet[object]]::new([System.Collections.Generic.ReferenceEqualityComparer]::Instance)
     foreach ($field in $Form.Fields.Values) {
@@ -128,14 +133,19 @@ function Get-HMADFormFieldTab {
 }
 
 # The tabs Forms.json leaves without a field to show are hidden too; shown again when one of their fields is. One
-# that has something else (a button, a list) stays.
+# that has something else (a button, a list) stays. Once fields have moved, one is not shown while the panel it has left is
+# not, nor one that stays while the window hides the panel it is in.
 function Update-HMADFormEmptyTab {
     [CmdletBinding()]
     [Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSUseShouldProcessForStateChangingFunctions', '', Justification = 'The tabs of a window.')]
     param([Parameter(Mandatory)] [hashtable]$Form)
 
+    foreach ($place in @($Form.Fields.Values | ForEach-Object { $_.Place } | Where-Object { $_ })) { Set-HMADFormFollower -Follower $place }
     foreach ($tab in Get-HMADFormFieldTab -Form $Form) {
-        $shown = @($Form.Fields.Values | Where-Object { $_.Visible -and [object]::ReferenceEquals((Get-HMADFormTab -Control $_.Control), $tab) }).Count -or (Test-HMADFormTabUsed -Tab $tab)
+        $shown = @($Form.Fields.Values | Where-Object {
+                $_.Visible -and [object]::ReferenceEquals((Get-HMADFormTab -Control $_.Control), $tab) -and
+                $(if ($_.Place) { $_.Place.IsVisible } else { -not $Form.Elements.Count -or -not @(Get-HMADFormAround -Control $_.Control | Where-Object { -not $_.IsVisible }).Count })
+            }).Count -or (Test-HMADFormTabUsed -Tab $tab)
         Set-HMADFormTabVisible -Tab $tab -Visible ([bool]$shown) -Form
     }
 }
@@ -222,6 +232,26 @@ function Show-HMADFormControl {
     if ($Control.Focus()) { return }
     # A control made of others (a number, a name with its buttons): the first one that takes the focus.
     foreach ($part in [Avalonia.VisualTree.VisualExtensions]::GetVisualDescendants($Control)) {
+        if ($part -is [Avalonia.Input.InputElement] -and $part.Focusable -and $part.IsEffectivelyVisible -and $part.IsEffectivelyEnabled -and $part.Focus()) { return }
+    }
+}
+
+# Where a form opens: on $Control, the one its window begins with. When Forms.json has put it on another tab than the
+# one shown, or hides it: on the first one of this tab that can be used.
+function Show-HMADFormStart {
+    [CmdletBinding()]
+    param([AllowNull()] $Control)
+
+    if ($Control -isnot [Avalonia.Controls.Control]) { return }
+    $tab = Get-HMADFormTab -Control $Control
+    $shown = if ($tab) { $tab.Parent.SelectedItem }
+    # By what is around it: a control of a panel just shown is not in the window before it is laid out, its tab neither.
+    for ($window = $Control; $window -and $window -isnot [Avalonia.Controls.TopLevel]; $window = $window.Parent) { }
+    if (-not $window -or -not $window.IsVisible) { return }
+    $window.UpdateLayout()
+    if ((-not $shown -or [object]::ReferenceEquals($shown, $tab)) -and $Control.IsEffectivelyVisible) { Show-HMADFormControl -Control $Control; return }
+    if (-not $shown -or $shown.Content -isnot [Avalonia.Controls.Control]) { return }
+    foreach ($part in [Avalonia.VisualTree.VisualExtensions]::GetVisualDescendants($shown.Content)) {
         if ($part -is [Avalonia.Input.InputElement] -and $part.Focusable -and $part.IsEffectivelyVisible -and $part.IsEffectivelyEnabled -and $part.Focus()) { return }
     }
 }

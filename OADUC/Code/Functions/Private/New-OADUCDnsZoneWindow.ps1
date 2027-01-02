@@ -254,7 +254,7 @@ function New-OADUCDnsZoneWindow {
         })
     $ui.zoneOkButton.Add_Click({ param($control) Invoke-OADUCDnsZoneWindowOk -State ([Avalonia.Controls.TopLevel]::GetTopLevel($control).Tag) })
     $ui.zoneCancelButton.Add_Click({ param($control) [Avalonia.Controls.TopLevel]::GetTopLevel($control).Close() })
-    if ($isNew) { $window.add_Opened({ param($opened) $ui = $opened.Tag.Ui; $null = $(if ($ui.zoneReverseRadio.IsChecked) { $ui.zoneNetworkTextBox } else { $ui.zoneNameTextBox }).Focus() }) }
+    if ($isNew) { $window.add_Opened({ param($opened) $ui = $opened.Tag.Ui; Show-HMADFormStart -Control $(if ($ui.zoneReverseRadio.IsChecked) { $ui.zoneNetworkTextBox } else { $ui.zoneNameTextBox }) }) }
     # The form as the domain wants it (Forms.json).
     $state.Form = Initialize-HMADForm -Name 'DnsZone' -Directory $Directory -Ui $ui -Action $(if ($Zone) { 'Edit' } else { 'New' }) -Window $window -DistinguishedName $(if ($Zone) { $Zone.DistinguishedName }) -ErrorBlock $ui.zoneErrorTextBlock `
         -Keep @(if ($Reverse) { 'direction' })

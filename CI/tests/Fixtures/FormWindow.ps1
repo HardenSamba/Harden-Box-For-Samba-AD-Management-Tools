@@ -1,4 +1,5 @@
-# What the tests of the forms share (HMAD.FormWindow, HMAD.FormValue, HMAD.FormCatalog, HMAD.FormOpening, HMAD.FormTab):
+# What the tests of the forms share (HMAD.FormWindow, HMAD.FormValue, HMAD.FormCatalog, HMAD.FormOpening, HMAD.FormTab,
+# HMAD.FormMove, HMAD.FormDefault):
 # the sample directory with a Forms.json, its windows, and the loop of Avalonia. Dot-sourced in the scope of the module.
 $script:SamplePath = Join-Path $PSScriptRoot '..' '..' '..' 'HMAD' 'OADUC' 'Samples' 'Directory.sample.json'
 $script:Paris = 'OU=Users,OU=Paris,OU=Sites,DC=corp,DC=contoso,DC=com'
@@ -61,12 +62,20 @@ function Invoke-Click {
     $Control.RaiseEvent([Avalonia.Interactivity.RoutedEventArgs]::new([Avalonia.Controls.Button]::ClickEvent))
 }
 
-# The sample directory with the fields of one form.
+# The sample directory with the fields of one form, and its tabs.
 function New-TestDirectory {
-    param([string]$Form, [string]$Fields)
+    param([string]$Form, [string]$Fields, [string]$Tabs)
     $Directory = Import-OADUCDirectory -Path $script:SamplePath
-    if ($Form) { $Directory.WriteFormFile([System.Text.Encoding]::UTF8.GetBytes("{ `"version`": 1, `"forms`": { `"$Form`": { `"fields`": [ $Fields ] } } }")) }
+    if ($Form) { Set-TestDirectoryForm -Directory $Directory -Form $Form -Fields $Fields -Tabs $Tabs }
     $Directory
+}
+
+# Another Forms.json for a directory: the fields of one form, and its tabs.
+function Set-TestDirectoryForm {
+    param($Directory, [string]$Form, [string]$Fields, [string]$Tabs)
+    $Order = if ($Tabs) { "`"tabs`": [ $Tabs ], " }
+    $Directory.WriteFormFile([System.Text.Encoding]::UTF8.GetBytes("{ `"version`": 1, `"forms`": { `"$Form`": { $Order`"fields`": [ $Fields ] } } }"))
+    Clear-HMADFormState
 }
 
 # The window New Object shown; its state.

@@ -112,7 +112,7 @@ function New-OADUCDhcpClassWindow {
     }
     $ui.classOkButton.Add_Click({ param($control) Invoke-OADUCDhcpClassWindowOk -State ([Avalonia.Controls.TopLevel]::GetTopLevel($control).Tag) })
     $ui.classCancelButton.Add_Click({ param($control) [Avalonia.Controls.TopLevel]::GetTopLevel($control).Close() })
-    $window.add_Opened({ param($opened) $null = $opened.Tag.Ui.classNameTextBox.Focus() })
+    $window.add_Opened({ param($opened) Show-HMADFormStart -Control $opened.Tag.Ui.classNameTextBox })
     # The form as the domain wants it (Forms.json).
     $state.Form = Initialize-HMADForm -Name 'DhcpClass' -Directory $DhcpServer.Directory -Ui $ui -Action $(if ($Class) { 'Edit' } else { 'New' }) -Window $window -ErrorBlock $ui.classErrorTextBlock
     $window

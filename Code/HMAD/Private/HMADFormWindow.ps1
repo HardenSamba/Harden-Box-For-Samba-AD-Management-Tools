@@ -12,12 +12,14 @@
 
     What a command calculates (shown or not, read only or not, the value, the list) is in
     HMADFormRule.ps1, which calls Set-HMADFormFieldVisible, Set-HMADFormComputed and Set-HMADFormItem.
-    Update-HMADFormLook draws a field as its state says.
+    Update-HMADFormLook draws a field as its state says. The fields that go to another tab, the tabs made,
+    their order and their names are in HMADFormMove.ps1.
 
     Initialize-HMADForm applies a form, again each time it opens when its controls stay (the panels of
     Group Policy Management). Get-HMADFormProblem says, when OK is clicked, what is required and
     missing. Get-HMADFormAttribute gives the attributes added to a new object. A form that Forms.json
-    does not change has no state ($null): these functions then do nothing.
+    does not change, or whose every line says what HMAD does, has no state ($null): these functions then do
+    nothing.
 
     The state of a field is found from its control by a table that does not keep the closed windows
     (ConditionalWeakTable), and the handlers are no closures: a closure would not see the
@@ -306,6 +308,8 @@ function Write-HMADFormControl {
             $index = [Array]::FindIndex([string[]]$Field.Spec.Values, [Predicate[string]] { param($each) $each -eq "$Value" })
             if ($index -lt 0) { return -not $Value }
             $Field.Buttons[$index].IsChecked = $true
+            # Those of a tab not shown yet are not in the window: they do not know each other.
+            foreach ($button in $Field.Buttons) { if ($button.IsChecked -and -not [object]::ReferenceEquals($button, $Field.Buttons[$index])) { $button.IsChecked = $false } }
         }
         'Choice' {
             if ("$Value" -eq '') {
@@ -1053,6 +1057,7 @@ function Reset-HMADForm {
             $caption.Caption = $null
         }
     }
+    Undo-HMADFormMove -Form $Form
 }
 
 # Applies Forms.json to a form of a window. $Ui: its controls by name ($State.Ui); $Controls: those of a
@@ -1095,15 +1100,20 @@ function Initialize-HMADForm {
     }
     if ($state.Problems.Contains($Name)) { & $say (Get-PSGPOText 'The form of the domain is not used: {0}' $state.Problems[$Name]); return }
     if (-not $state.Forms.Contains($Name)) { return }
-    $changes = $state.Forms[$Name].Fields
-    if (-not $changes.Count) { return }
-
     $spec = (Get-HMADFormCatalog)[$Name]
+    # What is written as HMAD has it changes nothing.
+    $layout = Select-HMADFormChange -Form $spec -Layout $state.Forms[$Name]
+    if (-not $layout) { return }
+    $changes = $layout.Fields
+
     $form = @{
         Name = $spec.Name; Action = $Action; Directory = $Directory; Window = $Window; Container = $Container; DistinguishedName = $DistinguishedName; SelectWindow = $null
         Fields = [System.Collections.Specialized.OrderedDictionary]::new([System.StringComparer]::OrdinalIgnoreCase); Closed = $false; Starting = $true
         # The rules that wait for the end of the typing; how many times each field changed since the user did.
         Timer = $null; Waiting = [System.Collections.Generic.List[hashtable]]::new(); Wave = @{}; Applying = $false; OnVisible = $null; OnFill = $null; OnRestore = $null
+        # What goes to another tab (HMADFormMove.ps1): the strip, the panel of each tab that receives a field, what goes with each
+        # field, what is put back when the form opens again.
+        Spec = $spec; Strip = $null; Hosts = @{}; Parts = @{}; Elements = @{}; Undo = [System.Collections.Generic.List[hashtable]]::new(); Panel = $Panel; ErrorBlock = $ErrorBlock
     }
     $problems = [System.Collections.Generic.List[string]]::new()
     # The commands of the domain: not run for a domain this computer and this account are not of.
@@ -1119,7 +1129,7 @@ function Initialize-HMADForm {
             Form = $form; Name = $Spec.Name; Spec = $Spec; Kind = $(if ($Given.Kind) { $Given.Kind } else { $Spec.Kind }); Control = $Given.Control; Label = $Given.Label; Edit = $Given.Edit
             Buttons = @($Given.Buttons | Where-Object { $_ }); Others = [System.Collections.Generic.List[object]]::new(); Link = Get-HMADFormLink -Control $Given.Control
             Change = $Change; Caption = ''; Visible = $true; Required = $false; Default = $null; List = $null; Items = $null; Loaded = $false; IsAdded = $false; Schema = $null
-            ReadOnly = $false; Recalculate = $null; Rules = [ordered]@{}; Start = $null; Computed = $null; Filled = $null; Typed = $false; Writing = $false; Settled = $false; Own = ''; Attached = @(foreach ($button in $Spec.With) { if ($Ui[$button]) { $Ui[$button] } })
+            ReadOnly = $false; Recalculate = $null; Rules = [ordered]@{}; Start = $null; Computed = $null; Filled = $null; Typed = $false; Writing = $false; Settled = $false; Own = ''; Place = $null; Attached = @(foreach ($button in $Spec.With) { if ($Ui[$button]) { $Ui[$button] } })
             With = @($Given.With | Where-Object { $_ }); IsFixed = [bool]$Given.IsFixed; FixedValue = $Given.Value
             # It has its value: the one of the object, or of what the window was opened from.
             Kept = $Action -eq 'Edit' -or $Spec.Name -in $Keep
@@ -1168,23 +1178,47 @@ function Initialize-HMADForm {
         $form.Fields[$known.Name] = & $make $known $changes[$known.Name] $given
     }
 
-    # The attributes added, in the order of Forms.json, as the schema of the forest says them.
-    $added = @($changes.Values | Where-Object { $_.IsAdded })
-    if ($added.Count -and ($Panel -or $Controls)) {
-        $schema = [hashtable]::new([System.StringComparer]::OrdinalIgnoreCase)
+    # The fields that go to another tab, and the attributes added, as the schema of the forest says them: in the order of
+    # Forms.json. A window made from a model has put them where they go already.
+    $added = @($changes.Values | Where-Object { $_.IsAdded -and ($Panel -or $Controls) })
+    $moved = @($changes.Values | Where-Object { $_.Tab -and -not $_.IsAdded -and -not $Controls -and $form.Fields.Contains($_.Name) })
+    if ($moved.Count) {
+        foreach ($field in $form.Fields.Values) { $form.Parts[$field.Name] = @(Get-HMADFormFieldPart -Field $field -Ui $Ui) }
+        foreach ($change in $moved) { $form.Elements[$change.Name] = @(Get-HMADFormElement -Field $form.Fields[$change.Name]) }
+    }
+    $schema = [hashtable]::new([System.StringComparer]::OrdinalIgnoreCase)
+    if ($added.Count) {
         try { foreach ($each in @(Get-HMADActiveDirectorySchema -Directory $Directory -Name ([string[]]@($added.Name)))) { $schema[$each.Name] = $each } }
         catch { $problems.Add((Get-PSGPOText 'The schema cannot be read: {0}' $_.Exception.GetBaseException().Message)) }
-        foreach ($change in $added) {
+    }
+    if ($added.Count -or $moved.Count) {
+        foreach ($change in $changes.Values) {
+            if ($change -in $moved) {
+                try { Move-HMADFormField -Field $form.Fields[$change.Name] -Name $change.Tab } catch { $problems.Add((Get-PSGPOText 'The field {0} is not changed: {1}' $change.Name $_.Exception.GetBaseException().Message)) }
+                continue
+            }
+            if ($change -notin $added) { continue }
             $known = $schema[$change.Name]
             if (-not $known) { if (-not $problems.Count) { $problems.Add((Get-PSGPOText 'The forest has no attribute {0}: its field is left out.' $change.Name)) }; continue }
             if ($known.SystemOnly -or (Test-OADUCBinaryAttributeSyntax -Schema $known)) { $problems.Add((Get-PSGPOText 'The attribute {0} cannot be typed: its field is left out.' $known.Name)); continue }
+            $cell = $null
             if ($Controls) {
                 # A window made from a model has made the control already.
                 if (-not $Controls.ContainsKey($known.Name)) { continue }
                 $given = @{ Control = $null; Label = $null; Kind = ''; Edit = $null; Buttons = @() }
                 foreach ($key in $Controls[$known.Name].Keys) { $given[$key] = $Controls[$known.Name][$key] }
-            } else { $given = Add-HMADFormControl -Form $form -Panel $Panel -Change $change -Schema $known }
+            } else {
+                $place = Get-HMADFormHost -Form $form -Name $(if ($change.Tab) { $change.Tab } else { 'General' })
+                $place.Last = $null
+                if (-not [object]::ReferenceEquals($place.Panel, $Panel)) {
+                    $cell = [Avalonia.Controls.StackPanel]::new()
+                    $cell.Spacing = 4
+                    $place.Panel.Children.Add($cell)
+                }
+                $given = Add-HMADFormControl -Form $form -Panel $(if ($cell) { $cell } else { $Panel }) -Change $change -Schema $known
+            }
             $field = & $make (New-HMADFormField $known.Name '' $given.Kind '' -Attribute) $change $given
+            if ($cell) { Set-HMADFormPlace -Field $field -Place $cell }
             $field.IsAdded = $true
             $field.Schema = $known
             # A yes or no: the two values of the schema, when Forms.json gives no list.
@@ -1197,7 +1231,12 @@ function Initialize-HMADForm {
             $Panel.IsVisible = [bool]$Panel.Children.Count
             if ($Panel.Parent -is [Avalonia.Controls.ScrollViewer]) { $Panel.Parent.IsVisible = $Panel.IsVisible }
         }
+        if ($moved.Count) {
+            Hide-HMADFormRest -Form $form
+            Add-HMADFormRestWatch -Form $form
+        }
     }
+    Set-HMADFormTabOrder -Form $form -Layout $layout
 
     # The structure first: what is hidden, the labels, the lists; then the values; then the commands.
     foreach ($field in $form.Fields.Values) {
@@ -1217,6 +1256,8 @@ function Initialize-HMADForm {
     }
     $form.OnVisible = { param($Form) Update-HMADFormEmptyTab -Form $Form }
     Update-HMADFormEmptyTab -Form $form
+    # The properties open on the page that is asked for.
+    if ($form.Strip -and -not $Controls) { Select-HMADFormFirstTab -Tabs $form.Strip }
     $form.Starting = $false
     # What is shown first, then what has a value the lists may ask.
     foreach ($type in 'visible', 'readOnly', 'default', 'list') {

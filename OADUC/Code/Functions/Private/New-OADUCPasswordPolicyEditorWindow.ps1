@@ -89,7 +89,7 @@ $(Get-OADUCWindowResourceXaml)
                                 <TextBlock Text='Reset failed logon attempts count after (mins):' TextWrapping='Wrap' VerticalAlignment='Center' Margin='0,0,8,0'/>
                                 <NumericUpDown Grid.Column='1' Name='editorObservationUpDown' Minimum='1' Maximum='99999' Increment='1' FormatString='0' Width='130'/>
                             </Grid>
-                            <TextBlock Text='Account will be locked out'/>
+                            <TextBlock Name='editorLockoutTextBlock' Text='Account will be locked out'/>
                             <Grid ColumnDefinitions='*,Auto'>
                                 <RadioButton Name='editorLockForDurationRadio' GroupName='lockout' Content='For a duration of (mins):' Margin='0,0,8,0'/>
                                 <NumericUpDown Grid.Column='1' Name='editorDurationUpDown' Minimum='1' Maximum='99999' Increment='1' FormatString='0' Width='130'/>
