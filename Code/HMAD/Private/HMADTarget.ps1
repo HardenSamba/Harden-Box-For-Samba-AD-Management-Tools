@@ -66,8 +66,9 @@ function Get-HMADTargetDirectory {
         $domainOf = { param($Each) if ($Each.Computer) { ConvertTo-OADUCDomainName -DistinguishedName $Each.Computer } }
         if (-not $found -and $short) { $found = @($known | Where-Object { $_.Name -eq $name -and (& $domainOf $_) -eq $domain })[0] }
         $name = if ($found) { $found.DnsHostName } else { $full }
-        # What is written in the SYSVOL of another domain is read by no console of this one.
-        $of = & $domainOf $found
+        # What is written in the SYSVOL of another domain is read by no console of this one. The one the
+        # directory was read from is of this domain, whatever its name, even when the forest does not say so.
+        $of = if ($name -eq $Directory.Server) { $domain } else { & $domainOf $found }
         if ($of -and $of -ne $domain) { throw "$name is a domain controller of $($of.ToLowerInvariant()), not of ${domain}: nothing is done there." }
         if (-not $of -and $known.Count -and $name -notlike "*.$domain") { throw "$name is not a domain controller of ${domain}: nothing is done there." }
         if ($found.IsReadOnly) { throw "$name is a read-only domain controller: nothing is written there." }
