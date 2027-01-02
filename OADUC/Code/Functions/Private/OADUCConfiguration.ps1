@@ -124,8 +124,9 @@ function Read-OADUCDomainConfiguration {
             Write-Warning "The configuration of the domain $($state.Path) is not used: $($state.Problem)"
         }
         # The other objects of the same domain, on the same domain controller (the pages of one window,
-        # each with its own), have what was just read: changed in one page, changed for all.
-        if ($Directory -is [OADUCLdapDirectory]) {
+        # each with its own), have what was just read: changed in one page, changed for all. Not what
+        # this one could not read, with another account for example: they keep what they have.
+        if ($Directory -is [OADUCLdapDirectory] -and -not $state.Problem) {
             foreach ($other in @($script:OADUCConfigurationStateTable)) {
                 if (-not [string]::Equals($other.Key.Server, $Directory.Server, [System.StringComparison]::OrdinalIgnoreCase)) { continue }
                 if (-not [string]::Equals($other.Key.DomainName, $Directory.DomainName, [System.StringComparison]::OrdinalIgnoreCase)) { continue }

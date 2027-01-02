@@ -44,7 +44,8 @@ without a parameter. An address is refused: Kerberos and the certificates need n
 
 Each directory read keeps the configuration of its own domain, freed with it: two tools on two domains, or a script that
 reads both, write each change to the audit log of its domain, and check it with the workflow of its domain. The objects
-of one domain read from the same domain controller share what was read last.
+of one domain read from the same domain controller share what was read last. One that cannot read the configuration (SYSVOL
+with a password, on Linux) says so and has the defaults: the others keep what they have.
 
 ## What is read
 

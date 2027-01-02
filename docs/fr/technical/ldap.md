@@ -45,7 +45,8 @@ paramètre. Une adresse est refusée : Kerberos et les certificats demandent des
 Chaque annuaire lu garde la configuration de son propre domaine, libérée avec lui : deux outils sur deux domaines, ou un
 script qui lit les deux, écrivent chaque modification dans le journal d'audit de son domaine, et la vérifient avec le
 workflow de son domaine. Les objets d'un même domaine lus depuis le même contrôleur de domaine partagent ce qui a été lu
-en dernier.
+en dernier. Celui qui ne peut pas lire la configuration (SYSVOL avec un mot de passe, sous Linux) le dit et a les valeurs
+par défaut : les autres gardent ce qu'ils ont.
 
 ## Ce qui est lu
 
