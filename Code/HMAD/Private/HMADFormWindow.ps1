@@ -619,6 +619,7 @@ function Update-HMADFormLook {
     $locked = Test-HMADFormLocked -Field $Field
     $isText = $Field.Kind -notin 'Check', 'Radio', 'Other', 'Password'
     $hasBox = $Field.List -and $link.Box
+    $focus = @($link.View, $link.Box, $link.Inner | Where-Object { $_ -and $_.IsKeyboardFocusWithin })[0]
     if ($locked -and $isText) { Add-HMADFormView -Field $Field }
     $link.Holder.IsVisible = $Field.Visible -and $Field.Control.IsVisible
     $link.Inner.IsVisible = -not $hasBox -and -not ($locked -and $isText)
@@ -636,6 +637,12 @@ function Update-HMADFormLook {
     }
     if (-not $isText) { foreach ($part in @(if ($Field.Kind -eq 'Radio') { $Field.Buttons } else { $Field.Control })) { Set-HMADFormPartLocked -Control $part -Locked $locked -Disable:($Field.Kind -eq 'Other') } }
     foreach ($button in $Field.Attached) { $held = Get-HMADFormLink -Control $button; if ($locked -or $held.Holder) { (Add-HMADFormHolder -Control $button).Inner.IsEnabled = -not $locked } }
+    # What had the keyboard is not shown any more (the text of a field not known yet, the box of one read only now), and
+    # would still get what is typed: what takes its place has it, or the first field that can be used.
+    if ($focus -and -not $focus.IsVisible -and $link.Holder.IsVisible) {
+        Show-HMADFormField -Field $Field
+        if ($focus.IsKeyboardFocusWithin) { Show-HMADFormStart -Control $Field.Control }
+    }
 }
 
 # Shows or hides a field. Hidden, it has again the value it started with (its default, the one of the
@@ -646,6 +653,9 @@ function Set-HMADFormFieldVisible {
     param([Parameter(Mandatory)] [hashtable]$Field, [Parameter(Mandatory)] [bool]$Visible)
 
     $was = $Field.Visible
+    # Who has the keyboard: the text of a field not known yet, or a control of the field, which somebody uses.
+    $onText = $Field.Link.View -and $Field.Link.View.IsKeyboardFocusWithin
+    $isUsed = @(@($Field.Control, $Field.Link.Box) + @($Field.Others) | Where-Object { $_ -and $_.IsKeyboardFocusWithin }).Count
     $Field.Visible = $Visible
     foreach ($other in $Field.Others) { (Add-HMADFormHolder -Control $other).Holder.IsVisible = $Visible }
     if ($Visible) {
@@ -660,6 +670,11 @@ function Set-HMADFormFieldVisible {
     } elseif ($was) { Restore-HMADFormStart -Field $Field }
     Update-HMADFormLook -Field $Field
     if ($was -ne $Visible -and $Field.Form.OnVisible) { & $Field.Form.OnVisible $Field.Form }
+    if ($Visible) { return }
+    # The form opened on its text: on the first field of the tab shown now.
+    if ($onText) { Show-HMADFormStart -Control $Field.Control }
+    # It would still get what is typed, and have a value that is not seen; nor is it typed in another field.
+    elseif ($isUsed) { $top = [Avalonia.Controls.TopLevel]::GetTopLevel($Field.Control); if ($top) { $top.FocusManager.ClearFocus() } }
 }
 
 # The value Forms.json gives to a field: the one its command calculated, or its default; nothing when there is none.

@@ -252,7 +252,7 @@ function Show-HMADFormControl {
 }
 
 # Where a form opens: on $Control, the one its window begins with. When Forms.json has put it on another tab than the
-# one shown, or hides it: on the first one of this tab that can be used.
+# one shown, or hides it: on the first one of this tab, or of a window without tabs, that can be used.
 function Show-HMADFormStart {
     [CmdletBinding()]
     param([AllowNull()] $Control)
@@ -265,8 +265,9 @@ function Show-HMADFormStart {
     if (-not $window -or -not $window.IsVisible) { return }
     $window.UpdateLayout()
     if ((-not $shown -or [object]::ReferenceEquals($shown, $tab)) -and $Control.IsEffectivelyVisible) { Show-HMADFormControl -Control $Control; return }
-    if (-not $shown -or $shown.Content -isnot [Avalonia.Controls.Control]) { return }
-    foreach ($part in [Avalonia.VisualTree.VisualExtensions]::GetVisualDescendants($shown.Content)) {
+    $within = if ($shown) { $shown.Content } else { Get-HMADFormTop -Control $Control }
+    if ($within -isnot [Avalonia.Controls.Control]) { return }
+    foreach ($part in [Avalonia.VisualTree.VisualExtensions]::GetVisualDescendants($within)) {
         if ($part -is [Avalonia.Input.InputElement] -and $part.Focusable -and $part.IsEffectivelyVisible -and $part.IsEffectivelyEnabled -and $part.Focus()) { return }
     }
 }

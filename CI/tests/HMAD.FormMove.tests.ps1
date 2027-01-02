@@ -401,6 +401,35 @@ InModuleScope -ModuleName HMAD {
             foreach ($Name in $Buttons) { Get-HMADFormTabName -Tab (Get-HMADFormTab -Control $State.Ui[$Name]) | Should -Be 'Password' -Because $Name }
         }
 
+        It 'Keeps the keyboard in the form once the command of <What> has answered' -ForEach @(
+            @{ What = 'the only field of the first tab, hidden'; Form = 'NewContact'; Tabs = '{ "tab": "Work" }'; Fields = '{ "attribute": "department", "tab": "Work", "visible": { "command": "$Request.sn -eq ''Park''" } }'; Box = 'newContactFirstTextBox' }
+            @{ What = 'the first field, hidden'; Form = 'NewUser'; Tabs = ''; Fields = '{ "field": "givenName", "visible": { "command": "$false" } }'; Box = 'newLastNameTextBox' }
+            @{ What = 'the first field, shown'; Form = 'NewUser'; Tabs = ''; Fields = '{ "field": "givenName", "visible": { "command": "$true" } }'; Box = 'newFirstNameTextBox' }
+            @{ What = 'the first field, not read only'; Form = 'NewUser'; Tabs = ''; Fields = '{ "field": "givenName", "readOnly": { "command": "$false" } }'; Box = 'newFirstNameTextBox' }
+            @{ What = 'the first field, before its list is read'; Form = 'NewUser'; Tabs = ''; Fields = '{ "field": "givenName", "readOnly": { "command": "$false" }, "list": { "command": "Start-Sleep -Milliseconds 300; ''Ana'', ''Zoe''" } }'; Box = 'newLastNameTextBox' }
+            @{ What = 'the first field of a window without tabs, not read only'; Form = 'DhcpExclusion'; Tabs = ''; Fields = '{ "field": "startAddress", "default": "10.0.0.10", "readOnly": { "command": "$false" } }'; Box = 'fieldFirstTextBox' }
+            @{ What = 'the first field of a window without tabs, hidden'; Form = 'DhcpExclusion'; Tabs = ''; Fields = '{ "field": "startAddress", "default": "10.0.0.10", "visible": { "command": "$false" } }'; Box = 'fieldSecondTextBox' }
+        ) {
+            $script:HMADFormInline = $false
+            $State = Show-TestForm -Form $Form -Tabs $Tabs -Fields $Fields
+            Invoke-UiLoop -TimeoutMilliseconds 100
+            $State.Ui[$Box].IsKeyboardFocusWithin | Should -BeTrue
+        }
+
+        It 'Does not leave the keyboard to a field a command <What>' -ForEach @(
+            @{ What = 'hides'; Key = 'visible'; Test = '-ne' }, @{ What = 'makes read only'; Key = 'readOnly'; Test = '-eq' }
+        ) {
+            $script:HMADFormInline = $false
+            $State = Show-TestForm -Form 'NewUser' -Fields "{ `"field`": `"sn`", `"$Key`": { `"command`": `"`$Request.givenName $Test 'Zoe'`" } }"
+            $State.Ui.newLastNameTextBox.Focus() | Should -BeTrue
+            $State.Ui.newFirstNameTextBox.Text = 'Zoe'
+            Wait-TestRule -Form $State.Form
+            $State.Ui.newLastNameTextBox.IsKeyboardFocusWithin | Should -BeFalse
+            # Nor to another one, where the end of what is typed would go: nothing has it, or the text that is only read.
+            $Focused = $State.Window.FocusManager.GetFocusedElement()
+            if ($Key -eq 'readOnly') { [object]::ReferenceEquals($Focused, $State.Form.Fields.sn.Link.ViewText) | Should -BeTrue } else { $Focused | Should -BeNullOrEmpty }
+        }
+
         It 'Gives tabs to a window of one question once a field goes to one' {
             $State = Show-TestForm -Form 'ResetPassword' -Fields '{ "field": "unlockAccount", "tab": "Options" }, { "field": "mustChangePassword", "tab": "Options", "label": "Change it" }'
             Get-TestTab $State | Should -Be @('General', 'Options')
