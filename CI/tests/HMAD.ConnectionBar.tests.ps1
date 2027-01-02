@@ -440,6 +440,105 @@ InModuleScope -ModuleName HMAD {
         }
     }
 
+    Describe 'What stays selected in the tree of the GPOs' -Skip:$AvaloniaMissing {
+        BeforeAll {
+            # corp.contoso.com has an OU, a GPO, one that waits for approval and a WMI filter that
+            # corp.fabrikam.com does not have.
+            function New-TestOwnDirectory {
+                param([string]$DomainName = 'corp.contoso.com', [string]$Server = "dc1.$DomainName")
+                $Read = New-TestGpoDirectory -DomainName $DomainName -Server $Server
+                if ($DomainName -eq 'corp.contoso.com') {
+                    $Filter = [GPOToolsWmiFilter]::new()
+                    $Filter.Id = [guid]'11111111-2222-4333-8444-555555555555'
+                    $Filter.Name = 'Laptops only'
+                    $Filter.Queries = @([pscustomobject]@{ Namespace = 'root\CIMv2'; Query = 'SELECT * FROM Win32_Battery' })
+                    $Read.WmiFilters.Add($Filter)
+                    @($Read.Gpos | Where-Object DisplayName -EQ 'Workstations')[0].ApprovalState = 'Pending'
+                } else {
+                    foreach ($Gpo in @($Read.Gpos | Where-Object DisplayName -EQ 'Workstations')) { $null = $Read.Gpos.Remove($Gpo) }
+                    $null = $Read.Domain.Children.Remove(@($Read.Domain.Children | Where-Object Name -EQ 'Lyon')[0])
+                }
+                foreach ($Gpo in $Read.Gpos) { $Gpo.CanEdit = $true }
+                $Read
+            }
+            function Find-TestNode {
+                param($Tree, [scriptblock]$Where)
+                $Stack = [System.Collections.Generic.Stack[object]]::new()
+                foreach ($Root in @($Tree.ItemsSource)) { $Stack.Push($Root) }
+                while ($Stack.Count) { $Node = $Stack.Pop(); if (& $Where $Node) { return $Node }; foreach ($Child in $Node.Children) { $Stack.Push($Child) } }
+            }
+            function Update-TestConsole { Invoke-Click $refreshButton; Invoke-UiLoop -Until { $directoryResultTextBlock.Text -like '*is read again*' } }
+        }
+        BeforeEach {
+            Set-TestDirectoryCommand
+            Set-TestCommand -Name 'Get-PSGPODirectory' -Body {
+                [CmdletBinding()] param([string]$Server, [string]$DomainName, [pscredential]$Credential, [switch]$UseSsl, [int]$Port)
+                $Name = if ($DomainName) { $DomainName } else { $Server -replace '^[^.]+\.' }
+                New-TestOwnDirectory -DomainName $Name -Server $(if ($Server) { $Server } else { "dc1.$Name" })
+            }
+        }
+        AfterEach { Restore-TestCommand; Use-PSGPODomainConfiguration -Directory $null }
+
+        It 'Is the domain when the other one does not have <What>' -ForEach @(
+            @{ What = 'the OU'; Where = { param($Node) $Node.Tag -is [GPOToolsSom] -and $Node.Tag.Name -eq 'Lyon' } }
+            @{ What = 'the GPO'; Where = { param($Node) $Node.Tag -is [GPOToolsGpo] -and $Node.Tag.DisplayName -eq 'Workstations' } }
+            @{ What = 'the link'; Where = { param($Node) $Node.Tag -is [GPOToolsGpoLink] } }
+            @{ What = 'the WMI filter'; Where = { param($Node) $Node.Tag -is [GPOToolsWmiFilter] } }
+            @{ What = 'the GPOs waiting for approval'; Where = { param($Node) $Node.Tag -is [string] -and $Node.Tag -eq 'PendingGpos' } }
+        ) {
+            Start-PSGPOManagerWindow -Directory (New-TestOwnDirectory) -OnShown {
+                param($Ui)
+                $domainTreeView.SelectedItem = Find-TestNode $domainTreeView $Where
+                $domainTreeView.SelectedItem | Should -Not -BeNullOrEmpty
+                Connect-TestConsole (Get-HMADConnectionBar -Window $Ui.Window) -DomainName 'corp.fabrikam.com'
+                $Directory.DomainName | Should -Be 'corp.fabrikam.com'
+                [object]::ReferenceEquals($domainTreeView.SelectedItem.Tag, $Directory.Domain) | Should -BeTrue
+                $directoryTitleTextBlock.Text | Should -Be 'corp.fabrikam.com'
+                $editGpoButton.IsVisible | Should -BeFalse
+                "$(@($directoryPropertiesList.ItemsSource | ForEach-Object { $_.Value }))" | Should -Not -Match 'contoso'
+            }
+        }
+
+        It 'Is the domain after Refresh when the OU is not there anymore' {
+            Start-PSGPOManagerWindow -Directory (New-TestOwnDirectory) -OnShown {
+                param($Ui)
+                $domainTreeView.SelectedItem = Find-TestNode $domainTreeView { param($Node) $Node.Tag -is [GPOToolsSom] -and $Node.Tag.Name -eq 'Lyon' }
+                Set-TestCommand -Name 'Get-PSGPODirectory' -Body {
+                    [CmdletBinding()] param($Server, $DomainName, $Credential, [switch]$UseSsl, $Port)
+                    $Read = New-TestOwnDirectory
+                    $null = $Read.Domain.Children.Remove(@($Read.Domain.Children | Where-Object Name -EQ 'Lyon')[0])
+                    $Read
+                }
+                Update-TestConsole
+                [object]::ReferenceEquals($domainTreeView.SelectedItem.Tag, $Directory.Domain) | Should -BeTrue
+                $directoryTitleTextBlock.Text | Should -Be 'corp.contoso.com'
+            }
+        }
+
+        It 'Is the same WMI filter, of the domain read, after <What>' -ForEach @(@{ What = 'Refresh' }, @{ What = 'another domain controller' }) {
+            Start-PSGPOManagerWindow -Directory (New-TestOwnDirectory) -OnShown {
+                param($Ui)
+                $domainTreeView.SelectedItem = Find-TestNode $domainTreeView { param($Node) $Node.Tag -is [GPOToolsWmiFilter] }
+                if ($What -eq 'Refresh') { Update-TestConsole }
+                else { Connect-TestConsole (Get-HMADConnectionBar -Window $Ui.Window) -DomainName 'corp.contoso.com' -Server 'dc2.corp.contoso.com' }
+                $domainTreeView.SelectedItem.Tag | Should -BeOfType ([GPOToolsWmiFilter])
+                $Directory.WmiFilters.Contains($domainTreeView.SelectedItem.Tag) | Should -BeTrue
+            }
+        }
+
+        It 'Is the list of a Starter GPO after Refresh, which reads it again' {
+            Mock Get-PSGPOStarterGpoData { [pscustomobject]@{ PSTypeName = 'PSGPOTools.StarterGpo'; Id = [guid]::NewGuid(); DisplayName = 'Base'; Type = 'Custom'; Files = @{}; Problem = $null } }
+            Start-PSGPOManagerWindow -Directory (New-TestOwnDirectory) -OnShown {
+                param($Ui)
+                $starterGpos.List = @(Get-PSGPOStarterGpoData -Directory $Directory)
+                Update-DirectoryTree -Select $starterGpos.List[0]
+                $domainTreeView.SelectedItem.Header | Should -Be 'Base'
+                Update-TestConsole
+                $domainTreeView.SelectedItem.Tag | Should -Be 'StarterGpos'
+            }
+        }
+    }
+
     Describe 'The connection of each tool in the window of Start-HMAD' -Skip:$AvaloniaMissing {
         BeforeAll {
             # Shows a page as a click on the navigation bar does, and waits for its console.

@@ -62,6 +62,15 @@ InModuleScope -ModuleName HMAD {
             $Directory.WmiFilters.Count | Should -Be 0
         }
 
+        It 'Does not delete a filter of another reading of the domain' {
+            $null = New-PSGPOWmiFilter -Directory $Directory -Name 'Laptops' -Query 'SELECT * FROM Win32_Battery'
+            $Other = [GPOToolsWmiFilter]::new()
+            $Other.Id = $Directory.WmiFilters[0].Id
+            $Other.Name = 'Laptops'
+            { $Directory.RemoveWmiFilter($Other) } | Should -Throw -ExpectedMessage "The WMI filter 'Laptops' is not a filter of*"
+            $Directory.WmiFilters.Count | Should -Be 1
+        }
+
         It 'Changes the name, description and queries of a filter, the GPO linked to it keeping it' {
             $Filter = $Directory.NewWmiFilter('Laptops', 'Computers with a battery', @([pscustomobject]@{ Namespace = 'root\CIMv2'; Query = 'SELECT * FROM Win32_Battery' }))
             $Directory.SetWmiFilter($Gpo, $Filter)
