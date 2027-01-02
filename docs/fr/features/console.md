@@ -4,20 +4,20 @@ La console des stratégies de groupe est le premier outil de [Start-HMAD](start-
 groupe**, page **Gestion de stratégie de groupe**. `Show-GPOManagerAvalonia` l'ouvre dans sa propre
 fenêtre, avec plus de paramètres. Elle a trois vues, qu'on choisit depuis sa barre d'outils.
 
-## Group Policy Management
+## Gestion de stratégie de groupe
 
 La vue sur laquelle elle s'ouvre, comme GPMC :
 
-![La vue Group Policy Management](../assets/screenshots/01-console-domain.fr.png)
+![La vue Gestion de stratégie de groupe](../assets/screenshots/01-console-domain.fr.png)
 
 - **Le domaine et ses OU**, triées par nom, chacune avec ses liens de GPO par ordre de lien
   (l'ordre 1 d'abord, la plus haute priorité). Une OU qui bloque l'héritage le dit, et a sa propre
   icône. Un lien dit quand il est **appliqué** (enforced) ou **désactivé**.
-- **Group Policy Objects** : toutes les GPO du domaine que votre compte peut voir.
-- **WMI Filters** : les filtres WMI du domaine ([filtres WMI](gpo-management.md#les-filtres-wmi)).
-- **Starter GPOs** : les objets GPO Starter du domaine, lus quand le nœud est sélectionné
+- **Objets de stratégie de groupe** : toutes les GPO du domaine que votre compte peut voir.
+- **Filtres WMI** : les filtres WMI du domaine ([filtres WMI](gpo-management.md#les-filtres-wmi)).
+- **Objets GPO Starter** : ceux du domaine, lus quand le nœud est sélectionné
   ([objets GPO Starter](gpo-management.md#les-objets-gpo-starter)).
-- **Deleted GPOs** : les GPO supprimées du domaine qui ont une sauvegarde, pour les restaurer
+- **GPO supprimés** : ceux du domaine qui ont une sauvegarde, pour les restaurer
   ([corbeille](gpo-management.md#la-corbeille)).
 - **Sites**, à côté du domaine : les sites de la forêt et leurs liens, en lecture seule
   ([sites](gpo-management.md#les-sites-de-la-foret)).
@@ -36,7 +36,7 @@ Les détails d'un nœud dépendent de ce qu'il est :
 
 Une GPO a aussi deux onglets :
 
-- **Settings** : ses paramètres configurés, comme le rapport de GPMC : les scripts, les paramètres
+- **Paramètres** : ses paramètres configurés, comme le rapport de GPMC : les scripts, les paramètres
   de sécurité, les stratégies par chemin de catégorie, les préférences, les valeurs de registre
   qu'aucun ADMX n'explique. Les comptes des attributions de droits et des groupes restreints sont
   montrés par leur nom (`CONTOSO\Admins-T1`) ; un compte que le domaine n'a pas, supprimé ou d'un
@@ -49,9 +49,9 @@ Une GPO a aussi deux onglets :
   rapport de la GPO en page HTML ou en document XML, selon le type choisi dans la boîte de
   dialogue, dans la langue de l'interface, comme GPMC en enregistre un (`Get-PSGPOReport`) ; un
   add-on peut donner d'autres types ([add-ons](../technical/add-ons.md)).
-- **History** : ses sauvegardes en frise ([sauvegardes et historique](backup-history.md)).
+- **Historique** : ses sauvegardes en frise ([sauvegardes et historique](backup-history.md)).
 
-![L'onglet Settings](../assets/screenshots/03-gpo-settings.fr.png)
+![L'onglet Paramètres](../assets/screenshots/03-gpo-settings.fr.png)
 
 Une GPO du Tier 1 en attente, avec un script de démarrage, et la Redirection de dossiers, que la
 console n'interprète pas :
@@ -95,13 +95,13 @@ la même chose en PowerShell ([durcissement](../technical/hardening.md#health)).
 
 ## Éditeur de stratégies
 
-**Edit** (clic droit, ou double clic sur une GPO) ouvre la GPO dans
+**Modifier...** (clic droit, ou double clic sur une GPO) ouvre la GPO dans
 l'[éditeur de stratégies](policy-editor.md) : les modèles d'administration, les paramètres de
 sécurité et les préférences, lus dans la GPO et enregistrés dedans.
 
 ## Navigateur ADMX
 
-**Browse the ADMX policies** montre les stratégies des fichiers ADMX chargés, sans GPO : chercher
+**Parcourir les stratégies ADMX** montre celles des fichiers ADMX chargés, sans GPO : chercher
 une stratégie par son nom, lire son explication et la valeur de registre qu'elle pose, copier son
 nom, son chemin de registre ou la commande `Get-ItemProperty` qui la lit.
 

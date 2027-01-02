@@ -1,19 +1,19 @@
 # Préférences de stratégie de groupe
 
-Le nœud **Preferences** de chaque étendue a les 21 types de préférences de
+Le nœud **Préférences** de chaque étendue a les 21 types de préférences de
 [MS-GPPREF](https://learn.microsoft.com/fr-fr/openspecs/windows_protocols/ms-gppref/), sous
-**Windows Settings** et **Control Panel Settings**, comme l'éditeur de Windows les montre.
+**Paramètres Windows** et **Paramètres du Panneau de configuration**, comme l'éditeur de Windows les montre.
 
-![Les préférences Registry d'une GPO](../assets/screenshots/11-editor-preferences.fr.png)
+![Les préférences Registre d'une GPO](../assets/screenshots/11-editor-preferences.fr.png)
 
-| Windows Settings | Control Panel Settings |
+| Paramètres Windows | Paramètres du Panneau de configuration |
 |---|---|
-| Applications (utilisateur), Drive Maps (utilisateur), Environment, Files, Folders, Ini Files, Registry, Network Shares (ordinateur), Shortcuts | Data Sources, Devices, Folder Options, Internet Settings (utilisateur), Local Users and Groups, Network Options, Power Options, Printers, Regional Options (utilisateur), Scheduled Tasks, Services (ordinateur), Start Menu (utilisateur) |
+| Applications (utilisateur), Mappages de lecteurs (utilisateur), Environnement, Fichiers, Dossiers, Fichiers Ini, Registre, Partages réseau (ordinateur), Raccourcis | Sources de données, Périphériques, Options des dossiers, Paramètres Internet (utilisateur), Utilisateurs et groupes locaux, Options réseau, Options d'alimentation, Imprimantes, Options régionales (utilisateur), Tâches planifiées, Services (ordinateur), Menu Démarrer (utilisateur) |
 
 ## Les éléments
 
-Les éléments d'un type sont listés dans leur ordre. **New**, **Edit**, **Move up / down** et
-**Delete** les modifient, avec un formulaire généré d'après le type (schéma [MS-GPPREF]) : les 35
+Les éléments d'un type sont listés dans leur ordre. **Nouvel élément**, **Modifier**, **Monter**,
+**Descendre** et **Supprimer** les modifient, avec un formulaire généré d'après le type (schéma [MS-GPPREF]) : les 35
 types d'éléments des 21 types de préférences (une imprimante TCP/IP, partagée ou locale ; un groupe
 et ses membres ; une tâche planifiée ou immédiate…).
 
@@ -26,7 +26,7 @@ plus appliqué.
 
 Ce qu'un élément contient en XML se modifie en XML, vérifié avant d'être écrit : la définition du
 Planificateur de tâches d'une tâche (une tâche valide est proposée pour commencer), les valeurs de
-registre d'Internet Settings, le contenu d'une application.
+registre des Paramètres Internet, le contenu d'une application.
 
 Un **élément Registre** suggère pendant la frappe les clés des fichiers ADMX chargés pour sa ruche
 (`HKEY_LOCAL_MACHINE` : celles des stratégies de l'ordinateur, `HKEY_CURRENT_USER` : celles des
@@ -57,5 +57,5 @@ fait GPMC.
     Microsoft : n'importe quel utilisateur du domaine peut le lire (MS14-025). La console n'en écrit
     jamais ; un élément qui en stocke un est signalé, et son mot de passe laissé tel quel.
 
-L'onglet Settings, les sauvegardes et l'historique montrent les éléments de préférences, comparés
+L'onglet Paramètres, les sauvegardes et l'historique montrent les éléments de préférences, comparés
 élément par élément par leur `uid` (le XML qu'ils contiennent, par son empreinte).

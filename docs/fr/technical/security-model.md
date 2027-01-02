@@ -25,7 +25,7 @@ Tier 0 ne l'a pas approuvée, et elle est au Tier 0 ensuite.
 
 | Actif | Qui l'écrit | La menace | Ce que fait HMAD | Ce que protègent les administrateurs |
 |---|---|---|---|---|
-| Une GPO en attente d'approbation | son créateur (il en est propriétaire) | elle s'applique avant son approbation ; elle pointe vers un autre dossier ; elle change après son examen | retire « Apply Group Policy » ; refuse une GPO redirigée vers un autre dossier ; approuve ce qui a été examiné, ou rien ([durcissement](hardening.md#approval)) | ne donnez aux créateurs le droit de lier que là où leurs GPO peuvent s'appliquer |
+| Une GPO en attente d'approbation | son créateur (il en est propriétaire) | elle s'applique avant son approbation ; elle pointe vers un autre dossier ; elle change après son examen | retire « Appliquer la stratégie de groupe » ; refuse une GPO redirigée vers un autre dossier ; approuve ce qui a été examiné, ou rien ([durcissement](hardening.md#approval)) | ne donnez aux créateurs le droit de lier que là où leurs GPO peuvent s'appliquer |
 | Une GPO approuvée | le Tier 0 ; les créateurs en `EditSettings` | le créateur la reprend | la donne, elle et son dossier SYSVOL, au Tier 0, reconstruit ses permissions, refuse `gPCFileSysPath` aux créateurs | choisissez `ReadOnly` sauf si les créateurs doivent garder la main ; surveillez la dérive |
 | Les groupes de filtrage (`APPLY_`, `DENY_`) | qui gère leurs membres | un technicien les crée avant l'approbation, ou y ajoute ses serveurs | ne propose que des groupes dont le Tier 0 est propriétaire | gérez leurs membres au Tier 0, ou déléguez-les en connaissance de cause |
 | La configuration (`GroupPolicy.psd1` et `Directory.psd1` dans `SYSVOL\<domaine>\HMAD`) | les administrateurs du domaine | une autre console, une autre version, une copie manquante (Samba ne réplique pas SYSVOL) | la lit comme des données ; échoue en sécurité quand il ne peut pas l'utiliser ([durcissement](hardening.md#configuration-fails-closed)) ; vérifie les rôles | seul le Tier 0 écrit le dossier ; chaque contrôleur de domaine l'a ; `Console.MinimumVersion` une fois les consoles à jour |
@@ -50,8 +50,8 @@ Tier 0 ne l'a pas approuvée, et elle est au Tier 0 ensuite.
 
 ## Non couvert
 
-- **Le propriétaire d'une GPO en attente** peut encore rendre « Apply Group Policy » avec un autre
-  outil : HMAD le dit en rouge et l'approbation le retire, mais ne l'empêche pas.
+- **Le propriétaire d'une GPO en attente** peut encore rendre « Appliquer la stratégie de groupe »
+  avec un autre outil : HMAD le dit en rouge et l'approbation le retire, mais ne l'empêche pas.
 - **Les créateurs en `EditSettings`** modifient une GPO approuvée sans nouvelle approbation : la
   dérive le montre.
 - **Sous Samba**, le propriétaire d'un fichier du journal d'audit peut encore y écrire avec un outil

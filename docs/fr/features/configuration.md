@@ -40,7 +40,7 @@ l'outil **Configuration** de [Start-HMAD](start-hmad.md) : voir
 
 Chaque réglage est décrit dans [la référence de la configuration](../reference/configuration.md).
 
-## La fenêtre Settings
+## La fenêtre Paramètres
 
 **Paramètres** dans la barre d'outils liste chaque réglage avec sa valeur, sa valeur par défaut et
 l'origine de la valeur. Choisissez un réglage, donnez sa valeur, **Définir la valeur**, ou
@@ -57,12 +57,12 @@ valeur, **Échap** efface la recherche, **Ctrl+F** y revient.
 **Paramètres** est réservé aux administrateurs du domaine : il est grisé pour tout autre compte (son
 info-bulle dit pourquoi), sans domaine, et pour un annuaire qu'on ne peut pas écrire.
 
-![La fenêtre Settings](../assets/screenshots/09-configuration-window.fr.png)
+![La fenêtre Paramètres](../assets/screenshots/09-configuration-window.fr.png)
 
 
 ## Quand elle est lue
 
-Avec le domaine (`Get-PSGPODirectory`), à l'ouverture de la fenêtre ou de la fenêtre Settings, et
+Avec le domaine (`Get-PSGPODirectory`), à l'ouverture de la fenêtre ou de la fenêtre Paramètres, et
 par chaque commande à laquelle on donne un annuaire. `Get-PSGPOConfiguration` montre d'où elle
 vient :
 

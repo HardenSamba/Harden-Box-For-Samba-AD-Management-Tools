@@ -43,7 +43,7 @@ du Tier 0 (`Backup.Path`), seul le Tier 0 écrit le partage : sauvegardez depuis
 
 ## 2. Commenter un changement
 
-Avant ou après un changement, sauvegardez avec la raison, depuis l'onglet History (le champ de
+Avant ou après un changement, sauvegardez avec la raison, depuis l'onglet Historique (le champ de
 commentaire au-dessus de la frise) ou en ligne de commande :
 
 ```powershell
@@ -52,7 +52,7 @@ Backup-PSGPO -Path /srv/gpo-backups -Name 'T1 - Servers - Baseline' -Comment 'CH
 
 ## 3. Voir ce qui a changé
 
-Onglet **History** de la GPO : sélectionnez un nœud de la frise, ses changements sont listés avec
+Onglet **Historique** de la GPO : sélectionnez un nœud de la frise, ses changements sont listés avec
 leur valeur avant et après. Entre deux sauvegardes quelconques :
 
 ```powershell
@@ -65,7 +65,7 @@ Compare-PSGPOBackup -ReferenceBackup $Backups[-1] -DifferenceBackup $Backups[0] 
 
 ## 4. Restaurer une version
 
-Sélectionnez le nœud > **Restore this version...** > **Restore**. La GPO telle qu'elle est est
+Sélectionnez le nœud > **Restaurer cette version...** > **Restaurer**. La GPO telle qu'elle est est
 d'abord sauvegardée : on peut annuler la restauration de la même façon.
 
 ```powershell

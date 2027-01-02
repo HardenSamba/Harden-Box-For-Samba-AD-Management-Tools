@@ -11,7 +11,7 @@ Ce que la fenêtre propose pour une nouvelle GPO.
 |---|---|---|
 | `NewGpo.DefaultName` | `New Group Policy Object` | nom proposé |
 | `NewGpo.Status` | `Enabled` | `Enabled`, `ComputerOnly` (paramètres utilisateur désactivés), `UserOnly` (paramètres ordinateur désactivés) |
-| `NewGpo.SecurityFilteringGroups.Create` | `$false` | *Create the security filtering groups* coché à l'ouverture du formulaire |
+| `NewGpo.SecurityFilteringGroups.Create` | `$false` | *Créer les groupes de filtrage de sécurité* coché à l'ouverture du formulaire |
 | `NewGpo.SecurityFilteringGroups.Container` | vide | où créer les groupes : un nom distinctif, ou un chemin sous le domaine (`OU=GPO,OU=Groups`) ; vide : le conteneur des utilisateurs |
 | `NewGpo.SecurityFilteringGroups.ApplyPrefix` | `APPLY_` | préfixe du groupe dont seuls les membres appliquent la GPO |
 | `NewGpo.SecurityFilteringGroups.DenyPrefix` | `DENY_` | préfixe du groupe dont les membres ne l'appliquent jamais |

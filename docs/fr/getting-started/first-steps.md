@@ -90,9 +90,9 @@ l'arborescence, et son info-bulle donne le dossier d'où viennent les fichiers A
 ![Les détails d'une GPO](../assets/screenshots/02-gpo-details.fr.png)
 
 - **À gauche** : le domaine, ses OU avec leurs liens de GPO (par ordre de lien),
-  **Group Policy Objects**, et **Deleted GPOs** (la corbeille, tirée des sauvegardes).
-- **À droite** : les détails de la sélection, et pour une GPO ses onglets **Settings** et
-  **History**.
+  **Objets de stratégie de groupe**, et **GPO supprimés** (la corbeille, tirée des sauvegardes).
+- **À droite** : les détails de la sélection, et pour une GPO ses onglets **Paramètres** et
+  **Historique**.
 - **Clic droit** : ce que vous pouvez faire à cet endroit, comme dans GPMC (créer et lier, lier une
   GPO existante, modifier, supprimer un lien, supprimer, restaurer, approuver…). Seul ce que votre
   compte a le droit de faire est proposé.

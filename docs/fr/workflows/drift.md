@@ -5,9 +5,9 @@ changement et l'outil utilisé.
 
 ## 1. Approuver une version
 
-Une fois une GPO relue, étiquetez sa sauvegarde comme approuvée : onglet **History** >
-sélectionnez la sauvegarde > cochez **Approved version** > **Save notes** ; ou au moment de la
-sauvegarde :
+Une fois une GPO relue, étiquetez sa sauvegarde comme approuvée : onglet **Historique** >
+sélectionnez la sauvegarde > cochez **Version Approved** > **Enregistrer les notes** ; ou au moment de
+la sauvegarde :
 
 ```powershell
 Backup-PSGPO -Path /srv/gpo-backups -Name 'C - Servers - Security Baseline' -Comment "Relue avec l'équipe sécurité" -Approve
@@ -21,7 +21,7 @@ Au-dessus de la frise de la GPO, la console la compare à sa version approuvée 
 
 - en vert : **la GPO est sa version approuvée** ;
 - en orange : **elle a changé depuis sa version approuvée** (`+ajoutés ~modifiés -retirés`), et
-  **Show the changes** les liste, paramètre par paramètre.
+  **Voir les modifications** les liste, paramètre par paramètre.
 
 ## 3. Vérifier toutes les GPO à intervalles réguliers
 

@@ -632,9 +632,9 @@ pwsh -Command "& ./CI/Invoke-Tests.ps1 -Path CI/tests/PSGPOTools.Hardening.tests
 
 La même revue les a trouvées, elles ne sont pas encore corrigées :
 
-- pendant l'attente, le créateur est propriétaire de sa GPO, et peut rendre « Apply Group Policy »
-  avec un autre outil : la console le dit en rouge, et l'approbation le retire, mais ne l'empêche
-  pas (une ACE pour OWNER RIGHTS le ferait ; le support de Samba est à vérifier d'abord) ;
+- pendant l'attente, le créateur est propriétaire de sa GPO, et peut rendre « Appliquer la stratégie de
+  groupe » avec un autre outil : la console le dit en rouge, et l'approbation le retire, mais ne
+  l'empêche pas (une ACE pour OWNER RIGHTS le ferait ; le support de Samba est à vérifier d'abord) ;
 - les créateurs qui gardent la modification d'une GPO approuvée (`EditSettings`) la changent sans
   nouvelle approbation : la dérive montre chaque changement ;
 - sous Samba, le propriétaire d'un fichier du journal d'audit central peut encore y écrire avec un
