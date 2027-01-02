@@ -146,8 +146,8 @@ Get-PSGPOPolicy -Scope Machine | Where-Object DisplayName -Like '*biometrics*' |
 
 | Command | Does |
 |---|---|
-| [`Get-HMADForm`](commands/get-hmadform.md) `[-Name] [-Directory\|-Path]` | the forms [Forms.json](../features/forms.md) can change, and their fields |
-| [`Export-HMADForm`](commands/export-hmadform.md) `-Path -Name\|-Directory [-Force]` | writes a Forms.json to start from, or the one the domain has |
+| [`Get-HMADForm`](commands/get-hmadform.md) `[-Name] [-Directory\|-Path]` | the forms [Forms.json](../features/forms.md) can change, their tabs and their fields |
+| [`Export-HMADForm`](commands/export-hmadform.md) `-Path [-Name]\|-Directory [-Force]` | writes a Forms.json to start from, every form of HMAD or those of `-Name`, or the one the domain has |
 | [`Test-HMADForm`](commands/test-hmadform.md) `-Path [-Directory]` | checks a Forms.json, its attributes against the schema of the forest too |
 | [`Import-HMADForm`](commands/import-hmadform.md) `-Path -Directory` | gives the forms of a file to the domain |
 | [`Remove-HMADForm`](commands/remove-hmadform.md) `-Directory` | removes the forms of the domain: they are those of HMAD again |

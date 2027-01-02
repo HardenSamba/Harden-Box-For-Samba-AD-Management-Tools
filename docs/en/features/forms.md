@@ -1,8 +1,8 @@
 # Forms of the domain
 
 The forms of HMAD can be changed for a domain, without changing its code: one JSON file says which
-fields a form has, what they are called, which are required, read only or hidden, and which are chosen
-in a list. A list, a value, and whether a field is shown or read only, can be calculated by a
+fields a form has, what they are called, the tab each is on, which are required, read only or hidden, and
+which are chosen in a list. A list, a value, and whether a field is shown or read only, can be calculated by a
 PowerShell command that knows what the form holds.
 
 ```text
@@ -30,7 +30,7 @@ Start-HMAD -View Users -FormPath ./Forms.json
 Import-HMADForm -Path ./Forms.json -Directory (Get-OADUCDirectory)
 ```
 
-`Export-HMADForm -Directory` saves the file the domain has, `Remove-HMADForm` removes it: the forms are
+Without `-Name`, `Export-HMADForm` writes [every form of HMAD](#the-file-to-start-from). `Export-HMADForm -Directory` saves the file the domain has, `Remove-HMADForm` removes it: the forms are
 those of HMAD again. A console that is open uses a new file of the domain after **F5**.
 
 ## An example
@@ -65,7 +65,7 @@ those of HMAD again. A console that is open uses a new file of the domain after 
     },
     "UserProperties": {
       "fields": [
-        { "attribute": "employeeID", "label": "Employee number", "page": "Organization", "readOnly": true }
+        { "attribute": "employeeID", "label": "Employee number", "tab": "Organization", "readOnly": true }
       ]
     }
   }
@@ -86,9 +86,7 @@ An **attribute the form does not have is added** to it, by its LDAP name, in the
 user, a group, a computer, a contact or an organizational unit (`NewUser`, `UserProperties`...). The schema of the
 forest says what it is: a text, several values (one a line), an object of the directory, yes or no (`TRUE` or `FALSE`). It
 is written with the object, in the same change, and is in the audit log. Added attributes come after the
-fields of the form, in the order of the file; `page` chooses their page in the properties of an
-object (**General** by default; a new name makes a page). The names of the pages are those of the interface in
-English.
+fields of the form, in the order of the file, on the tab **General** or on the one `tab` gives.
 
 | Key of a field | Value | Does |
 |---|---|---|
@@ -100,11 +98,64 @@ English.
 | `default` | a value, or a command | its value when the form opens |
 | `list` | values, or a command | a drop-down list |
 | `recalculate` | `true`, `false` | whether a change of this field runs the commands of the others again |
-| `page` | a name | the page of an attribute added to the properties |
+| `tab` | a name | [the tab](#tabs) the field is on, one of the form or a new one |
 
 A default does not take the place of what you chose to open the form: the name and the addresses of the lease
 of **Add to Reservation**, the Starter GPO of **New GPO from Starter GPO**, the type of **New Host**, the groups
 a GPO to approve has already.
+
+## Tabs
+
+The windows show their fields on tabs, as the consoles of Microsoft do. `tab`, in a field, puts it on another tab: any
+field of any form, one of HMAD or an attribute you add. `tabs`, in a form, gives the order of its tabs and their names.
+
+```json
+{
+  "version": 1,
+  "forms": {
+    "NewUser": {
+      // In this order; the window opens on the first one
+      "tabs": [
+        { "tab": "General" },
+        { "tab": "Contact", "label": { "en": "Contact", "fr": "Coordonnées" } },
+        { "tab": "Account", "label": { "en": "Password", "fr": "Mot de passe" } }
+      ],
+      "fields": [
+        // A field of the window, on another of its tabs
+        { "field": "accountDisabled", "tab": "General" },
+
+        // Two attributes added on a new tab
+        { "attribute": "mail", "label": "E-mail", "tab": "Contact" },
+        { "attribute": "telephoneNumber", "label": { "en": "Telephone", "fr": "Téléphone" }, "tab": "Contact", "required": true }
+      ]
+    },
+    "UserProperties": {
+      "tabs": [ { "tab": "General" }, { "tab": "Contact", "label": { "en": "Contact", "fr": "Coordonnées" } }, { "tab": "Account" } ],
+      "fields": [
+        // The same two, which the properties have on General
+        { "attribute": "mail", "tab": "Contact" },
+        { "attribute": "telephoneNumber", "tab": "Contact" }
+      ]
+    }
+  }
+}
+```
+
+- **The name of a tab is the English one**, in capitals or not, whatever the language of the interface:
+  `(Get-HMADForm -Name NewUser).Tabs` gives those of a form, and the `Tab` of each of its `Fields` the one it is on. A name the
+  form does not have makes a tab.
+- A field goes with its label and what it is used with (the second box of a password and its buttons), after the fields the tab
+  has, in the order of the file.
+- What HMAD hides or disables stays so on another tab: the priority of a mail server is shown for an MX record only.
+- A tab that has nothing left to show is hidden. A window that asks one question has no tab; it gets some once a field goes to
+  one, and the rest is on **General**.
+- `tabs` alone is enough, without `fields`. The tabs it does not name come after the others, in the order of HMAD. A tab that
+  neither the form nor one of its fields has is an error.
+- Some tabs hold something else than fields: the permissions (`Security`), the groups of an account (`Member Of`), its
+  attributes (`Attributes`)... No field goes there. `tabs` can order and name them.
+- OK shows the tab of the field it refuses.
+
+`page`, the name of this key in 1.0.0-preview4, is read as `tab`.
 
 ## Commands
 
@@ -263,6 +314,25 @@ cannot be emptied.
 - **`Forms.json` helps to fill the forms, it is not a security control.** The commands (`New-ADUser`, `Set-ADUser`...),
   the Attribute Editor and the other tools of the domain do not read it. The windows the AD editor opens do: a new object,
   its new name, its properties. The rights of the directory decide what an account may write.
+
+## The file to start from
+
+```powershell
+Export-HMADForm -Path ./Forms.json
+```
+
+It has every form of HMAD: its tabs in their order, each of its fields with its tab and its label in English and in French,
+`visible`, `readOnly` and `required`. HMAD has the same file, `HMAD/Resources/Forms.default.json`.
+
+**It changes nothing as it is.** What is written as HMAD has it (a label, a tab, an order) counts as not written. So
+change what you want, and remove the rest: a next version of HMAD can name a field better, or move it, and your file would
+then keep it as it was.
+
+Two things are not in it:
+
+- `required`, for a field the form cannot do without (the name of a group, the addresses of a DHCP scope): HMAD asks for it
+  whatever the file says;
+- `label`, for the few fields whose name follows what is chosen, such as the data of a DNS record.
 
 ## When the file is wrong
 

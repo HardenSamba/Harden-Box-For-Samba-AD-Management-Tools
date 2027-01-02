@@ -7,13 +7,13 @@ _The help of the command, as `Get-Help Export-HMADForm -Full` gives it._
 ## Syntax
 
 ```powershell
-Export-HMADForm [-Path] <string> -Name <string[]> [-Force] [-WhatIf] [-Confirm] [<CommonParameters>]
+Export-HMADForm [-Path] <string> [-Name <string[]>] [-Force] [-WhatIf] [-Confirm] [<CommonParameters>]
 Export-HMADForm [-Path] <string> -Directory <OADUCDirectory> [-Force] [-WhatIf] [-Confirm] [<CommonParameters>]
 ```
 
 ## Description
 
-With -Name, a file to start from: each form with every field it has, its label in each language of the interface, visible, not read only and not required. Change what you want and remove the rest: a field that is not in the file stays as HMAD makes it.
+Without -Directory, a file to start from: every form, or those of -Name, as HMAD makes it. Its tabs in their order, with their name in each language of the interface; each of its fields, with its tab, its label in each language, visible, not read only and not required. A field the window requires itself has no "required", and one whose label the window writes by what is chosen has no label. Such a file changes nothing: change what you want and remove the rest, what is not in the file stays as HMAD makes it.
 
 With -Directory, the Forms.json the domain has now, as it is.
 
@@ -31,11 +31,11 @@ The file to write.
 
 ### -Name
 
-The names of the forms; * and ? make a pattern (Get-HMADForm gives them).
+The names of the forms; * and ? make a pattern (Get-HMADForm gives them). Every form by default.
 
 | Type | Required | Position | Default value | Accepts pipeline input |
 |---|---|---|---|---|
-| `String[]` | Yes | Named | None | No |
+| `String[]` | No | Named | `*` | No |
 
 ### -Directory
 
@@ -70,10 +70,18 @@ Replaces a file that exists.
 ### Example 1
 
 ```powershell
+Export-HMADForm -Path ./Forms.default.json
+```
+
+Every form of HMAD as it is.
+
+### Example 2
+
+```powershell
 Export-HMADForm -Name NewUser, UserProperties -Path ./Forms.json
 ```
 
-### Example 2
+### Example 3
 
 ```powershell
 Export-HMADForm -Directory (Get-OADUCDirectory) -Path ./Forms.json -Force
