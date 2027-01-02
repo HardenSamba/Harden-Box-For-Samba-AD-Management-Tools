@@ -5,7 +5,10 @@
 
         { "version": 1,
           "forms": {
-            "NewUser": { "fields": [
+            "NewUser": {
+              "tabs": [ { "tab": "Account", "label": { "en": "Logon", "fr": "Connexion" } }, { "tab": "General" } ],
+              "fields": [
+                { "attribute": "userPrincipalName", "tab": "Account" },
                 { "attribute": "l", "label": "Site", "required": true, "list": [ "Paris", "Lyon" ], "recalculate": true },
                 { "attribute": "department", "label": { "en": "Department", "fr": "Service" },
                   "list": { "command": "Get-MyDepartment -Site $Request.l" } },
@@ -35,8 +38,9 @@ $script:HMADFormPath = ''
 $script:HMADFormSchemaUri = 'https://raw.githubusercontent.com/HardenSamba/Harden-Box-For-Samba-AD-Management-Tools/master/HMAD/Resources/Forms.schema.json'
 $script:HMADFormKey = @{
     File = @('$schema', 'version', 'forms')
-    Form = @('fields')
-    Field = @('attribute', 'field', 'label', 'visible', 'readOnly', 'required', 'default', 'list', 'recalculate', 'page')
+    Form = @('tabs', 'fields')
+    Tab = @('tab', 'label')
+    Field = @('attribute', 'field', 'label', 'tab', 'visible', 'readOnly', 'required', 'default', 'list', 'recalculate', 'page')
     Command = @('command', 'timeout', 'dependsOn')
     List = @('values', 'command', 'timeout', 'dependsOn')
     Value = @('value', 'label')
@@ -62,8 +66,11 @@ function ConvertFrom-HMADFormElement {
         'Object' {
             $table = [System.Collections.Specialized.OrderedDictionary]::new([System.StringComparer]::Ordinal)
             foreach ($property in $Element.EnumerateObject()) {
-                if ($table.Contains($property.Name)) { throw "the key '$($property.Name)' is twice in the same object." }
-                $table[$property.Name] = ConvertFrom-HMADFormElement -Element $property.Value
+                $name = $property.Name
+                if ($table.Contains($name)) { throw "the key '$name' is twice in the same object." }
+                # The texts here: nearly all a file of every form has, read while a window opens.
+                $value = $property.Value
+                $table[$name] = if ($value.ValueKind -eq [System.Text.Json.JsonValueKind]::String) { $value.GetString() } else { ConvertFrom-HMADFormElement -Element $value }
             }
             return $table
         }
@@ -117,7 +124,7 @@ function Get-HMADFormLabel {
             $label[$language] = $Value[$language].Trim()
         }
     } else { throw "$What must be a text, or a text by language ({ `"en`": `"...`", `"fr`": `"...`" })." }
-    if (@($label.Values | Where-Object { -not $_ }).Count) { throw "$What is empty." }
+    foreach ($text in $label.Values) { if (-not $text) { throw "$What is empty." } }
     $label
 }
 
@@ -266,6 +273,194 @@ function ConvertTo-HMADFormState {
     @{ Value = $true; Rule = ConvertTo-HMADFormCommand -Table $table -What $What }
 }
 
+# The tab a field of the JSON goes to, as it is written: 'tab', or 'page', its name in the preview 4; '' when it says
+# none.
+function Get-HMADFormWantedTab {
+    [CmdletBinding()]
+    [OutputType([string])]
+    param([Parameter(Mandatory)] [hashtable]$Table, [Parameter(Mandatory)] [string]$What, [Parameter(Mandatory)] [hashtable]$Form)
+
+    $names = @(foreach ($key in 'tab', 'page') {
+            if (-not $Table.ContainsKey($key)) { continue }
+            if ($Table[$key] -isnot [string] -or -not $Table[$key].Trim()) { throw "$What has a '$key' that is not the name of a tab: it must be a text." }
+            $Table[$key].Trim()
+        })
+    if (-not $names.Count) { return '' }
+    if ($names[0] -ne $names[-1]) { throw "$What has the 'tab' '$($names[0])' and the 'page' '$($names[-1])': 'page' is the older name of 'tab', write 'tab' only." }
+    $name = $names[0]
+    if ($name -eq 'Attribute Editor') { $name = 'Attributes' }
+    $known = $null
+    foreach ($tab in $Form.Tabs) { if ($tab.Name -eq $name) { $known = $tab } }
+    if ($known -and $known.IsReserved) { throw "$What cannot go to the tab '$name', which has no field: 'tabs' can only order it and name it." }
+    # Nor can a tab be made with the name of one that shows something else: every one of the properties, and the permissions.
+    if (-not $known -and ($name -eq 'Security' -or ($Form.Mode -eq 'Edit' -and $Form.Class -and $name -in $script:HMADFormReservedTab))) { throw "$What cannot go to a tab '$name': HMAD keeps this name for a tab that has no field." }
+    $name
+}
+
+# The tabs of a form in the JSON, in their order: Name (as it is written), Label (by language; $null without one).
+function ConvertTo-HMADFormTabChange {
+    [CmdletBinding()]
+    [OutputType([System.Collections.Specialized.OrderedDictionary])]
+    param([AllowNull()] $Data, [Parameter(Mandatory)] [hashtable]$Form)
+
+    if ($Data -is [string] -or $Data -isnot [System.Collections.IList]) { throw "'tabs' of $($Form.Name) must be an array, a tab by its name in the order of the window: [ { `"tab`": `"General`" }, { `"tab`": `"...`" } ]." }
+    $tabs = [System.Collections.Specialized.OrderedDictionary]::new([System.StringComparer]::OrdinalIgnoreCase)
+    foreach ($entry in $Data) {
+        $table = Get-HMADFormTable -Data $entry -What "A tab of $($Form.Name)" -Key $script:HMADFormKey.Tab
+        if ($table.tab -isnot [string] -or -not $table.tab.Trim()) { throw "A tab of $($Form.Name) has no name: write { `"tab`": `"General`" }." }
+        $name = $table.tab.Trim()
+        if ($name -eq 'Attribute Editor' -and @($Form.Tabs | Where-Object { $_.Name -eq 'Attributes' }).Count) { $name = 'Attributes' }
+        if ($tabs.Contains($name)) { throw "The tab '$name' is twice in the tabs of $($Form.Name)." }
+        $tabs[$name] = @{ Name = $name; Label = $(if ($table.ContainsKey('label')) { Get-HMADFormLabel -Value $table.label -What "The label of the tab '$name' of $($Form.Name)" }) }
+    }
+    $tabs
+}
+
+# The tabs of a form and those of its fields named in one way: as HMAD does, else as 'tabs' does, else as the first field
+# that goes there. A field that goes to the tab it is on goes nowhere. Gives the tabs of 'tabs', checked.
+function Resolve-HMADFormTab {
+    [CmdletBinding()]
+    [OutputType([System.Collections.Specialized.OrderedDictionary])]
+    param([Parameter(Mandatory)] [hashtable]$Form, [Parameter(Mandatory)] [AllowEmptyCollection()] [System.Collections.Specialized.OrderedDictionary]$Tabs, [Parameter(Mandatory)] [AllowEmptyCollection()] [System.Collections.Specialized.OrderedDictionary]$Fields)
+
+    # A window of one question has no tab: what it has is on General once a field goes to another one.
+    $known = @(if ($Form.Tabs.Count) { $Form.Tabs.Name } else { 'General' })
+    $used = @($Fields.Values | ForEach-Object { $_.Tab } | Where-Object { $_ })
+    $names = [hashtable]::new([System.StringComparer]::OrdinalIgnoreCase)
+    foreach ($name in $known + @($Tabs.Keys) + $used) { if (-not $names.ContainsKey($name)) { $names[$name] = $name } }
+    foreach ($name in $Tabs.Keys) {
+        if ($name -notin $known -and $name -notin $used) {
+            $all = @($known) + @($used | ForEach-Object { $names[$_] } | Select-Object -Unique | Where-Object { $_ -notin $known })
+            throw "$($Form.Name) has no tab '$name': it has $($all -join ', '). A field that says `"tab`": `"$name`" makes it."
+        }
+    }
+    foreach ($change in $Fields.Values) {
+        if (-not $change.Tab) { continue }
+        $change.Tab = $names[$change.Tab]
+        $own = if (-not $change.IsAdded) { $Form.Index[$change.Name].Page }
+        if ($change.Tab -eq $(if ($own) { $own } else { 'General' })) { $change.Tab = '' }
+    }
+    $result = [System.Collections.Specialized.OrderedDictionary]::new([System.StringComparer]::OrdinalIgnoreCase)
+    foreach ($tab in $Tabs.Values) { $result[$names[$tab.Name]] = @{ Name = $names[$tab.Name]; Label = $tab.Label } }
+    $result
+}
+
+# ---- What is as HMAD has it ----------------------------------------------------------------------
+
+# The label of Forms.json that is the one of HMAD changes nothing, as if it was not written: $Own, in the language of the
+# interface; $English, which a text for every language, or the one of a language Forms.json does not have, is compared with.
+function Test-HMADFormOwnLabel {
+    [CmdletBinding()]
+    [OutputType([bool])]
+    param([AllowNull()] [hashtable]$Label, [AllowEmptyString()] [string]$Own, [AllowEmptyString()] [string]$English)
+
+    if (-not $Label) { return $true }
+    $bare = { param([string]$Text) ($Text -replace '\s*\*\s*$', '' -replace '\s?:\s*$', '').Trim() }
+    $text = & $bare (Select-HMADFormLabel -Label $Label)
+    if ($text -ceq (& $bare $Own)) { return $true }
+    $language = "$script:PSGPOLanguage"
+    $said = $language -notlike 'en*' -and ($Label.ContainsKey($language) -or $Label.ContainsKey($language.Split('-')[0]))
+    -not $said -and $text -ceq (& $bare $English)
+}
+
+# A field of Forms.json changes something of the form: $Field, the one of the catalog ($null: an attribute added).
+function Test-HMADFormFieldChange {
+    [CmdletBinding()]
+    [OutputType([bool])]
+    param([Parameter(Mandatory)] [hashtable]$Change, [AllowNull()] [hashtable]$Field, [Parameter(Mandatory)] [hashtable]$Form)
+
+    if ($Change.IsAdded -or $Change.Tab -or -not $Change.Visible -or $Change.ReadOnly -or $Change.Required -or $Change.Rules.Count -or $Change.List -or $null -ne $Change.Default -or $null -ne $Change.Recalculate) { return $true }
+    Test-HMADFormFieldLabel -Change $Change -Field $Field -Form $Form
+}
+
+# It gives the field another label than the one of HMAD.
+function Test-HMADFormFieldLabel {
+    [CmdletBinding()]
+    [OutputType([bool])]
+    param([Parameter(Mandatory)] [hashtable]$Change, [AllowNull()] [hashtable]$Field, [Parameter(Mandatory)] [hashtable]$Form)
+
+    if (-not $Change.Label) { return $false }
+    # One that the window does not write is added, whatever its text.
+    if (-not $Field -or $Field.NoLabel -or -not $Field.Label) { return $true }
+    -not (Test-HMADFormOwnLabel -Label $Change.Label -Own (Get-HMADFormSpecLabel -Label $Field.Label -Form $Form) -English $Field.Label)
+}
+
+# The names of the tabs of a form: those it has, with those the fields of Forms.json make, in the order of the window; a tab
+# made comes before those that have no field (the members, the permissions), or before Common, which ends the dialogs of GPMC.
+# $Name: those the window has now, when it does not have them all.
+function Get-HMADFormTabOrder {
+    [CmdletBinding()]
+    [OutputType([string[]])]
+    param([Parameter(Mandatory)] [hashtable]$Form, [Parameter(Mandatory)] [hashtable]$Layout, [AllowEmptyCollection()] [string[]]$Name)
+
+    $names = [System.Collections.Generic.List[string]]::new()
+    foreach ($each in $(if ($Name) { $Name } elseif ($Form.Tabs.Count) { $Form.Tabs.Name } else { 'General' })) { $names.Add($each) }
+    foreach ($made in @($Layout.Fields.Values | ForEach-Object { $_.Tab } | Where-Object { $_ })) {
+        if ($names.Contains($made)) { continue }
+        $names.Insert((Get-HMADFormTabPlace -Form $Form -Name $names), $made)
+    }
+    $first = @($Layout.Tabs.Keys | Where-Object { $_ -in $names })
+    , [string[]]@($first + @($names | Where-Object { $_ -notin $first }))
+}
+
+# Where a tab that is made goes among $Name.
+function Get-HMADFormTabPlace {
+    [CmdletBinding()]
+    [OutputType([int])]
+    param([Parameter(Mandatory)] [hashtable]$Form, [Parameter(Mandatory)] [AllowEmptyCollection()] [string[]]$Name)
+
+    $last = @($Form.Tabs | Where-Object { $_.IsReserved -or ($Form.Part -eq 'GroupPolicy' -and $_.Name -eq 'Common') } | ForEach-Object { $_.Name })
+    for ($i = 0; $i -lt $Name.Count; $i++) { if ($Name[$i] -in $last) { return $i } }
+    $Name.Count
+}
+
+# What Forms.json changes of a form in the language of the interface ($Layout: Fields, Tabs): what is written as HMAD has it is
+# left out. $null when nothing is left: the form is the one of HMAD.
+function Select-HMADFormChange {
+    [CmdletBinding()]
+    [OutputType([hashtable])]
+    param([Parameter(Mandatory)] [hashtable]$Form, [Parameter(Mandatory)] [hashtable]$Layout)
+
+    $fields = [System.Collections.Specialized.OrderedDictionary]::new([System.StringComparer]::OrdinalIgnoreCase)
+    foreach ($change in $Layout.Fields.Values) {
+        $field = $Form.Index[$change.Name]
+        if (-not (Test-HMADFormFieldChange -Change $change -Field $field -Form $Form)) { continue }
+        # Changed otherwise: its label stays the one the window writes.
+        if ($change.Label -and -not (Test-HMADFormFieldLabel -Change $change -Field $field -Form $Form)) { $change = $change.Clone(); $change.Label = $null }
+        $fields[$change.Name] = $change
+    }
+    $moved = @($fields.Values | Where-Object { $_.Tab }).Count
+    $tabs = [System.Collections.Specialized.OrderedDictionary]::new([System.StringComparer]::OrdinalIgnoreCase)
+    $named = $false
+    # A window of one question has no tab, unless a field goes to one.
+    if ($Form.Tabs.Count -or $moved) {
+        foreach ($tab in $Layout.Tabs.Values) {
+            $own = @($Form.Tabs | Where-Object { $_.Name -eq $tab.Name })[0]
+            $label = if (-not (Test-HMADFormOwnLabel -Label $tab.Label -Own (Get-HMADFormTabText -Name $tab.Name) -English $(if ($own) { $own.Label } else { $tab.Name }))) { $tab.Label }
+            if ($label) { $named = $true }
+            $tabs[$tab.Name] = @{ Name = $tab.Name; Label = $label }
+        }
+    }
+    $order = Get-HMADFormTabOrder -Form $Form -Layout @{ Fields = $fields; Tabs = $tabs }
+    $before = Get-HMADFormTabOrder -Form $Form -Layout @{ Fields = $fields; Tabs = @{} }
+    if (-not $fields.Count -and -not $named -and ($order -join "`n") -ceq ($before -join "`n")) { return }
+    @{ Name = $Layout.Name; Fields = $fields; Tabs = $tabs }
+}
+
+# Runs a command with the interface in another language, then puts back the one it had.
+function Invoke-HMADFormLanguage {
+    [CmdletBinding()]
+    param([Parameter(Mandatory)] [string]$Language, [Parameter(Mandatory)] [scriptblock]$Command)
+
+    $before = @($script:PSGPOLanguage, $script:PSGPOTexts, $script:OADUCLanguage, $script:OADUCTexts)
+    try {
+        $null = Set-OADUCLanguage -Language $Language
+        & $Command
+    } finally { $script:PSGPOLanguage, $script:PSGPOTexts, $script:OADUCLanguage, $script:OADUCTexts = $before }
+}
+
+# ---- The fields and the tabs ---------------------------------------------------------------------
+
 # A field of Forms.json checked with the one of the catalog ($Known; $null: an attribute added):
 # what it changes. Throws what is wrong.
 function ConvertTo-HMADFormFieldChange {
@@ -280,7 +475,7 @@ function ConvertTo-HMADFormFieldChange {
     if ($name -isnot [string] -or -not $name.Trim()) { throw "A field of $($Form.Name) has no name." }
     $name = $name.Trim()
     $what = "The field '$name' of $($Form.Name)"
-    $known = @($Form.Fields | Where-Object { $_.Name -eq $name })[0]
+    $known = $Form.Index[$name]
     # One the form has: by 'field' or by 'attribute', whatever it is.
     if ($known) { $isAttribute = $known.IsAttribute }
     if (-not $known) {
@@ -296,7 +491,7 @@ function ConvertTo-HMADFormFieldChange {
     $of = $what.Substring(0, 1).ToLowerInvariant() + $what.Substring(1)
     $change = @{
         Name = $(if ($known) { $known.Name } else { $name }); IsAttribute = $isAttribute; IsAdded = -not $known; Kind = $kind; Label = $null; Visible = $true; ReadOnly = $false; Required = $false
-        Default = $null; List = $null; Recalculate = $null; Page = ''; Rules = [ordered]@{}
+        Default = $null; List = $null; Recalculate = $null; Tab = Get-HMADFormWantedTab -Table $table -What $what -Form $Form; Rules = [ordered]@{}
     }
     if ($table.ContainsKey('label')) { $change.Label = Get-HMADFormLabel -Value $table.label -What "The label of $of" }
     foreach ($key in 'visible', 'readOnly') {
@@ -311,12 +506,6 @@ function ConvertTo-HMADFormFieldChange {
     if ($table.ContainsKey('recalculate')) {
         $change.Recalculate = Get-HMADFormFlag -Value $table.recalculate -What "'recalculate' of $of"
         if ($change.Recalculate -and $kind -in 'Password', 'Other') { throw "$what cannot calculate the others again: the commands do not get its value." }
-    }
-    if ($table.ContainsKey('page')) {
-        if (-not $change.IsAdded -or $Form.Mode -ne 'Edit') { throw "$what has a 'page', which is for an attribute added to the properties of an object." }
-        if ($table.page -isnot [string] -or -not $table.page.Trim()) { throw "'page' of $of must be a text." }
-        $change.Page = $table.page.Trim()
-        if ($change.Page -in 'Attributes', 'Object', 'Members', 'Member Of', 'LAPS', 'Security', 'Delegation', 'Direct reports') { throw "$what cannot be on the page $($change.Page)." }
     }
     if ($table.ContainsKey('list')) {
         if ($kind -in 'Check', 'Password', 'Other', 'Date', 'Values') { throw "$what cannot have a list." }
@@ -377,7 +566,7 @@ function ConvertTo-HMADFormFieldChange {
     $change
 }
 
-# Forms.json read: Forms (by name: Name, Fields, by name), Problems (by form, its first problem),
+# Forms.json read: Forms (by name: Name, Fields, by name, Tabs, by name in their order), Problems (by form, its first problem),
 # Problem (why nothing of the file is used).
 function ConvertFrom-HMADFormJson {
     [CmdletBinding()]
@@ -403,7 +592,7 @@ function ConvertFrom-HMADFormJson {
             $form = $catalog[$name]
             if ($result.Forms.Contains($name) -or $result.Problems.Contains($name)) { throw "The form '$name' is twice in Forms.json." }
             $table = Get-HMADFormTable -Data $file.forms[$name] -What "The form $($form.Name)" -Key $script:HMADFormKey.Form
-            if ($table.fields -isnot [System.Collections.IList]) { throw "The form $($form.Name) has no fields: write `"fields`": [ ... ]." }
+            if (($table.ContainsKey('fields') -or -not $table.ContainsKey('tabs')) -and $table.fields -isnot [System.Collections.IList]) { throw "The form $($form.Name) has no fields: write `"fields`": [ ... ], or the order of its tabs, `"tabs`": [ ... ]." }
             $fields = [System.Collections.Specialized.OrderedDictionary]::new([System.StringComparer]::OrdinalIgnoreCase)
             foreach ($entry in $table.fields) {
                 $change = ConvertTo-HMADFormFieldChange -Data $entry -Form $form
@@ -412,17 +601,19 @@ function ConvertFrom-HMADFormJson {
             }
             # The fields a command says it depends on: those of the form.
             foreach ($change in $fields.Values) {
+                if (-not $change.Rules.Count -and -not $change.List) { continue }
                 $commands = @($change.Rules.Values) + @($change.List) | Where-Object { $_ -and $_.Command }
                 # A name $Request has of its own hides the field of that name: $Request.Action is the one of the form,
                 # $Request.action was meant to be the field.
                 foreach ($direct in @($commands | ForEach-Object { $_.Direct } | Where-Object { $_ -in $script:HMADFormReservedName -and $_ -cnotin $script:HMADFormReservedName } | Select-Object -Unique)) {
-                    if (@($form.Fields | Where-Object { $_.Name -eq $direct }).Count) { throw "A command of '$($change.Name)' of $($form.Name) reads `$Request.$direct, which is not the field '$direct' of this form: write `$Request.Values.$direct." }
+                    if ($form.Index.ContainsKey($direct)) { throw "A command of '$($change.Name)' of $($form.Name) reads `$Request.$direct, which is not the field '$direct' of this form: write `$Request.Values.$direct." }
                 }
                 foreach ($other in @($commands | ForEach-Object { $_.Declared } | Where-Object { $_ })) {
-                    if (-not $fields.Contains($other) -and -not @($form.Fields | Where-Object { $_.Name -eq $other }).Count) { throw "'dependsOn' of '$($change.Name)' of $($form.Name) names '$other', which the form does not have." }
+                    if (-not $fields.Contains($other) -and -not $form.Index.ContainsKey($other)) { throw "'dependsOn' of '$($change.Name)' of $($form.Name) names '$other', which the form does not have." }
                 }
             }
-            $result.Forms[$form.Name] = @{ Name = $form.Name; Fields = $fields }
+            $tabs = ConvertTo-HMADFormTabChange -Data $(if ($table.ContainsKey('tabs')) { , $table.tabs } else { , @() }) -Form $form
+            $result.Forms[$form.Name] = @{ Name = $form.Name; Fields = $fields; Tabs = Resolve-HMADFormTab -Form $form -Tabs $tabs -Fields $fields }
         } catch {
             $key = if ($catalog.Contains($name)) { $catalog[$name].Name } else { "$name" }
             $null = $result.Forms.Remove($key)

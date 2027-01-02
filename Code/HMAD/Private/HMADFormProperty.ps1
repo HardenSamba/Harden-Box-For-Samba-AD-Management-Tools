@@ -1,7 +1,8 @@
 <#
     Forms.json applied to the properties of an object (New-OADUCPropertiesWindow), a window made from
-    its pages: the attributes the domain adds are fields of a page before the window is made, and the
-    controls of the window are given to Initialize-HMADForm by field.
+    its pages: the attributes the domain adds are fields of a page before the window is made, the fields it
+    moves are on their page, the pages in their order, and the controls of the window are given to
+    Initialize-HMADForm by field.
 #>
 
 # The form of the properties of an object, from its class; '' for a class without one.
@@ -14,8 +15,9 @@ function Get-HMADFormPropertyName {
     if ($names.ContainsKey($Sheet.ObjectClass)) { $names[$Sheet.ObjectClass] } else { '' }
 }
 
-# Adds to the pages of $Sheet the attributes the domain adds to its form, with the values the object
-# has: on the page Forms.json names (a new one when the object has no such page), else on General.
+# The pages of $Sheet as the domain wants them: the fields Forms.json puts on another one (a new one when the object has no
+# such page), the attributes it adds, with the values the object has, in the order of Forms.json, then the pages in their
+# order. A page whose every field has left is not shown.
 function Add-HMADFormPropertyField {
     [CmdletBinding()]
     param([Parameter(Mandatory)] [OADUCPropertySheet]$Sheet, [AllowNull()] [OADUCDirectory]$Directory)
@@ -24,31 +26,59 @@ function Add-HMADFormPropertyField {
     if (-not $Directory -or -not $name) { return }
     $state = Get-HMADFormState -Directory $Directory
     if (-not $state.Forms.Contains($name)) { return }
-    $added = @($state.Forms[$name].Fields.Values | Where-Object { $_.IsAdded })
-    if (-not $added.Count) { return }
+    $spec = (Get-HMADFormCatalog)[$name]
+    $layout = Select-HMADFormChange -Form $spec -Layout $state.Forms[$name]
+    if (-not $layout) { return }
+    $added = @($layout.Fields.Values | Where-Object { $_.IsAdded })
     $schema = [hashtable]::new([System.StringComparer]::OrdinalIgnoreCase)
     # What is wrong is said by Initialize-HMADForm, in the window.
-    try { foreach ($each in @(Get-HMADActiveDirectorySchema -Directory $Directory -Name ([string[]]@($added.Name)))) { $schema[$each.Name] = $each } } catch { Write-Verbose $_.Exception.Message }
-    foreach ($change in $added) {
-        $known = $schema[$change.Name]
-        if (-not $known -or $known.SystemOnly -or (Test-OADUCBinaryAttributeSyntax -Schema $known)) { continue }
-        $values = [string[]]@(if ($Sheet.Attributes.ContainsKey($known.Name)) { $Sheet.Attributes[$known.Name] | ForEach-Object { "$_" } })
-        $kind = Get-HMADFormAttributeKind -Schema $known -HasList:([bool]$change.List) -Count $values.Count
-        $field = [OADUCPropertyField]@{
-            Label = $known.Name; Attribute = $known.Name; Kind = $kind; Raw = $(if ($values.Count) { $values[0] } else { '' })
-            Value = $(if ($kind -eq 'Values') { $values -join [Environment]::NewLine } elseif (-not $values.Count) { '' } elseif ($kind -eq 'Reference') { [OADUCDirectory]::GetRdnValue($values[0]) } else { $values[0] })
-        }
-        $wanted = if ($change.Page) { $change.Page } else { 'General' }
+    if ($added.Count) { try { foreach ($each in @(Get-HMADActiveDirectorySchema -Directory $Directory -Name ([string[]]@($added.Name)))) { $schema[$each.Name] = $each } } catch { Write-Verbose $_.Exception.Message } }
+    foreach ($change in $layout.Fields.Values) {
+        $fields = [System.Collections.Generic.List[OADUCPropertyField]]::new()
+        $from = $null
+        if ($change.IsAdded) {
+            $known = $schema[$change.Name]
+            if (-not $known -or $known.SystemOnly -or (Test-OADUCBinaryAttributeSyntax -Schema $known)) { continue }
+            $values = [string[]]@(if ($Sheet.Attributes.ContainsKey($known.Name)) { $Sheet.Attributes[$known.Name] | ForEach-Object { "$_" } })
+            $kind = Get-HMADFormAttributeKind -Schema $known -HasList:([bool]$change.List) -Count $values.Count
+            $fields.Add([OADUCPropertyField]@{
+                    Label = $known.Name; Attribute = $known.Name; Kind = $kind; Raw = $(if ($values.Count) { $values[0] } else { '' })
+                    Value = $(if ($kind -eq 'Values') { $values -join [Environment]::NewLine } elseif (-not $values.Count) { '' } elseif ($kind -eq 'Reference') { [OADUCDirectory]::GetRdnValue($values[0]) } else { $values[0] })
+                })
+        } elseif ($change.Tab) {
+            $from = @($Sheet.Pages | Where-Object { $_.Name -ne 'Attributes' -and @(Select-HMADFormPropertyField -Page $_ -Name $change.Name).Count })[0]
+            # Not for this object: an option it has only when it is locked out.
+            if (-not $from) { continue }
+            foreach ($field in (Select-HMADFormPropertyField -Page $from -Name $change.Name)) { $fields.Add($field) }
+        } else { continue }
+        $wanted = if ($change.Tab) { $change.Tab } else { 'General' }
         $page = @($Sheet.Pages | Where-Object { $_.Name -eq $wanted })[0]
         if (-not $page) {
             $page = [OADUCPropertyPage]::new($wanted)
-            # Before the pages that are not of its own values.
             $pages = [System.Collections.Generic.List[OADUCPropertyPage]]::new($Sheet.Pages)
-            $index = $pages.FindIndex([Predicate[OADUCPropertyPage]] { param($each) $each.IsList -or $each.Name -in 'Object', 'Attributes', 'LAPS', 'Security', 'Delegation' })
-            if ($index -lt 0) { $pages.Add($page) } else { $pages.Insert($index, $page) }
+            $pages.Insert((Get-HMADFormTabPlace -Form $spec -Name ([string[]]@($pages.Name))), $page)
             $Sheet.Pages = $pages.ToArray()
         }
-        $page.Fields.Add($field)
+        foreach ($field in $fields) { if ($from) { $null = $from.Fields.Remove($field) }; $page.Fields.Add($field) }
+        if ($from -and -not $from.Fields.Count -and -not $from.Items.Count -and -not $from.IsList) { $Sheet.Pages = [OADUCPropertyPage[]]@($Sheet.Pages | Where-Object { -not [object]::ReferenceEquals($_, $from) }) }
+    }
+    $order = Get-HMADFormTabOrder -Form $spec -Layout $layout -Name ([string[]]@($Sheet.Pages.Name))
+    $Sheet.Pages = [OADUCPropertyPage[]]@(foreach ($each in $order) { $Sheet.Pages | Where-Object { $_.Name -eq $each } })
+}
+
+# The field $Name of the catalog on a page of the properties, with what only says more of the object it names (the folder
+# of a manager).
+function Select-HMADFormPropertyField {
+    [CmdletBinding()]
+    [OutputType([OADUCPropertyField])]
+    param([Parameter(Mandatory)] [OADUCPropertyPage]$Page, [Parameter(Mandatory)] [string]$Name)
+
+    for ($i = 0; $i -lt $Page.Fields.Count; $i++) {
+        $known = ConvertTo-HMADFormPropertyField -Field $Page.Fields[$i] -Page $Page.Name
+        if (-not $known -or $known.Name -ne $Name) { continue }
+        $Page.Fields[$i]
+        if ($known.Kind -eq 'Reference') { for ($i++; $i -lt $Page.Fields.Count -and -not $Page.Fields[$i].Attribute -and -not $Page.Fields[$i].IsFlag; $i++) { $Page.Fields[$i] } }
+        return
     }
 }
 

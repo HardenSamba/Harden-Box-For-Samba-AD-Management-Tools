@@ -17,8 +17,11 @@ The items of a type are listed in their order. **New**, **Edit**, **Move up / do
 types of the 21 preference types (a TCP/IP, shared or local printer; a group and its members; a
 scheduled or an immediate task...).
 
-The common options of every item are there too: description, stop processing on error, run in the
-security context of the user, remove the item when it is no longer applied.
+The form is in tabs, as the dialogs of the Group Policy Management Editor: **General**, those of the
+type when it has some (Recovery of a service, Port Settings of a TCP/IP printer, Numbers, Currency,
+Time and Date of the regional options...), and **Common**, the common options of every item:
+description, stop processing on error, run in the security context of the user, remove the item when
+it is no longer applied.
 
 What an item holds as XML is edited as XML, and checked before it is written: the Task Scheduler
 definition of a task (a valid task is proposed to start with), the registry values of Internet

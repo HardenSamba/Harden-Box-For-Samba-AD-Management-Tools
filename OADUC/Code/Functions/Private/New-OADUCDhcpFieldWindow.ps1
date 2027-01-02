@@ -84,7 +84,7 @@ function New-OADUCDhcpFieldWindow {
     $window.add_Opened({
             param($opened)
             $box = $opened.Tag.Ui.fieldFirstTextBox
-            $null = $box.Focus()
+            Show-HMADFormStart -Control $box
             $box.SelectAll()
         })
     # The form as the domain wants it (Forms.json).

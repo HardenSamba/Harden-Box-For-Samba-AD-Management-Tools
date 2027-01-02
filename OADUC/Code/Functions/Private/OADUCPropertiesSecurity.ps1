@@ -50,7 +50,7 @@ function Add-OADUCPropertiesSecurityPanel {
     $grid.GridLinesVisibility = [Avalonia.Controls.DataGridGridLinesVisibility]::Horizontal
     $grid.MinHeight = 200
     $grid.MaxHeight = 420
-    foreach ($column in @(@('Type', 'Type', 0.6), @('Principal', 'Principal', 1.4), @('Access', 'Access', 1.6), @('Inherited from', 'InheritedFrom', 1.4), @('Applies to', 'AppliesTo', 1.4))) {
+    foreach ($column in @(@('Type', 'Type', 0.8), @('Principal', 'Principal', 1.4), @('Access', 'Access', 1.6), @('Inherited from', 'InheritedFrom', 1.4), @('Applies to', 'AppliesTo', 1.4))) {
         $gridColumn = [Avalonia.Controls.DataGridTextColumn]::new()
         $gridColumn.Header = Get-OADUCText $column[0]
         $gridColumn.Binding = [Avalonia.Data.Binding]::new($column[1])

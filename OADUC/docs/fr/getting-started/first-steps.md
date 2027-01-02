@@ -133,7 +133,7 @@ propriétés d'Utilisateurs et ordinateurs Active Directory les montrent selon s
 Compte (ses noms d'ouverture de session et ses options), Membre de (son groupe principal compris),
 les Membres d'un groupe, Objet... `-Advanced` ajoute la page Attributs : tous les attributs et leurs
 valeurs. Dans la console, un double-clic sur un objet, ou **Propriétés** dans le menu de la liste,
-les ouvre dans une fenêtre, ses pages listées à gauche. Les noms des pages et des champs sont ceux
+les ouvre dans une fenêtre, un onglet par page. Les noms des pages et des champs sont ceux
 de l'aide, en anglais, en PowerShell.
 
 ```powershell

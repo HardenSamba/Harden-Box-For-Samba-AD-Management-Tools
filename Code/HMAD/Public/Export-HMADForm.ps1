@@ -3,9 +3,12 @@ function Export-HMADForm {
     .SYNOPSIS
         Writes a Forms.json to change: the forms of HMAD as they are, or those of the domain.
     .DESCRIPTION
-        With -Name, a file to start from: each form with every field it has, its label in each language of
-        the interface, visible, not read only and not required. Change what you want and remove the rest:
-        a field that is not in the file stays as HMAD makes it.
+        Without -Directory and -Server, a file to start from: every form, or those of -Name, as HMAD makes
+        it. Its tabs in their order, with their name in each language of the interface; each of its
+        fields, with its tab, its label in each language, visible, not read only and not required. A field
+        the window requires itself has no "required", and one whose label the window writes by what is
+        chosen has no label. Such a file changes nothing: change what you want and remove the rest, what is
+        not in the file stays as HMAD makes it.
 
         With -Directory or -Server, the Forms.json the domain has now, as it is, on its PDC emulator or
         on the domain controller of -Server: the one Import-HMADForm replaces.
@@ -15,7 +18,7 @@ function Export-HMADForm {
     .PARAMETER Path
         The file to write.
     .PARAMETER Name
-        The names of the forms; * and ? make a pattern (Get-HMADForm gives them).
+        The names of the forms; * and ? make a pattern (Get-HMADForm gives them). Every form by default.
     .PARAMETER Directory
         Directory of the domain (Get-OADUCDirectory) whose Forms.json is saved.
     .PARAMETER Server
@@ -23,6 +26,10 @@ function Export-HMADForm {
         Get-ADDomainController. By default, the PDC emulator of the domain of -Directory.
     .PARAMETER Force
         Replaces a file that exists.
+    .EXAMPLE
+        Export-HMADForm -Path ./Forms.default.json
+
+        Every form of HMAD as it is.
     .EXAMPLE
         Export-HMADForm -Name NewUser, UserProperties -Path ./Forms.json
     .EXAMPLE
@@ -43,7 +50,7 @@ function Export-HMADForm {
     param(
         [Parameter(Mandatory, Position = 0)] [string]$Path,
 
-        [Parameter(Mandatory, ParameterSetName = 'Name')] [SupportsWildcards()] [string[]]$Name,
+        [Parameter(ParameterSetName = 'Name')] [SupportsWildcards()] [string[]]$Name = '*',
 
         [Parameter(Mandatory, ParameterSetName = 'Directory')] [OADUCDirectory]$Directory,
 

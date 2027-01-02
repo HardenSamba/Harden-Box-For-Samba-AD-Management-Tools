@@ -1,8 +1,9 @@
 <#
     The window of a role of the delegation of control, opened from the window Delegation of Control
-    by an administrator of the domain (New role..., Edit role...): its name, its description, the
-    tasks it gives (Get-OADUCDelegationTask) and permissions of its own, each one made in the window
-    of an entry without its account (the account is the one the role is granted to). OK writes the
+    by an administrator of the domain (New role..., Edit role...): the tabs General (its name, its
+    description), Tasks (those it gives, Get-OADUCDelegationTask) and Permissions (those of its own,
+    each one made in the window of an entry without its account: the account is the one the role is
+    granted to). OK writes the
     roles of the domain to its configuration (Delegation.Roles); a refusal is said in the window,
     which stays open.
 #>
@@ -16,31 +17,43 @@ function Get-OADUCDelegationRoleWindowXaml {
 <Window xmlns='https://github.com/avaloniaui'
         xmlns:x='http://schemas.microsoft.com/winfx/2006/xaml'
         Title='Role'
-        Width='680' Height='760' MinWidth='540' MinHeight='560'
+        Width='680' Height='640' MinWidth='540' MinHeight='480'
         WindowStartupLocation='CenterOwner'
         Background='{DynamicResource BackgroundBrush}'
         Name='DelegationRoleWindow'>
 
 $(Get-OADUCWindowResourceXaml)
 
-    <Grid RowDefinitions='Auto,Auto,*,Auto,Auto,Auto,Auto,Auto' Margin='20'>
-        <Grid Grid.Row='0' ColumnDefinitions='Auto,*' RowDefinitions='Auto,Auto' Margin='0,0,0,12'>
-            <TextBlock Grid.Row='0' Grid.Column='0' Text='Name:' VerticalAlignment='Center' Margin='0,0,12,8'/>
-            <TextBox Grid.Row='0' Grid.Column='1' Name='roleNameTextBox' Margin='0,0,0,8' Watermark='Helpdesk, Phone book...'/>
-            <TextBlock Grid.Row='1' Grid.Column='0' Text='Description:' VerticalAlignment='Center' Margin='0,0,12,0'/>
-            <TextBox Grid.Row='1' Grid.Column='1' Name='roleDescriptionTextBox'/>
-        </Grid>
-        <TextBlock Grid.Row='1' Text='Tasks of the role:' FontWeight='SemiBold' Margin='0,0,0,6'/>
-        <Border Grid.Row='2' BorderBrush='{DynamicResource BorderBrush}' BorderThickness='1' CornerRadius='4' Margin='0,0,0,12'>
-            <ScrollViewer>
-                <StackPanel Name='roleTaskPanel' Margin='10' Spacing='6'/>
-            </ScrollViewer>
-        </Border>
-        <TextBlock Grid.Row='3' Text='Permissions of its own:' FontWeight='SemiBold' Margin='0,0,0,6'/>
-        <Border Grid.Row='4' Name='rolePermissionBorder' BorderBrush='{DynamicResource BorderBrush}' BorderThickness='1' CornerRadius='4' Height='170' Background='Transparent'/>
-        <TextBlock Grid.Row='5' Text='A right-click on the list adds, edits or removes a permission. It is given to the account the role is granted to.' TextWrapping='Wrap' FontSize='12' Margin='0,6,0,0' Foreground='{DynamicResource SecondaryTextBrush}'/>
-        <TextBlock Grid.Row='6' Name='roleErrorTextBlock' TextWrapping='Wrap' Foreground='#C42B1C' Margin='0,8,0,0' IsVisible='False'/>
-        <StackPanel Grid.Row='7' Orientation='Horizontal' HorizontalAlignment='Right' Spacing='8' Margin='0,12,0,0'>
+    <Grid RowDefinitions='*,Auto,Auto' Margin='20'>
+        <TabControl Grid.Row='0' Name='roleTabs' Classes='form'>
+            <TabItem Name='roleGeneralTab' Header='General' Tag='General'>
+                <Grid ColumnDefinitions='Auto,*' RowDefinitions='Auto,Auto' Margin='0,8,0,0'>
+                    <TextBlock Grid.Row='0' Grid.Column='0' Text='Name:' VerticalAlignment='Center' Margin='0,0,12,8'/>
+                    <TextBox Grid.Row='0' Grid.Column='1' Name='roleNameTextBox' Margin='0,0,0,8' Watermark='Helpdesk, Phone book...'/>
+                    <TextBlock Grid.Row='1' Grid.Column='0' Text='Description:' VerticalAlignment='Center' Margin='0,0,12,0'/>
+                    <TextBox Grid.Row='1' Grid.Column='1' Name='roleDescriptionTextBox'/>
+                </Grid>
+            </TabItem>
+            <TabItem Name='roleTaskTab' Header='Tasks' Tag='Tasks'>
+                <Grid RowDefinitions='Auto,*' Margin='0,8,0,0'>
+                    <TextBlock Grid.Row='0' Text='Tasks of the role:' FontWeight='SemiBold' Margin='0,0,0,6'/>
+                    <Border Grid.Row='1' BorderBrush='{DynamicResource BorderBrush}' BorderThickness='1' CornerRadius='4'>
+                        <ScrollViewer>
+                            <StackPanel Name='roleTaskPanel' Margin='10' Spacing='6'/>
+                        </ScrollViewer>
+                    </Border>
+                </Grid>
+            </TabItem>
+            <TabItem Name='rolePermissionTab' Header='Permissions' Tag='Permissions'>
+                <Grid RowDefinitions='Auto,*,Auto' Margin='0,8,0,0'>
+                    <TextBlock Grid.Row='0' Text='Permissions of its own:' FontWeight='SemiBold' Margin='0,0,0,6'/>
+                    <Border Grid.Row='1' Name='rolePermissionBorder' BorderBrush='{DynamicResource BorderBrush}' BorderThickness='1' CornerRadius='4' Background='Transparent'/>
+                    <TextBlock Grid.Row='2' Text='A right-click on the list adds, edits or removes a permission. It is given to the account the role is granted to.' TextWrapping='Wrap' FontSize='12' Margin='0,6,0,0' Foreground='{DynamicResource SecondaryTextBrush}'/>
+                </Grid>
+            </TabItem>
+        </TabControl>
+        <TextBlock Grid.Row='1' Name='roleErrorTextBlock' TextWrapping='Wrap' Foreground='#C42B1C' Margin='0,8,0,0' IsVisible='False'/>
+        <StackPanel Grid.Row='2' Orientation='Horizontal' HorizontalAlignment='Right' Spacing='8' Margin='0,12,0,0'>
             <Button Name='roleOkButton' Content='OK' MinWidth='96' HorizontalContentAlignment='Center' IsDefault='True'/>
             <Button Name='roleCancelButton' Content='Cancel' MinWidth='96' HorizontalContentAlignment='Center' IsCancel='True'/>
         </StackPanel>
@@ -65,6 +78,7 @@ function New-OADUCDelegationRoleWindow {
     Set-OADUCWindowIcon -Window $window
     Register-OADUCThemeWindow -Window $window
     $ui = Get-OADUCAvaloniaNamedControl -Root $window -Xaml $xaml
+    Initialize-HMADFormTab -Tabs $ui.roleTabs
     $window.Title = if ($Role) { Get-OADUCText 'Role: {0}' $Role.Name } else { Get-OADUCText 'New role' }
     $state = @{ Window = $window; Ui = $ui; Directory = $Directory; Original = $(if ($Role) { $Role.Name } else { '' }); OnSaved = $OnSaved; Context = $Context; Done = $false
         Tasks = [ordered]@{}; Permissions = [System.Collections.Generic.List[hashtable]]::new(); EntryWindow = $null; ActionWindow = $null }
@@ -222,12 +236,14 @@ function Invoke-OADUCDelegationRoleOk {
     Use-OADUCDomainConfiguration -Directory $State.Directory -Force -WarningAction SilentlyContinue
     $roles = @(Get-OADUCDelegationRoleList -Directory $State.Directory)
     $others = @($roles | Where-Object { -not [string]::Equals($_.Name, $State.Original, [System.StringComparison]::OrdinalIgnoreCase) })
+    $wrong = $ui.roleNameTextBox
     $problem = if (-not $name) { Get-OADUCText 'Type the name of the role.' }
     elseif (@($others | Where-Object { [string]::Equals($_.Name, $name, [System.StringComparison]::OrdinalIgnoreCase) }).Count) { Get-OADUCText "The role '{0}' is already defined." $name }
-    elseif (-not $tasks.Count -and -not $State.Permissions.Count) { Get-OADUCText 'Check at least one task or add a permission.' }
+    elseif (-not $tasks.Count -and -not $State.Permissions.Count) { $wrong = $ui.roleTaskPanel; Get-OADUCText 'Check at least one task or add a permission.' }
     if ($problem) {
         $ui.roleErrorTextBlock.Text = $problem
         $ui.roleErrorTextBlock.IsVisible = $true
+        Show-HMADFormControl -Control $wrong
         return
     }
     $role = [OADUCDelegationRole]@{ Name = $name; Description = "$($ui.roleDescriptionTextBox.Text)".Trim(); Tasks = $tasks; Permissions = [object[]]@($State.Permissions) }

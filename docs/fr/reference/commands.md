@@ -147,8 +147,8 @@ Get-PSGPOPolicy -Scope Machine | Where-Object DisplayName -Like '*biom*' | Selec
 
 | Commande | Effet |
 |---|---|
-| [`Get-HMADForm`](commands/get-hmadform.md) `[-Name] [-Directory\|-Path]` | les formulaires que [Forms.json](../features/forms.md) peut modifier, et leurs champs |
-| [`Export-HMADForm`](commands/export-hmadform.md) `-Path -Name\|-Directory\|-Server [-Force]` | écrit un Forms.json de départ, ou celui du domaine |
+| [`Get-HMADForm`](commands/get-hmadform.md) `[-Name] [-Directory\|-Path]` | les formulaires que [Forms.json](../features/forms.md) peut modifier, leurs onglets et leurs champs |
+| [`Export-HMADForm`](commands/export-hmadform.md) `-Path [-Name]\|-Directory\|-Server [-Force]` | écrit un Forms.json de départ, tous les formulaires de HMAD ou ceux de `-Name`, ou celui du domaine |
 | [`Test-HMADForm`](commands/test-hmadform.md) `-Path [-Directory]` | vérifie un Forms.json, ses attributs avec le schéma de la forêt aussi |
 | [`Import-HMADForm`](commands/import-hmadform.md) `-Path [-Directory] [-Server]` | donne les formulaires d'un fichier au domaine |
 | [`Remove-HMADForm`](commands/remove-hmadform.md) `[-Directory] [-Server]` | supprime les formulaires du domaine : ils sont de nouveau ceux de HMAD |

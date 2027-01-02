@@ -1,9 +1,9 @@
 <#
     The window of an option of a DHCP server, of a scope, of a reservation or of a policy, as
-    Configure Options of the DHCP console of Windows: the vendor class (the standard options, or
-    those a vendor class defines), the user class (Windows), the option among those the server
-    defines (Router, DNS Servers, DNS Domain Name... and those of its administrator), the type of
-    its value and its values, one per line. The options set there are shown with their values; the
+    Configure Options of the DHCP console of Windows: the tabs General (the option among those the
+    server defines: Router, DNS Servers, DNS Domain Name... and those of its administrator, the type of
+    its value and its values, one per line) and Advanced (the vendor class: the standard options, or
+    those a vendor class defines; the user class, for Windows), when the server has classes. The options set there are shown with their values; the
     lease (option 51) is the lease duration of the scope or of the policy, not an option here. OK
     writes the option (Set-OADUCDhcpOption: the add-ons, the audit log); the window stays open with
     the reason when it is refused.
@@ -32,6 +32,19 @@ $(Get-OADUCWindowResourceXaml)
                 <TextBlock Name='optionLevelTextBlock' FontSize='12' TextWrapping='Wrap' Foreground='{DynamicResource SecondaryTextBrush}'/>
             </StackPanel>
         </Grid>
+        <TabControl Name='optionTabs' Classes='form'>
+        <TabItem Name='optionGeneralTab' Header='General' Tag='General'>
+        <StackPanel Spacing='8' Margin='0,8,0,0'>
+        <TextBlock Text='Option:'/>
+        <ComboBox Name='optionComboBox' HorizontalAlignment='Stretch' MaxDropDownHeight='360'/>
+        <TextBlock Name='optionTypeTextBlock' FontSize='12' TextWrapping='Wrap' Foreground='{DynamicResource SecondaryTextBrush}'/>
+        <TextBlock Text='Values (one per line):'/>
+        <TextBox Name='optionValueTextBox' AcceptsReturn='True' TextWrapping='NoWrap' Height='110'/>
+        </StackPanel>
+        </TabItem>
+        <!-- The classes of the clients the option is for, as the tab Advanced of Windows -->
+        <TabItem Name='optionAdvancedTab' Header='Advanced' Tag='Advanced'>
+        <StackPanel Spacing='8' Margin='0,8,0,0'>
         <Grid Name='optionClassPanel' ColumnDefinitions='*,12,*'>
             <StackPanel Grid.Column='0' Spacing='4' Name='optionVendorPanel'>
                 <TextBlock Text='Vendor class:'/>
@@ -42,11 +55,9 @@ $(Get-OADUCWindowResourceXaml)
                 <ComboBox Name='optionUserComboBox' HorizontalAlignment='Stretch'/>
             </StackPanel>
         </Grid>
-        <TextBlock Text='Option:'/>
-        <ComboBox Name='optionComboBox' HorizontalAlignment='Stretch' MaxDropDownHeight='360'/>
-        <TextBlock Name='optionTypeTextBlock' FontSize='12' TextWrapping='Wrap' Foreground='{DynamicResource SecondaryTextBrush}'/>
-        <TextBlock Text='Values (one per line):'/>
-        <TextBox Name='optionValueTextBox' AcceptsReturn='True' TextWrapping='NoWrap' Height='110'/>
+        </StackPanel>
+        </TabItem>
+        </TabControl>
         <TextBlock Name='optionErrorTextBlock' TextWrapping='Wrap' Foreground='#C42B1C'/>
         <StackPanel Orientation='Horizontal' HorizontalAlignment='Right' Spacing='8' Margin='0,8,0,0'>
             <Button Name='optionOkButton' Content='OK' MinWidth='96' HorizontalContentAlignment='Center' IsDefault='True'/>
@@ -98,6 +109,7 @@ function New-OADUCDhcpOptionWindow {
     Set-OADUCWindowIcon -Window $window
     Register-OADUCThemeWindow -Window $window
     $ui = Get-OADUCAvaloniaNamedControl -Root $window -Xaml $xaml
+    Initialize-HMADFormTab -Tabs $ui.optionTabs -SameHeight
 
     # The options the server defines but the lease, and the one shown; the vendor classes that
     # define options; the user classes (Windows, not for a policy).
@@ -142,6 +154,7 @@ function New-OADUCDhcpOptionWindow {
     $ui.optionVendorPanel.IsVisible = $vendors.Count -gt 1
     $ui.optionUserPanel.IsVisible = $users.Count -gt 1
     $ui.optionClassPanel.IsVisible = $vendors.Count -gt 1 -or $users.Count -gt 1
+    Set-HMADFormTabVisible -Tab $ui.optionAdvancedTab -Visible $ui.optionClassPanel.IsVisible
     $ui.optionVendorComboBox.SelectedIndex = if ($Option) { [Math]::Max(0, $vendors.IndexOf("$($Option.VendorClass)")) } else { 0 }
     $ui.optionUserComboBox.SelectedIndex = if ($Option) { [Math]::Max(0, $users.IndexOf("$($Option.UserClass)")) } else { 0 }
     $ui.optionVendorComboBox.IsEnabled = $ui.optionUserComboBox.IsEnabled = $ui.optionComboBox.IsEnabled = -not $Option
@@ -157,7 +170,7 @@ function New-OADUCDhcpOptionWindow {
     }
     $ui.optionOkButton.Add_Click({ param($control) Invoke-OADUCDhcpOptionWindowOk -State ([Avalonia.Controls.TopLevel]::GetTopLevel($control).Tag) })
     $ui.optionCancelButton.Add_Click({ param($control) [Avalonia.Controls.TopLevel]::GetTopLevel($control).Close() })
-    $window.add_Opened({ param($opened) $null = $opened.Tag.Ui.optionValueTextBox.Focus() })
+    $window.add_Opened({ param($opened) Show-HMADFormStart -Control $opened.Tag.Ui.optionValueTextBox })
     # The form as the domain wants it (Forms.json).
     $state.Form = Initialize-HMADForm -Name 'DhcpOption' -Directory $DhcpServer.Directory -Ui $ui -Action $(if ($Option) { 'Edit' } else { 'New' }) -Window $window -ErrorBlock $ui.optionErrorTextBlock
     $window
@@ -220,13 +233,13 @@ function Invoke-OADUCDhcpOptionWindowOk {
     $ui.optionErrorTextBlock.Text = ''
     $problem = Get-HMADFormProblem -Form $State.Form
     if ($problem) { $ui.optionErrorTextBlock.Text = $problem; return }
-    if (-not $State.Shown.Count -or $ui.optionComboBox.SelectedIndex -lt 0) { $ui.optionErrorTextBlock.Text = Get-OADUCText 'Choose an option.'; return }
+    if (-not $State.Shown.Count -or $ui.optionComboBox.SelectedIndex -lt 0) { $ui.optionErrorTextBlock.Text = Get-OADUCText 'Choose an option.'; Show-HMADFormControl -Control $ui.optionComboBox; return }
     $definition = $State.Shown[$ui.optionComboBox.SelectedIndex]
     $user = $State.Users[[Math]::Max(0, $ui.optionUserComboBox.SelectedIndex)]
     # A record (Kea) is one value of fields separated by commas: a line each.
     $split = if ($definition.Type -eq 'Record') { '[\r\n;]+' } else { '[\r\n,;]+' }
     $values = @("$($ui.optionValueTextBox.Text)" -split $split | ForEach-Object { $_.Trim() } | Where-Object { $_ })
-    if (-not $values.Count) { $ui.optionErrorTextBlock.Text = Get-OADUCText 'Give a value to the option.'; return }
+    if (-not $values.Count) { $ui.optionErrorTextBlock.Text = Get-OADUCText 'Give a value to the option.'; Show-HMADFormControl -Control $ui.optionValueTextBox; return }
     $level = if ($State.Policy) { @{ Policy = $State.Policy } } elseif ($State.Reservation) { @{ Reservation = $State.Reservation } } elseif ($State.Scope) { @{ Scope = $State.Scope } } else { @{ DhcpServer = $State.DhcpServer } }
     if ($definition.VendorClass) { $level.VendorClass = $definition.VendorClass }
     if ($user) { $level.UserClass = $user }
@@ -234,6 +247,7 @@ function Invoke-OADUCDhcpOptionWindowOk {
         $saved = Set-OADUCDhcpOption @level -OptionId $definition.OptionId -Value $values -PassThru -ErrorAction Stop -Confirm:$false
     } catch {
         $ui.optionErrorTextBlock.Text = Get-OADUCText 'Not saved: {0}' $_.Exception.GetBaseException().Message
+        Show-HMADFormControl -Control $ui.optionValueTextBox
         Write-OADUCLogEntry -Level Error -Source 'DHCP' -Message "The option $($definition.OptionId) is not saved." -ErrorRecord $_
         return
     }

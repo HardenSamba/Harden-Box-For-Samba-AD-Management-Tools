@@ -1,11 +1,11 @@
 <#
     The window of a DNS zone, as the New Zone Wizard and the properties of a zone in the DNS
     Manager. New: a primary zone stored in Active Directory, forward (its name) or reverse (its
-    network ID, its name shown), where it is replicated, its dynamic updates. Properties: its type
-    and where it is replicated, its dynamic updates, the aging of its records and its intervals
-    (Aging...), its start of authority (SOA: serial, primary server, responsible person, intervals)
-    and its name servers; its Security page, as that of the properties of an object. OK creates the zone, or writes what changed (the add-ons, the audit log);
-    the window stays open with the reason when it is refused.
+    network ID, its name shown), where it is replicated, its dynamic updates. Properties: the tabs
+    General (its type and where it is replicated, its dynamic updates, the aging of its records and its
+    intervals), Start of Authority (SOA: serial, primary server, responsible person, intervals), Name
+    Servers and Security, as that of the properties of an object. OK creates the zone, or writes what
+    changed (the add-ons, the audit log); the window stays open with the reason when it is refused.
 #>
 
 function Get-OADUCDnsZoneWindowXaml {
@@ -16,7 +16,7 @@ function Get-OADUCDnsZoneWindowXaml {
     @"
 <Window xmlns='https://github.com/avaloniaui'
         xmlns:x='http://schemas.microsoft.com/winfx/2006/xaml'
-        Title='New Zone' Width='720' SizeToContent='Height' CanResize='False'
+        Title='New Zone' Width='780' SizeToContent='Height' CanResize='False'
         WindowStartupLocation='CenterOwner'
         Background='{DynamicResource BackgroundBrush}'
         Name='DnsZoneWindow'>
@@ -32,8 +32,8 @@ $(Get-OADUCWindowResourceXaml)
             </StackPanel>
         </Grid>
 
-        <TabControl Name='zoneTabs'>
-        <TabItem Name='zoneGeneralTab' Header='General'>
+        <TabControl Name='zoneTabs' Classes='form'>
+        <TabItem Name='zoneGeneralTab' Header='General' Tag='General'>
         <StackPanel Spacing='8' Margin='0,8,0,0'>
         <!-- New Zone -->
         <StackPanel Name='zoneNewPanel' Spacing='8'>
@@ -86,37 +86,45 @@ $(Get-OADUCWindowResourceXaml)
             </StackPanel>
         </Border>
 
+        </StackPanel>
+        </TabItem>
         <!-- Start of Authority (SOA) -->
-        <Border Name='zoneSoaBorder' Padding='12' CornerRadius='6' BorderThickness='1' BorderBrush='{DynamicResource BorderBrush}'>
-            <StackPanel Spacing='6'>
-                <TextBlock Text='Start of Authority (SOA)' FontSize='15' FontWeight='SemiBold'/>
+        <TabItem Name='zoneSoaTab' Header='Start of Authority (SOA)' Tag='Start of Authority (SOA)'>
+            <StackPanel Spacing='6' Margin='0,8,0,0'>
                 <TextBlock Name='zoneSerialTextBlock'/>
                 <TextBlock Text='Primary server:'/>
                 <TextBox Name='zonePrimaryTextBox'/>
                 <TextBlock Text='Responsible person:'/>
                 <TextBox Name='zoneResponsibleTextBox'/>
-                <Grid ColumnDefinitions='*,12,*'>
-                    <StackPanel Grid.Column='0' Spacing='4'>
+                <Grid ColumnDefinitions='*,12,*' RowDefinitions='Auto,6,Auto'>
+                    <StackPanel Grid.Row='0' Grid.Column='0' Spacing='4' VerticalAlignment='Bottom'>
                         <TextBlock Text='Refresh interval (seconds):' TextWrapping='Wrap'/>
                         <NumericUpDown Name='zoneSoaRefreshUpDown' Minimum='0' Maximum='2147483647' Increment='60' FormatString='0'/>
+                    </StackPanel>
+                    <StackPanel Grid.Row='0' Grid.Column='2' Spacing='4' VerticalAlignment='Bottom'>
+                        <TextBlock Text='Retry interval (seconds):' TextWrapping='Wrap'/>
+                        <NumericUpDown Name='zoneSoaRetryUpDown' Minimum='0' Maximum='2147483647' Increment='60' FormatString='0'/>
+                    </StackPanel>
+                    <StackPanel Grid.Row='2' Grid.Column='0' Spacing='4' VerticalAlignment='Bottom'>
                         <TextBlock Text='Expires after (seconds):' TextWrapping='Wrap'/>
                         <NumericUpDown Name='zoneSoaExpireUpDown' Minimum='0' Maximum='2147483647' Increment='3600' FormatString='0'/>
                     </StackPanel>
-                    <StackPanel Grid.Column='2' Spacing='4'>
-                        <TextBlock Text='Retry interval (seconds):' TextWrapping='Wrap'/>
-                        <NumericUpDown Name='zoneSoaRetryUpDown' Minimum='0' Maximum='2147483647' Increment='60' FormatString='0'/>
+                    <StackPanel Grid.Row='2' Grid.Column='2' Spacing='4' VerticalAlignment='Bottom'>
                         <TextBlock Text='Minimum (default) TTL (seconds):' TextWrapping='Wrap'/>
                         <NumericUpDown Name='zoneSoaMinimumUpDown' Minimum='0' Maximum='2147483647' Increment='60' FormatString='0'/>
                     </StackPanel>
                 </Grid>
-                <TextBlock Name='zoneNameServersTextBlock' FontSize='12' TextWrapping='Wrap' Margin='0,4,0,0' Foreground='{DynamicResource SecondaryTextBrush}'/>
             </StackPanel>
-        </Border>
-
-        </StackPanel>
+        </TabItem>
+        <!-- Name Servers: read from the NS records of the zone, one a line -->
+        <TabItem Name='zoneNameServersTab' Header='Name Servers' Tag='Name Servers'>
+            <StackPanel Spacing='6' Margin='0,8,0,0'>
+                <TextBlock Text='Name servers:'/>
+                <SelectableTextBlock Name='zoneNameServersTextBlock' TextWrapping='Wrap'/>
+            </StackPanel>
         </TabItem>
         <!-- Security: the permissions of the zone (OADUCPropertiesSecurity.ps1) -->
-        <TabItem Name='zoneSecurityTab' Header='Security'>
+        <TabItem Name='zoneSecurityTab' Header='Security' Tag='Security'>
             <StackPanel Name='zoneSecurityPanel' Spacing='8' Margin='0,8,0,0'/>
         </TabItem>
         </TabControl>
@@ -163,6 +171,7 @@ function New-OADUCDnsZoneWindow {
     Set-OADUCWindowIcon -Window $window
     Register-OADUCThemeWindow -Window $window
     $ui = Get-OADUCAvaloniaNamedControl -Root $window -Xaml $xaml
+    Initialize-HMADFormTab -Tabs $ui.zoneTabs -SameHeight
 
     $soa = if ($Zone) { @($Directory.ReadDnsRecords($Zone) | Where-Object { $_.Type -eq 'SOA' -and $_.Name -eq '@' })[0] }
     $servers = if ($Zone) { @($Directory.ReadDnsRecords($Zone) | Where-Object { $_.Type -eq 'NS' -and $_.Name -eq '@' } | ForEach-Object { $_.Target }) } else { @() }
@@ -178,7 +187,10 @@ function New-OADUCDnsZoneWindow {
     $ui.zoneNewPanel.IsVisible = $isNew
     $ui.zoneGeneralPanel.IsVisible = -not $isNew
     $ui.zoneAgingBorder.IsVisible = -not $isNew
-    $ui.zoneSoaBorder.IsVisible = [bool]$soa
+    # A new zone has no start of authority yet, nor name servers, nor permissions.
+    Set-HMADFormTabVisible -Tab $ui.zoneSoaTab -Visible ([bool]$soa)
+    Set-HMADFormTabVisible -Tab $ui.zoneNameServersTab -Visible ([bool]$soa)
+    Set-HMADFormTabVisible -Tab $ui.zoneSecurityTab -Visible (-not $isNew)
     if ($isNew) {
         $window.Title = Get-OADUCText 'New Zone'
         $ui.zoneTitleTextBlock.Text = Get-OADUCText 'New Zone'
@@ -205,11 +217,10 @@ function New-OADUCDnsZoneWindow {
             $ui.zoneSoaRetryUpDown.Value = [decimal]$soa.Retry
             $ui.zoneSoaExpireUpDown.Value = [decimal]$soa.Expire
             $ui.zoneSoaMinimumUpDown.Value = [decimal]$soa.MinimumTimeToLive
-            $ui.zoneNameServersTextBlock.Text = Get-OADUCText 'Name servers: {0}' $(if ($servers.Count) { $servers -join ', ' } else { '-' })
+            $ui.zoneNameServersTextBlock.Text = if ($servers.Count) { $servers -join "`n" } else { Get-OADUCText 'None' }
         }
     }
     # Its Security page: the permissions of the zone, read when the page is first shown.
-    $ui.zoneSecurityTab.IsVisible = -not $isNew
     if (-not $isNew) { Add-OADUCDnsSecurityPage -State $state -Name $Zone.Name -DistinguishedName $Zone.DistinguishedName -Tabs $ui.zoneTabs -Tab $ui.zoneSecurityTab -Panel $ui.zoneSecurityPanel -ErrorText $ui.zoneErrorTextBlock }
     $ui.zoneDelayTextBlock.Text = if (Test-OADUCWindowsDnsServer -Directory $Directory) { Get-OADUCText 'The DNS servers of Windows answer the change once they read the directory again, within 3 minutes by default.' } else { '' }
     $ui.zoneDelayTextBlock.IsVisible = [bool]$ui.zoneDelayTextBlock.Text
@@ -227,7 +238,7 @@ function New-OADUCDnsZoneWindow {
     foreach ($button in $ui.zoneChangeScopeButton, $ui.zoneChangeTypeButton) {
         $button.Add_Click({
                 param($control)
-                $changed = [Avalonia.Controls.TopLevel]::GetTopLevel($control).Tag
+                $changed = Get-OADUCWindowState -Control $control
                 # What was typed is not lost without a word.
                 if ((Get-OADUCDnsZoneWindowChange -State $changed).Count) { $changed.Ui.zoneErrorTextBlock.Text = Get-OADUCText 'You changed the properties of the zone: save them first with OK, or close this window with Cancel.'; return }
                 $changed.Window.Close()
@@ -243,6 +254,7 @@ function New-OADUCDnsZoneWindow {
         })
     $ui.zoneOkButton.Add_Click({ param($control) Invoke-OADUCDnsZoneWindowOk -State ([Avalonia.Controls.TopLevel]::GetTopLevel($control).Tag) })
     $ui.zoneCancelButton.Add_Click({ param($control) [Avalonia.Controls.TopLevel]::GetTopLevel($control).Close() })
+    if ($isNew) { $window.add_Opened({ param($opened) $ui = $opened.Tag.Ui; Show-HMADFormStart -Control $(if ($ui.zoneReverseRadio.IsChecked) { $ui.zoneNetworkTextBox } else { $ui.zoneNameTextBox }) }) }
     # The form as the domain wants it (Forms.json).
     $state.Form = Initialize-HMADForm -Name 'DnsZone' -Directory $Directory -Ui $ui -Action $(if ($Zone) { 'Edit' } else { 'New' }) -Window $window -DistinguishedName $(if ($Zone) { $Zone.DistinguishedName }) -ErrorBlock $ui.zoneErrorTextBlock `
         -Keep @(if ($Reverse) { 'direction' })
@@ -306,31 +318,37 @@ function Invoke-OADUCDnsZoneWindowOk {
     $problem = Get-HMADFormProblem -Form $State.Form
     if ($problem) { $ui.zoneErrorTextBlock.Text = $problem; return }
     $directory = $State.Directory
+    # The field a check is about, shown when it refuses it.
+    $wrong = $null
     try {
         if (-not $State.Zone) {
             $reverse = [bool]$ui.zoneReverseRadio.IsChecked
             $name = if ($reverse) {
                 $network = "$($ui.zoneNetworkTextBox.Text)".Trim()
+                $wrong = $ui.zoneNetworkTextBox
                 if (-not $network) { throw (Get-OADUCText 'Type the network ID of the reverse lookup zone.') }
                 Get-OADUCDnsReverseZoneName -NetworkId $network
-            } else { "$($ui.zoneNameTextBox.Text)".Trim().TrimEnd('.') }
+            } else { $wrong = $ui.zoneNameTextBox; "$($ui.zoneNameTextBox.Text)".Trim().TrimEnd('.') }
             if (-not $name) { throw (Get-OADUCText 'Type the name of the zone.') }
             foreach ($label in $name -split '\.') { if (-not $label -or $label.Length -gt 63 -or $label -match '[\s,;"<>\\]') { throw (Get-OADUCText '{0} is not a name of a zone.' $name) } }
             $zone = [OADUCDnsZone]@{
                 Name = $name; Kind = Get-OADUCDnsZoneKind -Name $name; Partition = @($script:OADUCDnsPartitionChoice.Keys)[[Math]::Max(0, $ui.zonePartitionComboBox.SelectedIndex)]
                 DynamicUpdate = @($script:OADUCDnsUpdateChoice.Keys)[[Math]::Max(0, $ui.zoneUpdateComboBox.SelectedIndex)]
             }
+            $wrong = $null
             $State.Saved = $directory.NewDnsZone($zone, (Get-OADUCDnsPrimaryServer -Directory $directory))
         } else {
             $change = Get-OADUCDnsZoneWindowChange -State $State
             if ($change.Count) {
                 $problems = @(Test-OADUCDnsZoneChange -Change $change)
+                foreach ($pair in @(@('PrimaryServer', $ui.zonePrimaryTextBox), @('ResponsiblePerson', $ui.zoneResponsibleTextBox))) { if (-not $wrong -and $change.ContainsKey($pair[0]) -and -not $change[$pair[0]]) { $wrong = $pair[1] } }
                 if ($problems.Count) { throw ($problems -join ' ') }
                 $State.Saved = $directory.SetDnsZone($State.Zone, $change)
             } else { $State.Saved = $State.Zone }
         }
     } catch {
         $ui.zoneErrorTextBlock.Text = Get-OADUCText 'Not saved: {0}' $_.Exception.GetBaseException().Message
+        Show-HMADFormControl -Control $wrong
         Write-OADUCLogEntry -Level Error -Source 'DNS' -Message 'The DNS zone is not saved.' -ErrorRecord $_
         return
     }

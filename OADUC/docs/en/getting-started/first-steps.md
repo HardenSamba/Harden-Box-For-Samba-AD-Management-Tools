@@ -129,8 +129,8 @@ Find-OADUCObject -Directory $domain -Name 'adm' -Type Group | Format-Table Name,
 properties of Active Directory Users and Computers show them for its kind: General, Account (its
 logon names and its options), Member Of (its primary group included), the Members of a group,
 Object... `-Advanced` adds the page Attributes: every attribute and its values. In the console, a
-double-click on an object, or **Properties** in the menu of the list, opens them in a window, its
-pages listed on the left.
+double-click on an object, or **Properties** in the menu of the list, opens them in a window, a
+tab for each page.
 
 ```powershell
 $sheet = Get-OADUCObjectProperty -Directory $domain -DistinguishedName "CN=Administrator,CN=Users,$($domain.Domain.DistinguishedName)"

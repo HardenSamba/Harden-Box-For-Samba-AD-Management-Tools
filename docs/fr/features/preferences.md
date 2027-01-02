@@ -17,9 +17,12 @@ Les éléments d'un type sont listés dans leur ordre. **New**, **Edit**, **Move
 types d'éléments des 21 types de préférences (une imprimante TCP/IP, partagée ou locale ; un groupe
 et ses membres ; une tâche planifiée ou immédiate…).
 
-Les options communes de chaque élément sont là aussi : description, arrêter le traitement en cas
-d'erreur, exécuter dans le contexte de sécurité de l'utilisateur, supprimer l'élément quand il
-n'est plus appliqué.
+Le formulaire est en onglets, comme les boîtes de dialogue de l'éditeur de gestion des stratégies de
+groupe : **Général**, ceux du type quand il en a (Récupération d'un service, Paramètres du port
+d'une imprimante TCP/IP, Nombres, Symbole monétaire, Heure et Date des options régionales...), et
+**Commun**, les options communes de chaque élément : description, arrêter le traitement en cas
+d'erreur, exécuter dans le contexte de sécurité de l'utilisateur, supprimer l'élément quand il n'est
+plus appliqué.
 
 Ce qu'un élément contient en XML se modifie en XML, vérifié avant d'être écrit : la définition du
 Planificateur de tâches d'une tâche (une tâche valide est proposée pour commencer), les valeurs de

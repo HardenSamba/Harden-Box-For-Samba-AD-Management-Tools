@@ -8,10 +8,11 @@
       Password    a warning when the item stores one: it is kept, never written (MS14-025)
       Members     one member per line: ADD or REMOVE, the name, and the SID if known
       Xml         the elements the item holds (a task definition, Reg values), checked when saved
-    then the options of the Common tab: description, continue after an error, run in the
-    security context of the user, remove the item when it no longer applies.
+    on the tabs of that dialog: General, those its properties name (Tab: Recovery, Port Settings...),
+    then Common: description, continue after an error, run in the security context of the user, remove
+    the item when it no longer applies.
 
-    Returns @{ Panel; GetValues; GetCommon; Controls }: GetValues the attributes of Properties
+    Returns @{ Panel; GetValues; GetCommon; Controls }: Panel the tabs, GetValues the attributes of Properties
     (and Members), GetCommon the common attributes, for Set-PSGPOPreferenceElement.
 
     Suggestions while typing: the keys and value names of the loaded ADMX files for a registry
@@ -31,8 +32,22 @@ function New-PSGPOPreferenceForm {
         [AllowNull()] $Directory
     )
 
-    $Panel = [Avalonia.Controls.StackPanel]::new()
-    $Panel.Spacing = 6
+    $Tabs = [Avalonia.Controls.TabControl]::new()
+    $Tabs.Classes.Add('form')
+    $Pages = @{}
+    # The controls of a tab, made the first time something goes on it.
+    $PanelOf = {
+        param([string]$Name)
+        if (-not $Pages.ContainsKey($Name)) {
+            $Page = [Avalonia.Controls.StackPanel]::new()
+            $Page.Spacing = 6
+            $Page.Margin = [Avalonia.Thickness]::new(0, 8, 0, 0)
+            $Pages[$Name] = $Page
+            [void]$Tabs.Items.Add((New-HMADFormTab -Name $Name -Content $Page))
+        }
+        $Pages[$Name]
+    }
+    $null = & $PanelOf 'General'
     $Controls = [ordered]@{}
     $Getters = [ordered]@{}
     $Values = if ($Item) { $Item.Properties } else { @{} }
@@ -55,6 +70,7 @@ function New-PSGPOPreferenceForm {
 
     foreach ($Property in @($Type.Properties)) {
         $Name = $Property.Name
+        $Panel = & $PanelOf $(if ($Property.Tab) { $Property.Tab } else { 'General' })
         switch ($Property.Type) {
             'Action' {
                 $Panel.Children.Add((& $NewLabel (Get-PSGPOText $Property.Label)))
@@ -200,10 +216,7 @@ function New-PSGPOPreferenceForm {
     }
 
     # Common tab
-    $Header = & $NewLabel (Get-PSGPOText 'Common options')
-    $Header.FontWeight = [Avalonia.Media.FontWeight]::SemiBold
-    $Header.Margin = [Avalonia.Thickness]::new(0, 12, 0, 0)
-    $Panel.Children.Add($Header)
+    $Panel = & $PanelOf 'Common'
     $Common = [ordered]@{}
     foreach ($Option in @(
             @{ Name = 'bypassErrors'; Label = 'Continue processing the other items of this type after an error' }
@@ -236,5 +249,7 @@ function New-PSGPOPreferenceForm {
         foreach ($Key in $Common.Keys) { $Result[$Key] = & $Common[$Key] }
         $Result
     }.GetNewClosure()
-    @{ Panel = $Panel; GetValues = $GetValues; GetCommon = $GetCommon; Controls = $Controls }
+    # A long form keeps its buttons below its other tabs.
+    Initialize-HMADFormTab -Tabs $Tabs -SameHeight -Limit 400
+    @{ Panel = $Tabs; GetValues = $GetValues; GetCommon = $GetCommon; Controls = $Controls }
 }

@@ -31,12 +31,18 @@ $(Get-OADUCWindowResourceXaml)
                 <TextBlock Name='newEntryParentTextBlock' TextWrapping='Wrap' Foreground='{DynamicResource SecondaryTextBrush}'/>
             </StackPanel>
         </Grid>
+        <TabControl Name='newEntryTabs' Classes='form'>
+        <TabItem Name='newEntryGeneralTab' Header='General' Tag='General'>
+        <StackPanel Spacing='10' Margin='0,8,0,0'>
         <TextBlock Text='Class:' Foreground='{DynamicResource TextBrush}'/>
         <ComboBox Name='newEntryClassComboBox' HorizontalAlignment='Stretch' MaxDropDownHeight='320'/>
         <TextBlock Name='newEntryNameLabel' Text='Value:' Foreground='{DynamicResource TextBrush}'/>
         <TextBox Name='newEntryNameTextBox'/>
         <!-- The attributes the class must have, one box each -->
         <StackPanel Name='newEntryAttributePanel' Spacing='6'/>
+        </StackPanel>
+        </TabItem>
+        </TabControl>
         <TextBlock Name='newEntryErrorTextBlock' TextWrapping='Wrap' Foreground='#C42B1C' IsVisible='False'/>
         <StackPanel Orientation='Horizontal' HorizontalAlignment='Right' Spacing='8' Margin='0,8,0,0'>
             <Button Name='newEntryOkButton' Content='OK' MinWidth='96' HorizontalContentAlignment='Center' IsDefault='True'/>
@@ -63,6 +69,7 @@ function New-OADUCDirectoryEntryWindow {
     Set-OADUCWindowIcon -Window $window
     Register-OADUCThemeWindow -Window $window
     $ui = Get-OADUCAvaloniaNamedControl -Root $window -Xaml $xaml
+    Initialize-HMADFormTab -Tabs $ui.newEntryTabs -SameHeight
     $ui.newEntryParentTextBlock.Text = $Parent
     # The state in the Tag of the window and of its controls: their handlers find it there.
     $state = @{ Window = $window; Ui = $ui; Directory = $Directory; Parent = $Parent; OnCreated = $OnCreated; Context = $Context; Mandatory = $null; Boxes = [ordered]@{}; Done = $false }
@@ -139,6 +146,8 @@ function Invoke-OADUCDirectoryEntryWindowOk {
         & $State.OnCreated $dn $State.Context
     } catch {
         Show-OADUCDirectoryEntryWindowError -State $State -Text (Get-OADUCText 'Not created: {0}' $_.Exception.GetBaseException().Message)
+        # The first box left empty: each is an attribute the entry must have.
+        Show-HMADFormControl -Control @(@($State.Ui.newEntryNameTextBox) + @($State.Boxes.Values) | Where-Object { -not "$($_.Text)".Trim() })[0]
         Write-OADUCLogEntry -Level Error -Source 'DirectoryEditor' -Message "The new entry below $($State.Parent) is refused." -ErrorRecord $_
         return
     }
