@@ -45,8 +45,9 @@ Start-HMAD -Server dc.hardenbox.labo -Language fr-FR
 ## The domain
 
 Every tool works on the same domain, the one of the computer by default; the header names it.
-`-Server` (a domain controller, or a domain), `-Credential` and `-UseSsl` choose another one, for
-all the tools. When the computer is in no domain, the tools show a sample directory, whose changes
+`-DomainName` chooses another one, for all the tools: HMAD finds its domain controllers in the DNS, and works on its
+PDC emulator when it answers. `-Server` chooses the domain controller, by its DNS name; `-Credential` and `-UseSsl`,
+the account and LDAPS. When the computer is in no domain, the tools show a sample directory, whose changes
 stay in memory.
 
 When the domain has no central store and your account administers it, the Group Policy tool offers to

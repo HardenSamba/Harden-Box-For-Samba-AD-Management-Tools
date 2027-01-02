@@ -7,7 +7,7 @@ _L'aide de la commande, telle que `Get-Help Show-WmiFilterCreatorAvalonia -Full`
 ## Syntaxe
 
 ```powershell
-Show-WmiFilterCreatorAvalonia [[-Path] <string>] [[-Server] <string>] [[-Credential] <pscredential>] [[-Language] <string>] [-UseSsl] [<CommonParameters>]
+Show-WmiFilterCreatorAvalonia [[-Path] <string>] [[-Server] <string>] [[-Credential] <pscredential>] [[-Language] <string>] [[-DomainName] <string>] [-UseSsl] [<CommonParameters>]
 ```
 
 ## Description
@@ -76,6 +76,14 @@ Language of the interface: en-US, or a language of Resources/Strings (fr-FR); by
 | Type | Obligatoire | Position | Valeur par défaut | Accepte le pipeline |
 |---|---|---|---|---|
 | `String` | Non | 4 | `[cultureinfo]::CurrentUICulture.Name` | Non |
+
+### -DomainName
+
+Domain to open, by its DNS name: one this computer may not be in. Its domain controllers are found in the DNS, the PDC emulator first (see Get-PSGPODirectory).
+
+| Type | Obligatoire | Position | Valeur par défaut | Accepte le pipeline |
+|---|---|---|---|---|
+| `String` | Non | 5 | Aucune | Non |
 
 ## Exemples
 

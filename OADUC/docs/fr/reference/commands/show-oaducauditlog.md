@@ -7,7 +7,7 @@ _L'aide de la commande, telle que `Get-Help Show-OADUCAuditLog -Full` la donne (
 ## Syntaxe
 
 ```powershell
-Show-OADUCAuditLog [-Path <string>] [-Server <string>] [-Credential <pscredential>] [-UseSsl] [-Language <string>] [<CommonParameters>]
+Show-OADUCAuditLog [-Path <string>] [-Server <string>] [-Credential <pscredential>] [-UseSsl] [-Language <string>] [-DomainName <string>] [<CommonParameters>]
 Show-OADUCAuditLog -Directory <OADUCDirectory> [-Path <string>] [-Language <string>] [<CommonParameters>]
 ```
 
@@ -74,6 +74,14 @@ Language of the interface: en-US, or a language of Resources/Strings (fr-FR); by
 | Type | Obligatoire | Position | Valeur par défaut | Accepte le pipeline |
 |---|---|---|---|---|
 | `String` | Non | Nommé | `[cultureinfo]::CurrentUICulture.Name` | Non |
+
+### -DomainName
+
+Domain to open, by its DNS name: one this computer may not be in. Its domain controllers are found in the DNS, the PDC emulator first (see Get-OADUCDirectory).
+
+| Type | Obligatoire | Position | Valeur par défaut | Accepte le pipeline |
+|---|---|---|---|---|
+| `String` | Non | Nommé | Aucune | Non |
 
 ## Exemples
 

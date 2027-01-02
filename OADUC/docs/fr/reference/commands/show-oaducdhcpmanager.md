@@ -7,7 +7,7 @@ _L'aide de la commande, telle que `Get-Help Show-OADUCDhcpManager -Full` la donn
 ## Syntaxe
 
 ```powershell
-Show-OADUCDhcpManager [-Server <string>] [-Credential <pscredential>] [-UseSsl] [-Language <string>] [<CommonParameters>]
+Show-OADUCDhcpManager [-Server <string>] [-Credential <pscredential>] [-UseSsl] [-Language <string>] [-DomainName <string>] [<CommonParameters>]
 Show-OADUCDhcpManager -Directory <OADUCDirectory> [-Language <string>] [<CommonParameters>]
 Show-OADUCDhcpManager -DhcpServer <OADUCDhcpServer[]> [-Language <string>] [<CommonParameters>]
 ```
@@ -18,7 +18,7 @@ The DHCP servers of the domain: those of Windows Server authorized in its Active
 
 A right-click gives what can be done where it is clicked: New Scope, New Exclusion Range, New Reservation, Add to Reservation (a lease), Configure Options, Activate and Deactivate (a scope of Windows), Credentials (the password of the API of Kea, the key of OMAPI of ISC dhcpd, kept for the session), Authorize a DHCP Server and Unauthorize (Windows), Delete and Properties. Each change goes through the commands of HMAD: the add-ons of the domain are asked first, and the change is written to its audit log.
 
-Refresh (F5) reads the servers again. When the computer is in no domain and no -Server is given, the sample domain of HMAD is shown, as a demonstration.
+Refresh (F5) reads the servers again. When the computer is in no domain and neither -Server nor -DomainName is given, the sample domain of HMAD is shown, as a demonstration.
 
 Hosted on Avalonia UI under PowerShell 7.4+, as Start-HMAD; the call blocks until the window is closed.
 
@@ -71,6 +71,14 @@ Language of the interface: en-US, or a language of Resources/Strings (fr-FR); by
 | Type | Obligatoire | Position | Valeur par défaut | Accepte le pipeline |
 |---|---|---|---|---|
 | `String` | Non | Nommé | `[cultureinfo]::CurrentUICulture.Name` | Non |
+
+### -DomainName
+
+Domain to open, by its DNS name: one this computer may not be in. Its domain controllers are found in the DNS, the PDC emulator first (see Get-OADUCDirectory).
+
+| Type | Obligatoire | Position | Valeur par défaut | Accepte le pipeline |
+|---|---|---|---|---|
+| `String` | Non | Nommé | Aucune | Non |
 
 ## Exemples
 

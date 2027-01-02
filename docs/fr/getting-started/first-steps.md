@@ -31,6 +31,17 @@ domaine. Donnez-lui le contrôleur de domaine quand il ne peut pas :
 Start-HMAD -Server dc.hardenbox.labo
 ```
 
+Pour un domaine dont l'ordinateur n'est pas membre, son nom suffit quand les serveurs DNS de
+l'ordinateur le connaissent :
+
+```powershell
+Start-HMAD -DomainName corp.contoso.com -Credential (Get-Credential) -UseSsl
+```
+
+HMAD trouve ses contrôleurs de domaine dans le DNS (les enregistrements `_ldap._tcp.dc._msdcs`) et le lit
+sur l'émulateur PDC, ou sur un autre quand il ne répond pas. Chaque commande d'un outil et
+`Get-PSGPODirectory` prennent aussi `-DomainName`.
+
 Quand le domaine ne peut pas être lu (pas de ticket, serveur injoignable…), la fenêtre s'ouvre
 quand même et dit pourquoi. Quand aucun domaine n'est trouvé, elle montre un annuaire d'exemple
 sous un bandeau **environnement de démonstration**, pour découvrir la console hors ligne.

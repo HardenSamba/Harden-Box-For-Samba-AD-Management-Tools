@@ -37,6 +37,10 @@ Invoke-Pester -Configuration $Config
 | `HMAD.Gui.tests.ps1` | la vraie fenêtre de `Start-HMAD` : chaque outil dedans avec ses propres variables, laissé comme il était, un outil qui ne peut pas s'ouvrir, le thème et la langue de tous les outils, À propos |
 | `HMAD.CentralStore.tests.ps1` | le magasin central : quand la console le propose, sa fenêtre, un produit en échec, le menu du domaine |
 | `HMAD.Configuration.tests.ps1`, `HMAD.MoveConfiguration.tests.ps1` | les configurations du domaine dans le dossier HMAD de SYSVOL : lues là, sinon dans les anciens dossiers, un fichier illisible, `Move-HMADConfiguration` |
+| `HMAD.ConfigurationState.tests.ps1` | deux domaines dans une session : chaque annuaire garde sa propre configuration, libérée avec lui, dans les workers aussi |
+| `HMAD.Locator.tests.ps1` | les contrôleurs de domaine trouvés par le nom DNS du domaine, contre des serveurs DNS et TCP que les tests font sur l'ordinateur : une réponse tronquée, une mauvaise réponse, une boucle dans les noms, aucune réponse, les priorités, l'émulateur PDC en tête |
+| `HMAD.Connection.tests.ps1` | `-DomainName` des consoles et des commandes : le domaine lu est celui demandé, avec le même compte |
+| `HMAD.FormTarget.tests.ps1` | le contrôleur de domaine où travaillent `Import-HMADForm`, `Remove-HMADForm` et `Export-HMADForm` : l'émulateur PDC, ou celui de `-Server`, rien d'écrit quand il ne répond pas |
 | `HMAD.UserFolder.tests.ps1`, `HMAD.FolderTakeOver.tests.ps1` | les dossiers de l'utilisateur : aucun test dans ceux de la personne qui les lance, les anciens dossiers repris (les deux présents, pas le droit d'écrire, plusieurs consoles à la fois, les variables) |
 | `HMAD.LdapReferral.tests.ps1` | un contrôleur de domaine qui renvoie une modification vers un autre : une erreur et rien dans le journal d'audit, pour chaque sorte de modification ; aucune requête qui écrit envoyée sans `Send-HMADLdapChange` |
 | `HMAD.Ldap.tests.ps1` | les commandes aux noms de celles des modules GroupPolicy et ActiveDirectory, appelées comme les appellent les scripts écrits pour ces modules, contre un contrôleur de domaine seulement |

@@ -109,7 +109,7 @@ Before the technicians use it, as in the [lab](lab.md#3-the-console-as-a-technic
 |---|---|
 | The workflow | **Settings**: `Workflow.Enabled` = `False`; then remove the rights `Initialize-PSGPOWorkflow -Apply` added: the right to create `groupPolicyContainer` objects on `CN=Policies,CN=System` and the right to create folders in `SYSVOL\<domain>\Policies`, for each group of creators (`dsacls` on Windows, `samba-tool dsacl` and `smbcacls` on Samba). While they are there, a console without the configuration creates no GPO ([fails closed](../technical/hardening.md#configuration-fails-closed)) |
 | The configuration of the domain | delete `GroupPolicy.psd1` and `Directory.psd1` in `SYSVOL\<domain>\HMAD`, not the folder, where the forms are too; then the former folders `PSGPOTools` and `OADUC` of `SYSVOL\<domain>` when they are there; once the delegation is removed |
-| The forms of the domain | `Remove-HMADForm`, or delete `Forms.json` in `SYSVOL\<domain>\HMAD`, not the folder, where the configuration is too |
+| The forms of the domain | `Remove-HMADForm` (the PDC emulator; `-Server` for each of the others), or delete `Forms.json` in `SYSVOL\<domain>\HMAD`, not the folder, where the configuration is too |
 | The audit log and the backups | keep the shares as long as the company keeps its evidence, then delete them |
 | The log of the system | `Remove-EventLog -Source HGPM`, on each Windows workstation |
 | The module | delete its folder `HMAD` in the folder of modules; the data of each account: the folder `HMAD` of `%LOCALAPPDATA%` and `%APPDATA%`, or of `~/.local/share`, `~/.config` and `~/.cache` (and `PSGPOTools` and `OADUC`, those of 1.0.0-preview4 and before) |

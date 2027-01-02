@@ -7,7 +7,7 @@ _The help of the command, as `Get-Help Show-OADUCDnsManager -Full` gives it._
 ## Syntax
 
 ```powershell
-Show-OADUCDnsManager [-Server <string>] [-Credential <pscredential>] [-UseSsl] [-Zone <string>] [-Language <string>] [<CommonParameters>]
+Show-OADUCDnsManager [-Server <string>] [-Credential <pscredential>] [-UseSsl] [-Zone <string>] [-Language <string>] [-DomainName <string>] [<CommonParameters>]
 Show-OADUCDnsManager -Directory <OADUCDirectory> [-Zone <string>] [-Language <string>] [<CommonParameters>]
 ```
 
@@ -15,7 +15,7 @@ Show-OADUCDnsManager -Directory <OADUCDirectory> [-Zone <string>] [-Language <st
 
 The zones of the domain integrated in Active Directory and their records, read over LDAP for Windows and Samba AD domains alike: the tree of the domain (its forward and reverse lookup zones, the folders of a zone as the DNS Manager shows them: _msdcs, _sites, _tcp...) and the list of the node selected (the zones of a group, the folders and records of a zone: Name, Type, Data, Timestamp; a double-click on a zone or a folder opens it). The line under the name of a zone says its type, to which DNS servers it is replicated, its dynamic updates and the aging of its records.
 
-Refresh (F5) reads the domain again. When the computer is in no domain and no -Server is given, the sample domain of HMAD is shown, as a demonstration.
+Refresh (F5) reads the domain again. When the computer is in no domain and neither -Server nor -DomainName is given, the sample domain of HMAD is shown, as a demonstration.
 
 Hosted on Avalonia UI under PowerShell 7.4+, as Start-HMAD; the call blocks until the window is closed.
 
@@ -68,6 +68,14 @@ Language of the interface: en-US, or a language of Resources/Strings (fr-FR); by
 | Type | Required | Position | Default value | Accepts pipeline input |
 |---|---|---|---|---|
 | `String` | No | Named | `[cultureinfo]::CurrentUICulture.Name` | No |
+
+### -DomainName
+
+Domain to open, by its DNS name: one this computer may not be in. Its domain controllers are found in the DNS, the PDC emulator first (see Get-OADUCDirectory).
+
+| Type | Required | Position | Default value | Accepts pipeline input |
+|---|---|---|---|---|
+| `String` | No | Named | None | No |
 
 ## Examples
 

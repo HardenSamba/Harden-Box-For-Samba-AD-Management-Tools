@@ -92,7 +92,8 @@ $domain.FindContainer('CN=Users,DC=hardenbox,DC=labo').CanCreate('user')   # may
 Without `-Server`, HMAD reads the domain from its PDC emulator, found by the computer itself when
 it is a domain controller, else through the domain of the computer (Windows, or `smb.conf` /
 `krb5.conf` on Linux). Give the domain controller by its DNS name when it cannot: Kerberos needs
-the name, not the IP address.
+the name, not the IP address. `-DomainName corp.contoso.com` reads another domain, whose domain
+controllers HMAD finds in the DNS, the PDC emulator first.
 
 - `-Credential` reads it with another account; on Linux, with `-UseSsl` (LDAPS): a password is
   never sent over plain LDAP.

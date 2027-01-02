@@ -7,7 +7,7 @@ _The help of the command, as `Get-Help Get-PSGPODirectory -Full` gives it._
 ## Syntax
 
 ```powershell
-Get-PSGPODirectory [[-Server] <string>] [[-Credential] <pscredential>] [[-Port] <int>] [-UseSsl] [<CommonParameters>]
+Get-PSGPODirectory [[-Server] <string>] [[-Credential] <pscredential>] [[-Port] <int>] [[-DomainName] <string>] [-UseSsl] [<CommonParameters>]
 ```
 
 ## Description
@@ -60,6 +60,14 @@ LDAP port, when not 389 (636 with -UseSsl).
 |---|---|---|---|---|
 | `Int32` | No | 3 | `0` | No |
 
+### -DomainName
+
+Domain to read, by its DNS name: one this computer may not be in. Its domain controllers are found in the DNS (the SRV records _ldap._tcp.dc._msdcs.<domain>): the PDC emulator when it answers, else the first one that does. With -Server, the domain is read from this domain controller. Another domain than this one is never read: it is an error. An address is refused: Kerberos and the certificates need names.
+
+| Type | Required | Position | Default value | Accepts pipeline input |
+|---|---|---|---|---|
+| `String` | No | 4 | None | No |
+
 ## Examples
 
 ### Example 1
@@ -81,6 +89,14 @@ Get-PSGPODirectory -Server dc.hardenbox.labo
 ```powershell
 Get-PSGPODirectory -Server dc.contoso.com -Credential (Get-Credential) -UseSsl
 ```
+
+### Example 4
+
+```powershell
+Get-PSGPODirectory -DomainName fabrikam.com
+```
+
+Another domain, which the DNS servers of this computer know, with the account of the session.
 
 ## Outputs
 

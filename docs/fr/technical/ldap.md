@@ -21,6 +21,32 @@ domaine qui ne l'écrit pas lui-même (en lecture seule) répond par un référe
 .NET rend sans erreur. HMAD ne le suit pas : la modification est une erreur qui nomme l'autre
 contrôleur de domaine, et rien ne va dans le journal d'audit.
 
+## Un domaine par son nom { #un-domaine-par-son-nom }
+
+`-DomainName` (`Start-HMAD`, les commandes des outils, `Get-PSGPODirectory` et `Get-OADUCDirectory`) trouve le contrôleur
+de domaine sans aucun programme du système, de la même façon sous Windows et sous Linux
+(`Code/HMAD/Private/HMADLocator.ps1`) :
+
+1. Les enregistrements `_ldap._tcp.dc._msdcs.<domaine>` et `_ldap._tcp.pdc._msdcs.<domaine>` sont demandés à chaque serveur
+   DNS de l'ordinateur (les interfaces réseau sous Windows, `/etc/resolv.conf` ailleurs), en UDP, en TCP quand la réponse
+   est tronquée. Une réponse qui n'est pas celle de la question, ou mal formée, est écartée.
+2. Sans ces enregistrements, l'adresse du nom du domaine est utilisée, et le contrôleur de domaine qui s'y trouve donne son
+   nom (`dnsHostName` de son rootDSE).
+3. Les noms sont essayés sur le port LDAP, tous à la fois, pendant 2,5 secondes : l'émulateur PDC quand il répond, sinon le
+   premier qui répond, par priorité puis par poids.
+4. Le domaine lu doit être celui demandé, sinon c'est une erreur : rien n'est fait sur un autre domaine. Avec
+   `-Credential`, seul un contrôleur de domaine dont le nom est dans le domaine reçoit le mot de passe.
+
+Une fois connecté, le `fSMORoleOwner` du domaine dit quel est l'émulateur PDC, et le domaine est lu depuis lui, comme sans
+paramètre. Une adresse est refusée : Kerberos et les certificats demandent des noms.
+
+## Plusieurs domaines dans une session { #plusieurs-domaines }
+
+Chaque annuaire lu garde la configuration de son propre domaine, libérée avec lui : deux outils sur deux domaines, ou un
+script qui lit les deux, écrivent chaque modification dans le journal d'audit de son domaine, et la vérifient avec le
+workflow de son domaine. Les objets d'un même domaine lus depuis le même contrôleur de domaine partagent ce qui a été lu
+en dernier.
+
 ## Ce qui est lu
 
 `Get-PSGPODirectory` lit, en quelques recherches paginées :

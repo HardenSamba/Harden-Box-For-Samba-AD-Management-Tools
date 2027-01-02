@@ -31,6 +31,15 @@ Give the domain controller when it cannot:
 Start-HMAD -Server dc.hardenbox.labo
 ```
 
+For a domain the computer is not in, its name is enough when the DNS servers of the computer know it:
+
+```powershell
+Start-HMAD -DomainName corp.contoso.com -Credential (Get-Credential) -UseSsl
+```
+
+HMAD finds its domain controllers in the DNS (the records `_ldap._tcp.dc._msdcs`) and reads it from the
+PDC emulator, or from another one when it does not answer. Every command of a tool and `Get-PSGPODirectory` take `-DomainName` too.
+
 When the domain cannot be read (no ticket, server unreachable...), the window still opens and
 says why. When no domain is found at all, it shows a sample directory under a
 **demonstration environment** banner, to discover the console offline.

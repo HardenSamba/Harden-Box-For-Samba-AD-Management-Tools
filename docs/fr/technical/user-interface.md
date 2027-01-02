@@ -118,7 +118,7 @@ attendent (aucune autre modification ne commence entre-temps), et **Annuler** ar
 Le bloc d'une opération tourne dans la portée du module, dans le worker : il trouve les fonctions de
 HMAD, et ce dont il a besoin de la fenêtre lui est passé en arguments. Les objets de HMAD vont au
 worker et en reviennent tels quels, ses classes étant les mêmes types dans les deux runspaces ; le
-worker reçoit la langue et la configuration du domaine de la fenêtre au début de l'opération, et les
+worker reçoit la langue de la fenêtre et la configuration du domaine où il travaille au début de l'opération, et les
 fichiers ADMX chargés sont des membres statiques, déjà partagés (`PSGPOWindowOperation.ps1`,
 `Initialize-PSGPOManagerOperationView`). Les tests de l'interface exécutent plutôt les opérations
 sur le fil de la fenêtre, où sont leurs mocks ; le worker a ses propres tests (un résultat, une

@@ -47,8 +47,9 @@ Start-HMAD -Server dc.hardenbox.labo -Language en-US
 ## Le domaine
 
 Tous les outils travaillent sur le même domaine, par défaut celui de l'ordinateur ; l'en-tête le
-nomme. `-Server` (un contrôleur de domaine, ou un domaine), `-Credential` et `-UseSsl` en choisissent
-un autre, pour tous les outils. Quand l'ordinateur n'est dans aucun domaine, les outils montrent un
+nomme. `-DomainName` en choisit un autre, pour tous les outils : HMAD trouve ses contrôleurs de domaine
+dans le DNS, et travaille sur son émulateur PDC quand il répond. `-Server` choisit le contrôleur de
+domaine, par son nom DNS ; `-Credential` et `-UseSsl`, le compte et LDAPS. Quand l'ordinateur n'est dans aucun domaine, les outils montrent un
 annuaire d'exemple, dont les modifications restent en mémoire.
 
 Quand le domaine n'a pas de magasin central et que votre compte l'administre, l'outil Stratégies de

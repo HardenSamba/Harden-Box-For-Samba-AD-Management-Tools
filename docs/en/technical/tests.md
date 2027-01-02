@@ -37,6 +37,10 @@ Invoke-Pester -Configuration $Config
 | `HMAD.Gui.tests.ps1` | the real window of `Start-HMAD`: each tool in it with its own variables, left as it was, a tool that cannot open, the theme and the language of every tool, About |
 | `HMAD.CentralStore.tests.ps1` | the central store: when the console proposes it, its window, a product that fails, the menu of the domain |
 | `HMAD.Configuration.tests.ps1`, `HMAD.MoveConfiguration.tests.ps1` | the configurations of the domain in the folder HMAD of SYSVOL: read there, else in the former folders, a file that cannot be read, `Move-HMADConfiguration` |
+| `HMAD.ConfigurationState.tests.ps1` | two domains in one session: each directory keeps its own configuration, freed with it, in the workers too |
+| `HMAD.Locator.tests.ps1` | the domain controllers of a domain from its DNS name, against DNS and TCP servers the tests make on this computer: a truncated answer, a wrong one, a loop in the names, no answer, the priorities, the PDC emulator first |
+| `HMAD.Connection.tests.ps1` | `-DomainName` of the consoles and the commands: the domain read is the one asked for, with the same account |
+| `HMAD.FormTarget.tests.ps1` | the domain controller `Import-HMADForm`, `Remove-HMADForm` and `Export-HMADForm` work on: the PDC emulator, or the one of `-Server`, nothing written when it does not answer |
 | `HMAD.UserFolder.tests.ps1`, `HMAD.FolderTakeOver.tests.ps1` | the folders of the user: no test in those of the person who runs them, the former folders taken over (both there, no right to write, several consoles at once, the variables) |
 | `HMAD.LdapReferral.tests.ps1` | a domain controller that refers a change to another one: an error and nothing in the audit log, for each kind of change; no request that writes sent without `Send-HMADLdapChange` |
 | `HMAD.Ldap.tests.ps1` | the commands named after the modules GroupPolicy and ActiveDirectory, called as the scripts written for these modules call them, against a domain controller only |

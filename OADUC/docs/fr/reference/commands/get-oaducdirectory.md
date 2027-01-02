@@ -7,7 +7,7 @@ _L'aide de la commande, telle que `Get-Help Get-OADUCDirectory -Full` la donne (
 ## Syntaxe
 
 ```powershell
-Get-OADUCDirectory [[-Server] <string>] [[-Credential] <pscredential>] [[-Port] <int>] [-UseSsl] [<CommonParameters>]
+Get-OADUCDirectory [[-Server] <string>] [[-Credential] <pscredential>] [[-Port] <int>] [[-DomainName] <string>] [-UseSsl] [<CommonParameters>]
 ```
 
 ## Description
@@ -58,6 +58,14 @@ LDAP port, when not 389 (636 with -UseSsl).
 |---|---|---|---|---|
 | `Int32` | Non | 3 | `0` | Non |
 
+### -DomainName
+
+Domain to read, by its DNS name: one this computer may not be in. Its domain controllers are found in the DNS (the SRV records _ldap._tcp.dc._msdcs.<domain>): the PDC emulator when it answers, else the first one that does. With -Server, the domain is read from this domain controller. Another domain than this one is never read: it is an error. An address is refused: Kerberos and the certificates need names.
+
+| Type | Obligatoire | Position | Valeur par défaut | Accepte le pipeline |
+|---|---|---|---|---|
+| `String` | Non | 4 | Aucune | Non |
+
 ## Exemples
 
 ### Exemple 1
@@ -79,6 +87,14 @@ Get-OADUCDirectory -Server dc.hardenbox.labo
 ```powershell
 Get-OADUCDirectory -Server dc.contoso.com -Credential (Get-Credential) -UseSsl
 ```
+
+### Exemple 4
+
+```powershell
+Get-OADUCDirectory -DomainName fabrikam.com
+```
+
+Another domain, which the DNS servers of this computer know, with the account of the session.
 
 ## Sorties
 

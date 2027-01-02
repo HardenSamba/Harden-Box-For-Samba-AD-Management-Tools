@@ -7,7 +7,7 @@ _The help of the command, as `Get-Help Show-OADUCDirectoryEditor -Full` gives it
 ## Syntax
 
 ```powershell
-Show-OADUCDirectoryEditor [-Server <string>] [-Credential <pscredential>] [-UseSsl] [-Path <string>] [-Language <string>] [<CommonParameters>]
+Show-OADUCDirectoryEditor [-Server <string>] [-Credential <pscredential>] [-UseSsl] [-Path <string>] [-Language <string>] [-DomainName <string>] [<CommonParameters>]
 Show-OADUCDirectoryEditor -Directory <OADUCDirectory> [-Path <string>] [-Language <string>] [<CommonParameters>]
 ```
 
@@ -15,7 +15,7 @@ Show-OADUCDirectoryEditor -Directory <OADUCDirectory> [-Path <string>] [-Languag
 
 Every entry of the forest over LDAP, for Windows and Samba AD forests alike: the tree of its naming contexts (the domain, Configuration, Schema, the application partitions such as DomainDnsZones), the children of an entry read when it is opened, and the list of the children of the entry selected (Name, Class, Distinguished Name). Properties gives the Attribute Editor and the Security of an entry, as the properties of an object.
 
-The editor opens read only: Allow changes in its header unlocks it for the session. The schema is never written. Refresh (F5) reads the forest again. When the computer is in no domain and no -Server is given, the sample domain of HMAD is shown, as a demonstration.
+The editor opens read only: Allow changes in its header unlocks it for the session. The schema is never written. Refresh (F5) reads the forest again. When the computer is in no domain and neither -Server nor -DomainName is given, the sample domain of HMAD is shown, as a demonstration.
 
 Hosted on Avalonia UI under PowerShell 7.4+, as Start-HMAD; the call blocks until the window is closed.
 
@@ -68,6 +68,14 @@ Language of the interface: en-US, or a language of Resources/Strings (fr-FR); by
 | Type | Required | Position | Default value | Accepts pipeline input |
 |---|---|---|---|---|
 | `String` | No | Named | `[cultureinfo]::CurrentUICulture.Name` | No |
+
+### -DomainName
+
+Domain to open, by its DNS name: one this computer may not be in. Its domain controllers are found in the DNS, the PDC emulator first (see Get-OADUCDirectory).
+
+| Type | Required | Position | Default value | Accepts pipeline input |
+|---|---|---|---|---|
+| `String` | No | Named | None | No |
 
 ## Examples
 

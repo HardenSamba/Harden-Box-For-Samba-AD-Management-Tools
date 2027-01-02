@@ -112,7 +112,7 @@ a read (not a backup, which writes and is not left half-way).
 The block of an operation runs in the scope of the module in the worker: it finds the functions of
 HMAD, and what it needs from the window is given as arguments. The objects of HMAD go to the
 worker and back as they are, as its classes are the same types in both runspaces; the worker gets
-the language and the configuration of the domain of the window when the operation starts, and the
+the language of the window and the configuration of the domain it works on when the operation starts, and the
 ADMX files loaded are static members, shared already (`PSGPOWindowOperation.ps1`,
 `Initialize-PSGPOManagerOperationView`). The GUI tests run the operations on the thread of the
 window instead, where their mocks are; the worker has tests of its own (a result, an error, a

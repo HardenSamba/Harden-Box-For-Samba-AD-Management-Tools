@@ -33,7 +33,7 @@ outils, ses raccourcis clavier, sa langue, son thème et **À propos**.
 | [Journal d'audit](audit-log.md), page **Annuaire** | `Audit` | `Show-OADUCAuditLog` | Ce que les consoles et les commandes ont modifié dans l'annuaire : qui, quand, d'où, sur quel objet. La page **Stratégies de groupe** montre les modifications des GPO |
 | [Configuration](../reference/configuration.md#fenetre-configuration) | `Configuration` | `Show-OADUCConfiguration` | Les réglages de l'annuaire pour le domaine : le journal d'audit, les mots de passe, ce que voient les comptes qui en gèrent une partie |
 
-`-Server`, `-Credential` et `-UseSsl` de `Start-HMAD` vont à tous les outils. Les autres paramètres
+`-DomainName`, `-Server`, `-Credential` et `-UseSsl` de `Start-HMAD` vont à tous les outils. Les autres paramètres
 d'une console (`-Path`, `-Identity`...) sont ceux de sa commande, qui l'ouvre dans une fenêtre à elle.
 Quand un outil ne s'ouvre pas, sa page dit pourquoi, avec **Réessayer** ; la fenêtre écrit les détails
 dans le [journal technique de la partie stratégies de groupe](https://hardensamba.github.io/Harden-Box-For-Samba-AD-Management-Tools/fr/features/audit-log/#le-journal-technique).

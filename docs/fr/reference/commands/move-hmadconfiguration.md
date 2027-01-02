@@ -27,7 +27,7 @@ Samba does not replicate SYSVOL by itself, and a copy of SYSVOL that does not de
 
 ### -Directory
 
-Directory of the domain (Get-OADUCDirectory). By default, the domain of the computer.
+Directory of the domain (Get-OADUCDirectory). By default, the domain of -Server, else the domain of the computer.
 
 | Type | Obligatoire | Position | Valeur par défaut | Accepte le pipeline |
 |---|---|---|---|---|

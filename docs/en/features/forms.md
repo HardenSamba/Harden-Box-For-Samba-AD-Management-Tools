@@ -27,11 +27,16 @@ Test-HMADForm -Path ./Forms.json
 Start-HMAD -View Users -FormPath ./Forms.json
 
 # 4. Give it to the domain (an administrator of the domain)
-Import-HMADForm -Path ./Forms.json -Directory (Get-OADUCDirectory)
+Import-HMADForm -Path ./Forms.json
 ```
 
 `Export-HMADForm -Directory` saves the file the domain has, `Remove-HMADForm` removes it: the forms are
 those of HMAD again. A console that is open uses a new file of the domain after **F5**.
+
+These three commands work on the **PDC emulator** of the domain, the domain controller the consoles read by default:
+the confirmation shows the path that is written. When it does not answer, nothing is written and the error says to
+choose another one, `-Server dc2.contoso.com` (or an object of `Get-ADDomainController`). Without `-Directory`, the
+domain is the one of `-Server`, else the one of the computer.
 
 ## An example
 
@@ -273,7 +278,8 @@ When SYSVOL cannot be read (no Kerberos ticket, SMB closed), the forms are those
 it. **F5** tries again, and HMAD does by itself after ten minutes.
 
 Samba does not replicate SYSVOL by itself: each domain controller has the forms your replication of SYSVOL
-gives it.
+gives it. `Import-HMADForm` says it when a console may read another domain controller than the one written, and
+`Export-HMADForm -Server dc2.contoso.com` saves the forms this one has.
 
 ## What it does not change
 
