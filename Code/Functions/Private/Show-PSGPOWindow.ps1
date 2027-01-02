@@ -12,6 +12,7 @@ function Show-PSGPOWindow {
 
     # A page of the window of Start-HMAD: it is shown already.
     if ((Test-HMADConsoleBuilding) -and (Test-HMADHostWindow -Window $Window)) { return }
+    Limit-HMADWindowSize -Window $Window
     $Window.Show()
     if (-not $IsWindows) { return }
     try {
