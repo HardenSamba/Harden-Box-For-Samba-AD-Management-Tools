@@ -741,6 +741,21 @@ InModuleScope -ModuleName HMAD {
             }
         }
 
+        It 'Shows the domain controller of no other tool in the status bar of one that has none: <Page>' -ForEach @(
+            @{ Page = 'WmiFilter' }, @{ Page = 'PolicyAnalyzer' }, @{ Page = 'DirectoryAudit' }, @{ Page = 'GpoAudit' }
+        ) {
+            Start-HMADWindow -View 'Users' -DomainParameters @{ DomainName = 'corp.contoso.com' } -OnShown {
+                param($Ui)
+                $null = Open-TestPage $Ui 'Users'
+                "$($Ui.hmadStatusList.ItemsSource.Text)" | Should -Match 'DC dc1\.corp\.contoso\.com'
+                Connect-TestConsole (Open-TestPage $Ui $Page) -DomainName 'corp.fabrikam.com'
+                "$($Ui.hmadStatusList.ItemsSource.Text)" | Should -Not -Match 'contoso'
+                @($Ui.hmadStatusList.ItemsSource).Count | Should -BeGreaterThan 1 -Because 'the version of HMAD stays'
+                $null = Open-TestPage $Ui 'Users'
+                "$($Ui.hmadStatusList.ItemsSource.Text)" | Should -Match 'DC dc1\.corp\.contoso\.com'
+            }
+        }
+
         It 'Opens the window again in another language on the tool shown and its connection' {
             $script:Seen = [System.Collections.Generic.List[string]]::new()
             Start-HMADWindow -View 'Sites' -DomainParameters @{ Server = 'dc1.corp.contoso.com' } -OnShown {
