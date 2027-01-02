@@ -8,8 +8,9 @@ the `Tier 1` OU.
 1. Right click **Tier 1** > **Create a GPO in this domain, and Link it here...**
 2. Name it `T1 - Servers - Proxy`, choose its **GPO status** (here *Computer settings only*), and
    **Start from** an empty GPO or a template.
-3. Check **Create the security filtering groups**: `APPLY_T1 - Servers - Proxy` and
-   `DENY_T1 - Servers - Proxy`, in the container proposed by the configuration.
+3. On the tab **Security Filtering**, check **Create the security filtering groups**:
+   `APPLY_T1 - Servers - Proxy` and `DENY_T1 - Servers - Proxy`, in the container proposed by the
+   configuration.
 4. **Create**.
 
 ![The New GPO form](../assets/screenshots/05-new-gpo.png)

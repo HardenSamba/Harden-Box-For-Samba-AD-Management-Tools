@@ -31,8 +31,8 @@ New-PSGPO -Name 'C - Kiosks - Baseline' -Status ComputerOnly
 
 ### The security filtering groups
 
-**Create the security filtering groups** gives the new GPO two security groups of its own, so
-that it applies only where you decide:
+**Create the security filtering groups**, on the tab **Security Filtering**, gives the new GPO two
+security groups of its own, so that it applies only where you decide:
 
 | Group | Members | Right on the GPO |
 |---|---|---|
