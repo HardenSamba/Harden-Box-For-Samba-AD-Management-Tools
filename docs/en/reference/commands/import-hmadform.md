@@ -18,6 +18,8 @@ Only an administrator of the domain can write there. The commands of the file th
 
 A console that is open uses the new forms after F5 or once it is opened again. Samba does not replicate SYSVOL by itself: a console connected to another domain controller uses the file when your replication of SYSVOL has copied it there.
 
+A console in 1.0.0-preview4 does not use a form that has 'tab' or 'tabs', as almost all those of Export-HMADForm have: update every console first.
+
 ## Parameters
 
 ### -Path
@@ -78,7 +80,7 @@ Writes it on this domain controller, when the PDC emulator cannot be reached for
 Import-HMADForm -Path ./Forms.json -Directory (Get-OADUCDirectory -DomainName fabrikam.com -Credential (Get-Credential) -UseSsl)
 ```
 
-Gives it to another domain, with an account of that domain.
+Gives it to another domain, with an account of that domain, from Windows. On Linux, SYSVOL is reached with Kerberos only: run kinit admin@FABRIKAM.COM first, and leave out -Credential and -UseSsl.
 
 ## Related
 

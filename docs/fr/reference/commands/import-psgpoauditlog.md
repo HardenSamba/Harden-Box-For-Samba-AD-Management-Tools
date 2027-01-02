@@ -21,7 +21,7 @@ It can run again: a change already in the central log (same time, account, actio
 
 ### -Path
 
-The folder of the log to import (the folder Audit of the backups of an account).
+The folder of the log to import (the folder Audit of the backups of an account: HMAD Backups in its documents, or PSGPOTools Backups, the name until 1.0.0-preview4).
 
 | Type | Obligatoire | Position | Valeur par défaut | Accepte le pipeline |
 |---|---|---|---|---|
@@ -84,13 +84,13 @@ Account to read the domain with, instead of the current identity.
 ### Exemple 1
 
 ```powershell
-Import-PSGPOAuditLog -Path "$HOME/HMAD Backups/Audit" -WhatIf
+Import-PSGPOAuditLog -Path "$HOME/Documents/HMAD Backups/Audit" -WhatIf
 ```
 
 ### Exemple 2
 
 ```powershell
-Import-PSGPOAuditLog -Path "$HOME/HMAD Backups/Audit" -Server dc.hardenbox.labo -Remove
+Import-PSGPOAuditLog -Path "$HOME/Documents/PSGPOTools Backups/Audit" -Server dc.hardenbox.labo -Remove
 ```
 
 ## Sorties
