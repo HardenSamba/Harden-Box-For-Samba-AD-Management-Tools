@@ -46,7 +46,10 @@ function Invoke-HMADFolderTakeOver {
     # Each line of a log asks for a path: the variables only, until there is something to do.
     $key = @(foreach ($name in $script:HMADPlaceVariable) { [Environment]::GetEnvironmentVariable($name) }) -join '|'
     $done = [AppDomain]::CurrentDomain.GetData('HMAD.FolderTakeOver')
-    if ($done -and $done.ContainsKey($key)) { return }
+    # $false: a folder of root is not named yet, as the command that asked first says no warning.
+    $silent = $WarningPreference -in 'SilentlyContinue', 'Ignore'
+    $said = $false
+    if ($done -and $done.TryGetValue($key, [ref]$said) -and ($said -or $silent)) { return }
     $closed = @()
     # The same object in every runspace.
     $gate = [string]::Intern('HMAD.FolderTakeOver')
@@ -57,7 +60,7 @@ function Invoke-HMADFolderTakeOver {
             $done = [System.Collections.Concurrent.ConcurrentDictionary[string, bool]]::new()
             [AppDomain]::CurrentDomain.SetData('HMAD.FolderTakeOver', $done)
         }
-        if ($done.ContainsKey($key)) { return }
+        if ($done.TryGetValue($key, [ref]$said) -and ($said -or $silent)) { return }
         # None for a service without a home folder.
         $config = try { [System.IO.Path]::TrimEndingDirectorySeparator([System.IO.Path]::GetFullPath((Get-HMADUserRoot -Kind Config))) } catch { '' }
         # The settings last (Get-HMADUserPlace): what they name has its new place then.
@@ -65,9 +68,11 @@ function Invoke-HMADFolderTakeOver {
             try { Move-HMADFormerPlace -Root $place -Setting:($place -eq $config) }
             catch { Write-Verbose "The former folders of $place are not taken over: $($_.Exception.GetBaseException().Message)" }
         }
-        $done[$key] = $true
         # Each folder once, whatever the variables become.
-        $closed = @(Get-HMADRootFolder | Where-Object { $done.TryAdd($_, $true) })
+        $closed = @(Get-HMADRootFolder | Where-Object { -not $done.ContainsKey($_) })
+        $done[$key] = -not ($closed.Count -and $silent)
+        if ($silent) { $closed = @() }
+        foreach ($folder in $closed) { $done[$folder] = $true }
     } finally {
         [System.Threading.Monitor]::Exit($gate)
     }

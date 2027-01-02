@@ -395,7 +395,10 @@ Invoke-HMADFolderTakeOver
             Mock Get-Item { [pscustomobject]@{ UnixStat = [pscustomobject]@{ UserId = 0 } } } -ParameterFilter { "$LiteralPath" -like '*HMAD' }
             try {
                 foreach ($Folder in 'data/HMAD', 'config/HMAD') { Set-TestMode $Folder '555' }
-                $Said = @(Start-TestSession 3>&1)
+                # A command that says no warning asks first, as Show-PolicyAnalyzerAvalonia does.
+                & { $WarningPreference = 'SilentlyContinue'; Start-TestSession; Get-OADUCLogPath } 3>&1 |
+                    Should -Be (Join-Path $env:HMAD_USER_PATH 'data' 'HMAD' 'Logs')
+                $Said = @(Invoke-HMADFolderTakeOver 3>&1)
                 $Said.Count | Should -Be 1
                 $Folders = foreach ($Folder in 'data', 'config') { Join-Path $env:HMAD_USER_PATH $Folder 'HMAD' }
                 "$Said" | Should -BeLike "*sudo chown -R '$([Environment]::UserName)' '$($Folders[0])' '$($Folders[1])'*"
