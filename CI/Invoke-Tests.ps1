@@ -92,7 +92,10 @@ $Lines.Add(('| **All** | **{0}** | **{1}** | **{2}** | **{3}** |' -f $Result.Pas
 
 # The blocks this run must test.
 $Problems = [System.Collections.Generic.List[string]]::new()
-if ($Result.FailedCount -or $Result.FailedContainersCount) { $Problems.Add("$($Result.FailedCount) test(s) failed, $($Result.FailedContainersCount) file(s) failed.") }
+# A block alone: its AfterAll failed, what it cleans up is left behind and each of its tests passed.
+if ($Result.FailedCount -or $Result.FailedBlocksCount -or $Result.FailedContainersCount) {
+    $Problems.Add("$($Result.FailedCount) test(s) failed, $($Result.FailedBlocksCount) block(s) failed, $($Result.FailedContainersCount) file(s) failed.")
+}
 foreach ($Pattern in @($RequireRun | ForEach-Object { "$_" -split ',' } | ForEach-Object Trim | Where-Object { $_ })) {
     # The blocks of a test, from its Describe to its Context: Path ends with the name of the test.
     $Tests = @($Result.Tests | Where-Object { @($_.Path | Select-Object -SkipLast 1 | Where-Object { $_ -like $Pattern }).Count })

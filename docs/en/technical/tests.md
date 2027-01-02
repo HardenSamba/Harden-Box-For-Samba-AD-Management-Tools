@@ -72,6 +72,7 @@ GroupPolicy and ActiveDirectory (`HMAD.Ldap.tests.ps1`) write in units and GPOs 
 deleted at the end: at the root of the domain, or below the unit whose distinguished name is in
 `HMAD_TEST_OU`. They also write and delete the files of the folder `HMAD` of SYSVOL, only in a domain
 that has none of them; a configuration without any setting, as HMAD makes it, is put aside, then put back.
+And only on the PDC emulator, where these commands write without `-Server`.
 
 With `PSGPOTOOLS_TEST_LAB_SCRIPTS=1` too (Linux), they run the Linux scripts of the
 [lab](../getting-started/lab.md), `New-PSGPOTierLab.ps1` and `Grant-PSGPOTierDelegation.ps1`, twice
@@ -105,7 +106,7 @@ failed, skipped, not run) to the summary of its job on GitHub (`GITHUB_STEP_SUMM
 
 ## CI
 
-`.github/workflows/ci.yml` runs seven jobs on each push to `master` and `main`, and on each pull request
+`.github/workflows/ci.yml` runs eight jobs on each push to `master` and `main`, and on each pull request
 (with the rights to read the repository only; the actions pinned to a commit, Pester, PSScriptAnalyzer
 and the site generator to a version):
 
@@ -114,8 +115,8 @@ and the site generator to a version):
 | `build` | builds the module once (`CI/03_Build.ps1`), checks its manifest is the one of the repository, and gives it to the other jobs (the artifact `module`): they test this one, and the release publishes it |
 | `test` | builds the module again on Windows and checks it is the same bytes (the build is reproducible), PSScriptAnalyzer on `Code/` and `OADUC/Code/` (`PSScriptAnalyzerSettings.psd1`: no error, no warning), then every test on `windows-latest`, a run for each suite; the windows must run (`-RequireRun`) |
 | `test-linux` | every test on `ubuntu-latest` (Avalonia on Xvfb), a run for each suite; the windows must run |
-| `test-samba` | the tests that write to a domain, against a Samba AD DC provisioned on the runner (`CI.TEST`, Ubuntu 24.04 and 26.04), with a Kerberos ticket of its administrator; the reading of the domain, the scripts of the lab, the approval, the changes, the password policies, the tests of the directory and the commands named after GroupPolicy and ActiveDirectory must run |
-| `test-replication` | `OADUC.Replication.tests.ps1` between two Samba AD domain controllers on the runner (Ubuntu 26.04), each in network and mount namespaces of its own |
+| `test-samba` | the tests that write to a domain, against a Samba AD DC provisioned on the runner (`CI.TEST`, Ubuntu 24.04 and 26.04), with a Kerberos ticket of its administrator; the reading of the domain, the scripts of the lab, the approval, the changes, the password policies, the tests of the directory and the commands named after GroupPolicy and ActiveDirectory, with the files of the folder `HMAD` of SYSVOL, must run |
+| `test-replication` | `OADUC.Replication.tests.ps1` and `HMAD.TwoControllers.tests.ps1` between two Samba AD domain controllers on the runner (Ubuntu 26.04), each in network and mount namespaces of its own |
 | `test-windows-dns` | `OADUC.DnsServer.tests.ps1` on the DNS server of Windows installed on the runner, which is not a domain controller: a zone moved between the partitions, or put in Active Directory, is not tested there |
 | `test-dhcp` | the tests of the DHCP servers of the directory, against Kea and ISC dhcpd installed on the runner (Ubuntu 24.04); both must run |
 | `test-debian` | the Debian packages (`CI/06_Debian.ps1`) and their APT repository, signed with a key of the job (`CI/07_AptRepository.ps1`); then, in a new container of Debian 12 and 13 and of Ubuntu 24.04 and 26.04, `CI/Test-DebianPackage.sh`: `apt` refuses an index that was changed, installs HMAD, the command `hmad` opens the window, a purge leaves nothing |
