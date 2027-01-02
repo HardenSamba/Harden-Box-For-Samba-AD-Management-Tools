@@ -309,6 +309,31 @@ foreach ($Number in 1..20) { Set-HMADSetting -Path $Path -Values @{ "$Name$Numbe
             foreach ($Folder in 'config/PSGPOTools', 'data/PSGPOTools', 'data/OADUC') { Test-TestFolder $Folder | Should -BeFalse -Because $Folder }
         }
 
+        It 'Reads the local audit log of the former folder while it cannot be taken over' -Skip:($IsWindows -or [Environment]::IsPrivilegedProcess) {
+            Use-OADUCDomainConfiguration -Directory $null
+            $Entry = {
+                param([int]$Day, [string]$Target)
+                Add-OADUCAuditChain -Line (ConvertTo-Json -Compress -InputObject ([ordered]@{ Format = 'OADUC.Audit/1'; Time = "2026-12-0${Day}T00:00:00Z"
+                            Domain = 'corp.contoso.com'; Account = 'CONTOSO\user'; Action = 'SaveConfiguration'; Target = $Target; Details = @{} }))
+            }
+            Set-TestFile 'data/OADUC/Audit/corp.contoso.com-2026-12.jsonl' "$(& $Entry 2 'former')`n"
+            Set-TestMode 'data/OADUC/Audit' '555'
+            try {
+                Start-TestSession
+                Test-OADUCAuditFolder -Path (Get-OADUCAuditPath) | Should -BeTrue -Because 'the window reads the log then'
+                @(Get-OADUCAuditLog).Target | Should -Be 'former'
+                Set-TestFile 'data/HMAD/Audit/corp.contoso.com-2026-12-oaduc.jsonl' "$(& $Entry 1 'older')`n"
+                Set-TestFile 'data/HMAD/Audit/corp.contoso.com-2027-01-oaduc.jsonl' "$(& $Entry 3 'newer')`n"
+                @(Get-OADUCAuditLog).Target | Should -Be @('newer', 'former', 'older')
+                @(Get-OADUCAuditLog -Path (Join-Path $env:HMAD_USER_PATH 'data' 'HMAD')).Target | Should -Be @('newer', 'older') -Because 'another folder is read alone'
+                $env:OADUC_DATA_PATH = Join-Path $env:HMAD_USER_PATH 'data' 'HMAD'
+                @(Get-OADUCAuditLog).Target | Should -Be @('newer', 'older') -Because 'the folder of a variable too'
+                $env:OADUC_DATA_PATH = $null
+            } finally { Set-TestMode 'data/OADUC/Audit' '755' }
+            Start-TestSession
+            @(Get-OADUCAuditLog).Target | Should -Be @('newer', 'former', 'older') -Because 'each is there once'
+        }
+
         It 'Leaves no part of a file when the disk is full, and nothing taken from another file system is lost' -Skip:(-not $IsLinux) {
             $Other = "/dev/shm/hmad-test-$([guid]::NewGuid().ToString('N'))"
             try {

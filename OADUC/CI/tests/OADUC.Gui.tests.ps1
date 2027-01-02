@@ -3701,6 +3701,23 @@ InModuleScope -ModuleName HMAD {
             }
         }
 
+        It 'Reads the log of the former folder with the one of the account, when it could not be moved there' {
+            Mock Get-OADUCPlatform { [OADUCPlatform]@{ ComputerName = 'pc'; OperatingSystem = 'Windows' } }
+            Mock Get-HMADFormerPath { $Log } -ParameterFilter { $Path -eq 'Audit' }
+            $Data = $env:OADUC_DATA_PATH
+            try {
+                $env:OADUC_DATA_PATH = $null
+                Start-OADUCAuditLogWindow -OnShown {
+                    param($Ui)
+                    Invoke-UiLoop -Until { $Ui.auditFolderTextBox.Text }
+                    $Ui.auditFolderTextBox.Text | Should -Be (Join-Path (Get-HMADUserRoot -Kind Data) 'HMAD' 'Audit')
+                    Test-Path -LiteralPath $Ui.auditFolderTextBox.Text | Should -BeFalse
+                    @($Ui.auditGrid.ItemsSource).Count | Should -Be 3
+                    $Ui.auditStatusTextBlock.Text | Should -BeNullOrEmpty -Because 'there is an audit log'
+                }
+            } finally { $env:OADUC_DATA_PATH = $Data }
+        }
+
         It 'Opens from Show-OADUCAuditLog, its folder resolved' {
             Mock Start-OADUCAuditLogWindow { }
             Push-Location $TestDrive

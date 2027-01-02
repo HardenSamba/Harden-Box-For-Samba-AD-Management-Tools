@@ -604,9 +604,22 @@ function Test-OADUCAuditFolder {
     param([Parameter(Mandatory)] [string]$Path)
 
     $share = if (-not $IsWindows) { Get-OADUCAuditShare -Path $Path }
-    if (-not $share) { return (Test-Path -LiteralPath $Path -PathType Container) }
+    if (-not $share) { return ((Test-Path -LiteralPath $Path -PathType Container) -or [bool](Get-OADUCFormerAuditPath -Path $Path)) }
     $command = if ($Share.Folder) { 'cd "{0}"; ls' -f $share.Folder } else { 'ls' }
     $null -ne (Invoke-OADUCSmbClient -Server $share.Server -Share $share.Share -AllowMissing -IgnoreStatus 'NT_STATUS_ACCESS_DENIED' -Command $command)
+}
+
+# The local log of a former folder that could not be taken over (HMADFolderTakeOver.ps1), read with the one
+# of the account; nothing for another folder.
+function Get-OADUCFormerAuditPath {
+    [CmdletBinding()]
+    [OutputType([string])]
+    param([Parameter(Mandatory)] [string]$Path)
+
+    # A service without a home folder has no folder of its own, and reads the one it is given.
+    $own = try { Join-Path (Get-OADUCDataPath) 'Audit' } catch { $null }
+    if ($env:OADUC_DATA_PATH -or $Path -ne $own) { return }
+    Get-HMADFormerPath -Kind Data -Path 'Audit' -Name 'OADUC'
 }
 
 # The entries of the audit log, newest first: every file of the folder and of its folders the
@@ -639,10 +652,11 @@ function Read-OADUCAuditEntry {
         $Path = $local
     }
     try {
-        if (-not (Test-Path -LiteralPath $Path -PathType Container)) { return }
+        $folders = @(@($Path) + @(Get-OADUCFormerAuditPath -Path $Path) | Where-Object { Test-Path -LiteralPath $_ -PathType Container })
+        if (-not $folders.Count) { return }
         $filter = if ($Domain) { "$($Domain -replace '[^\w.-]', '_')-*.jsonl" } else { '*.jsonl' }
         # The folders the account cannot read (the other tiers) are left out.
-        $files = @(Get-ChildItem -LiteralPath $Path -File -Recurse -Filter $filter -ErrorAction SilentlyContinue | Sort-Object FullName)
+        $files = @(Get-ChildItem -LiteralPath $folders -File -Recurse -Filter $filter -ErrorAction SilentlyContinue | Sort-Object FullName)
         if (-not $share -and $IsWindows) {
             foreach ($file in $files) {
                 try { $owners[$file.FullName] = ([System.IO.FileSystemAclExtensions]::GetAccessControl($file)).GetOwner([System.Security.Principal.SecurityIdentifier]).Value } catch { Write-Verbose "The owner of $($file.FullName) cannot be read." }
