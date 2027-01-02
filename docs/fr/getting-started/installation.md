@@ -178,6 +178,11 @@ celui de `HMAD` reste, et un journal ou un fichier d'audit différent est gardé
 fichier qui ne peut pas être déplacé (une autre console l'a ouvert, pas le droit d'écrire) reste où il est,
 est toujours lu quand HMAD en a besoin, et la session suivante essaie de nouveau.
 
+Sous Linux et macOS, root a ses propres dossiers, dans son dossier personnel, même dans une session qui garde
+le vôtre (`sudo -E`) : seules ses sauvegardes vont dans vos documents. Quand une telle session a créé un
+dossier `HMAD` dans votre dossier personnel avant cette version, HMAD ne peut pas y écrire : un avertissement
+le nomme et donne la commande qui vous le rend (`sudo chown -R`).
+
 **Ce qui ne change pas** : le dossier des sauvegardes (`PSGPOTools Backups` reste utilisé quand il est là ;
 un nouveau s'appelle `HMAD Backups`), les partages centraux, les noms des fichiers de journaux
 (`hgpm-*.log`, `oaduc-*.log`), les sources d'événements `HGPM` et `OADUC` et leurs numéros d'événements. Ce

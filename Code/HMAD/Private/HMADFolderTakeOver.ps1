@@ -18,8 +18,9 @@
     - Two processes at once: the second one waits for the first (Open-HMADFolderLock).
 
     What a variable replaces (PSGPOTOOLS_LOG_PATH...) is left as it is, as any path a variable names. So is
-    everything for a command run with -WhatIf, and for root in the folders of another account (sudo with
-    the home folder of the user): the new folder would be root's.
+    everything for a command run with -WhatIf, and a former folder of another account for root, which has
+    folders of its own (Get-HMADUserRoot). Where root made the folder HMAD of the user before that, nothing
+    can be taken over: a warning names it, with the command that gives it back.
 
     Only .NET calls here: the commands of PowerShell follow -WhatIf and -Confirm of the command that asked.
 #>
@@ -45,7 +46,11 @@ function Invoke-HMADFolderTakeOver {
     # Each line of a log asks for a path: the variables only, until there is something to do.
     $key = @(foreach ($name in $script:HMADPlaceVariable) { [Environment]::GetEnvironmentVariable($name) }) -join '|'
     $done = [AppDomain]::CurrentDomain.GetData('HMAD.FolderTakeOver')
-    if ($done -and $done.ContainsKey($key)) { return }
+    # $false: a folder of root is not named yet, as the command that asked first says no warning.
+    $silent = $WarningPreference -in 'SilentlyContinue', 'Ignore'
+    $said = $false
+    if ($done -and $done.TryGetValue($key, [ref]$said) -and ($said -or $silent)) { return }
+    $closed = @()
     # The same object in every runspace.
     $gate = [string]::Intern('HMAD.FolderTakeOver')
     [System.Threading.Monitor]::Enter($gate)
@@ -55,16 +60,42 @@ function Invoke-HMADFolderTakeOver {
             $done = [System.Collections.Concurrent.ConcurrentDictionary[string, bool]]::new()
             [AppDomain]::CurrentDomain.SetData('HMAD.FolderTakeOver', $done)
         }
-        if ($done.ContainsKey($key)) { return }
-        $config = [System.IO.Path]::TrimEndingDirectorySeparator([System.IO.Path]::GetFullPath((Get-HMADUserRoot -Kind Config)))
+        if ($done.TryGetValue($key, [ref]$said) -and ($said -or $silent)) { return }
+        # None for a service without a home folder.
+        $config = try { [System.IO.Path]::TrimEndingDirectorySeparator([System.IO.Path]::GetFullPath((Get-HMADUserRoot -Kind Config))) } catch { '' }
         # The settings last (Get-HMADUserPlace): what they name has its new place then.
         foreach ($place in Get-HMADUserPlace) {
             try { Move-HMADFormerPlace -Root $place -Setting:($place -eq $config) }
             catch { Write-Verbose "The former folders of $place are not taken over: $($_.Exception.GetBaseException().Message)" }
         }
-        $done[$key] = $true
+        # Each folder once, whatever the variables become.
+        $closed = @(Get-HMADRootFolder | Where-Object { -not $done.ContainsKey($_) })
+        $done[$key] = -not ($closed.Count -and $silent)
+        if ($silent) { $closed = @() }
+        foreach ($folder in $closed) { $done[$folder] = $true }
     } finally {
         [System.Threading.Monitor]::Exit($gate)
+    }
+    if ($closed.Count) {
+        $command = "sudo chown -R '$([Environment]::UserName)' $(@($closed | ForEach-Object { "'$_'" }) -join ' ')"
+        Write-Warning "$($closed -join ', ') is root's: HMAD can keep neither your settings, nor its logs, nor the audit log of your account there. Give it back to your account, then open a new session: $command"
+    }
+}
+
+# The folders HMAD root made in those of the user (sudo with the home folder of the user, until
+# 1.0.0-preview4), where this account cannot write.
+function Get-HMADRootFolder {
+    [CmdletBinding()]
+    [OutputType([string])]
+    param()
+
+    if ($IsWindows -or [Environment]::IsPrivilegedProcess) { return }
+    foreach ($place in Get-HMADUserPlace) {
+        $folder = [System.IO.Path]::Combine($place, 'HMAD')
+        if (-not [System.IO.Directory]::Exists($folder)) { continue }
+        if ((Get-Item -LiteralPath $folder -Force -ErrorAction Ignore).UnixStat.UserId -ne 0) { continue }
+        $lock = Open-HMADFolderLock -Folder $folder
+        if ($lock) { $lock.Dispose() } else { $folder }
     }
 }
 
@@ -199,18 +230,26 @@ function Move-HMADFormerFile {
     Move-HMADFile -From $From -To $target
 }
 
-# Moves a file, or leaves everything as it was. .NET does it in two steps outside Windows (a second name,
-# then the first one deleted): without the right to delete, the file would be there twice, and once more
-# in each session.
+# Moves a file, or leaves everything as it was. .NET copies it to another file system, then deletes the
+# first one: a full disk or a process that is stopped would leave a part of it, and a file that cannot be
+# deleted would be there twice. So it has a name no reader takes first, then its own.
 function Move-HMADFile {
     [CmdletBinding()]
     param([Parameter(Mandatory)] [string]$From, [Parameter(Mandatory)] [string]$To)
 
+    $aside = "$To.$([guid]::NewGuid().ToString('N').Substring(0, 8)).tmp"
     try {
-        [System.IO.File]::Move($From, $To, $false)
+        [System.IO.File]::Move($From, $aside, $false)
     } catch {
-        # The same content: what this call made, or a copy nobody loses.
-        if (Test-HMADSameFile -First $From -Second $To) { [System.IO.File]::Delete($To) }
+        # The file is still there: what this call made is a copy of it, whole or not.
+        if ([System.IO.File]::Exists($From)) { [System.IO.File]::Delete($aside) }
+        throw
+    }
+    try {
+        [System.IO.File]::Move($aside, $To, $false)
+    } catch {
+        # Another process has just made a file of this name.
+        [System.IO.File]::Move($aside, $From, $false)
         throw
     }
 }

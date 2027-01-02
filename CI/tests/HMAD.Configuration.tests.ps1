@@ -199,6 +199,23 @@ InModuleScope -ModuleName HMAD {
             Get-TestFile $New | Should -BeNullOrEmpty
         }
 
+        It 'Creates none on a domain controller that is not the PDC emulator: the one of the domain may not be copied there yet' {
+            $Directory.PdcEmulator = 'dc2.contoso.com'
+            $Output = @(Initialize-TestConfiguration $Side $Directory 3>&1)
+            $Output | Should -Be @($false) -Because 'no warning at each start either'
+            $script:Sysvol.Count | Should -Be 0
+            # The copy of SYSVOL brings the former file: it is the one in use.
+            Set-TestFile $Former (New-TestText $Setting $Value)
+            Read-TestConfiguration $Side $Directory
+            Get-TestValue $Side $Setting | Should -Be $Value
+
+            $script:Sysvol.Clear()
+            Read-TestConfiguration $Side $Directory
+            $Directory.PdcEmulator = 'DC1.contoso.com'
+            Initialize-TestConfiguration $Side $Directory | Should -BeTrue
+            Get-TestFile $New | Should -Not -BeNullOrEmpty
+        }
+
         It 'Creates none either when another console wrote one since the domain was read' {
             Read-TestConfiguration $Side $Directory
             Set-TestFile $New (New-TestText $Setting $Value)

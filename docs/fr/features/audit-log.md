@@ -166,12 +166,18 @@ Initialize-PSGPOAuditShare -Path //fichiers.contoso.com/gpo-audit -Server dc.con
 ### 4. Les journaux des consoles, déplacés dedans
 
 Les modifications que les consoles écrivaient avant, dans le dossier `Audit` des sauvegardes de leur
-compte :
+compte. Les sauvegardes sont dans ses documents, dans `HMAD Backups` ou dans `PSGPOTools Backups`, le nom
+jusqu'à 1.0.0-preview4 :
 
 ```powershell
-Import-PSGPOAuditLog -Path "$HOME/HMAD Backups/Audit" -WhatIf
-Import-PSGPOAuditLog -Path "$HOME/HMAD Backups/Audit" -Remove
+$documents = [Environment]::GetFolderPath('MyDocuments')
+if (-not $documents) { $documents = $HOME }                   # Linux, un compte sans dossier Documents
+$logs = Get-Item "$documents/HMAD Backups/Audit", "$documents/PSGPOTools Backups/Audit" -ErrorAction Ignore
+$logs | ForEach-Object { Import-PSGPOAuditLog -Path $_ -WhatIf }
+$logs | ForEach-Object { Import-PSGPOAuditLog -Path $_ -Remove }
 ```
+
+Quand un autre dossier des sauvegardes a été choisi dans l'onglet **History**, donnez son `Audit` à `-Path`.
 
 Chaque modification va dans le fichier de son compte, de son ordinateur et de son mois, dans le
 dossier du tier de son compte ; une modification déjà présente n'est pas écrite deux fois, et

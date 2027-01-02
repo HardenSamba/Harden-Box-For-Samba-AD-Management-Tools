@@ -92,6 +92,30 @@ InModuleScope -ModuleName HMAD {
             Set-TestFile 'documents/HMAD Backups/x' ''
             Get-PSGPOLocalBackupPath | Should -Be (Join-Path $env:HMAD_USER_PATH 'documents' 'HMAD Backups')
         }
+
+        It 'Has commands in the documentation that find the backups in the folder in use: <Folder>' -Skip:(-not $IsLinux) -ForEach @(
+            @{ Folder = 'Documents/PSGPOTools Backups' }
+            @{ Folder = 'Documents/HMAD Backups' }
+            # An account without a folder Documents.
+            @{ Folder = 'HMAD Backups' }
+        ) {
+            Set-TestFile "home/$Folder/Audit/contoso.com-2026-12.jsonl" '{}'
+            Set-TestFile "home/$Folder/GPO {1}/manifest.json" '{}'
+            # The blocks of both languages, run without a domain nor a share: what each command gets.
+            $Blocks = foreach ($Language in 'en', 'fr') {
+                foreach ($Page in @{ Name = 'audit-log'; Command = 'Import-PSGPOAuditLog' }, @{ Name = 'backup-history'; Command = 'Copy-Item' }) {
+                    $Text = Get-Content -Raw -LiteralPath (Join-Path $PSScriptRoot '..' '..' 'docs' $Language 'features' "$($Page.Name).md")
+                    @([regex]::Matches($Text, '(?s)```powershell\r?\n(.*?)```') | ForEach-Object { $_.Groups[1].Value } | Where-Object { $_ -match "$($Page.Command) -" })[0]
+                }
+            }
+            $Script = Join-Path $TestDrive 'docs.ps1'
+            Set-Content -LiteralPath $Script -Value (@(
+                    'function Import-PSGPOAuditLog { param([string]$Path, [switch]$WhatIf, [switch]$Remove) if ($Remove) { $Path } }'
+                    'function Copy-Item { param([Parameter(ValueFromPipeline)]$InputObject, $Destination, [switch]$Recurse) process { "$InputObject" } }') + $Blocks)
+            $User = Join-Path $env:HMAD_USER_PATH 'home'
+            $Found = @(env -u XDG_CONFIG_HOME "HOME=$User" pwsh -NoProfile -NonInteractive -File $Script)
+            $Found | Should -Be @("$User/$Folder/Audit", "$User/$Folder/GPO {1}", "$User/$Folder/Audit", "$User/$Folder/GPO {1}")
+        }
     }
 
     Describe 'The settings of both sides in one file' {
@@ -309,6 +333,87 @@ foreach ($Number in 1..20) { Set-HMADSetting -Path $Path -Values @{ "$Name$Numbe
             foreach ($Folder in 'config/PSGPOTools', 'data/PSGPOTools', 'data/OADUC') { Test-TestFolder $Folder | Should -BeFalse -Because $Folder }
         }
 
+        It 'Reads the local audit log of the former folder while it cannot be taken over' -Skip:($IsWindows -or [Environment]::IsPrivilegedProcess) {
+            Use-OADUCDomainConfiguration -Directory $null
+            $Entry = {
+                param([int]$Day, [string]$Target)
+                Add-OADUCAuditChain -Line (ConvertTo-Json -Compress -InputObject ([ordered]@{ Format = 'OADUC.Audit/1'; Time = "2026-12-0${Day}T00:00:00Z"
+                            Domain = 'corp.contoso.com'; Account = 'CONTOSO\user'; Action = 'SaveConfiguration'; Target = $Target; Details = @{} }))
+            }
+            Set-TestFile 'data/OADUC/Audit/corp.contoso.com-2026-12.jsonl' "$(& $Entry 2 'former')`n"
+            Set-TestMode 'data/OADUC/Audit' '555'
+            try {
+                Start-TestSession
+                Test-OADUCAuditFolder -Path (Get-OADUCAuditPath) | Should -BeTrue -Because 'the window reads the log then'
+                @(Get-OADUCAuditLog).Target | Should -Be 'former'
+                Set-TestFile 'data/HMAD/Audit/corp.contoso.com-2026-12-oaduc.jsonl' "$(& $Entry 1 'older')`n"
+                Set-TestFile 'data/HMAD/Audit/corp.contoso.com-2027-01-oaduc.jsonl' "$(& $Entry 3 'newer')`n"
+                @(Get-OADUCAuditLog).Target | Should -Be @('newer', 'former', 'older')
+                @(Get-OADUCAuditLog -Path (Join-Path $env:HMAD_USER_PATH 'data' 'HMAD')).Target | Should -Be @('newer', 'older') -Because 'another folder is read alone'
+                $env:OADUC_DATA_PATH = Join-Path $env:HMAD_USER_PATH 'data' 'HMAD'
+                @(Get-OADUCAuditLog).Target | Should -Be @('newer', 'older') -Because 'the folder of a variable too'
+                $env:OADUC_DATA_PATH = $null
+            } finally { Set-TestMode 'data/OADUC/Audit' '755' }
+            Start-TestSession
+            @(Get-OADUCAuditLog).Target | Should -Be @('newer', 'former', 'older') -Because 'each is there once'
+        }
+
+        It 'Leaves no part of a file when the disk is full, and nothing taken from another file system is lost' -Skip:(-not $IsLinux) {
+            $Other = "/dev/shm/hmad-test-$([guid]::NewGuid().ToString('N'))"
+            try {
+                $null = New-Item -ItemType Directory -Path "$Other/Audit", (Join-Path $env:HMAD_USER_PATH 'data') -Force
+                [System.IO.File]::WriteAllText("$Other/Audit/contoso.com-2026-12.jsonl", 'x' * 2000000)
+                $null = New-Item -ItemType SymbolicLink -Path (Join-Path $env:HMAD_USER_PATH 'data' 'OADUC') -Target $Other
+                $Script = Join-Path $TestDrive 'full.ps1'
+                Set-Content -LiteralPath $Script -Value @'
+param([string]$Private)
+foreach ($File in 'HMADUserFolder', 'HMADFolderTakeOver', 'HMADUserSetting') { . (Join-Path $Private "$File.ps1") }
+# No file of more than 500 KB from now on: the copy stops there, as on a full disk.
+$null = prlimit --pid $PID --fsize=500000
+Invoke-HMADFolderTakeOver
+'@
+                # Past the limit, a signal stops the process unless it is ignored; without the variable, .NET
+                # has files of its own in memory, over the limit.
+                $env:DOTNET_EnableWriteXorExecute = '0'
+                bash -c 'trap "" XFSZ; exec pwsh -NoProfile -NonInteractive -File "$1" "$2"' _ $Script (Join-Path $PSScriptRoot '..' '..' 'Code' 'HMAD' 'Private')
+                (Get-Item -LiteralPath "$Other/Audit/contoso.com-2026-12.jsonl").Length | Should -Be 2000000
+                Test-TestFolder 'data/HMAD/Audit' | Should -BeTrue -Because 'the take-over began'
+                Get-TestTree 'data/HMAD' | Should -BeNullOrEmpty
+                Start-TestSession
+                Get-TestTree 'data/HMAD' | Should -Be @('data/HMAD/Audit/contoso.com-2026-12-oaduc.jsonl')
+                (Get-TestFile 'data/HMAD/Audit/contoso.com-2026-12-oaduc.jsonl').Length | Should -Be 2000000
+            } finally {
+                $env:DOTNET_EnableWriteXorExecute = $null
+                Remove-Item -LiteralPath $Other -Recurse -Force
+            }
+        }
+
+        It 'Says once in the session that root made a folder HMAD of the user, and how to have it back' -Skip:($IsWindows -or [Environment]::IsPrivilegedProcess) {
+            Set-TestFile 'data/HMAD/UpdateCheck.json' '{}'
+            Set-TestFile 'config/HMAD/settings.json' '{}'
+            Set-TestFile 'data/PSGPOTools/Logs/hgpm-2026-12-31.log' 'x'
+            Mock Get-Item { [pscustomobject]@{ UnixStat = [pscustomobject]@{ UserId = 0 } } } -ParameterFilter { "$LiteralPath" -like '*HMAD' }
+            try {
+                foreach ($Folder in 'data/HMAD', 'config/HMAD') { Set-TestMode $Folder '555' }
+                # A command that says no warning asks first, as Show-PolicyAnalyzerAvalonia does.
+                & { $WarningPreference = 'SilentlyContinue'; Start-TestSession; Get-OADUCLogPath } 3>&1 |
+                    Should -Be (Join-Path $env:HMAD_USER_PATH 'data' 'HMAD' 'Logs')
+                $Said = @(Invoke-HMADFolderTakeOver 3>&1)
+                $Said.Count | Should -Be 1
+                $Folders = foreach ($Folder in 'data', 'config') { Join-Path $env:HMAD_USER_PATH $Folder 'HMAD' }
+                "$Said" | Should -BeLike "*sudo chown -R '$([Environment]::UserName)' '$($Folders[0])' '$($Folders[1])'*"
+                # A path asked again, and with another variable.
+                $env:OADUC_LOG_PATH = Join-Path $TestDrive 'other'
+                @(Get-PSGPOUserSettingPath 3>&1) | Should -Be (Join-Path $Folders[1] 'settings.json')
+            } finally {
+                foreach ($Folder in 'data/HMAD', 'config/HMAD') { Set-TestMode $Folder '755' }
+            }
+            # Nothing to say of one of root where the account can write.
+            $env:OADUC_LOG_PATH = $null
+            Start-TestSession 3>&1 | Should -BeNullOrEmpty
+            Get-TestFile 'data/HMAD/Logs/hgpm-2026-12-31.log' | Should -Be 'x'
+        }
+
         It 'Leaves a file another process has open where it is, and takes the others over' -Skip:(-not $IsWindows) {
             Set-TestFile 'data/PSGPOTools/Logs/hgpm-2026-12-31.log' 'open'
             Set-TestFile 'data/PSGPOTools/Logs/hgpm-2026-12-30.log' 'closed'
@@ -461,6 +566,53 @@ Invoke-HMADFolderTakeOver
             Write-PSGPOAuditEntry -Directory $Directory -Action 'SaveConfiguration' -Target 'here' -WarningAction SilentlyContinue
             @(Get-TestTree 'data' | Where-Object { $_ -like '*waiting*' }) | Should -Be @('data/HMAD/Logs/hgpm-audit-waiting.jsonl')
             @(Read-PSGPOAuditSpool).Count | Should -Be 1
+        }
+
+        It 'Do not make a failure of the change when they can be neither written nor kept: a warning says it (<Side>)' -Skip:($IsWindows -or [Environment]::IsPrivilegedProcess) -ForEach @(
+            @{ Side = 'GPO console' }
+            @{ Side = 'AD editor' }
+        ) {
+            # A folder HMAD root made, and a file where the backups, which hold the audit log of the GPO console, should be.
+            Set-TestFile 'data/HMAD/UpdateCheck.json' '{}'
+            Set-TestFile 'documents' ''
+            Set-TestMode 'data/HMAD' '555'
+            try {
+                $Said = @(
+                    if ($Side -eq 'GPO console') {
+                        $Directory = Import-PSGPODirectory -Path (Join-Path $PSScriptRoot '..' '..' 'HMAD' 'Samples' 'Directory.sample.json')
+                        Write-PSGPOAuditEntry -Directory $Directory -Action 'SaveConfiguration' -Target 'here' -ErrorAction Stop 3>&1
+                    } else {
+                        $Directory = Import-OADUCDirectory -Path (Join-Path $PSScriptRoot '..' '..' 'HMAD' 'OADUC' 'Samples' 'Directory.sample.json')
+                        Write-OADUCAuditEntry -Directory $Directory -Action 'SaveConfiguration' -Target 'here' -ErrorAction Stop 3>&1
+                    }
+                )
+            } finally { Set-TestMode 'data/HMAD' '755' }
+            $Said.Count | Should -Be 1
+            "$Said" | Should -BeLike "SaveConfiguration of here is done, but 1 change(s) are neither in the audit log (*) nor kept in $(Join-Path $env:HMAD_USER_PATH 'data' 'HMAD' 'Logs')*"
+            # The log of the system has it: the only other trace.
+            Should -Invoke $(if ($Side -eq 'GPO console') { 'Write-PSGPOSystemLog' } else { 'Write-OADUCSystemLog' }) -Times 1 -Exactly -ParameterFilter { $Level -eq 'Warning' -and $Message -like '*neither in the audit log*' }
+        }
+
+        It 'Do not stop the change that follows when they cannot be read, and are not written over (<Side>)' -ForEach @(
+            @{ Side = 'GPO console'; Name = 'PSGPO'; File = 'hgpm'; Log = 'documents/HMAD Backups/Audit' }
+            @{ Side = 'AD editor'; Name = 'OADUC'; File = 'oaduc'; Log = 'data/HMAD/Audit' }
+        ) {
+            $Directory = if ($Side -eq 'GPO console') { Import-PSGPODirectory -Path (Join-Path $PSScriptRoot '..' '..' 'HMAD' 'Samples' 'Directory.sample.json') }
+            else { Import-OADUCDirectory -Path (Join-Path $PSScriptRoot '..' '..' 'HMAD' 'OADUC' 'Samples' 'Directory.sample.json') }
+            $Change = @{ Directory = $Directory; Action = 'SaveConfiguration'; Target = 'here'; ErrorAction = 'Stop' }
+            Set-TestFile "data/HMAD/Logs/$File-audit-waiting.jsonl" 'waits'
+            # Another console is writing them.
+            Mock "Read-${Name}AuditSpool" { throw 'The file is in use.' }
+            & "Write-${Name}AuditEntry" @Change 3>&1 | Should -BeNullOrEmpty
+            Get-TestFile (@(Get-TestTree $Log)[0]) | Should -BeLike '*"SaveConfiguration"*'
+
+            Mock "Add-${Name}AuditLine" { throw 'The share is gone.' }
+            & "Write-${Name}AuditEntry" @Change 3>&1 | Should -BeLike '*neither in the audit log (The share is gone.) nor kept in*: The file is in use.'
+            Get-TestFile "data/HMAD/Logs/$File-audit-waiting.jsonl" | Should -Be 'waits'
+
+            # A service without any folder for them.
+            Mock "Get-${Name}AuditSpoolPath" { throw 'No home folder.' }
+            & "Write-${Name}AuditEntry" @Change 3>&1 | Should -BeLike '*neither in the audit log (The share is gone.) nor kept: *'
         }
 
         It 'Go to the local log in the folder HMAD when they were for the one of the former folder (AD editor)' {

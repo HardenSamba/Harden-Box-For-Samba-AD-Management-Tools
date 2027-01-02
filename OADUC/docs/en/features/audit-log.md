@@ -191,7 +191,8 @@ the log (*Share of the audit log prepared*).
 
 ### 4. The logs of the consoles, moved into it
 
-The changes the consoles wrote before, in the folder `Audit` of the data of their account:
+The changes the consoles wrote before, in the folder `Audit` of the data of their account. An account that
+used HMAD until 1.0.0-preview4 or OADUC opens `Start-HMAD` once before: it moves the former folder there.
 
 ```powershell
 Import-OADUCAuditLog -Path "$env:LOCALAPPDATA\HMAD\Audit" -WhatIf      # Windows

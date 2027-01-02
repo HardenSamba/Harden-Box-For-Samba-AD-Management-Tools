@@ -13,9 +13,10 @@ consoles du domaine :
 - Il n'y a **pas de configuration par utilisateur**, et aucun fichier local ne dit où elle se
   trouve : la console la lit sur le contrôleur de domaine depuis lequel elle lit le domaine.
 - **Elle est créée au premier démarrage de la console par un administrateur du domaine**, vide :
-  chaque réglage a sa valeur par défaut. Elle ne contient ensuite que les réglages qu'elle change ;
-  les autres gardent la valeur par défaut du module (`Resources/Configuration.psd1`, chaque réglage
-  commenté).
+  chaque réglage a sa valeur par défaut. Elle n'est créée que sur l'émulateur PDC : sur un autre contrôleur
+  de domaine, celle du domaine n'est peut-être pas encore copiée. Elle ne contient ensuite que les réglages
+  qu'elle change ; les autres gardent la valeur par défaut du module (`Resources/Configuration.psd1`, chaque
+  réglage commenté).
 - La console reconnaît un administrateur du domaine à ses groupes (tokenGroups) : Admins du
   domaine ou Administrateurs de l'entreprise, trouvés par leur SID quel que soit leur nom dans la
   langue du contrôleur de domaine, ou Administrateurs.

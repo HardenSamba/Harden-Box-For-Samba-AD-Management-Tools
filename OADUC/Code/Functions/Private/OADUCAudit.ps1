@@ -310,7 +310,10 @@ function Write-OADUCAuditEntry {
     }
     # The lines that waited first, in their order, then this one.
     # Each one on its own: one that cannot be written (its folder is gone) does not stop the others.
-    $waiting = @(Read-OADUCAuditSpool)
+    # Those that cannot be read (another console writes them, no folder for them) are left as they are.
+    $waiting = @()
+    $unread = $null
+    try { $waiting = @(Read-OADUCAuditSpool) } catch { $unread = $_ }
     $left = [System.Collections.Generic.List[object]]::new()
     $failure = $null
     foreach ($line in @($waiting) + @([pscustomobject]$item)) {
@@ -321,7 +324,20 @@ function Write-OADUCAuditEntry {
             if ([object]::ReferenceEquals($line.Line, $item.Line) -or -not $failure) { $failure = $_ }
         }
     }
-    if ($waiting.Count -or $left.Count) { Save-OADUCAuditSpool -Item @($left) }
+    if ($waiting.Count -or $left.Count) {
+        try {
+            # Written over, their file would lose them.
+            if ($unread) { throw $unread }
+            Save-OADUCAuditSpool -Item @($left)
+        } catch {
+            # The change is made, whatever happens to its line.
+            $file = try { " in $(Get-OADUCAuditSpoolPath)" } catch { '' }
+            $lost = "$Action of $Target is done, but $($left.Count) change(s) are neither in the audit log ($($failure.Exception.GetBaseException().Message)) nor kept$file"
+            Write-OADUCLogEntry -Level Warning -Source 'Audit log' -Message "$lost." -ErrorRecord $_
+            Write-Warning "${lost}: $($_.Exception.GetBaseException().Message)"
+            return
+        }
+    }
     if (-not $left.Count) { return }
     $done = if (@($left | Where-Object { [object]::ReferenceEquals($_.Line, $item.Line) }).Count) { "$Action of $Target is done, but not written to the audit log yet" } else { "$Action of $Target is written to the audit log, but older changes are not yet" }
     Write-OADUCLogEntry -Level Warning -Source 'Audit log' -Message "${done}: $($left.Count) change(s) wait in $(Get-OADUCAuditSpoolPath)." -ErrorRecord $failure
@@ -604,9 +620,22 @@ function Test-OADUCAuditFolder {
     param([Parameter(Mandatory)] [string]$Path)
 
     $share = if (-not $IsWindows) { Get-OADUCAuditShare -Path $Path }
-    if (-not $share) { return (Test-Path -LiteralPath $Path -PathType Container) }
+    if (-not $share) { return ((Test-Path -LiteralPath $Path -PathType Container) -or [bool](Get-OADUCFormerAuditPath -Path $Path)) }
     $command = if ($Share.Folder) { 'cd "{0}"; ls' -f $share.Folder } else { 'ls' }
     $null -ne (Invoke-OADUCSmbClient -Server $share.Server -Share $share.Share -AllowMissing -IgnoreStatus 'NT_STATUS_ACCESS_DENIED' -Command $command)
+}
+
+# The local log of a former folder that could not be taken over (HMADFolderTakeOver.ps1), read with the one
+# of the account; nothing for another folder.
+function Get-OADUCFormerAuditPath {
+    [CmdletBinding()]
+    [OutputType([string])]
+    param([Parameter(Mandatory)] [string]$Path)
+
+    # A service without a home folder has no folder of its own, and reads the one it is given.
+    $own = try { Join-Path (Get-OADUCDataPath) 'Audit' } catch { $null }
+    if ($env:OADUC_DATA_PATH -or $Path -ne $own) { return }
+    Get-HMADFormerPath -Kind Data -Path 'Audit' -Name 'OADUC'
 }
 
 # The entries of the audit log, newest first: every file of the folder and of its folders the
@@ -639,10 +668,11 @@ function Read-OADUCAuditEntry {
         $Path = $local
     }
     try {
-        if (-not (Test-Path -LiteralPath $Path -PathType Container)) { return }
+        $folders = @(@($Path) + @(Get-OADUCFormerAuditPath -Path $Path) | Where-Object { Test-Path -LiteralPath $_ -PathType Container })
+        if (-not $folders.Count) { return }
         $filter = if ($Domain) { "$($Domain -replace '[^\w.-]', '_')-*.jsonl" } else { '*.jsonl' }
         # The folders the account cannot read (the other tiers) are left out.
-        $files = @(Get-ChildItem -LiteralPath $Path -File -Recurse -Filter $filter -ErrorAction SilentlyContinue | Sort-Object FullName)
+        $files = @(Get-ChildItem -LiteralPath $folders -File -Recurse -Filter $filter -ErrorAction SilentlyContinue | Sort-Object FullName)
         if (-not $share -and $IsWindows) {
             foreach ($file in $files) {
                 try { $owners[$file.FullName] = ([System.IO.FileSystemAclExtensions]::GetAccessControl($file)).GetOwner([System.Security.Principal.SecurityIdentifier]).Value } catch { Write-Verbose "The owner of $($file.FullName) cannot be read." }

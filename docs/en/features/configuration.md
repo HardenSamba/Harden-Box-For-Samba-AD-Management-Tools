@@ -12,7 +12,8 @@ of the domain:
 - There is **no configuration of the user**, and no local file says where it is: the console reads
   it from the domain controller it reads the domain from.
 - **It is created at the first start of the console by an administrator of the domain**, empty:
-  every setting has its default. It then holds only the settings it changes; the others keep the
+  every setting has its default. It is created on the PDC emulator only: on another domain controller, the
+  one of the domain may not be copied yet. It then holds only the settings it changes; the others keep the
   default of the module (`Resources/Configuration.psd1`, every setting commented).
 - The console knows an administrator of the domain by its groups (tokenGroups): Domain Admins or
   Enterprise Admins, found by their SID whatever their name in the language of the domain

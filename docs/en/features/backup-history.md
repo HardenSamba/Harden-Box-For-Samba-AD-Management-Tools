@@ -170,11 +170,19 @@ the approvers (change); nobody else. Again when the approvers change: the backup
 
 ### 3. The backups of the consoles, copied into it
 
+The backups of an account are in its documents, in `HMAD Backups` or in `PSGPOTools Backups`, the name until
+1.0.0-preview4:
+
 ```powershell
 $central = '\\files.contoso.com\gpo-backups'                  # Linux: where it is mounted
-Get-ChildItem "$HOME\Documents\HMAD Backups" -Directory -Exclude Audit |
+$documents = [Environment]::GetFolderPath('MyDocuments')
+if (-not $documents) { $documents = $HOME }                   # Linux, an account without a folder Documents
+Get-Item "$documents/HMAD Backups", "$documents/PSGPOTools Backups" -ErrorAction Ignore |
+    Get-ChildItem -Directory -Exclude Audit |
     Copy-Item -Destination $central -Recurse
 ```
+
+When another folder of the backups was chosen in the **History** tab, give it to `Get-Item`.
 
 ## Audit log
 

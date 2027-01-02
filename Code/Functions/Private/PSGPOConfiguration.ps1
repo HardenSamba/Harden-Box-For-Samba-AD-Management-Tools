@@ -575,6 +575,12 @@ function Initialize-PSGPODomainConfiguration {
             Write-Warning "The configuration of the domain $($state.Path) is not created: the domain delegates the creation of GPOs (approval workflow), so its configuration is on another domain controller. Copy it to $($Directory.Server) (Samba does not replicate SYSVOL; on Windows, check the replication of SYSVOL)."
             return $false
         }
+        # On the PDC emulator only: on another one, the configuration of the domain may not be copied yet, and
+        # an empty one would be read in place of a former one once it is.
+        if (-not $Directory.IsPdcEmulator()) {
+            Write-Verbose "No configuration in $($state.Path): an empty one is created on the PDC emulator only."
+            return $false
+        }
     }
     try {
         Save-PSGPODomainConfiguration -Directory $Directory -Values @{} -Confirm:$false

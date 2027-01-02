@@ -290,7 +290,10 @@ function Write-PSGPOAuditEntry {
     }
     # The lines that waited first, in their order, then this one.
     # Each one on its own: one that cannot be written (its folder is gone) does not stop the others.
-    $waiting = @(Read-PSGPOAuditSpool)
+    # Those that cannot be read (another console writes them, no folder for them) are left as they are.
+    $waiting = @()
+    $unread = $null
+    try { $waiting = @(Read-PSGPOAuditSpool) } catch { $unread = $_ }
     $left = [System.Collections.Generic.List[object]]::new()
     $failure = $null
     foreach ($line in @($waiting) + @([pscustomobject]$item)) {
@@ -301,7 +304,20 @@ function Write-PSGPOAuditEntry {
             if ([object]::ReferenceEquals($line.Line, $item.Line) -or -not $failure) { $failure = $_ }
         }
     }
-    if ($waiting.Count -or $left.Count) { Save-PSGPOAuditSpool -Item @($left) }
+    if ($waiting.Count -or $left.Count) {
+        try {
+            # Written over, their file would lose them.
+            if ($unread) { throw $unread }
+            Save-PSGPOAuditSpool -Item @($left)
+        } catch {
+            # The change is made, whatever happens to its line.
+            $file = try { " in $(Get-PSGPOAuditSpoolPath)" } catch { '' }
+            $lost = "$Action of $Target is done, but $($left.Count) change(s) are neither in the audit log ($($failure.Exception.GetBaseException().Message)) nor kept$file"
+            Write-PSGPOLogEntry -Level Warning -Source 'Audit log' -Message "$lost." -ErrorRecord $_
+            Write-Warning "${lost}: $($_.Exception.GetBaseException().Message)"
+            return
+        }
+    }
     if (-not $left.Count) { return }
     $done = if (@($left | Where-Object { [object]::ReferenceEquals($_.Line, $item.Line) }).Count) { "$Action of $Target is done, but not written to the audit log yet" } else { "$Action of $Target is written to the audit log, but older changes are not yet" }
     Write-PSGPOLogEntry -Level Warning -Source 'Audit log' -Message "${done}: $($left.Count) change(s) wait in $(Get-PSGPOAuditSpoolPath)." -ErrorRecord $failure

@@ -522,6 +522,12 @@ function Initialize-OADUCDomainConfiguration {
     Use-OADUCDomainConfiguration -Directory $Directory -Force
     $state = Get-OADUCConfigurationState -Directory $Directory
     if ($state.Exists -or $state.Problem) { return $false }
+    # On the PDC emulator only: on another one, the configuration of the domain may not be copied yet, and an
+    # empty one would be read in place of a former one once it is (Samba does not replicate SYSVOL).
+    if ($Directory -is [OADUCLdapDirectory] -and -not $Directory.IsPdcEmulator()) {
+        Write-Verbose "No configuration in $($state.Path): an empty one is created on the PDC emulator only."
+        return $false
+    }
     try {
         Save-OADUCDomainConfiguration -Directory $Directory -Values @{} -Confirm:$false
     } catch {

@@ -11,6 +11,9 @@
     what they hold is moved there, once by session, the first time a path is asked
     (HMADFolderTakeOver.ps1). What could not be moved is still read where it is.
 
+    Root with the home folder of another account (sudo -E) has folders of its own: what it would make in
+    those of the user, the user could not write.
+
     The variables that give another path (PSGPOTOOLS_SETTINGS_PATH, PSGPOTOOLS_LOG_PATH,
     PSGPOTOOLS_CACHE_PATH, PSGPOTOOLS_BACKUP_PATH, OADUC_SETTINGS_PATH, OADUC_LOG_PATH,
     OADUC_DATA_PATH) come first, in the function of each path. HMAD_USER_PATH gives a folder that
@@ -28,7 +31,8 @@ $script:HMADPlaceVariable = @('HMAD_USER_PATH', 'HOME', 'APPDATA', 'LOCALAPPDATA
 # A place of the system for the files of a user. Data is the one of the logs, which reads
 # XDG_DATA_HOME itself; Install, the one of what HMAD downloads, is given by .NET: another folder on
 # macOS, or when XDG_DATA_HOME names a folder that does not exist. $null for the cache of an account
-# without a home folder.
+# without a home folder. For root, its own folders and not those of another account; the documents are
+# those of the home folder.
 function Get-HMADUserRoot {
     [CmdletBinding()]
     [OutputType([string])]
@@ -38,7 +42,7 @@ function Get-HMADUserRoot {
         $name = switch ($Kind) { 'Config' { 'config' } 'Cache' { 'cache' } 'Documents' { 'documents' } default { 'data' } }
         return [System.IO.Path]::Combine([System.IO.Path]::GetFullPath($env:HMAD_USER_PATH), $name)
     }
-    switch ($Kind) {
+    $root = switch ($Kind) {
         'Config' {
             $root = [Environment]::GetFolderPath([Environment+SpecialFolder]::ApplicationData)
             if ($root) { $root } else { Join-Path $HOME '.config' }
@@ -62,6 +66,27 @@ function Get-HMADUserRoot {
             if ($root) { $root } else { $HOME }
         }
     }
+    if ($Kind -eq 'Documents' -or -not (Test-HMADOtherAccountPlace -Path $root)) { return $root }
+    $own = if ($IsMacOS) { '/var/root' } else { '/root' }
+    switch ($Kind) {
+        'Data' { "$own/.local/share" }
+        'Cache' { "$own/.cache" }
+        'Config' { if ($IsMacOS) { "$own/Library/Application Support" } else { "$own/.config" } }
+        'Install' { if ($IsMacOS) { "$own/Library/Application Support" } else { "$own/.local/share" } }
+    }
+}
+
+# Whether root would write in the folders of another account (sudo with the home folder of the user): the
+# owner of the folder says it, or the one of the nearest folder above it when it is not made yet.
+function Test-HMADOtherAccountPlace {
+    [CmdletBinding()]
+    [OutputType([bool])]
+    param([AllowEmptyString()] [string]$Path)
+
+    if ($IsWindows -or -not $Path -or -not [Environment]::IsPrivilegedProcess) { return $false }
+    $folder = [System.IO.Path]::GetFullPath($Path)
+    while (-not [System.IO.Directory]::Exists($folder)) { $folder = [System.IO.Path]::GetDirectoryName($folder) }
+    (Get-Item -LiteralPath $folder -Force).UnixStat.UserId -ne 0
 }
 
 # The places of the system, each folder once: on Windows, the data and the cache are in the same one.
@@ -72,7 +97,8 @@ function Get-HMADUserPlace {
 
     $seen = [System.Collections.Generic.HashSet[string]]::new()
     foreach ($kind in 'Data', 'Install', 'Cache', 'Config') {
-        $root = Get-HMADUserRoot -Kind $kind
+        # A service without a home folder may have a place for its data only.
+        $root = try { Get-HMADUserRoot -Kind $kind } catch { $null }
         if (-not $root) { continue }
         $root = [System.IO.Path]::TrimEndingDirectorySeparator([System.IO.Path]::GetFullPath($root))
         if ($seen.Add($root)) { $root }

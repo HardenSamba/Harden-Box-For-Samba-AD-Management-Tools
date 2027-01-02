@@ -161,12 +161,18 @@ Initialize-PSGPOAuditShare -Path //files.contoso.com/gpo-audit -Server dc.contos
 
 ### 4. The logs of the consoles, moved into it
 
-The changes the consoles wrote before, in the folder `Audit` of the backups of their account:
+The changes the consoles wrote before, in the folder `Audit` of the backups of their account. The backups
+are in its documents, in `HMAD Backups` or in `PSGPOTools Backups`, the name until 1.0.0-preview4:
 
 ```powershell
-Import-PSGPOAuditLog -Path "$HOME/HMAD Backups/Audit" -WhatIf
-Import-PSGPOAuditLog -Path "$HOME/HMAD Backups/Audit" -Remove
+$documents = [Environment]::GetFolderPath('MyDocuments')
+if (-not $documents) { $documents = $HOME }                   # Linux, an account without a folder Documents
+$logs = Get-Item "$documents/HMAD Backups/Audit", "$documents/PSGPOTools Backups/Audit" -ErrorAction Ignore
+$logs | ForEach-Object { Import-PSGPOAuditLog -Path $_ -WhatIf }
+$logs | ForEach-Object { Import-PSGPOAuditLog -Path $_ -Remove }
 ```
+
+When another folder of the backups was chosen in the **History** tab, give its `Audit` to `-Path`.
 
 Each change goes to the file of its account, computer and month, in the folder of the tier of its
 account; a change already there is not written twice, and `-Remove` deletes the files read.
