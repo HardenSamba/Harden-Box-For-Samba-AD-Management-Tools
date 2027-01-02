@@ -593,6 +593,28 @@ Invoke-HMADFolderTakeOver
             Should -Invoke $(if ($Side -eq 'GPO console') { 'Write-PSGPOSystemLog' } else { 'Write-OADUCSystemLog' }) -Times 1 -Exactly -ParameterFilter { $Level -eq 'Warning' -and $Message -like '*neither in the audit log*' }
         }
 
+        It 'Do not stop the change that follows when they cannot be read, and are not written over (<Side>)' -ForEach @(
+            @{ Side = 'GPO console'; Name = 'PSGPO'; File = 'hgpm'; Log = 'documents/HMAD Backups/Audit' }
+            @{ Side = 'AD editor'; Name = 'OADUC'; File = 'oaduc'; Log = 'data/HMAD/Audit' }
+        ) {
+            $Directory = if ($Side -eq 'GPO console') { Import-PSGPODirectory -Path (Join-Path $PSScriptRoot '..' '..' 'HMAD' 'Samples' 'Directory.sample.json') }
+            else { Import-OADUCDirectory -Path (Join-Path $PSScriptRoot '..' '..' 'HMAD' 'OADUC' 'Samples' 'Directory.sample.json') }
+            $Change = @{ Directory = $Directory; Action = 'SaveConfiguration'; Target = 'here'; ErrorAction = 'Stop' }
+            Set-TestFile "data/HMAD/Logs/$File-audit-waiting.jsonl" 'waits'
+            # Another console is writing them.
+            Mock "Read-${Name}AuditSpool" { throw 'The file is in use.' }
+            & "Write-${Name}AuditEntry" @Change 3>&1 | Should -BeNullOrEmpty
+            Get-TestFile (@(Get-TestTree $Log)[0]) | Should -BeLike '*"SaveConfiguration"*'
+
+            Mock "Add-${Name}AuditLine" { throw 'The share is gone.' }
+            & "Write-${Name}AuditEntry" @Change 3>&1 | Should -BeLike '*neither in the audit log (The share is gone.) nor kept in*: The file is in use.'
+            Get-TestFile "data/HMAD/Logs/$File-audit-waiting.jsonl" | Should -Be 'waits'
+
+            # A service without any folder for them.
+            Mock "Get-${Name}AuditSpoolPath" { throw 'No home folder.' }
+            & "Write-${Name}AuditEntry" @Change 3>&1 | Should -BeLike '*neither in the audit log (The share is gone.) nor kept: *'
+        }
+
         It 'Go to the local log in the folder HMAD when they were for the one of the former folder (AD editor)' {
             $Directory = Import-OADUCDirectory -Path (Join-Path $PSScriptRoot '..' '..' 'HMAD' 'OADUC' 'Samples' 'Directory.sample.json')
             $Month = [datetime]::UtcNow.ToString('yyyy-MM')

@@ -290,7 +290,10 @@ function Write-PSGPOAuditEntry {
     }
     # The lines that waited first, in their order, then this one.
     # Each one on its own: one that cannot be written (its folder is gone) does not stop the others.
-    $waiting = @(Read-PSGPOAuditSpool)
+    # Those that cannot be read (another console writes them, no folder for them) are left as they are.
+    $waiting = @()
+    $unread = $null
+    try { $waiting = @(Read-PSGPOAuditSpool) } catch { $unread = $_ }
     $left = [System.Collections.Generic.List[object]]::new()
     $failure = $null
     foreach ($line in @($waiting) + @([pscustomobject]$item)) {
@@ -303,10 +306,13 @@ function Write-PSGPOAuditEntry {
     }
     if ($waiting.Count -or $left.Count) {
         try {
+            # Written over, their file would lose them.
+            if ($unread) { throw $unread }
             Save-PSGPOAuditSpool -Item @($left)
         } catch {
             # The change is made, whatever happens to its line.
-            $lost = "$Action of $Target is done, but $($left.Count) change(s) are neither in the audit log ($($failure.Exception.GetBaseException().Message)) nor kept in $(Get-PSGPOAuditSpoolPath)"
+            $file = try { " in $(Get-PSGPOAuditSpoolPath)" } catch { '' }
+            $lost = "$Action of $Target is done, but $($left.Count) change(s) are neither in the audit log ($($failure.Exception.GetBaseException().Message)) nor kept$file"
             Write-PSGPOLogEntry -Level Warning -Source 'Audit log' -Message "$lost." -ErrorRecord $_
             Write-Warning "${lost}: $($_.Exception.GetBaseException().Message)"
             return
