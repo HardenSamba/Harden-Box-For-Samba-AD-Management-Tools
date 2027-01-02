@@ -120,6 +120,7 @@ function Initialize-PSGPOManagerScriptView {
         $scriptsContentTextBox.Text = if ($null -ne $text) { $text } else { Get-PSGPOText '(not text: a program or a binary file)' }
     }
 
+    Initialize-HMADFormTab -Tabs $scriptsFormTabs -SameHeight
     function Open-ScriptForm {
         param($Item)
         $scripts.Editing = $Item
@@ -131,6 +132,7 @@ function Initialize-PSGPOManagerScriptView {
         $scriptsCopyPathTextBox.Text = ''
         $scriptsFormErrorTextBlock.Text = ''
         $scriptsDeletePanel.IsVisible = $false
+        Select-HMADFormFirstTab -Tabs $scriptsFormTabs
         $scriptsFormBorder.IsVisible = $true
         $scripts.Form = Initialize-HMADForm -Name 'GpoScript' -Directory $Directory -Ui $ui -Action $(if ($Item) { 'Edit' } else { 'New' }) -DistinguishedName "$($editing.Gpo.DistinguishedName)" -ErrorBlock $scriptsFormErrorTextBlock
     }
@@ -215,12 +217,12 @@ function Initialize-PSGPOManagerScriptView {
         $copy = $null
         if ($copyPath) {
             if (-not $name) { $name = [System.IO.Path]::GetFileName($copyPath) }
-            if ($name -match '[\\/:*?"<>|]') { $scriptsFormErrorTextBlock.Text = Get-PSGPOText 'A file copied into the GPO has a name without a folder: {0}' $name; return }
-            if (-not (Test-Path -LiteralPath $copyPath -PathType Leaf)) { $scriptsFormErrorTextBlock.Text = Get-PSGPOText 'The file {0} is not found.' $copyPath; return }
+            if ($name -match '[\\/:*?"<>|]') { $scriptsFormErrorTextBlock.Text = Get-PSGPOText 'A file copied into the GPO has a name without a folder: {0}' $name; Show-HMADFormControl -Control $scriptsNameTextBox; return }
+            if (-not (Test-Path -LiteralPath $copyPath -PathType Leaf)) { $scriptsFormErrorTextBlock.Text = Get-PSGPOText 'The file {0} is not found.' $copyPath; Show-HMADFormControl -Control $scriptsCopyPathTextBox; return }
             $copy = [System.Collections.Specialized.OrderedDictionary]::new()
             $copy["$($scripts.Scope)\Scripts\$kind\$name"] = [System.IO.File]::ReadAllBytes($copyPath)
         }
-        if (-not $name) { $scriptsFormErrorTextBlock.Text = Get-PSGPOText 'Give the script name: a file of the folder of the scripts of the GPO, or its path.'; return }
+        if (-not $name) { $scriptsFormErrorTextBlock.Text = Get-PSGPOText 'Give the script name: a file of the folder of the scripts of the GPO, or its path.'; Show-HMADFormControl -Control $scriptsNameTextBox; return }
         $old = $scripts.Editing
         $at = if ($old -and $old.Type -eq $type) { $old.Index } else { -1 }
         $problem = Save-ScriptChange -Copy $copy -Select "$type|$(if ($at -ge 0) { $at } else { 'last' })" -Done (Get-PSGPOText "Script '{0}' saved" $name) -Change {

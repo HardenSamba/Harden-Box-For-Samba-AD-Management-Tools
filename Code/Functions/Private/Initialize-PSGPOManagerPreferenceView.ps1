@@ -132,6 +132,14 @@ function Initialize-PSGPOManagerPreferenceView {
             -DistinguishedName "$($editing.Gpo.DistinguishedName)" -ErrorBlock $preferencesFormErrorTextBlock
     }
 
+    # Why the item is not saved, and the field it is about: what is said of one begins with its label.
+    function Show-PreferenceProblem {
+        param([string]$Text)
+        $preferencesFormErrorTextBlock.Text = $Text
+        $wrong = @($preferences.Type.Properties | Where-Object { $Text.StartsWith("$($_.Label)", [System.StringComparison]::Ordinal) -or $Text.StartsWith((Get-PSGPOText $_.Label), [System.StringComparison]::Ordinal) } | Sort-Object { $_.Label.Length } -Descending)[0]
+        if ($wrong) { Show-HMADFormControl -Control $preferences.Form.Controls[$wrong.Name] }
+    }
+
     $preferencesList.add_SelectionChanged({ Update-PreferenceToolbar })
     $preferencesNewTypeComboBox.add_SelectionChanged({ Update-PreferenceToolbar })
     $preferencesNewButton.Add_Click({
@@ -156,7 +164,7 @@ function Initialize-PSGPOManagerPreferenceView {
             $values = & $preferences.Form.GetValues
             $common = & $preferences.Form.GetCommon
         } catch {
-            $preferencesFormErrorTextBlock.Text = $_.Exception.Message
+            Show-PreferenceProblem $_.Exception.Message
             return
         }
         $problem = if ($item) {
@@ -170,7 +178,7 @@ function Initialize-PSGPOManagerPreferenceView {
                 (New-PSGPOPreferenceItem -File $Copy -Type $type -Values $values -Common $common).GetAttribute('uid')
             }
         }
-        if ($problem) { $preferencesFormErrorTextBlock.Text = $problem } else { $preferencesFormBorder.IsVisible = $false }
+        if ($problem) { Show-PreferenceProblem $problem } else { $preferencesFormBorder.IsVisible = $false }
     })
     $preferencesDeleteButton.Add_Click({
         $row = $preferencesList.SelectedItem

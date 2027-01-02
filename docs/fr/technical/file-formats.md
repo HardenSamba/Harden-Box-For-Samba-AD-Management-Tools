@@ -94,7 +94,7 @@ parties.
 `GPOToolsPreferenceFile` : le XML d'un type de préférences, lu et écrit avec `System.Xml`.
 `Resources/Preferences.json` décrit les 21 types ([MS-GPPREF] 1.9, 2.2.1) : leur fichier,
 l'extension côté client et son outil, les éléments et leurs CLSID, les attributs de leurs
-`Properties` et leurs natures.
+`Properties`, leurs natures et l'onglet où ils sont dans le formulaire de l'élément (`Tab`, sinon General).
 
 ```xml
 <RegistrySettings clsid="{A3CCFC41-DFDB-43a5-8D26-0FE8B954DA51}">

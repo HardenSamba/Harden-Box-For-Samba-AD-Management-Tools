@@ -12,6 +12,7 @@ function Initialize-PSGPOManagerGpoFormView {
     # New GPO form: linked to $Som, or only created in the domain when $Som is $null; it starts
     # empty, from a template (a backup), or from a Starter GPO ($StarterGpo: chosen already).
     $newGpo = @{ Som = $null; Groups = $null; Templates = @(); Starters = @() }
+    Initialize-HMADFormTab -Tabs $newGpoTabs -SameHeight
     function Open-NewGpoForm {
         param([GPOToolsSom]$Som, $StarterGpo)
         $newGpo.Som = $Som
@@ -48,6 +49,7 @@ function Initialize-PSGPOManagerGpoFormView {
         # A GPO of a creator waits for its approval: its security filtering is set then.
         $creator = $Directory.IsWorkflowCreator()
         $newGpoGroupsCheckBox.IsVisible = -not $creator
+        Set-HMADFormTabVisible -Tab $newGpoFilteringTab -Visible (-not $creator)
         $newGpoGroupsCheckBox.IsChecked = [bool]$newGpo.Groups.Create -and -not $creator
         $newGpoGroupsPanel.IsVisible = [bool]$newGpoGroupsCheckBox.IsChecked
         if ($creator) { $keep.Add('createGroups') }
@@ -67,9 +69,10 @@ function Initialize-PSGPOManagerGpoFormView {
         $newGpoGroupsContainerComboBox.ItemsSource = $containers
         $newGpoGroupsContainerComboBox.SelectedIndex = 0
         Update-NewGpoGroupText
+        Select-HMADFormFirstTab -Tabs $newGpoTabs
         Show-DirectoryForm $newGpoPanel
         $newGpo.Form = Initialize-HMADForm -Name 'NewGpo' -Directory $Directory -Ui $ui -Container $(if ($Som) { $Som.DistinguishedName }) -ErrorBlock $newGpoErrorTextBlock -Keep $keep
-        [void]$newGpoNameTextBox.Focus()
+        Show-HMADFormControl -Control $newGpoNameTextBox
         $newGpoNameTextBox.SelectAll()
     }
 
@@ -96,10 +99,13 @@ function Initialize-PSGPOManagerGpoFormView {
         $starter = if ($index -gt $newGpo.Templates.Count) { $newGpo.Starters[$index - 1 - $newGpo.Templates.Count] }
         try {
             # A template checked before the GPO is created.
+            $wrong = $newGpoTemplateComboBox
             if ($template) { $null = Get-PSGPOVerifiedBackupFile -Backup $template }
+            $wrong = $newGpoNameTextBox
             $gpo = $Directory.NewGpo($newGpoNameTextBox.Text)
         } catch {
             $newGpoErrorTextBlock.Text = $_.Exception.GetBaseException().Message
+            Show-HMADFormControl -Control $wrong
             return
         }
         $done = [System.Collections.Generic.List[string]]::new()

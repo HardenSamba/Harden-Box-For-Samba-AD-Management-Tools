@@ -36,6 +36,7 @@ function Initialize-PSGPOManagerWmiFilterView {
     }
     # New WMI Filter... on WMI Filters, as GPMC; Edit WMI filter... on a filter, in the same form.
     $wmiFilterForm = @{ Filter = $null }
+    Initialize-HMADFormTab -Tabs $newWmiFilterTabs -SameHeight
     function Open-NewWmiFilterForm {
         param([GPOToolsWmiFilter]$Filter)
         $wmiFilterForm.Filter = $Filter
@@ -53,9 +54,10 @@ function Initialize-PSGPOManagerWmiFilterView {
         $newWmiFilterErrorTextBlock.Text = ''
         Hide-DirectoryForm
         $directoryResultTextBlock.Text = ''
+        Select-HMADFormFirstTab -Tabs $newWmiFilterTabs
         Show-DirectoryForm $newWmiFilterPanel
         $wmiFilterForm.Form = Initialize-HMADForm -Name 'NewWmiFilter' -Directory $Directory -Ui $ui -Action $(if ($Filter) { 'Edit' } else { 'New' }) -ErrorBlock $newWmiFilterErrorTextBlock
-        $newWmiFilterNameTextBox.Focus()
+        Show-HMADFormControl -Control $newWmiFilterNameTextBox
     }
     function Submit-NewWmiFilter {
         $problem = Get-HMADFormProblem -Form $wmiFilterForm.Form
@@ -78,6 +80,10 @@ function Initialize-PSGPOManagerWmiFilterView {
             }
         } catch {
             $newWmiFilterErrorTextBlock.Text = $_.Exception.GetBaseException().Message
+            # A name left empty or taken, else the queries.
+            $name = "$($newWmiFilterNameTextBox.Text)".Trim()
+            $other = if ($name) { $Directory.FindWmiFilter($name) }
+            Show-HMADFormControl -Control $(if (-not $name -or ($other -and $other -ne $wmiFilterForm.Filter)) { $newWmiFilterNameTextBox } elseif (-not $queries.Count) { $newWmiFilterQueryTextBox })
             return
         }
         $newWmiFilterPanel.IsVisible = $false

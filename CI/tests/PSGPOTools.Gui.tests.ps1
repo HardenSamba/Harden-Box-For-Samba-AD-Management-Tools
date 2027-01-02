@@ -366,6 +366,12 @@ InModuleScope -ModuleName HMAD {
             . (Join-Path $PSScriptRoot 'Fixtures' 'LdapDirectory.ps1')
 
             # Node of the domain tree at a path of headers, from the domain.
+            # The controls of the form of a preference item, those of all its tabs.
+            function Get-PreferenceControl {
+                param($Ui)
+                foreach ($Tab in $Ui.preferencesFormHost.Content.Items) { $Tab.Content.Children }
+            }
+
             function Get-DomainNode {
                 param($Ui, [string[]]$Path)
                 $Node = @($Ui.domainTreeView.ItemsSource)[0]
@@ -1208,7 +1214,7 @@ InModuleScope -ModuleName HMAD {
                 Invoke-Click $Ui.preferencesNewButton
                 $Ui.preferencesFormBorder.IsVisible | Should -BeTrue
                 $Ui.preferencesFormTitleTextBlock.Text | Should -Be 'New Registry Item'
-                $Controls = $Ui.preferencesFormHost.Content.Children
+                $Controls = Get-PreferenceControl $Ui
                 $Text = { param($Label) $Index = [array]::IndexOf(@($Controls | ForEach-Object { "$($_.Text)" }), $Label); $Controls[$Index + 1] }
                 (& $Text 'Key path *').Text = 'SOFTWARE\Contoso'
                 (& $Text 'Value name (empty: the key only)').Text = 'Mode'
@@ -1228,12 +1234,12 @@ InModuleScope -ModuleName HMAD {
 
                 # Edit, then a second item moved before it, then delete.
                 Invoke-Click $Ui.preferencesEditButton
-                $Controls = $Ui.preferencesFormHost.Content.Children
+                $Controls = Get-PreferenceControl $Ui
                 (& $Text 'Value data').Text = 'off'
                 Invoke-Click $Ui.preferencesSaveButton
                 @($Ui.preferencesList.ItemsSource)[0].Summary | Should -BeLike '*Value data: off*'
                 Invoke-Click $Ui.preferencesNewButton
-                $Controls = $Ui.preferencesFormHost.Content.Children
+                $Controls = Get-PreferenceControl $Ui
                 (& $Text 'Key path *').Text = 'SOFTWARE\Contoso\Agent'
                 (& $Text 'Value name (empty: the key only)').Text = ''
                 Invoke-Click $Ui.preferencesSaveButton
@@ -1287,7 +1293,7 @@ InModuleScope -ModuleName HMAD {
                 $Ui.preferencesList.SelectedItem = $Row
                 $Ui.preferencesEditButton.IsEnabled | Should -BeTrue
                 Invoke-Click $Ui.preferencesEditButton
-                $Controls = @($Ui.preferencesFormHost.Content.Children)
+                $Controls = Get-PreferenceControl $Ui
                 # The warning of the password, and the task definition as XML.
                 @($Controls | Where-Object { "$($_.Text)" -like 'A password is stored*' }).Count | Should -Be 1
                 $Box = $Controls | Where-Object { $_ -is [Avalonia.Controls.TextBox] -and "$($_.Text)" -like '<Task*' }
@@ -3024,7 +3030,7 @@ InModuleScope -ModuleName HMAD {
                     param($n) $n.Tag -is [GPOToolsPreferenceNode] -and $n.Tag.Scope -eq 'Machine' -and $n.Tag.Extension.Name -eq 'Registry'
                 }
                 Invoke-Click $Ui.preferencesNewButton
-                $Controls = $Ui.preferencesFormHost.Content.Children
+                $Controls = Get-PreferenceControl $Ui
                 $After = { param($Label) $Controls[[array]::IndexOf(@($Controls | ForEach-Object { "$($_.Text)" }), $Label) + 1] }
                 $Key = & $After 'Key path *'
                 $Key | Should -BeOfType [Avalonia.Controls.AutoCompleteBox]
@@ -3051,14 +3057,14 @@ InModuleScope -ModuleName HMAD {
                 }
                 $Ui.preferencesNewTypeComboBox.SelectedIndex = [array]::IndexOf(@($Ui.preferencesNewTypeComboBox.ItemsSource), 'Local Group')
                 Invoke-Click $Ui.preferencesNewButton
-                $Controls = $Ui.preferencesFormHost.Content.Children
+                $Controls = Get-PreferenceControl $Ui
                 $Group = & $After 'Group name *'
                 $Rows = & $Type $Group 'remote desk'
                 @($Rows.Value) | Should -Be @('Remote Desktop Users (built-in)')
                 $Group.SelectedItem = $Rows[0]
                 $Group.Text | Should -Be 'Remote Desktop Users (built-in)'
                 (& $After 'Group SID (built-in groups)').Text | Should -Be 'S-1-5-32-555'
-                $Members = $Ui.preferencesFormHost.Content.Children | Where-Object { $_ -is [Avalonia.Controls.Grid] } | Select-Object -First 1
+                $Members = Get-PreferenceControl $Ui | Where-Object { $_ -is [Avalonia.Controls.Grid] } | Select-Object -First 1
                 $Picker = $Members.Children[0]
                 $Rows = & $Type $Picker 'authenticated'
                 $Picker.SelectedItem = $Rows[0]
