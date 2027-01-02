@@ -467,7 +467,8 @@ function Show-HMADWindow {
         })
 
     # The version of HMAD first: the consoles add the domain once they are open.
-    $hmad.StatusItems = @(Get-PSGPOStatusBarItem -Platform $hmadPlatform | Select-Object -First 3) + @(Get-PSGPOVersionStatusItem)
+    # Without Select-Object: a binding of Avalonia does not see the properties of the PSObject it gives.
+    $hmad.StatusItems = @(Get-PSGPOStatusBarItem -Platform $hmadPlatform)[0..2] + @(Get-PSGPOVersionStatusItem)
 
     try {
         Show-PSGPOWindow -Window $hmadWindow

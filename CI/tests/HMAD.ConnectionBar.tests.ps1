@@ -870,7 +870,10 @@ InModuleScope -ModuleName HMAD {
                 "$($Ui.hmadStatusList.ItemsSource.Text)" | Should -Match 'DC dc1\.corp\.contoso\.com'
                 Connect-TestConsole (Open-TestPage $Ui $Page) -DomainName 'corp.fabrikam.com'
                 "$($Ui.hmadStatusList.ItemsSource.Text)" | Should -Not -Match 'contoso'
-                @($Ui.hmadStatusList.ItemsSource).Count | Should -BeGreaterThan 1 -Because 'the version of HMAD stays'
+                Invoke-UiLoop -TimeoutMilliseconds 100
+                $Drawn = @([Avalonia.VisualTree.VisualExtensions]::GetVisualDescendants($Ui.hmadStatusList) | Where-Object { $_ -is [Avalonia.Controls.TextBlock] } | ForEach-Object { $_.Text })
+                $Drawn.Count | Should -Be 4 -Because 'the computer, its addresses, its domain and the version of HMAD stay'
+                $Drawn | Should -Not -Contain $null
                 $null = Open-TestPage $Ui 'Users'
                 "$($Ui.hmadStatusList.ItemsSource.Text)" | Should -Match 'DC dc1\.corp\.contoso\.com'
             }
