@@ -170,18 +170,21 @@ function Get-HMADFormFieldName {
     $text = if ($Field.Caption) { $Field.Caption } elseif ($Field.Label) { "$((Get-HMADFormLink -Control $Field.Label).Caption)" } else { '' }
     if (-not $text -and $Field.Label) { $text = (Get-HMADFormCaptionText -Label $Field.Label) -replace ' \*$', '' }
     $text = $text -replace '\s*\*\s*$', '' -replace '\s?:\s*$', ''
-    if ($text) { $text } elseif ($Field.Spec.Label) { Get-HMADFormSpecLabel -Label $Field.Spec.Label } else { $Field.Name }
+    if ($text) { $text } elseif ($Field.Spec.Label) { Get-HMADFormSpecLabel -Label $Field.Spec.Label -Form (Get-HMADFormCatalog)[$Field.Form.Name] } else { $Field.Name }
 }
 
-# A label of the catalog in the language of the interface: a text of the consoles of the Group Policy or
-# of the directory, with its colon or not.
+# A label of the catalog in the language of the interface, as the window of $Form writes it: a text of the consoles of the
+# directory or of the Group Policy (the same English text can have another translation in each), with its colon or not.
 function Get-HMADFormSpecLabel {
     [CmdletBinding()]
     [OutputType([string])]
-    param([Parameter(Mandatory)] [string]$Label)
+    param([Parameter(Mandatory)] [string]$Label, [AllowNull()] [hashtable]$Form)
 
-    foreach ($key in $Label, "${Label}:") {
-        foreach ($text in (Get-PSGPOText $key), (Get-OADUCText $key)) { if ($text -cne $key) { return $text -replace '\s?:\s*$', '' } }
+    # A window written in XAML has its colon in its texts; those made from a model add it.
+    $keys = if ($Form -and $Form.Mode -eq 'Edit' -and $Form.Class) { $Label, "${Label}:" } else { "${Label}:", $Label }
+    foreach ($key in $keys) {
+        $texts = if ($Form -and $Form.Part -eq 'Directory') { (Get-OADUCText $key), (Get-PSGPOText $key) } else { (Get-PSGPOText $key), (Get-OADUCText $key) }
+        foreach ($text in $texts) { if ($text -cne $key) { return $text -replace '\s?:\s*$', '' } }
     }
     $Label
 }
@@ -1265,7 +1268,7 @@ function Initialize-HMADFormField {
             $link.Title.TextWrapping = [Avalonia.Media.TextWrapping]::Wrap
             $link.Holder.Children.Insert(0, $link.Title)
         }
-        $link.Title.Text = if ($Field.Spec.Label) { Get-PSGPOText '{0}:' (Get-HMADFormSpecLabel -Label $Field.Spec.Label) } else { '' }
+        $link.Title.Text = if ($Field.Spec.Label) { Get-PSGPOText '{0}:' (Get-HMADFormSpecLabel -Label $Field.Spec.Label -Form (Get-HMADFormCatalog)[$Field.Form.Name]) } else { '' }
         $link.Title.IsVisible = $true
         $Field.Label = $link.Title
     }

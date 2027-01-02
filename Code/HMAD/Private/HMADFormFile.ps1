@@ -15,24 +15,43 @@ function Get-HMADFormFile {
 }
 
 # A field as Get-HMADForm gives it: $Field of the catalog, $Change of Forms.json (alone: an attribute
-# added).
+# added), $Tab, the one it is on ('' in a window without tabs).
 function ConvertTo-HMADFormFieldObject {
     [CmdletBinding()]
     [OutputType([pscustomobject])]
-    param([AllowNull()] [hashtable]$Field, [AllowNull()] [hashtable]$Change)
+    param([AllowNull()] [hashtable]$Field, [AllowNull()] [hashtable]$Change, [AllowEmptyString()] [string]$Tab)
 
     $object = [ordered]@{
         PSTypeName = 'HMAD.FormField'; Name = $(if ($Field) { $Field.Name } else { $Change.Name }); Label = $(if ($Field) { $Field.Label } else { $Change.Name }); Kind = $(if ($Field) { $Field.Kind } else { $Change.Kind })
-        IsAttribute = $(if ($Field) { $Field.IsAttribute } else { $true }); IsAdded = -not $Field; Values = [string[]]@(if ($Field) { $Field.Values })
+        IsAttribute = $(if ($Field) { $Field.IsAttribute } else { $true }); IsAdded = -not $Field; Tab = $Tab; Values = [string[]]@(if ($Field) { $Field.Values })
     }
     if ($Change) {
         $say = { param([string]$Type, $Value) if ($Change.Rules.Contains($Type)) { $Change.Rules[$Type].Command } else { $Value } }
         $object.Change = [pscustomobject][ordered]@{
             Label = $(if ($Change.Label) { Select-HMADFormLabel -Label $Change.Label }); Visible = & $say 'visible' $Change.Visible; ReadOnly = & $say 'readOnly' $Change.ReadOnly; Required = $Change.Required
-            Default = & $say 'default' $Change.Default; List = $(if ($Change.List) { if ($Change.List.Command) { $Change.List.Command } else { [string[]]@($Change.List.Items.Value) } }); Recalculate = $Change.Recalculate; Page = $Change.Page
+            Default = & $say 'default' $Change.Default; List = $(if ($Change.List) { if ($Change.List.Command) { $Change.List.Command } else { [string[]]@($Change.List.Items.Value) } }); Recalculate = $Change.Recalculate; Tab = $Change.Tab
         }
     }
     [pscustomobject]$object
+}
+
+# The tabs of a form as Get-HMADForm gives them, in the order of the window: $Form of the catalog, $Layout of Forms.json
+# ($null without one). None for a window of one question, unless a field goes to a tab.
+function ConvertTo-HMADFormTabObject {
+    [CmdletBinding()]
+    [OutputType([pscustomobject])]
+    param([Parameter(Mandatory)] [hashtable]$Form, [AllowNull()] [hashtable]$Layout)
+
+    if (-not $Layout) { $Layout = @{ Fields = @{}; Tabs = @{} } }
+    if (-not $Form.Tabs.Count -and -not @($Layout.Fields.Values | Where-Object { $_.Tab }).Count) { return }
+    foreach ($name in (Get-HMADFormTabOrder -Form $Form -Layout $Layout)) {
+        $known = @($Form.Tabs | Where-Object { $_.Name -eq $name })[0]
+        $said = $Layout.Tabs[$name]
+        [pscustomobject][ordered]@{
+            PSTypeName = 'HMAD.FormTab'; Name = $name; Label = $(if ($said -and $said.Label) { Select-HMADFormLabel -Label $said.Label } elseif ($known) { $known.Label } else { $name })
+            HasFields = -not ($known -and $known.IsReserved); IsAdded = -not $known -and ($Form.Tabs.Count -or $name -ne 'General')
+        }
+    }
 }
 
 # The attributes an object of $Class can have, from the schema of a domain: those of the class, of the classes
@@ -111,35 +130,47 @@ function Test-HMADFormByte {
     foreach ($name in $read.Problems.Keys) { & $say $name $read.Problems[$name] }
 }
 
-# A Forms.json that has the forms as HMAD makes them.
+# A Forms.json that has the forms as HMAD makes them, a tab or a field a line. It changes nothing (Select-HMADFormChange):
+# what the window writes or asks itself, whatever the file says, is not in it.
 function ConvertTo-HMADFormJson {
     [CmdletBinding()]
     [OutputType([string])]
     param([Parameter(Mandatory)] [object[]]$Form)
 
-    $before = @($script:PSGPOLanguage, $script:PSGPOTexts, $script:OADUCLanguage, $script:OADUCTexts)
-    $null = Set-OADUCLanguage -Language 'fr-FR'
-    $forms = [ordered]@{}
-    try {
+    $catalog = Get-HMADFormCatalog
+    # The text of each language the interface has.
+    $french = Invoke-HMADFormLanguage -Language 'fr-FR' -Command {
+        $texts = @{}
         foreach ($each in $Form) {
-            $forms[$each.Name] = [ordered]@{
-                fields = @(foreach ($field in $each.Fields) {
-                        $entry = [ordered]@{}
-                        $entry[$(if ($field.IsAttribute) { 'attribute' } else { 'field' })] = $field.Name
-                        # The window writes some labels itself, by the type of a record: one of Forms.json would stay.
-                        $of = @((Get-HMADFormCatalog)[$each.Name].Fields | Where-Object { $_.Name -eq $field.Name })[0]
-                        if ($field.Label -and -not $of.LabelVaries) {
-                            $label = [ordered]@{ en = $field.Label }
-                            $label.fr = Get-HMADFormSpecLabel -Label $field.Label
-                            $entry.label = if ($label.fr -cne $label.en) { $label } else { $label.en }
-                        }
-                        $entry.visible = $true
-                        if ($field.Kind -ne 'Password') { $entry.readOnly = $false }
-                        if ($field.Kind -notin 'Check', 'Radio', 'Other') { $entry.required = $false }
-                        $entry
-                    })
-            }
+            $of = $catalog[$each.Name]
+            foreach ($tab in $of.Tabs) { $texts["$($of.Name)|tab|$($tab.Name)"] = Get-HMADFormTabText -Name $tab.Name }
+            foreach ($field in $of.Fields) { if ($field.Label) { $texts["$($of.Name)|$($field.Name)"] = Get-HMADFormSpecLabel -Label $field.Label -Form $of } }
         }
-    } finally { $script:PSGPOLanguage, $script:PSGPOTexts, $script:OADUCLanguage, $script:OADUCTexts = $before }
-    [ordered]@{ '$schema' = $script:HMADFormSchemaUri; version = 1; forms = $forms } | ConvertTo-Json -Depth 8
+        $texts
+    }
+    $text = { param([string]$Value) ConvertTo-Json -InputObject $Value -Compress }
+    $label = { param([string]$English, [string]$Key) if ($french[$Key] -cne $English) { "{ `"en`": $(& $text $English), `"fr`": $(& $text $french[$Key]) }" } else { & $text $English } }
+    $forms = @(foreach ($each in $Form) {
+            $of = $catalog[$each.Name]
+            $tabs = @(foreach ($tab in $of.Tabs) { "        { `"tab`": $(& $text $tab.Name), `"label`": $(& $label $tab.Label "$($of.Name)|tab|$($tab.Name)") }" })
+            $fields = @(foreach ($field in $of.Fields) {
+                    $keys = [System.Collections.Generic.List[string]]::new()
+                    $keys.Add("`"$(if ($field.IsAttribute) { 'attribute' } else { 'field' })`": $(& $text $field.Name)")
+                    if ($field.Page) { $keys.Add("`"tab`": $(& $text $field.Page)") }
+                    # The window writes some labels itself, by the type of a record: one of Forms.json would stay. Others it
+                    # does not have: one of Forms.json is added.
+                    if ($field.Label -and -not $field.LabelVaries -and -not $field.NoLabel) { $keys.Add("`"label`": $(& $label $field.Label "$($of.Name)|$($field.Name)")") }
+                    $keys.Add('"visible": true')
+                    if ($field.Kind -ne 'Password') { $keys.Add('"readOnly": false') }
+                    # Not for a field the window requires itself: false would say that it does not.
+                    if ($field.Kind -notin 'Check', 'Radio', 'Other' -and -not $field.Needed) { $keys.Add('"required": false') }
+                    "        { $($keys -join ', ') }"
+                })
+            $parts = @(
+                if ($tabs.Count) { '      "tabs": [' + "`n" + ($tabs -join ",`n") + "`n      ]" }
+                '      "fields": [' + "`n" + ($fields -join ",`n") + "`n      ]"
+            )
+            "    $(& $text $of.Name): {`n" + ($parts -join ",`n") + "`n    }"
+        })
+    "{`n  `"`$schema`": $(& $text $script:HMADFormSchemaUri),`n  `"version`": 1,`n  `"forms`": {`n$($forms -join ",`n")`n  }`n}`n"
 }

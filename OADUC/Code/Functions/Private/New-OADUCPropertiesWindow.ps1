@@ -262,8 +262,6 @@ function New-OADUCPropertiesWindow {
         $scroll.Content = $panel
         if ($attributesPage) { $scroll.VerticalScrollBarVisibility = [Avalonia.Controls.Primitives.ScrollBarVisibility]::Disabled }
         $tab = New-HMADFormTab -Name $page.Name -Content $scroll
-        # As Active Directory Users and Computers names it.
-        if ($page.Name -eq 'Attributes') { $tab.Header = Get-OADUCText 'Attribute Editor' }
         # The page it shows, its name with it.
         $tab.Tag = $page
         $null = $ui.propertyTabs.Items.Add($tab)

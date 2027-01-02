@@ -42,14 +42,25 @@ function New-HMADFormTab {
 
     $tab = [Avalonia.Controls.TabItem]::new()
     $tab.Tag = $Name
+    $tab.Header = Get-HMADFormTabText -Name $Name
+    $tab.Content = $Content
+    Set-HMADFormTabLook -Tab $tab
+    $tab
+}
+
+# The name of a tab in the language of the interface.
+function Get-HMADFormTabText {
+    [CmdletBinding()]
+    [OutputType([string])]
+    param([Parameter(Mandatory)] [string]$Name)
+
+    # As Active Directory Users and Computers names it.
+    if ($Name -eq 'Attributes') { $Name = 'Attribute Editor' }
     # The texts of both parts of HMAD: a form of either can have a tab of this name. Those of the directory in
     # the language shown only: the console of the GPOs sets its own, and leaves the one of a console before it.
     $text = Get-PSGPOText $Name
     if ($text -ceq $Name -and $script:OADUCLanguage -eq $script:PSGPOLanguage) { $text = Get-OADUCText $Name }
-    $tab.Header = $text
-    $tab.Content = $Content
-    Set-HMADFormTabLook -Tab $tab
-    $tab
+    $text
 }
 
 # The size of a text of the window: a tab of Fluent is written large.

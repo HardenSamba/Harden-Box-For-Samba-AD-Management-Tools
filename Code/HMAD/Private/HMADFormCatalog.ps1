@@ -3,10 +3,13 @@
 
     A form: Name (its name in Forms.json), Title, Mode (New: an object is made; Edit: one is
     changed; Both; Action: something is done, without values of its own), Class (any attribute of this class of objects can be added to the form),
-    Fields. A field: Name (the attribute it writes, or a name for the others), IsAttribute, Label
+    Part (the texts of its window: Directory or GroupPolicy), Tabs (in the order of its window: Name, the English
+    one; Label, what the window writes; IsReserved: it holds none of the fields, and no field can go there; none for
+    a window of one question), Fields. A field: Name (the attribute it writes, or a name for the others), IsAttribute, Label
     (the English text of the window, without its colon), Kind, Control (the name of its control in
     the window), and:
         With       the names of the controls hidden with it
+        Beside     the names of those that go with it to another tab, and are not hidden with it
         LabelName  the name of its label, when the window changes its text, or when it is not the text before
                    the control; LabelVaries: the window writes another text by what is chosen
         NoLabel    the window has no label for it: one is added when the form gives it one
@@ -30,6 +33,8 @@
 #>
 
 $script:HMADFormCatalog = $null
+# The pages of the properties of an object that are not made of fields: none goes there.
+$script:HMADFormReservedTab = @('Attributes', 'Object', 'Members', 'Member Of', 'LAPS', 'Security', 'Delegation')
 
 # A field of the catalog. An attribute: -Attribute.
 function New-HMADFormField {
@@ -45,7 +50,7 @@ function New-HMADFormField {
         [switch]$Attribute
     )
 
-    $field = @{ Name = $Name; Label = $Label; Kind = $Kind; Control = $Control; IsAttribute = [bool]$Attribute; With = @(); LabelName = ''; LabelVaries = $false; NoLabel = $false; Values = @(); Buttons = @(); Needed = $false; Filled = $false; EditOnly = $false; Page = '' }
+    $field = @{ Name = $Name; Label = $Label; Kind = $Kind; Control = $Control; IsAttribute = [bool]$Attribute; With = @(); Beside = @(); LabelName = ''; LabelVaries = $false; NoLabel = $false; Values = @(); Buttons = @(); Needed = $false; Filled = $false; EditOnly = $false; Page = '' }
     foreach ($key in $More.Keys) { $field[$key] = $More[$key] }
     $field
 }
@@ -111,6 +116,32 @@ function Get-HMADFormPropertyField {
     }
 }
 
+# The tabs of the properties of an object of $Class, with those it has with the advanced features, or with a LAPS
+# password.
+function Get-HMADFormPropertyTab {
+    [CmdletBinding()]
+    [OutputType([hashtable])]
+    param([Parameter(Mandatory)] [string]$Class)
+
+    $attributes = [System.Collections.Generic.Dictionary[string, object[]]]::new([System.StringComparer]::OrdinalIgnoreCase)
+    $attributes['objectClass'] = [object[]]@($(if ($Class -eq 'computer') { 'user', 'computer' } else { $Class }))
+    if ($Class -eq 'computer') { $attributes['msLAPS-PasswordExpirationTime'] = [object[]]@('0') }
+    foreach ($page in @(New-OADUCPropertyPage -Attributes $attributes -DomainName 'contoso.com' -Advanced)) {
+        New-HMADFormTabEntry -Name $page.Name -Reserved:($page.IsList -or $page.Name -in $script:HMADFormReservedTab)
+    }
+}
+
+# A tab of the catalog.
+function New-HMADFormTabEntry {
+    [CmdletBinding()]
+    [Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSUseShouldProcessForStateChangingFunctions', '', Justification = 'Makes an object in memory.')]
+    [OutputType([hashtable])]
+    param([Parameter(Mandatory)] [string]$Name, [switch]$Reserved)
+
+    # As Active Directory Users and Computers names it.
+    @{ Name = $Name; Label = $(if ($Name -eq 'Attributes') { 'Attribute Editor' } else { $Name }); IsReserved = [bool]$Reserved }
+}
+
 # A field of a page of the properties as a field of the catalog; nothing when it only shows
 # something (the times of the object, its SID...).
 function ConvertTo-HMADFormPropertyField {
@@ -149,14 +180,16 @@ function Get-HMADFormPreferenceCatalog {
                         'Password' { }
                         'Xml' { New-HMADFormField $property.Name $label Other $property.Name @{ Page = $page } }
                         'Members' { New-HMADFormField $property.Name $label Other $property.Name @{ Page = $page; With = @("$($property.Name)Picker", "$($property.Name)Add") } }
-                        default { New-HMADFormField $property.Name $label Text $property.Name @{ Page = $page; Needed = [bool]$property.Required } }
+                        default { New-HMADFormField $property.Name $label Text $property.Name @{ Page = $page; Needed = [bool]$property.Required; Beside = @(if ($type.Element -eq 'Registry' -and $property.Name -eq 'key') { 'keyWarning' }) } }
                     }
                 }
                 New-HMADFormField bypassErrors 'Continue processing the other items of this type after an error' Check 'bypassErrors' @{ Page = 'Common' }
                 New-HMADFormField userContext "Run in the logged-on user's security context" Check 'userContext' @{ Page = 'Common' }
                 New-HMADFormField removePolicy 'Remove this item when it is no longer applied' Check 'removePolicy' @{ Page = 'Common' }
                 New-HMADFormField desc 'Description' Text 'desc' @{ Page = 'Common' })
-            @{ Name = "Preference$($type.Element)"; Title = "Preferences - $($type.Label)"; Mode = 'Both'; Class = ''; Fields = $fields }
+            # General, those of the type, Common: as the dialogs of GPMC.
+            $pages = @('General') + @($fields.Page | Where-Object { $_ -notin 'General', 'Common' } | Select-Object -Unique) + 'Common'
+            @{ Name = "Preference$($type.Element)"; Title = "Preferences - $($type.Label)"; Mode = 'Both'; Class = ''; Part = 'GroupPolicy'; Tabs = [hashtable[]]@($pages | ForEach-Object { New-HMADFormTabEntry -Name $_ }); Fields = $fields }
         }
     }
 }
@@ -171,10 +204,21 @@ function Get-HMADFormCatalog {
     $catalog = [System.Collections.Specialized.OrderedDictionary]::new([System.StringComparer]::OrdinalIgnoreCase)
     # The windows of one question have no tab, as those of Microsoft; the others have one at least.
     $question = 'ResetPassword', 'RenameObject', 'DhcpExclusion', 'DhcpServer', 'ApproveGpo', 'RenameGpo', 'CopyGpo', 'ImportGpo', 'ImportWmiFilter', 'ExportWmiFilter'
+    # The tabs that hold none of the fields, after those that do.
+    $others = @{ DelegationRole = 'Tasks', 'Permissions'; PasswordSettings = @('Directly Applies To'); GpoPasswordSettings = @('Directly Applies To'); DnsRecord = @('Security'); DnsZone = 'Name Servers', 'Security' }
+    foreach ($site in 'Site', 'Subnet', 'SiteLink', 'SiteLinkBridge', 'SiteTransport', 'SiteSettings', 'SiteServer', 'SiteServerSettings', 'SiteConnection') { $others[$site] = @('Security') }
+    $part = 'Directory'
     $add = {
-        param([string]$Name, [string]$Title, [string]$Mode, [string]$Class, [object[]]$Fields)
-        if ($Name -notin $question) { foreach ($field in $Fields) { if (-not $field.Page) { $field.Page = 'General' } } }
-        $catalog[$Name] = @{ Name = $Name; Title = $Title; Mode = $Mode; Class = $Class; Fields = [hashtable[]]@($Fields) }
+        param([string]$Name, [string]$Title, [string]$Mode, [string]$Class, [object[]]$Fields, [hashtable[]]$Tabs)
+        if ($Name -notin $question) {
+            foreach ($field in $Fields) { if (-not $field.Page) { $field.Page = 'General' } }
+            if (-not $Tabs) {
+                # General is the first one, whatever the field that comes first.
+                $pages = @($Fields.Page | Select-Object -Unique)
+                $Tabs = @(@($pages -eq 'General') + @($pages -ne 'General') | ForEach-Object { New-HMADFormTabEntry -Name $_ }) + @($others[$Name] | Where-Object { $_ } | ForEach-Object { New-HMADFormTabEntry -Name $_ -Reserved })
+            }
+        }
+        $catalog[$Name] = @{ Name = $Name; Title = $Title; Mode = $Mode; Class = $Class; Part = $part; Tabs = [hashtable[]]@($Tabs | Where-Object { $_ }); Fields = [hashtable[]]@($Fields) }
     }
 
     # The users and computers.
@@ -211,7 +255,7 @@ function Get-HMADFormCatalog {
         New-HMADFormField protected 'Protect container from accidental deletion' Check 'newUnitProtectCheckBox'
     )
     foreach ($kind in @(@('User', 'user'), @('Group', 'group'), @('Computer', 'computer'), @('Contact', 'contact'), @('OrganizationalUnit', 'organizationalUnit'))) {
-        & $add "$($kind[0])Properties" "Properties - $(if ($kind[0] -eq 'OrganizationalUnit') { 'Organizational unit' } else { $kind[0] })" 'Edit' $kind[1] @(Get-HMADFormPropertyField -Class $kind[1])
+        & $add "$($kind[0])Properties" "Properties - $(if ($kind[0] -eq 'OrganizationalUnit') { 'Organizational unit' } else { $kind[0] })" 'Edit' $kind[1] @(Get-HMADFormPropertyField -Class $kind[1]) @(Get-HMADFormPropertyTab -Class $kind[1])
     }
     & $add 'ResetPassword' 'Reset Password' 'Action' '' @(
         New-HMADFormField password 'New password' Password 'resetPasswordTextBox' @{ With = @('resetConfirmTextBox'); Needed = $true }
@@ -346,6 +390,7 @@ function Get-HMADFormCatalog {
     & $add 'SiteConnection' 'Sites - Connection' 'Both' '' @((New-HMADFormField name 'Name' Text 'Name'), (New-HMADFormField fromServer 'Replicate from' Choice 'FromServer'), (New-HMADFormField enabled 'Enabled' Check 'Enabled' $later), $schedule, (New-HMADFormField description 'Description' Text 'Description' $later))
 
     # The Group Policy.
+    $part = 'GroupPolicy'
     & $add 'NewGpo' 'Group Policy - New GPO' 'New' '' @(
         New-HMADFormField name 'Name' Text 'newGpoNameTextBox' @{ NoLabel = $true; Needed = $true }
         New-HMADFormField status 'GPO status' Choice 'newGpoStatusComboBox' @{ Values = @('Enabled', 'ComputerOnly', 'UserOnly') }
@@ -355,17 +400,17 @@ function Get-HMADFormCatalog {
     )
     & $add 'ApproveGpo' 'Group Policy - Approve' 'Action' '' @(
         New-HMADFormField creatorRights 'The creators' Choice 'approveGpoRightsComboBox' @{ Values = @('ReadOnly', 'EditSettings') }
-        New-HMADFormField createGroups 'Create the security filtering groups' Check 'approveGpoGroupsCheckBox'
+        New-HMADFormField createGroups 'Create the security filtering groups' Check 'approveGpoGroupsCheckBox' @{ Beside = @('approveGpoGroupsTextBlock') }
         New-HMADFormField applyTo 'Applies to' Text 'approveGpoApplyToTextBox'
         New-HMADFormField denyTo 'Denied to' Text 'approveGpoDenyToTextBox'
     )
     & $add 'RenameGpo' 'Group Policy - Rename' 'Edit' '' @(New-HMADFormField name 'New name' Text 'renameTextBox' @{ NoLabel = $true; Needed = $true })
     & $add 'CopyGpo' 'Group Policy - Copy a GPO' 'New' '' @(
         New-HMADFormField name 'Name of the new GPO' Text 'gpoCopyNameTextBox' @{ NoLabel = $true; Needed = $true }
-        New-HMADFormField permissions 'Permissions' Choice 'gpoCopyPermissionComboBox' @{ Values = @('Default', 'Preserve') }
+        New-HMADFormField permissions 'Permissions' Choice 'gpoCopyPermissionComboBox' @{ Values = @('Default', 'Preserve'); Beside = @('gpoCopyPermissionTextBlock') }
     )
     & $add 'ImportGpo' 'Group Policy - Import Settings' 'Action' '' @(
-        New-HMADFormField folder 'Folder of the backups (GPMC or HMAD)' Text 'importGpoPathTextBox'
+        New-HMADFormField folder 'Folder of the backups (GPMC or HMAD)' Text 'importGpoPathTextBox' @{ Beside = @('importGpoReadButton') }
         New-HMADFormField migrationTable 'Migration table (.migtable), optional' Text 'importGpoTableTextBox'
         New-HMADFormField exclusiveTable 'Use the migration table exclusively: every account and path of the settings must be in it' Check 'importGpoExclusiveCheckBox'
     )
@@ -381,7 +426,7 @@ function Get-HMADFormCatalog {
         New-HMADFormField queries 'WQL queries, one per line (namespace: query for another namespace)' Text 'newWmiFilterQueryTextBox' @{ Page = 'Queries'; Needed = $true }
     )
     & $add 'ImportWmiFilter' 'Group Policy - Import a WMI filter' 'New' '' @(
-        New-HMADFormField path 'File (.mof) exported by GPMC or HMAD' Text 'importWmiFilterPathTextBox' @{ With = @('importWmiFilterBrowseButton') }
+        New-HMADFormField path 'File (.mof) exported by GPMC or HMAD' Text 'importWmiFilterPathTextBox' @{ With = @('importWmiFilterBrowseButton'); Beside = @('importWmiFilterReadButton', 'importWmiFilterInfoTextBlock') }
         New-HMADFormField name 'Name' Text 'importWmiFilterNameTextBox' @{ Filled = $true }
     )
     & $add 'ExportWmiFilter' 'Group Policy - Export a WMI filter' 'Action' '' @(New-HMADFormField path 'File (.mof), in the format of GPMC' Text 'exportWmiFilterPathTextBox' @{ With = @('exportWmiFilterBrowseButton'); Filled = $true })

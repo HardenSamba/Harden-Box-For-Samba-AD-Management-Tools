@@ -38,7 +38,7 @@ function Add-HMADFormPropertyField {
             Label = $known.Name; Attribute = $known.Name; Kind = $kind; Raw = $(if ($values.Count) { $values[0] } else { '' })
             Value = $(if ($kind -eq 'Values') { $values -join [Environment]::NewLine } elseif (-not $values.Count) { '' } elseif ($kind -eq 'Reference') { [OADUCDirectory]::GetRdnValue($values[0]) } else { $values[0] })
         }
-        $wanted = if ($change.Page) { $change.Page } else { 'General' }
+        $wanted = if ($change.Tab) { $change.Tab } else { 'General' }
         $page = @($Sheet.Pages | Where-Object { $_.Name -eq $wanted })[0]
         if (-not $page) {
             $page = [OADUCPropertyPage]::new($wanted)
