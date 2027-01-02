@@ -17,7 +17,7 @@ function Get-PSGPOPolicyAnalyzerViewXaml {
         <Grid Grid.Row='1' Name='analyzerView' ColumnDefinitions='340,Auto,*' IsVisible='False'>
             <Border Grid.Column='0' Background='{DynamicResource BackgroundBrush}' Margin='16,16,8,16' CornerRadius='8' BorderThickness='1'
                     BorderBrush='{DynamicResource BorderBrush}' BoxShadow='0 2 10 0 #1A000000'>
-                <Grid RowDefinitions='Auto,Auto,*,Auto'>
+                <Grid RowDefinitions='Auto,*,Auto'>
                     <Border Grid.Row='0' Background='{DynamicResource HeaderBackgroundBrush}' Padding='16,12' CornerRadius='8,8,0,0'>
                         <StackPanel>
                             <StackPanel Orientation='Horizontal' Spacing='8'>
@@ -28,65 +28,72 @@ function Get-PSGPOPolicyAnalyzerViewXaml {
                                        Foreground='{DynamicResource SecondaryTextBrush}'/>
                         </StackPanel>
                     </Border>
-                    <!-- The folder of the .PolicyRules files: Documents\PolicyAnalyzer, as Policy Analyzer -->
-                    <StackPanel Grid.Row='1' Margin='12,12,12,4' Spacing='4'>
-                        <TextBlock Text='Policy Rule sets in' FontSize='12' Foreground='{DynamicResource SecondaryTextBrush}'/>
-                        <Grid ColumnDefinitions='*,Auto,Auto'>
-                            <TextBox Grid.Column='0' Name='analyzerFolderTextBox' FontSize='12'/>
-                            <Button Grid.Column='1' Name='analyzerFolderBrowseButton' Content='Browse...' Margin='6,0,0,0'/>
-                            <Button Grid.Column='2' Name='analyzerFolderReadButton' Margin='6,0,0,0' ToolTip.Tip='Read the folder again'>
-                                <PathIcon Data='{StaticResource Icon.arrow-sync}'/>
-                            </Button>
-                        </Grid>
-                    </StackPanel>
-                    <ListBox Grid.Row='2' Name='analyzerSetsList' Margin='8' SelectionMode='Single' ScrollViewer.HorizontalScrollBarVisibility='Disabled'>
-                        <ListBox.ItemTemplate>
-                            <DataTemplate>
-                                <Grid ColumnDefinitions='Auto,*' ToolTip.Tip='{Binding Path}'>
-                                    <CheckBox Grid.Column='0' IsChecked='{Binding IsChecked, Mode=TwoWay}' VerticalAlignment='Center' Margin='0,0,4,0'/>
-                                    <StackPanel Grid.Column='1' VerticalAlignment='Center'>
-                                        <TextBlock Text='{Binding Name}' FontWeight='SemiBold' TextTrimming='CharacterEllipsis' Foreground='{DynamicResource TextBrush}'/>
-                                        <TextBlock Text='{Binding Detail}' FontSize='11' TextTrimming='CharacterEllipsis' Foreground='{DynamicResource SecondaryTextBrush}'/>
-                                    </StackPanel>
+                    <!-- It scrolls on a low screen, so that the list keeps two sets or more; the comparison stays below -->
+                    <ScrollViewer Grid.Row='1' HorizontalScrollBarVisibility='Disabled'>
+                        <Grid RowDefinitions='Auto,*,Auto' Height='{Binding $parent[ScrollViewer].Bounds.Height}' MinHeight='400'>
+                            <!-- The folder of the .PolicyRules files: Documents\PolicyAnalyzer, as Policy Analyzer -->
+                            <StackPanel Grid.Row='0' Margin='12,12,12,4' Spacing='4'>
+                                <TextBlock Text='Policy Rule sets in' FontSize='12' Foreground='{DynamicResource SecondaryTextBrush}'/>
+                                <Grid ColumnDefinitions='*,Auto,Auto'>
+                                    <TextBox Grid.Column='0' Name='analyzerFolderTextBox' FontSize='12'/>
+                                    <Button Grid.Column='1' Name='analyzerFolderBrowseButton' Content='Browse...' Margin='6,0,0,0'/>
+                                    <Button Grid.Column='2' Name='analyzerFolderReadButton' Margin='6,0,0,0' ToolTip.Tip='Read the folder again'>
+                                        <PathIcon Data='{StaticResource Icon.arrow-sync}'/>
+                                    </Button>
                                 </Grid>
-                            </DataTemplate>
-                        </ListBox.ItemTemplate>
-                    </ListBox>
-                    <StackPanel Grid.Row='3' Margin='12' Spacing='8'>
-                        <TextBlock Name='analyzerSetsEmptyTextBlock' FontSize='12' TextWrapping='Wrap' Foreground='{DynamicResource SecondaryTextBrush}'
-                                   Text='No .PolicyRules file in this folder: copy those of the security baselines of Microsoft there, or add GPOs.'/>
-                        <WrapPanel>
-                            <Button Name='analyzerAddGposButton' Margin='0,0,6,6'>
-                                <StackPanel Orientation='Horizontal' Spacing='6'>
-                                    <PathIcon Data='{StaticResource Icon.organization}'/>
-                                    <TextBlock Text='GPOs of the domain...' VerticalAlignment='Center'/>
-                                </StackPanel>
-                            </Button>
-                            <Button Name='analyzerAddGpmcButton' Margin='0,0,6,6' ToolTip.Tip='A rule set of backups of GPMC (the GPOs folder of a security baseline of Microsoft) or of HMAD'>
-                                <StackPanel Orientation='Horizontal' Spacing='6'>
-                                    <PathIcon Data='{StaticResource Icon.folder}'/>
-                                    <TextBlock Text='Backups...' VerticalAlignment='Center'/>
-                                </StackPanel>
-                            </Button>
-                            <Button Name='analyzerSaveSetButton' Margin='0,0,6,6' ToolTip.Tip='Save the selected set as a .PolicyRules file, which Policy Analyzer and LGPO.exe read'>
-                                <StackPanel Orientation='Horizontal' Spacing='6'>
-                                    <PathIcon Data='{StaticResource Icon.save}'/>
-                                    <TextBlock Text='Save as .PolicyRules...' VerticalAlignment='Center'/>
-                                </StackPanel>
-                            </Button>
-                            <Button Name='analyzerApplySetButton' Margin='0,0,6,6' ToolTip.Tip='Write the settings of the selected set in a GPO of the domain, as LGPO.exe /p applies them to a computer'>
-                                <StackPanel Orientation='Horizontal' Spacing='6'>
-                                    <PathIcon Data='{StaticResource Icon.arrow-import}'/>
-                                    <TextBlock Text='Write in a GPO...' VerticalAlignment='Center'/>
-                                </StackPanel>
-                            </Button>
-                            <Button Name='analyzerRemoveSetButton' Margin='0,0,6,6' ToolTip.Tip='Remove the selected set from the list (its file is kept)'>
-                                <StackPanel Orientation='Horizontal' Spacing='6'>
-                                    <PathIcon Data='{StaticResource Icon.delete}'/>
-                                    <TextBlock Text='Remove from the list' VerticalAlignment='Center'/>
-                                </StackPanel>
-                            </Button>
-                        </WrapPanel>
+                            </StackPanel>
+                            <ListBox Grid.Row='1' Name='analyzerSetsList' Margin='8' SelectionMode='Single' ScrollViewer.HorizontalScrollBarVisibility='Disabled'>
+                                <ListBox.ItemTemplate>
+                                    <DataTemplate>
+                                        <Grid ColumnDefinitions='Auto,*' ToolTip.Tip='{Binding Path}'>
+                                            <CheckBox Grid.Column='0' IsChecked='{Binding IsChecked, Mode=TwoWay}' VerticalAlignment='Center' Margin='0,0,4,0'/>
+                                            <StackPanel Grid.Column='1' VerticalAlignment='Center'>
+                                                <TextBlock Text='{Binding Name}' FontWeight='SemiBold' TextTrimming='CharacterEllipsis' Foreground='{DynamicResource TextBrush}'/>
+                                                <TextBlock Text='{Binding Detail}' FontSize='11' TextTrimming='CharacterEllipsis' Foreground='{DynamicResource SecondaryTextBrush}'/>
+                                            </StackPanel>
+                                        </Grid>
+                                    </DataTemplate>
+                                </ListBox.ItemTemplate>
+                            </ListBox>
+                            <StackPanel Grid.Row='2' Margin='12,12,12,0' Spacing='8'>
+                                <TextBlock Name='analyzerSetsEmptyTextBlock' FontSize='12' TextWrapping='Wrap' Foreground='{DynamicResource SecondaryTextBrush}'
+                                           Text='No .PolicyRules file in this folder: copy those of the security baselines of Microsoft there, or add GPOs.'/>
+                                <WrapPanel>
+                                    <Button Name='analyzerAddGposButton' Margin='0,0,6,6'>
+                                        <StackPanel Orientation='Horizontal' Spacing='6'>
+                                            <PathIcon Data='{StaticResource Icon.organization}'/>
+                                            <TextBlock Text='GPOs of the domain...' VerticalAlignment='Center'/>
+                                        </StackPanel>
+                                    </Button>
+                                    <Button Name='analyzerAddGpmcButton' Margin='0,0,6,6' ToolTip.Tip='A rule set of backups of GPMC (the GPOs folder of a security baseline of Microsoft) or of HMAD'>
+                                        <StackPanel Orientation='Horizontal' Spacing='6'>
+                                            <PathIcon Data='{StaticResource Icon.folder}'/>
+                                            <TextBlock Text='Backups...' VerticalAlignment='Center'/>
+                                        </StackPanel>
+                                    </Button>
+                                    <Button Name='analyzerSaveSetButton' Margin='0,0,6,6' ToolTip.Tip='Save the selected set as a .PolicyRules file, which Policy Analyzer and LGPO.exe read'>
+                                        <StackPanel Orientation='Horizontal' Spacing='6'>
+                                            <PathIcon Data='{StaticResource Icon.save}'/>
+                                            <TextBlock Text='Save as .PolicyRules...' VerticalAlignment='Center'/>
+                                        </StackPanel>
+                                    </Button>
+                                    <Button Name='analyzerApplySetButton' Margin='0,0,6,6' ToolTip.Tip='Write the settings of the selected set in a GPO of the domain, as LGPO.exe /p applies them to a computer'>
+                                        <StackPanel Orientation='Horizontal' Spacing='6'>
+                                            <PathIcon Data='{StaticResource Icon.arrow-import}'/>
+                                            <TextBlock Text='Write in a GPO...' VerticalAlignment='Center'/>
+                                        </StackPanel>
+                                    </Button>
+                                    <Button Name='analyzerRemoveSetButton' Margin='0,0,6,6' ToolTip.Tip='Remove the selected set from the list (its file is kept)'>
+                                        <StackPanel Orientation='Horizontal' Spacing='6'>
+                                            <PathIcon Data='{StaticResource Icon.delete}'/>
+                                            <TextBlock Text='Remove from the list' VerticalAlignment='Center'/>
+                                        </StackPanel>
+                                    </Button>
+                                </WrapPanel>
+                            </StackPanel>
+                        </Grid>
+                    </ScrollViewer>
+                    <StackPanel Grid.Row='2' Margin='12,8,12,12' Spacing='8'>
                         <Button Name='analyzerCompareButton' HorizontalAlignment='Stretch' HorizontalContentAlignment='Center' Height='36' Classes='accent'>
                             <StackPanel Orientation='Horizontal' Spacing='8'>
                                 <PathIcon Data='{StaticResource Icon.table-search}'/>
@@ -112,65 +119,74 @@ function Get-PSGPOPolicyAnalyzerViewXaml {
             <Border Grid.Column='2' Background='{DynamicResource BackgroundBrush}' Margin='8,16,16,16' CornerRadius='8' BorderThickness='1'
                     BorderBrush='{DynamicResource BorderBrush}' BoxShadow='0 2 10 0 #1A000000'>
                 <Grid RowDefinitions='Auto,Auto,Auto,3*,Auto,Auto,*' Margin='12'>
-                    <!-- The form of the moment: GPOs of the domain to add, a folder of GPMC backups, a file to save -->
-                    <Border Grid.Row='0' Name='analyzerGposPanel' IsVisible='False' Margin='0,0,0,8' Padding='12' CornerRadius='4'
+                    <!-- The form of the moment: GPOs of the domain to add, a folder of GPMC backups, a file to save. It is
+                         not higher than the card: on a low screen it scrolls above its buttons -->
+                    <Border Grid.Row='0' Name='analyzerGposPanel' IsVisible='False' MaxHeight='{Binding $parent[Grid].Bounds.Height}' Margin='0,0,0,8' Padding='12' CornerRadius='4'
                             BorderThickness='1' BorderBrush='{DynamicResource PrimaryBrush}' Background='{DynamicResource SecondaryBackgroundBrush}'>
-                        <StackPanel Spacing='8'>
-                            <TextBlock Text='A rule set of GPOs of the domain, as they are now' FontWeight='SemiBold' TextWrapping='Wrap' Foreground='{DynamicResource TextBrush}'/>
-                            <!-- The GPOs chosen, or those that apply to a domain or an OU by precedence -->
-                            <ComboBox Name='analyzerGposModeComboBox' HorizontalAlignment='Stretch' SelectedIndex='0'>
-                                <ComboBoxItem Content='The GPOs chosen'/>
-                                <ComboBoxItem Content='The GPOs that apply to a domain or an OU, by precedence (the value that wins)'/>
-                            </ComboBox>
-                            <ComboBox Name='analyzerGposSomComboBox' HorizontalAlignment='Stretch' IsVisible='False'/>
-                            <TextBlock Name='analyzerGposSomTextBlock' FontSize='12' TextWrapping='Wrap' IsVisible='False' Foreground='{DynamicResource SecondaryTextBrush}'
-                                       Text='As the Group Policy Inheritance tab of GPMC: the enforced links first, then those of the OU and of its parents until one blocks the inheritance. The security filtering and the WMI filters, which depend on each computer, are not taken into account.'/>
-                            <TextBox Name='analyzerGposFilterTextBox' Watermark='Search a GPO...'/>
-                            <ListBox Name='analyzerGposList' MaxHeight='220' SelectionMode='Multiple,Toggle'>
-                                <ListBox.ItemTemplate>
-                                    <DataTemplate>
-                                        <TextBlock Text='{Binding DisplayName}' TextTrimming='CharacterEllipsis'/>
-                                    </DataTemplate>
-                                </ListBox.ItemTemplate>
-                            </ListBox>
-                            <Grid ColumnDefinitions='Auto,*'>
-                                <TextBlock Grid.Column='0' Text='Name of the set' VerticalAlignment='Center' Margin='0,0,8,0' Foreground='{DynamicResource TextBrush}'/>
-                                <TextBox Grid.Column='1' Name='analyzerGposNameTextBox'/>
-                            </Grid>
-                            <TextBlock Name='analyzerGposErrorTextBlock' Foreground='#D13438' TextWrapping='Wrap' IsVisible='{Binding $self.Text, Converter={x:Static StringConverters.IsNotNullOrEmpty}}'/>
-                            <StackPanel Orientation='Horizontal' Spacing='8' HorizontalAlignment='Right'>
+                        <Grid RowDefinitions='*,Auto'>
+                            <ScrollViewer Grid.Row='0' HorizontalScrollBarVisibility='Disabled'>
+                                <StackPanel Spacing='8'>
+                                    <TextBlock Text='A rule set of GPOs of the domain, as they are now' FontWeight='SemiBold' TextWrapping='Wrap' Foreground='{DynamicResource TextBrush}'/>
+                                    <!-- The GPOs chosen, or those that apply to a domain or an OU by precedence -->
+                                    <ComboBox Name='analyzerGposModeComboBox' HorizontalAlignment='Stretch' SelectedIndex='0'>
+                                        <ComboBoxItem Content='The GPOs chosen'/>
+                                        <ComboBoxItem Content='The GPOs that apply to a domain or an OU, by precedence (the value that wins)'/>
+                                    </ComboBox>
+                                    <ComboBox Name='analyzerGposSomComboBox' HorizontalAlignment='Stretch' IsVisible='False'/>
+                                    <TextBlock Name='analyzerGposSomTextBlock' FontSize='12' TextWrapping='Wrap' IsVisible='False' Foreground='{DynamicResource SecondaryTextBrush}'
+                                               Text='As the Group Policy Inheritance tab of GPMC: the enforced links first, then those of the OU and of its parents until one blocks the inheritance. The security filtering and the WMI filters, which depend on each computer, are not taken into account.'/>
+                                    <TextBox Name='analyzerGposFilterTextBox' Watermark='Search a GPO...'/>
+                                    <ListBox Name='analyzerGposList' MaxHeight='220' SelectionMode='Multiple,Toggle'>
+                                        <ListBox.ItemTemplate>
+                                            <DataTemplate>
+                                                <TextBlock Text='{Binding DisplayName}' TextTrimming='CharacterEllipsis'/>
+                                            </DataTemplate>
+                                        </ListBox.ItemTemplate>
+                                    </ListBox>
+                                    <Grid ColumnDefinitions='Auto,*'>
+                                        <TextBlock Grid.Column='0' Text='Name of the set' VerticalAlignment='Center' Margin='0,0,8,0' Foreground='{DynamicResource TextBrush}'/>
+                                        <TextBox Grid.Column='1' Name='analyzerGposNameTextBox'/>
+                                    </Grid>
+                                    <TextBlock Name='analyzerGposErrorTextBlock' Foreground='#D13438' TextWrapping='Wrap' IsVisible='{Binding $self.Text, Converter={x:Static StringConverters.IsNotNullOrEmpty}}'/>
+                                </StackPanel>
+                            </ScrollViewer>
+                            <StackPanel Grid.Row='1' Orientation='Horizontal' Spacing='8' HorizontalAlignment='Right' Margin='0,8,0,0'>
                                 <Button Name='analyzerGposConfirmButton' Content='Add' MinWidth='100'/>
                                 <Button Name='analyzerGposCancelButton' Content='Cancel' Width='100'/>
                             </StackPanel>
-                        </StackPanel>
+                        </Grid>
                     </Border>
                     <!-- The settings of a set written in a GPO of the domain, merged or in place of its own -->
-                    <Border Grid.Row='1' Name='analyzerApplyPanel' IsVisible='False' Margin='0,0,0,8' Padding='12' CornerRadius='4'
+                    <Border Grid.Row='1' Name='analyzerApplyPanel' IsVisible='False' MaxHeight='{Binding $parent[Grid].Bounds.Height}' Margin='0,0,0,8' Padding='12' CornerRadius='4'
                             BorderThickness='1' BorderBrush='{DynamicResource PrimaryBrush}' Background='{DynamicResource SecondaryBackgroundBrush}'>
-                        <StackPanel Spacing='8'>
-                            <TextBlock Name='analyzerApplyTitleTextBlock' FontWeight='SemiBold' TextWrapping='Wrap' Foreground='{DynamicResource TextBrush}'/>
-                            <Grid ColumnDefinitions='Auto,*' RowDefinitions='Auto,Auto'>
-                                <TextBlock Grid.Row='0' Grid.Column='0' Text='GPO of the domain' VerticalAlignment='Center' Margin='0,0,8,0' Foreground='{DynamicResource TextBrush}'/>
-                                <ComboBox Grid.Row='0' Grid.Column='1' Name='analyzerApplyGpoComboBox' HorizontalAlignment='Stretch'>
-                                    <ComboBox.ItemTemplate>
-                                        <DataTemplate>
-                                            <TextBlock Text='{Binding DisplayName}'/>
-                                        </DataTemplate>
-                                    </ComboBox.ItemTemplate>
-                                </ComboBox>
-                                <TextBlock Grid.Row='1' Grid.Column='0' Text='or a new GPO' VerticalAlignment='Center' Margin='0,8,8,0' Foreground='{DynamicResource TextBrush}'/>
-                                <TextBox Grid.Row='1' Grid.Column='1' Name='analyzerApplyNewNameTextBox' Margin='0,8,0,0' Watermark='Name of the GPO to create'/>
-                            </Grid>
-                            <TextBlock Text='The settings of these GPOs of the set' FontSize='12' Foreground='{DynamicResource SecondaryTextBrush}'/>
-                            <ListBox Name='analyzerApplyPoliciesList' MaxHeight='160' SelectionMode='Multiple,Toggle'/>
-                            <CheckBox Name='analyzerApplyReplaceCheckBox' Content='Replace the registry settings, security template and audit policy of the GPO, instead of merging them'/>
-                            <TextBlock Text='The GPO is backed up first, in the folder of the backups of the console.' FontSize='12' TextWrapping='Wrap' Foreground='{DynamicResource SecondaryTextBrush}'/>
-                            <TextBlock Name='analyzerApplyErrorTextBlock' Foreground='#D13438' TextWrapping='Wrap' IsVisible='{Binding $self.Text, Converter={x:Static StringConverters.IsNotNullOrEmpty}}'/>
-                            <StackPanel Orientation='Horizontal' Spacing='8' HorizontalAlignment='Right'>
+                        <Grid RowDefinitions='*,Auto'>
+                            <ScrollViewer Grid.Row='0' HorizontalScrollBarVisibility='Disabled'>
+                                <StackPanel Spacing='8'>
+                                    <TextBlock Name='analyzerApplyTitleTextBlock' FontWeight='SemiBold' TextWrapping='Wrap' Foreground='{DynamicResource TextBrush}'/>
+                                    <Grid ColumnDefinitions='Auto,*' RowDefinitions='Auto,Auto'>
+                                        <TextBlock Grid.Row='0' Grid.Column='0' Text='GPO of the domain' VerticalAlignment='Center' Margin='0,0,8,0' Foreground='{DynamicResource TextBrush}'/>
+                                        <ComboBox Grid.Row='0' Grid.Column='1' Name='analyzerApplyGpoComboBox' HorizontalAlignment='Stretch'>
+                                            <ComboBox.ItemTemplate>
+                                                <DataTemplate>
+                                                    <TextBlock Text='{Binding DisplayName}'/>
+                                                </DataTemplate>
+                                            </ComboBox.ItemTemplate>
+                                        </ComboBox>
+                                        <TextBlock Grid.Row='1' Grid.Column='0' Text='or a new GPO' VerticalAlignment='Center' Margin='0,8,8,0' Foreground='{DynamicResource TextBrush}'/>
+                                        <TextBox Grid.Row='1' Grid.Column='1' Name='analyzerApplyNewNameTextBox' Margin='0,8,0,0' Watermark='Name of the GPO to create'/>
+                                    </Grid>
+                                    <TextBlock Text='The settings of these GPOs of the set' FontSize='12' Foreground='{DynamicResource SecondaryTextBrush}'/>
+                                    <ListBox Name='analyzerApplyPoliciesList' MaxHeight='160' SelectionMode='Multiple,Toggle'/>
+                                    <CheckBox Name='analyzerApplyReplaceCheckBox' Content='Replace the registry settings, security template and audit policy of the GPO, instead of merging them'/>
+                                    <TextBlock Text='The GPO is backed up first, in the folder of the backups of the console.' FontSize='12' TextWrapping='Wrap' Foreground='{DynamicResource SecondaryTextBrush}'/>
+                                    <TextBlock Name='analyzerApplyErrorTextBlock' Foreground='#D13438' TextWrapping='Wrap' IsVisible='{Binding $self.Text, Converter={x:Static StringConverters.IsNotNullOrEmpty}}'/>
+                                </StackPanel>
+                            </ScrollViewer>
+                            <StackPanel Grid.Row='1' Orientation='Horizontal' Spacing='8' HorizontalAlignment='Right' Margin='0,8,0,0'>
                                 <Button Name='analyzerApplyConfirmButton' Content='Write' MinWidth='100'/>
                                 <Button Name='analyzerApplyCancelButton' Content='Cancel' Width='100'/>
                             </StackPanel>
-                        </StackPanel>
+                        </Grid>
                     </Border>
                     <Border Grid.Row='1' Name='analyzerFilePanel' IsVisible='False' Margin='0,0,0,8' Padding='12' CornerRadius='4'
                             BorderThickness='1' BorderBrush='{DynamicResource PrimaryBrush}' Background='{DynamicResource SecondaryBackgroundBrush}'>

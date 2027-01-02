@@ -220,6 +220,8 @@ function Initialize-PSGPOPolicyAnalyzerView {
         $analyzerGposSomComboBox.SelectedIndex = if ($labels.Count) { 0 } else { -1 }
         Update-AnalyzerGposMode
         $analyzerGposPanel.IsVisible = $true
+        # What is in a scroll viewer takes the focus once it is laid out.
+        $analyzerGposPanel.UpdateLayout()
         $analyzerGposFilterTextBox.Focus()
     }
 

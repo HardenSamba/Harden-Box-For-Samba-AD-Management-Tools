@@ -710,6 +710,16 @@ InModuleScope -ModuleName HMAD {
             }
             function Get-TestVariable { param($Page, [string]$Name) $Page.Module.SessionState.PSVariable.GetValue($Name) }
             function Select-TestLanguage { param($Ui, [string]$Name) $Ui.hmadLanguageComboBox.SelectedItem = @($Ui.hmadLanguageComboBox.Items | Where-Object Tag -EQ $Name)[0] }
+            # The window maximized on a screen of 1366x768, and its bar.
+            function Set-TestLowScreen {
+                param($Ui, [hashtable]$Bar, [switch]$Open)
+                $Ui.Window.Width = 1366
+                $Ui.Window.Height = 698
+                $Bar.Ui.connectionPanel.IsVisible = [bool]$Open
+                Invoke-UiLoop -TimeoutMilliseconds 300
+            }
+            function Get-TestTop { param($Control, $Window) [Avalonia.VisualExtensions]::TranslatePoint($Control, [Avalonia.Point]::new(0, 0), $Window).Y }
+            function Get-TestBottom { param($Control, $Window) (Get-TestTop $Control $Window) + $Control.Bounds.Height }
             Mock Get-HMADDnsPartitionAdvice { }
             Mock Set-PSGPOUserSetting { }
         }
@@ -879,6 +889,47 @@ InModuleScope -ModuleName HMAD {
                 Invoke-UiLoop -Until { $Ui.State.Page.State -ne 'Opening' }
                 $Ui.State.Page.State | Should -Be 'Open'
                 $Ui.hmadDomainTextBlock.Text | Should -Be 'corp.fabrikam.com - dc1.corp.fabrikam.com (PDC emulator)'
+            }
+        }
+
+        It 'Leaves its room to the Policy Analyzer on a low screen, the bar <State>' -ForEach @(@{ State = 'closed' }, @{ State = 'open' }) {
+            $Folder = Join-Path $TestDrive 'sets'
+            $null = New-Item -ItemType Directory -Path $Folder -Force
+            foreach ($Number in 1..4) { Copy-Item (Join-Path $PSScriptRoot 'Fixtures' 'PolicyRules' 'gpo2policyrules.PolicyRules') (Join-Path $Folder "Set $Number.PolicyRules") }
+            Start-HMADWindow -View 'PolicyAnalyzer' -Language 'fr-FR' -OnShown {
+                param($Ui)
+                $Bar = Open-TestPage $Ui 'PolicyAnalyzer'
+                $Scope = $Ui.State.Page.Scope
+                Set-TestLowScreen $Ui $Bar -Open:($State -eq 'open')
+                $List = $Scope.Find('analyzerSetsList')
+                $Scope.Find('analyzerFolderTextBox').Text = $Folder
+                Invoke-Click $Scope.Find('analyzerFolderReadButton')
+                $List.ItemCount | Should -Be 4
+                $Scope.Find('analyzerGposList').ItemsSource = [object[]]@(1..30 | ForEach-Object { [GPOToolsGpo]@{ DisplayName = "GPO $_" } })
+                Invoke-UiLoop -TimeoutMilliseconds 200
+                $List.Bounds.Height | Should -BeGreaterThan 100 -Because 'two sets are seen'
+                (Get-TestBottom $Scope.Find('analyzerCompareButton') $Ui.Window) | Should -BeLessOrEqual (Get-TestTop $Ui.hmadStatusList $Ui.Window)
+
+                # The form of the GPOs: what it asks scrolls, its buttons stay.
+                $Scope.Find('analyzerGposPanel').IsVisible = $true
+                Invoke-UiLoop -TimeoutMilliseconds 200
+                (Get-TestBottom $Scope.Find('analyzerGposConfirmButton') $Ui.Window) | Should -BeLessOrEqual (Get-TestTop $Ui.hmadStatusList $Ui.Window)
+            }
+        }
+
+        It 'Leaves its room to the WMI Filter Creator on a low screen, the bar <State>' -ForEach @(@{ State = 'closed' }, @{ State = 'open' }) {
+            Start-HMADWindow -View 'WmiFilter' -Language 'fr-FR' -OnShown {
+                param($Ui)
+                $Bar = Open-TestPage $Ui 'WmiFilter'
+                $Scope = $Ui.State.Page.Scope
+                $List = $Scope.Find('templatesList')
+                # One that asks for two values.
+                $List.SelectedItem = @($List.ItemsSource | Where-Object { @($_.Template.Parameters).Count -gt 1 })[0]
+                Set-TestLowScreen $Ui $Bar -Open:($State -eq 'open')
+                $List.Bounds.Height | Should -BeGreaterThan 60 -Because 'a query is seen'
+                (Get-TestTop $List $Ui.Window) | Should -BeGreaterOrEqual (Get-TestBottom $Scope.Find('templateSearchTextBox') $Ui.Window)
+                (Get-TestTop $Scope.Find('templateBorder') $Ui.Window) | Should -BeGreaterOrEqual (Get-TestBottom $List $Ui.Window)
+                (Get-TestBottom $Scope.Find('addTemplateButton') $Ui.Window) | Should -BeLessOrEqual (Get-TestTop $Ui.hmadStatusList $Ui.Window)
             }
         }
 

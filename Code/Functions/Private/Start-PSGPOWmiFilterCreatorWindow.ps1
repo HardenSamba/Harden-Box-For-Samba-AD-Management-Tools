@@ -44,7 +44,7 @@ function Start-PSGPOWmiFilterCreatorWindow {
     Set-PSGPOWindowIcon -Window $window
     $names = 'logoImage', 'newFilterButton', 'openFilterButton', 'themeToggleButton', 'themeToggleIcon', 'themeToggleText',
     'openPanel', 'openPathTextBox', 'openBrowseButton', 'openConfirmButton', 'openCancelButton', 'openErrorTextBlock',
-    'libraryTabControl', 'templateSearchTextBox', 'templateCategoryComboBox', 'templatesList', 'templateEmptyTextBlock', 'templateNoteTextBlock',
+    'libraryTabControl', 'templatesGrid', 'templateSearchTextBox', 'templateCategoryComboBox', 'templatesList', 'templateBorder', 'templateEmptyTextBlock', 'templateNoteTextBlock',
     'templateParametersPanel', 'templateQueryTextBlock', 'templateErrorTextBlock', 'addTemplateButton',
     'builderClassComboBox', 'builderClassTextBlock', 'builderPropertyComboBox', 'builderOperatorComboBox', 'builderPropertyTextBlock',
     'builderValueTextBox', 'builderKnownValueComboBox', 'builderJoinComboBox', 'builderAddConditionButton', 'builderRemoveConditionButton',
@@ -299,6 +299,13 @@ function Start-PSGPOWmiFilterCreatorWindow {
     })
     $ui.templateCategoryComboBox.add_SelectionChanged({ Update-TemplateList })
     $ui.templatesList.add_SelectionChanged({ Show-Template })
+    # On a low screen the selected query leaves the list its part of the room below the search box, and
+    # scrolls; else the list has two queries or more, as the query its 320 at most.
+    $ui.templatesGrid.add_SizeChanged({
+        param($control, $e)
+        $room = $e.NewSize.Height - $ui.templateSearchTextBox.Bounds.Height - 16
+        $ui.templateBorder.MaxHeight = [Math]::Clamp([Math]::Max($room - 140, $room * 0.6), 0, 320)
+    })
     $ui.addTemplateButton.Add_Click({
         if (-not $templateState.Item) { return }
         try { $query = Get-TemplateQuery } catch { $ui.templateErrorTextBlock.Text = $_.Exception.Message; return }
