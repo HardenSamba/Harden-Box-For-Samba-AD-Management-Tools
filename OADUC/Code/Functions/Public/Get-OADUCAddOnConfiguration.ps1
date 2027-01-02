@@ -37,7 +37,7 @@ function Get-OADUCAddOnConfiguration {
     )
 
     if ($Directory) { Use-OADUCDomainConfiguration -Directory $Directory }
-    $addOns = (Get-OADUCConfigurationData).AddOns
+    $addOns = (Get-OADUCConfigurationData -Directory $Directory).AddOns
     # A copy, its tables and lists too: a change of the caller is not a change of the
     # configuration in use.
     if ($addOns -is [hashtable] -and $addOns[$Name] -is [hashtable]) { return (Copy-OADUCAddOnSetting -Value $addOns[$Name]) }

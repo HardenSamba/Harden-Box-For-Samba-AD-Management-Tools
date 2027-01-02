@@ -58,7 +58,7 @@ function Remove-PSGPO {
             $Directory = Get-PSGPODirectory @read -ErrorAction Stop
         }
         Use-PSGPODomainConfiguration -Directory $Directory
-        if (-not $BackupPath) { $BackupPath = Get-PSGPODefaultBackupPath }
+        if (-not $BackupPath) { $BackupPath = Get-PSGPODefaultBackupPath -Directory $Directory }
     }
     process {
         foreach ($pattern in $Name) {

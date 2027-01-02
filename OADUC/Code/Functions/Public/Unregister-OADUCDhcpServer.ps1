@@ -46,7 +46,7 @@ function Unregister-OADUCDhcpServer {
         $Directory = Resolve-OADUCCommandDirectory -Directory $Directory -BoundParameters $PSBoundParameters
         # The servers as the domain has them now: another console may have changed them.
         Use-OADUCDomainConfiguration -Directory $Directory -Force
-        $all = @((Get-OADUCConfigurationData).Dhcp.Servers | Where-Object { $null -ne $_ })
+        $all = @((Get-OADUCConfigurationData -Directory $Directory).Dhcp.Servers | Where-Object { $null -ne $_ })
         $kept = @($all | Where-Object { -not ($_ -is [System.Collections.IDictionary] -and "$($_['Name'])".Trim() -eq $Name.Trim()) })
         if ($kept.Count -eq $all.Count) { throw "No DHCP server '$Name' in the configuration of the domain$(if ($all.Count) { ": $(@($all | ForEach-Object { $_['Name'] }) -join ', ')" } else { ' (Dhcp.Servers is empty)' })." }
         if (-not $PSCmdlet.ShouldProcess($Directory.GetConfigurationTarget(), "Unregister the DHCP server $Name")) { return }

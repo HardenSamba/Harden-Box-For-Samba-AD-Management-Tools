@@ -441,7 +441,7 @@ class GPOToolsDirectory {
         $this.AssertWritable()
         if (-not ($this.Workflow -and $this.Workflow.Enabled -and $this.Workflow.IsApprover)) { throw "The account $($this.Account) is not an approver of the GPOs (Workflow.Approvers)." }
         # A path below the domain (OU=Groups,OU=Tier 1) is made a distinguished name.
-        if ([string]::IsNullOrWhiteSpace($Container)) { $Container = (Get-PSGPOConfigurationData).NewGpo.SecurityFilteringGroups.Container }
+        if ([string]::IsNullOrWhiteSpace($Container)) { $Container = (Get-PSGPOConfigurationData -Directory $this).NewGpo.SecurityFilteringGroups.Container }
         return $this.SaveApprovalGroups($Gpo, (Resolve-PSGPOGroupContainer -Directory $this -Container $Container))
     }
 
@@ -692,7 +692,7 @@ class GPOToolsDirectory {
         if ($Gpo.ApprovalState -eq 'Pending') { throw "The GPO '$($Gpo.DisplayName)' waits for its approval: its security filtering is set when it is approved." }
         # By default where the configuration says, else the users container.
         if ([string]::IsNullOrWhiteSpace($Container)) {
-            $Container = Resolve-PSGPOGroupContainer -Directory $this -Container (Get-PSGPOConfigurationData).NewGpo.SecurityFilteringGroups.Container
+            $Container = Resolve-PSGPOGroupContainer -Directory $this -Container (Get-PSGPOConfigurationData -Directory $this).NewGpo.SecurityFilteringGroups.Container
         }
         $Created = $this.SaveFilteringGroups($Gpo, $Container)
         $Gpo.SecurityFiltering = @($Created[0].Name)
@@ -1180,7 +1180,7 @@ class GPOToolsDirectory {
     hidden [void] SaveApprovedGpo([GPOToolsGpo]$Gpo, [string]$CreatorRights, [string]$ApplyToSid, [string]$DenyToSid) {}
     hidden [object[]] SaveApprovalGroups([GPOToolsGpo]$Gpo, [string]$Container) {
         $Created = foreach ($Role in 'Apply', 'Deny') {
-            $Name = Get-PSGPOFilteringGroupName -Role $Role -GpoName $Gpo.DisplayName
+            $Name = Get-PSGPOFilteringGroupName -Role $Role -GpoName $Gpo.DisplayName -Directory $this
             $DistinguishedName = 'CN={0},{1}' -f ($Name -replace '([,\\#+<>;"=])', '\$1'), $Container
             if ($this.Groups.ContainsKey($DistinguishedName)) { throw "The group $DistinguishedName already exists." }
             [pscustomobject]@{ Name = $Name; DistinguishedName = $DistinguishedName; Sid = $Name }
@@ -1199,7 +1199,7 @@ class GPOToolsDirectory {
     hidden [hashtable]$Groups = @{}
     hidden [object[]] SaveFilteringGroups([GPOToolsGpo]$Gpo, [string]$Container) {
         $Created = foreach ($Role in 'Apply', 'Deny') {
-            $Name = Get-PSGPOFilteringGroupName -Role $Role -GpoName $Gpo.DisplayName
+            $Name = Get-PSGPOFilteringGroupName -Role $Role -GpoName $Gpo.DisplayName -Directory $this
             $DistinguishedName = 'CN={0},{1}' -f ($Name -replace '([,\\#+<>;"=])', '\$1'), $Container
             if ($this.Groups.ContainsKey($DistinguishedName)) { throw "The group $DistinguishedName already exists." }
             [pscustomobject]@{ Name = $Name; DistinguishedName = $DistinguishedName; Sid = $null }

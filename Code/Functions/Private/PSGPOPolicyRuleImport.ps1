@@ -183,7 +183,7 @@ function Invoke-PSGPOPolicyRuleImport {
         $NoBackup = $true
     }
     if (-not $NoBackup) {
-        if (-not $BackupPath) { $BackupPath = Get-PSGPODefaultBackupPath }
+        if (-not $BackupPath) { $BackupPath = Get-PSGPODefaultBackupPath -Directory $Directory }
         New-PSGPOFolder -Path $BackupPath
         $before = Save-PSGPOBackup -Directory $Directory -Gpo $gpo -Path $BackupPath -Comment "Before the settings of the rule set '$($RuleSet.Name)' were written$(if ($Replace) { ' in place of its own' })."
     }

@@ -71,7 +71,7 @@ function Import-OADUCAuditLog {
         $Directory = Get-OADUCDirectory @read -ErrorAction Stop
     }
     Use-OADUCDomainConfiguration -Directory $Directory
-    if (-not $Destination) { $Destination = "$((Get-OADUCConfigurationData).Audit.Path)".Trim() }
+    if (-not $Destination) { $Destination = "$((Get-OADUCConfigurationData -Directory $Directory).Audit.Path)".Trim() }
     if (-not $Destination) { throw 'No central audit log: give -Destination, or set Audit.Path in the configuration of the domain.' }
 
     $files = @(Get-ChildItem -LiteralPath $source -File -Recurse -Filter '*.jsonl')

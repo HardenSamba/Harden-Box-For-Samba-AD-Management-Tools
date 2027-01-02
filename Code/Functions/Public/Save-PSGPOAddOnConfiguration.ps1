@@ -40,7 +40,7 @@ function Save-PSGPOAddOnConfiguration {
     if (-not $PSCmdlet.ShouldProcess("Configuration of the domain $($Directory.DomainName)", $action)) { return }
     # As the domain has it now: another console may have changed it.
     Use-PSGPODomainConfiguration -Directory $Directory -Force
-    $state = $script:PSGPOConfigurationState
+    $state = Get-PSGPOConfigurationState -Directory $Directory
     if ($state.Problem) { throw "The configuration of the domain $($state.Path) cannot be read, nothing is written: $($state.Problem)" }
     $known = @{}
     foreach ($key in $state.Override.Keys) { if ($key -ne 'AddOns') { $known[$key] = $state.Override[$key] } }

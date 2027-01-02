@@ -141,9 +141,9 @@ function Export-OADUCAuditLogCsv {
 function Get-OADUCAuditPath {
     [CmdletBinding()]
     [OutputType([string])]
-    param()
+    param([AllowNull()] [OADUCDirectory]$Directory)
 
-    $path = "$((Get-OADUCConfigurationData).Audit.Path)".Trim()
+    $path = "$((Get-OADUCConfigurationData -Directory $Directory).Audit.Path)".Trim()
     if ($path) { return $path }
     # The folder of the data of the account.
     Join-Path (Get-OADUCDataPath) 'Audit'
@@ -171,7 +171,7 @@ function Get-OADUCAuditFileName {
         [Parameter(Mandatory)] [datetime]$Time
     )
 
-    if (-not "$((Get-OADUCConfigurationData).Audit.Path)".Trim()) { return '{0}-{1}{2}.jsonl' -f ($Directory.DomainName -replace '[^\w.-]', '_'), $Time.ToString('yyyy-MM', [cultureinfo]::InvariantCulture), $(if (-not $env:OADUC_DATA_PATH) { '-oaduc' }) }
+    if (-not "$((Get-OADUCConfigurationData -Directory $Directory).Audit.Path)".Trim()) { return '{0}-{1}{2}.jsonl' -f ($Directory.DomainName -replace '[^\w.-]', '_'), $Time.ToString('yyyy-MM', [cultureinfo]::InvariantCulture), $(if (-not $env:OADUC_DATA_PATH) { '-oaduc' }) }
     Get-OADUCAuditCentralFileName -Tier $Directory.AuditTier -Domain $Directory.DomainName -Time $Time `
         -Account $(if ($Directory.Account) { $Directory.Account } else { [Environment]::UserName }) -Computer ([Environment]::MachineName)
 }
@@ -239,7 +239,7 @@ function Get-OADUCAuditAccountTier {
     $token = Get-OADUCAccountGroupSid -Connection $Connection -DomainDistinguishedName $domainDN -Account $Account
     if (-not $token.Count) { return 'Unassigned' }
     if (@($token | Where-Object { $_ -match '^S-1-5-21-\d+-\d+-\d+-(512|519)$' -or $_ -eq 'S-1-5-32-544' }).Count) { return 'Tier0' }
-    $configuration = Get-OADUCConfigurationData
+    $configuration = Get-OADUCConfigurationData -Directory $Directory
     $tiers = [ordered]@{ Tier1 = $configuration.Audit.Tiers.Tier1; Tier2 = $configuration.Audit.Tiers.Tier2 }
     foreach ($tier in $tiers.Keys) {
         foreach ($name in @("$($tiers[$tier])" -split ',' | ForEach-Object { $_.Trim() } | Where-Object { $_ })) {
@@ -278,7 +278,7 @@ function Write-OADUCAuditEntry {
         [System.Collections.IDictionary]$Details = @{}
     )
 
-    if ((Get-OADUCConfigurationData).Audit.Enabled -eq $false) { return }
+    if ((Get-OADUCConfigurationData -Directory $Directory).Audit.Enabled -eq $false) { return }
     $now = [datetime]::UtcNow
     $entry = [ordered]@{
         Format = $script:OADUCAuditFormat
@@ -299,10 +299,10 @@ function Write-OADUCAuditEntry {
     foreach ($key in $Details.Keys) { $entry.Details[$key] = $Details[$key] }
     Invoke-OADUCAddOnAuditEntry -Entry $entry
     # The change for a SIEM first, whatever happens to the share.
-    try { Write-OADUCAuditSystemLog -Entry $entry } catch { Write-Verbose "The log of the system: $($_.Exception.GetBaseException().Message)" }
+    try { Write-OADUCAuditSystemLog -Entry $entry -Directory $Directory } catch { Write-Verbose "The log of the system: $($_.Exception.GetBaseException().Message)" }
     $item = [ordered]@{ Folder = $null; Name = $null; Line = ConvertTo-Json -InputObject $entry -Depth 5 -Compress }
     try {
-        $item.Folder = Get-OADUCAuditPath
+        $item.Folder = Get-OADUCAuditPath -Directory $Directory
         $item.Name = Get-OADUCAuditFileName -Directory $Directory -Time $now
     } catch {
         Write-Warning "$Action of $Target is done, but not written to the audit log: $($_.Exception.GetBaseException().Message)"
@@ -503,13 +503,13 @@ function Add-OADUCAuditFileLine {
 # entry itself as JSON, with the event ID of its action.
 function Write-OADUCAuditSystemLog {
     [CmdletBinding()]
-    param([Parameter(Mandatory)] [System.Collections.IDictionary]$Entry)
+    param([Parameter(Mandatory)] [System.Collections.IDictionary]$Entry, [AllowNull()] [OADUCDirectory]$Directory)
 
     $id = $script:OADUCAuditEventId["$($Entry.Action)"]
     if (-not $id) { $id = 1000 }
     $on = @($Entry.ObjectName, $Entry.Target | Where-Object { $_ }) -join ' - '
     $text = "OADUC audit: $($Entry.Action) by $($Entry.Account) from $($Entry.Computer) on $($Entry.Domain): $on" + [Environment]::NewLine + (ConvertTo-Json -InputObject $Entry -Depth 5 -Compress)
-    Write-OADUCSystemLog -Level Information -EventId $id -Message $text
+    Write-OADUCSystemLog -Level Information -EventId $id -Message $text -Directory $Directory
 }
 
 # Linux: a line appended to a file of the share of the log with the SMB client of Samba (Python

@@ -49,7 +49,7 @@ function Get-OADUCDelegationRole {
 
     $Directory = Resolve-OADUCCommandDirectory -Directory $Directory -BoundParameters $PSBoundParameters
     Use-OADUCDomainConfiguration -Directory $Directory
-    foreach ($role in Get-OADUCDelegationRoleList) {
+    foreach ($role in Get-OADUCDelegationRoleList -Directory $Directory) {
         if ($Name -and -not @($Name | Where-Object { $role.Name -like $_ }).Count) { continue }
         $role
     }

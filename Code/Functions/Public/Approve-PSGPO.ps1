@@ -90,8 +90,8 @@ function Approve-PSGPO {
             $Directory = Get-PSGPODirectory @read -ErrorAction Stop
         }
         Use-PSGPODomainConfiguration -Directory $Directory
-        if (-not $CreatorRights) { $CreatorRights = (Get-PSGPOWorkflowSetting).CreatorRights }
-        if (-not $BackupPath) { $BackupPath = Get-PSGPODefaultBackupPath }
+        if (-not $CreatorRights) { $CreatorRights = (Get-PSGPOWorkflowSetting -Directory $Directory).CreatorRights }
+        if (-not $BackupPath) { $BackupPath = Get-PSGPODefaultBackupPath -Directory $Directory }
         if ($CreateFilteringGroups -and ($ApplyTo -or $DenyTo)) { throw '-CreateFilteringGroups gives the GPO its own groups: do not give -ApplyTo or -DenyTo with it.' }
         if ($GroupContainer -and -not $CreateFilteringGroups) { throw '-GroupContainer is where -CreateFilteringGroups creates the groups.' }
         $givenApply = if ($ApplyTo) { Resolve-PSGPOApplyTo -Directory $Directory -Name $ApplyTo }

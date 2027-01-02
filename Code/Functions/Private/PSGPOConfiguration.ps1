@@ -15,8 +15,12 @@
     may set is unknown, so the accounts that are not administrators of the domain create no GPO
     (Update-PSGPODomainWorkflow). A setting this console does not know (a newer console wrote it)
     is left out with a warning, the others are used, and it is kept when the configuration is
-    saved again. The configuration in use is the one of the last directory read (Get-PSGPODirectory,
-    Show-GPOManagerAvalonia, or a command given -Directory); without one, the defaults.
+    saved again.
+
+    Each directory read has its own (Get-PSGPOConfigurationState -Directory): one session can work on
+    several domains. The one in use, for the code that has no directory, is the one of the last
+    directory read (Get-PSGPODirectory, Show-GPOManagerAvalonia, or a command given -Directory);
+    without one, the defaults.
 #>
 
 # The configuration of the module: every key, with its default.
@@ -33,24 +37,44 @@ function Get-PSGPODefaultConfigurationPath {
 # Problem (why it is not used).
 $script:PSGPOConfigurationState = @{ Directory = $null; Path = $null; Exists = $false; Override = @{}; Unknown = @{}; Problem = $null }
 
-# The configuration of the domain in use, and the same set in another runspace of the module (the
-# worker of a console, PSGPOWindowOperation.ps1): the window and its worker use one configuration.
+# The one of each directory read, for a session that works on several domains (two tools of HMAD, two
+# directories of a script): a change made with a directory is checked with the configuration of its
+# domain, and written to the audit log of its domain, whichever was read last. Freed with the
+# directory.
+$script:PSGPOConfigurationStateTable = [System.Runtime.CompilerServices.ConditionalWeakTable[object, hashtable]]::new()
+
+# The configuration of the domain of $Directory; without one, the one in use.
 function Get-PSGPOConfigurationState {
     [CmdletBinding()]
     [OutputType([hashtable])]
-    param()
+    param([AllowNull()] [GPOToolsDirectory]$Directory)
 
-    $script:PSGPOConfigurationState
+    $state = $script:PSGPOConfigurationState
+    if (-not $Directory -or [object]::ReferenceEquals($state.Directory, $Directory)) { return $state }
+    $own = $null
+    if ($script:PSGPOConfigurationStateTable.TryGetValue($Directory, [ref]$own)) { return $own }
+    # Never the one of another domain. The one in use without a directory is of none: the defaults.
+    if ($state.Directory) { Read-PSGPODomainConfiguration -Directory $Directory } else { $state }
 }
+
+# Puts a configuration in use, or gives it to $Directory, which then does not read it: in the worker of
+# a console (PSGPOWindowOperation.ps1), which has the configuration of its window, and for another
+# object of the same domain.
 function Set-PSGPOConfigurationState {
     [CmdletBinding()]
-    param([Parameter(Mandatory)] [hashtable]$State)
+    param(
+        [Parameter(Mandatory)] [hashtable]$State,
+        [AllowNull()] [GPOToolsDirectory]$Directory
+    )
 
-    $script:PSGPOConfigurationState = $State
+    if (-not $Directory) { $script:PSGPOConfigurationState = $State; return }
+    $own = $State.Clone()
+    $own.Directory = $Directory
+    $script:PSGPOConfigurationStateTable.AddOrUpdate($Directory, $own)
 }
 
-# Reads the configuration of the domain of $Directory, used from now on; nothing again for the
-# same directory unless -Force. Without a directory: the defaults of the module.
+# Puts the configuration of the domain of $Directory in use, from now on: read the first time for a
+# directory, and again with -Force. Without a directory: the defaults of the module.
 function Use-PSGPODomainConfiguration {
     [CmdletBinding()]
     param(
@@ -58,7 +82,20 @@ function Use-PSGPODomainConfiguration {
         [switch]$Force
     )
 
-    if (-not $Force -and $Directory -and [object]::ReferenceEquals($script:PSGPOConfigurationState.Directory, $Directory)) { return }
+    if (-not $Force -and $Directory) {
+        if ([object]::ReferenceEquals($script:PSGPOConfigurationState.Directory, $Directory)) { return }
+        $own = $null
+        if ($script:PSGPOConfigurationStateTable.TryGetValue($Directory, [ref]$own)) { $script:PSGPOConfigurationState = $own; return }
+    }
+    $script:PSGPOConfigurationState = Read-PSGPODomainConfiguration -Directory $Directory
+}
+
+# Reads the configuration of the domain of $Directory, kept for it, whether it is put in use or not.
+function Read-PSGPODomainConfiguration {
+    [CmdletBinding()]
+    [OutputType([hashtable])]
+    param([AllowNull()] [GPOToolsDirectory]$Directory)
+
     $state = @{ Directory = $Directory; Path = $null; Exists = $false; Override = @{}; Unknown = @{}; Problem = $null }
     if ($Directory) {
         $state.Path = $Directory.GetConfigurationPath()
@@ -90,8 +127,18 @@ function Use-PSGPODomainConfiguration {
             $state.Problem = $_.Exception.Message
             Write-Warning "The configuration of the domain $($state.Path) is not used: $($state.Problem)"
         }
+        # The other objects of the same domain, on the same domain controller (the pages of one window,
+        # each with its own), have what was just read: changed in one page, changed for all.
+        if ($Directory -is [GPOToolsLdapDirectory]) {
+            foreach ($other in @($script:PSGPOConfigurationStateTable)) {
+                if (-not [string]::Equals($other.Key.Server, $Directory.Server, [System.StringComparison]::OrdinalIgnoreCase)) { continue }
+                if (-not [string]::Equals($other.Key.DomainName, $Directory.DomainName, [System.StringComparison]::OrdinalIgnoreCase)) { continue }
+                foreach ($key in 'Path', 'Exists', 'Override', 'Unknown', 'Problem') { $other.Value[$key] = $state[$key] }
+            }
+        }
+        $script:PSGPOConfigurationStateTable.AddOrUpdate($Directory, $state)
     }
-    $script:PSGPOConfigurationState = $state
+    $state
 }
 
 # The name of the file of a configuration, from its path as shown (GetConfigurationPath).
@@ -259,13 +306,14 @@ function Test-PSGPOConfiguration {
     }
 }
 
-# The configuration in use: the defaults, with the configuration of the domain over them.
+# The defaults, with the configuration of the domain of $Directory over them (the one in use without a
+# directory). The code that has a directory gives it: another domain may be in use.
 function Get-PSGPOConfigurationData {
     [CmdletBinding()]
     [OutputType([hashtable])]
-    param()
+    param([AllowNull()] [GPOToolsDirectory]$Directory)
 
-    Merge-PSGPOConfiguration -Base (Import-PowerShellDataFile -LiteralPath (Get-PSGPODefaultConfigurationPath)) -Override $script:PSGPOConfigurationState.Override
+    Merge-PSGPOConfiguration -Base (Import-PowerShellDataFile -LiteralPath (Get-PSGPODefaultConfigurationPath)) -Override (Get-PSGPOConfigurationState -Directory $Directory).Override
 }
 
 # The console shows what the account does not manage, greyed (View.ShowUnmanaged), or only what it
@@ -273,9 +321,9 @@ function Get-PSGPOConfigurationData {
 function Test-PSGPOUnmanagedShown {
     [CmdletBinding()]
     [OutputType([bool])]
-    param()
+    param([AllowNull()] [GPOToolsDirectory]$Directory)
 
-    [bool](Get-PSGPOConfigurationData).View.ShowUnmanaged
+    [bool](Get-PSGPOConfigurationData -Directory $Directory).View.ShowUnmanaged
 }
 
 # The container of the security filtering groups for a directory: the configuration, made a
@@ -307,8 +355,10 @@ $script:PSGPOConfigurationChoices = @{
 function Get-PSGPOConfigurationSetting {
     [CmdletBinding()]
     param(
-        # The values the domain sets, by key; those of the configuration in use when not given.
-        [hashtable]$Override
+        # The values the domain sets, by key; those of the configuration of $Directory (the one in use
+        # without a directory) when not given.
+        [hashtable]$Override,
+        [AllowNull()] [GPOToolsDirectory]$Directory
     )
 
     $paths = @{ Default = Get-PSGPODefaultConfigurationPath }
@@ -329,7 +379,7 @@ function Get-PSGPOConfigurationSetting {
         if (-not $text) { $pending.Clear() }
     }
 
-    if (-not $PSBoundParameters.ContainsKey('Override')) { $Override = ConvertTo-PSGPOFlatConfiguration -Data $script:PSGPOConfigurationState.Override }
+    if (-not $PSBoundParameters.ContainsKey('Override')) { $Override = ConvertTo-PSGPOFlatConfiguration -Data (Get-PSGPOConfigurationState -Directory $Directory).Override }
     $defaults = ConvertTo-PSGPOFlatConfiguration -Data (Import-PowerShellDataFile -LiteralPath $paths.Default)
     foreach ($key in @($defaults.Keys | Sort-Object)) {
         $default = $defaults[$key]
@@ -433,10 +483,10 @@ function Get-PSGPOConfigurationValueToSave {
     )
 
     Use-PSGPODomainConfiguration -Directory $Directory -Force -WarningAction SilentlyContinue
-    $now = $script:PSGPOConfigurationState.Problem
+    $now = (Get-PSGPOConfigurationState -Directory $Directory).Problem
     if ($now -and -not $Problem) { throw $now }
     $written = @{}
-    foreach ($setting in @(Get-PSGPOConfigurationSetting)) { if ($setting.IsSet) { $written[$setting.Key] = $setting.Value } }
+    foreach ($setting in @(Get-PSGPOConfigurationSetting -Directory $Directory)) { if ($setting.IsSet) { $written[$setting.Key] = $setting.Value } }
     foreach ($key in $Changed.Keys) { if ($Values.ContainsKey($key)) { $written[$key] = $Values[$key] } else { $written.Remove($key) } }
     $written
 }
@@ -464,7 +514,7 @@ function Save-PSGPODomainConfiguration {
     # What is kept as it is (the settings of the add-ons, those of a newer console) is that of this
     # domain: the module may have read another directory since.
     if (-not [object]::ReferenceEquals($script:PSGPOConfigurationState.Directory, $Directory)) { Use-PSGPODomainConfiguration -Directory $Directory -Force -WarningAction SilentlyContinue }
-    $state = $script:PSGPOConfigurationState
+    $state = Get-PSGPOConfigurationState -Directory $Directory
     if (-not $PSBoundParameters.ContainsKey('AddOns')) { $AddOns = if ($state.Override.AddOns -is [hashtable]) { $state.Override.AddOns } else { @{} } }
     $override = ConvertFrom-PSGPOFlatConfiguration -Flat $Values
     if ($AddOns.Count) { $override['AddOns'] = $AddOns }
@@ -509,11 +559,11 @@ function Initialize-PSGPODomainConfiguration {
     param([Parameter(Mandatory)] [GPOToolsDirectory]$Directory)
 
     Use-PSGPODomainConfiguration -Directory $Directory
-    $state = $script:PSGPOConfigurationState
+    $state = Get-PSGPOConfigurationState -Directory $Directory
     if ($state.Exists -or $state.Problem -or $Directory.IsReadOnly -or -not $Directory.IsDomainAdministrator) { return $false }
     # Read again just before: another console may have created it, or moved the former one, since.
     Use-PSGPODomainConfiguration -Directory $Directory -Force
-    $state = $script:PSGPOConfigurationState
+    $state = Get-PSGPOConfigurationState -Directory $Directory
     if ($state.Exists -or $state.Problem) { return $false }
     # A domain that delegates the creation of GPOs has its configuration already (the workflow is
     # deployed): missing here, it is on another domain controller (Samba does not replicate

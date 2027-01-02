@@ -124,9 +124,9 @@ function Export-PSGPOAuditLogCsv {
 function Get-PSGPOAuditPath {
     [CmdletBinding()]
     [OutputType([string])]
-    param()
+    param([AllowNull()] [GPOToolsDirectory]$Directory)
 
-    $path = "$((Get-PSGPOConfigurationData).Audit.Path)".Trim()
+    $path = "$((Get-PSGPOConfigurationData -Directory $Directory).Audit.Path)".Trim()
     if ($path) { return $path }
     # The folder of the account, not the central backups (Tier 0 only).
     Join-Path (Get-PSGPOLocalBackupPath) 'Audit'
@@ -154,7 +154,7 @@ function Get-PSGPOAuditFileName {
         [Parameter(Mandatory)] [datetime]$Time
     )
 
-    if (-not "$((Get-PSGPOConfigurationData).Audit.Path)".Trim()) { return '{0}-{1}.jsonl' -f ($Directory.DomainName -replace '[^\w.-]', '_'), $Time.ToString('yyyy-MM', [cultureinfo]::InvariantCulture) }
+    if (-not "$((Get-PSGPOConfigurationData -Directory $Directory).Audit.Path)".Trim()) { return '{0}-{1}.jsonl' -f ($Directory.DomainName -replace '[^\w.-]', '_'), $Time.ToString('yyyy-MM', [cultureinfo]::InvariantCulture) }
     Get-PSGPOAuditCentralFileName -Tier $Directory.AuditTier -Domain $Directory.DomainName -Time $Time `
         -Account $(if ($Directory.Account) { $Directory.Account } else { [Environment]::UserName }) -Computer ([Environment]::MachineName)
 }
@@ -221,7 +221,7 @@ function Get-PSGPOAuditAccountTier {
     $token = Get-PSGPOAccountGroupSid -Connection $Connection -DomainDistinguishedName $domainDN -Account $Account
     if (-not $token.Count) { return 'Unassigned' }
     if (@($token | Where-Object { $_ -match '^S-1-5-21-\d+-\d+-\d+-(512|519)$' -or $_ -eq 'S-1-5-32-544' }).Count) { return 'Tier0' }
-    $configuration = Get-PSGPOConfigurationData
+    $configuration = Get-PSGPOConfigurationData -Directory $Directory
     $tiers = [ordered]@{ Tier0 = $configuration.Workflow.Approvers; Tier1 = $configuration.Audit.Tiers.Tier1; Tier2 = $configuration.Audit.Tiers.Tier2 }
     foreach ($tier in $tiers.Keys) {
         foreach ($name in @("$($tiers[$tier])" -split ',' | ForEach-Object { $_.Trim() } | Where-Object { $_ })) {
@@ -258,7 +258,7 @@ function Write-PSGPOAuditEntry {
         [System.Collections.IDictionary]$Details = @{}
     )
 
-    if ((Get-PSGPOConfigurationData).Audit.Enabled -eq $false) { return }
+    if ((Get-PSGPOConfigurationData -Directory $Directory).Audit.Enabled -eq $false) { return }
     $now = [datetime]::UtcNow
     $entry = [ordered]@{
         Format = $script:PSGPOAuditFormat
@@ -279,10 +279,10 @@ function Write-PSGPOAuditEntry {
     foreach ($key in $Details.Keys) { $entry.Details[$key] = $Details[$key] }
     Invoke-PSGPOAddOnAuditEntry -Entry $entry
     # The change for a SIEM first, whatever happens to the share.
-    try { Write-PSGPOAuditSystemLog -Entry $entry } catch { Write-Verbose "The log of the system: $($_.Exception.GetBaseException().Message)" }
+    try { Write-PSGPOAuditSystemLog -Entry $entry -Directory $Directory } catch { Write-Verbose "The log of the system: $($_.Exception.GetBaseException().Message)" }
     $item = [ordered]@{ Folder = $null; Name = $null; Line = ConvertTo-Json -InputObject $entry -Depth 5 -Compress }
     try {
-        $item.Folder = Get-PSGPOAuditPath
+        $item.Folder = Get-PSGPOAuditPath -Directory $Directory
         $item.Name = Get-PSGPOAuditFileName -Directory $Directory -Time $now
     } catch {
         Write-Warning "$Action of $Target is done, but not written to the audit log: $($_.Exception.GetBaseException().Message)"
@@ -478,13 +478,13 @@ function Add-PSGPOAuditFileLine {
 # entry itself as JSON, with the event ID of its action.
 function Write-PSGPOAuditSystemLog {
     [CmdletBinding()]
-    param([Parameter(Mandatory)] [System.Collections.IDictionary]$Entry)
+    param([Parameter(Mandatory)] [System.Collections.IDictionary]$Entry, [AllowNull()] [GPOToolsDirectory]$Directory)
 
     $id = $script:PSGPOAuditEventId["$($Entry.Action)"]
     if (-not $id) { $id = 1000 }
     $on = @($Entry.GpoName, $Entry.Target | Where-Object { $_ }) -join ' - '
     $text = "HGPM audit: $($Entry.Action) by $($Entry.Account) from $($Entry.Computer) on $($Entry.Domain): $on" + [Environment]::NewLine + (ConvertTo-Json -InputObject $Entry -Depth 5 -Compress)
-    Write-PSGPOSystemLog -Level Information -EventId $id -Message $text
+    Write-PSGPOSystemLog -Level Information -EventId $id -Message $text -Directory $Directory
 }
 
 # Linux: a line appended to a file of the share of the log with the SMB client of Samba (Python

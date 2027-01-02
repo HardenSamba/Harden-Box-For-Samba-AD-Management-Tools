@@ -109,7 +109,7 @@ function Register-OADUCDhcpServer {
         $problems = @(Test-OADUCDhcpServerData -Server @($entry))
         if ($problems.Count) { throw ($problems -join ' ') }
         $entries = [System.Collections.Generic.List[object]]::new()
-        foreach ($each in @((Get-OADUCConfigurationData).Dhcp.Servers)) {
+        foreach ($each in @((Get-OADUCConfigurationData -Directory $Directory).Dhcp.Servers)) {
             if ($each -is [System.Collections.IDictionary] -and "$($each['Name'])".Trim() -eq $entry.Name) { continue }
             if ($null -ne $each) { $entries.Add($each) }
         }

@@ -18,7 +18,7 @@ function Initialize-PSGPOManagerGpoFormView {
         Reset-HMADForm -Form $newGpo.Form
         $newGpoTitleTextBlock.Text = if ($Som) { Get-PSGPOText 'New GPO in {0}, linked to {1}' $Directory.DomainName $Som.Name } else { Get-PSGPOText 'New GPO in {0}' $Directory.DomainName }
         # What the configuration proposes (Get-PSGPOConfiguration): name, status, groups.
-        $configuration = (Get-PSGPOConfigurationData).NewGpo
+        $configuration = (Get-PSGPOConfigurationData -Directory $Directory).NewGpo
         $newGpo.Groups = $configuration.SecurityFilteringGroups
         $newGpoNameTextBox.Text = $configuration.DefaultName
         $newGpoErrorTextBlock.Text = ''
@@ -76,7 +76,7 @@ function Initialize-PSGPOManagerGpoFormView {
     # What the security filtering groups of the new GPO will be.
     function Update-NewGpoGroupText {
         try {
-            $settings = if ($newGpo.Groups) { $newGpo.Groups } else { (Get-PSGPOConfigurationData).NewGpo.SecurityFilteringGroups }
+            $settings = if ($newGpo.Groups) { $newGpo.Groups } else { (Get-PSGPOConfigurationData -Directory $Directory).NewGpo.SecurityFilteringGroups }
             $apply = Get-PSGPOFilteringGroupName -Role Apply -GpoName $newGpoNameTextBox.Text -Settings $settings
             $deny = Get-PSGPOFilteringGroupName -Role Deny -GpoName $newGpoNameTextBox.Text -Settings $settings
             $newGpoGroupsTextBlock.Text = Get-PSGPOText '{0}: only its members apply the GPO (add the computers or users to it). {1}: its members never apply it. Authenticated Users keep reading the GPO.' $apply $deny
@@ -225,7 +225,7 @@ function Initialize-PSGPOManagerGpoFormView {
         $approveGpoRightsComboBox.SelectedIndex = if ($Directory.Workflow.CreatorRights -eq 'EditSettings') { 1 } else { 0 }
         # Its own groups when they exist; else the approver may create them, as the New GPO form.
         $existing = Find-PSGPOFilteringGroup -Directory $Directory -Gpo $gpo
-        $approveGpo.Groups = (Get-PSGPOConfigurationData).NewGpo.SecurityFilteringGroups
+        $approveGpo.Groups = (Get-PSGPOConfigurationData -Directory $Directory).NewGpo.SecurityFilteringGroups
         # A group of its name someone else made: not proposed, nor Authenticated Users in its place.
         $approveGpoApplyToTextBox.Text = if ($existing.Apply) { $existing.Apply.Name } elseif ($existing.Problem) { '' } else { 'Authenticated Users' }
         $approveGpoDenyToTextBox.Text = if ($existing.Deny) { $existing.Deny.Name } else { '' }
@@ -497,7 +497,7 @@ function Initialize-PSGPOManagerGpoFormView {
         if (-not $backup -or $backup.PSObject.TypeNames -notcontains 'PSGPOTools.Backup') { return }
         $purgeDeletedGpo.Backup = $backup
         $backups = @(Get-PSGPOBackupEntry -Path (Get-HistoryRoot) -Id $backup.Id 3>$null)
-        $label = Get-PSGPOTemplateLabel
+        $label = Get-PSGPOTemplateLabel -Directory $Directory
         $templates = @($backups | Where-Object { $_.Labels -contains $label }).Count
         $purgeDeletedGpoTextBlock.Text = (Get-PSGPOText $(if ($backups.Count -gt 1) { "Delete the GPO '{0}' for good? Its {1} backups in {2} are deleted: it cannot be restored afterwards." } else { "Delete the GPO '{0}' for good? Its backup in {2} is deleted: it cannot be restored afterwards." }) $backup.DisplayName $backups.Count (Get-HistoryRoot)) +
             $(if ($templates) { ' ' + (Get-PSGPOText 'Templates of new GPOs made from it: {0}, deleted too.' $templates) })

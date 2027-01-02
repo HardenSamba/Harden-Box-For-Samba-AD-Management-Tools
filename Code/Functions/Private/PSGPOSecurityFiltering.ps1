@@ -19,8 +19,9 @@ function Get-PSGPOFilteringGroupName {
     param(
         [Parameter(Mandatory)] [ValidateSet('Apply', 'Deny')] [string]$Role,
         [Parameter(Mandatory)] [string]$GpoName,
+        [AllowNull()] [GPOToolsDirectory]$Directory,
         # The SecurityFilteringGroups table of the configuration
-        [hashtable]$Settings = (Get-PSGPOConfigurationData).NewGpo.SecurityFilteringGroups
+        [hashtable]$Settings = (Get-PSGPOConfigurationData -Directory $Directory).NewGpo.SecurityFilteringGroups
     )
 
     $name = '{0}{1}' -f $Settings["${Role}Prefix"], ("$GpoName".Trim() -replace '["/\\\[\]:;|=,+*?<>@]', '_')
@@ -267,7 +268,7 @@ function New-PSGPODomainFilteringGroup {
     )
 
     # Names, scope and descriptions from the configuration.
-    $settings = (Get-PSGPOConfigurationData).NewGpo.SecurityFilteringGroups
+    $settings = (Get-PSGPOConfigurationData -Directory $Directory).NewGpo.SecurityFilteringGroups
     $applyName = Get-PSGPOFilteringGroupName -Role Apply -GpoName $Gpo.DisplayName -Settings $settings
     $denyName = Get-PSGPOFilteringGroupName -Role Deny -GpoName $Gpo.DisplayName -Settings $settings
     $apply = New-PSGPODomainGroup -Directory $Directory -Name $applyName -Container $Container -Scope $settings.Scope -Description ($settings.ApplyDescription -f $Gpo.DisplayName)

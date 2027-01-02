@@ -51,6 +51,12 @@ function Copy-OADUCWorkerDirectory {
 
     $copy = [OADUCLdapDirectory]::new($Directory.DomainName, $Directory.Domain.DistinguishedName, $Directory.Server, $Directory.ServerType)
     foreach ($name in 'NetBiosName', 'Source', 'IsReadOnly', 'IsDemonstration', 'Account', 'AccountSid', 'IsDomainAdministrator', 'ManagerSids', 'AuditTier', 'ServerVersion', 'PdcEmulator', 'Credential', 'UseSsl', 'Port') { $copy.$name = $Directory.$name }
+    # And the configuration of its domain, when it is known: not read again, and what is done with the
+    # copy is checked and audited as with the one of the window.
+    $own = $null
+    if ([object]::ReferenceEquals($script:OADUCConfigurationState.Directory, $Directory)) { $own = $script:OADUCConfigurationState }
+    elseif (-not $script:OADUCConfigurationStateTable.TryGetValue($Directory, [ref]$own)) { $own = $null }
+    if ($own) { Set-OADUCConfigurationState -State $own -Directory $copy }
     $copy
 }
 
@@ -125,8 +131,12 @@ function Start-OADUCWindowOperation {
 
     $operation = @{ Done = $Done; Failed = $Failed; Cancelled = $Cancelled; Context = $Context; Stopped = $false; Handle = $null; Timer = $null; Started = $false }
     $Worker.Operation = $operation
+    # The configuration of the domain of each directory given to the operation, the first one in use in
+    # the worker; without a directory, the one in use here.
+    $configurations = @(foreach ($argument in $ArgumentList) { if ($argument -is [OADUCDirectory]) { (Get-OADUCConfigurationState -Directory $argument).Clone() } })
+    if (-not $configurations.Count) { $configurations = @((Get-OADUCConfigurationState).Clone()) }
     $state = @{
-        Configuration = (Get-OADUCConfigurationState).Clone()
+        Configuration = $configurations
         Language      = $(if ($Language) { $Language } else { $script:OADUCLanguage })
     }
     $start = {
@@ -134,7 +144,12 @@ function Start-OADUCWindowOperation {
         [void]$Worker.PowerShell.AddScript({
                 param($Body, $Arguments, $State)
                 $module = Get-Module HMAD
-                & $module { param($State) Set-OADUCConfigurationState -State $State.Configuration; $null = Set-OADUCLanguage -Language $State.Language } $State
+                & $module {
+                    param($State)
+                    Set-OADUCConfigurationState -State $State.Configuration[0]
+                    foreach ($each in $State.Configuration) { if ($each.Directory) { Set-OADUCConfigurationState -State $each -Directory $each.Directory } }
+                    $null = Set-OADUCLanguage -Language $State.Language
+                } $State
                 for ($i = 0; $i -lt $Arguments.Count; $i++) {
                     if (& $module { param($Value) $Value -is [OADUCLdapDirectory] } $Arguments[$i]) { $Arguments[$i] = & $module { param($Value) Copy-OADUCWorkerDirectory -Directory $Value } $Arguments[$i] }
                 }

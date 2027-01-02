@@ -54,7 +54,7 @@ function Read-OADUCContainerDelegation {
     $Directory.ReadManagedState([object[]]$containers)
     $descriptors = if ($DescriptorMap) { $DescriptorMap } else { Get-OADUCDescriptorMap -Directory $Directory -Item $containers }
     if (-not $TaskTemplate) { $TaskTemplate = Get-OADUCDelegationTemplate -Directory $Directory }
-    $roles = @(Get-OADUCDelegationRoleList)
+    $roles = @(Get-OADUCDelegationRoleList -Directory $Directory)
     $assignments = @(if ($roles.Count) { Find-OADUCRoleAssignment -Directory $Directory -Container $containers -Role $roles -DescriptorMap $descriptors -NameCache $nameCache })
     foreach ($container in $containers) {
         $descriptor = $descriptors[$container.DistinguishedName]

@@ -13,7 +13,7 @@ function Initialize-PSGPOManagerHistoryView {
     # version and last change); the GPO compared to its approved version (Get-PSGPODriftState).
     $history = @{ Reports = @{}; Current = @{}; Drift = $null; Backup = $null }
     # The central backups of the domain: their folder, not another one.
-    $historyPathTextBox.IsReadOnly = [bool]"$((Get-PSGPOConfigurationData).Backup.Path)".Trim()
+    $historyPathTextBox.IsReadOnly = [bool]"$((Get-PSGPOConfigurationData -Directory $Directory).Backup.Path)".Trim()
 
     # The folder of the backups; empty when the central backups are not reached (the share not
     # mounted on Linux): $backupLists.RootProblem says why.
@@ -21,7 +21,7 @@ function Initialize-PSGPOManagerHistoryView {
         $path = "$($historyPathTextBox.Text)".Trim()
         if (-not $path) {
             try {
-                $path = Get-PSGPODefaultBackupPath
+                $path = Get-PSGPODefaultBackupPath -Directory $Directory
                 $backupLists.RootProblem = $null
             } catch {
                 $backupLists.RootProblem = $_.Exception.Message
@@ -79,7 +79,7 @@ function Initialize-PSGPOManagerHistoryView {
         $nodes = [System.Collections.Generic.List[AvaloniaHistoryNode]]::new()
         $problem = $null
         $history.Drift = $null
-        $approvedLabel = Get-PSGPOApprovedLabel
+        $approvedLabel = Get-PSGPOApprovedLabel -Directory $Directory
         try {
             # Oldest first, as the branch of a git graph.
             $backups = @(Get-PSGPOBackupEntry -Path $root -Id $gpo.Id)
@@ -232,14 +232,14 @@ function Initialize-PSGPOManagerHistoryView {
         $historyNote.Backup = $backup
         $historyNotesPanel.IsVisible = [bool]$backup
         if (-not $backup) { return }
-        $label = Get-PSGPOApprovedLabel
+        $label = Get-PSGPOApprovedLabel -Directory $Directory
         $info = if ($backup.BackedUpBy) { Get-PSGPOText 'Backed up by {0} on {1}.' $backup.BackedUpBy (Format-HistoryDate $backup.BackedUp) } else { Get-PSGPOText 'Backed up on {0}.' (Format-HistoryDate $backup.BackedUp) }
         if ($backup.NotesUpdated) {
             $info += ' ' + $(if ($backup.NotesUpdatedBy) { Get-PSGPOText 'Notes changed by {0} on {1}.' $backup.NotesUpdatedBy (Format-HistoryDate $backup.NotesUpdated) } else { Get-PSGPOText 'Notes changed on {0}.' (Format-HistoryDate $backup.NotesUpdated) })
         }
         $historyNotesInfoTextBlock.Text = $info
         $historyNotesCommentTextBox.Text = $backup.Comment
-        $template = Get-PSGPOTemplateLabel
+        $template = Get-PSGPOTemplateLabel -Directory $Directory
         $historyNotesLabelsTextBox.Text = @($backup.Labels | Where-Object { $_ -ne $label -and $_ -ne $template }) -join ', '
         $historyNotesApprovedCheckBox.Content = Get-PSGPOText '{0} version' $label
         $historyNotesApprovedCheckBox.IsChecked = $backup.Labels -contains $label
@@ -250,8 +250,8 @@ function Initialize-PSGPOManagerHistoryView {
     function Save-HistoryNote {
         $backup = $historyNote.Backup
         if (-not $backup) { return }
-        $label = Get-PSGPOApprovedLabel
-        $template = Get-PSGPOTemplateLabel
+        $label = Get-PSGPOApprovedLabel -Directory $Directory
+        $template = Get-PSGPOTemplateLabel -Directory $Directory
         $labels = @("$($historyNotesLabelsTextBox.Text)" -split ',' | Where-Object { $_.Trim() -and $_.Trim() -ne $label -and $_.Trim() -ne $template })
         if ($historyNotesApprovedCheckBox.IsChecked) { $labels += $label }
         if ($historyNotesTemplateCheckBox.IsChecked) { $labels += $template }
@@ -273,7 +273,7 @@ function Initialize-PSGPOManagerHistoryView {
         try { New-PSGPOFolder -Path $root }
         catch { Set-HistoryStatus (Get-PSGPOText 'The folder of the backups cannot be created: {0}' $_.Exception.GetBaseException().Message) -Problem; return }
         # The folder of the account, kept for the next time; not the central backups of the domain.
-        if (-not "$((Get-PSGPOConfigurationData).Backup.Path)".Trim()) { Set-PSGPOUserSetting -Values @{ BackupPath = $root } }
+        if (-not "$((Get-PSGPOConfigurationData -Directory $Directory).Backup.Path)".Trim()) { Set-PSGPOUserSetting -Values @{ BackupPath = $root } }
         $history.Backup = @{ Root = $root; Count = $Gpos.Count }
         # In the background, not cancelled: a backup stopped half-way would be left in the folder.
         $null = Start-ConsoleOperation -NoCancel -Text (Get-PSGPOText 'Backing up {0} GPO(s) in {1}...' $Gpos.Count $root) -ScriptBlock {

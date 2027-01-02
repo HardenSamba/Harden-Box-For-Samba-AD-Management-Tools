@@ -170,8 +170,8 @@ function Get-PSGPOPostureData {
                 Detail = $Detail
             })
     }
-    $setting = Get-PSGPOWorkflowSetting
-    $configuration = Get-PSGPOConfigurationData
+    $setting = Get-PSGPOWorkflowSetting -Directory $Directory
+    $configuration = Get-PSGPOConfigurationData -Directory $Directory
     $domainDN = $Directory.Domain.DistinguishedName
     $policies = "CN=Policies,CN=System,$domainDN"
     $masks = [System.DirectoryServices.Protocols.SecurityMasks]'Owner,Dacl'

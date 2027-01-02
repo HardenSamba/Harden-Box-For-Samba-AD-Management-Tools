@@ -115,7 +115,7 @@ function Initialize-PSGPOManagerDirectoryView {
         }
         try {
             $backupLists.Deleted = @(Get-PSGPODeletedGpoBackup -Directory $Directory -Path $root)
-            $backupLists.Templates = @(Get-PSGPOTemplateBackup -Path $root)
+            $backupLists.Templates = @(Get-PSGPOTemplateBackup -Path $root -Directory $Directory)
         } catch {
             $backupLists.Deleted = @()
             $backupLists.Templates = @()

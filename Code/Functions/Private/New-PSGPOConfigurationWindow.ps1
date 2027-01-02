@@ -110,9 +110,9 @@ function New-PSGPOConfigurationWindow {
     $State = @{ Values = @{}; Changed = @{}; Problem = $null; Dirty = $false; CloseAsked = $false; Settings = @(); Rows = @(); Directory = $Directory; Saved = $false }
     # As the domain has it now: an administrator may have changed it meanwhile.
     Use-PSGPODomainConfiguration -Directory $Directory -Force
-    $domainState = $script:PSGPOConfigurationState
+    $domainState = Get-PSGPOConfigurationState -Directory $Directory
     $State.Problem = $domainState.Problem
-    foreach ($setting in @(Get-PSGPOConfigurationSetting)) { if ($setting.IsSet) { $State.Values[$setting.Key] = $setting.Value } }
+    foreach ($setting in @(Get-PSGPOConfigurationSetting -Directory $Directory)) { if ($setting.IsSet) { $State.Values[$setting.Key] = $setting.Value } }
     $canSave = $Directory -and -not $Directory.IsReadOnly -and $Directory.IsDomainAdministrator
     $Controls.pathTextBlock.Text = if ($Directory) {
         (Get-PSGPOText $(if ($domainState.Exists) { 'Configuration of the domain {0}, for every console of the domain: {1}.' } else { 'Configuration of the domain {0}, for every console of the domain: {1} (not created yet).' }) $Directory.DomainName $domainState.Path) +

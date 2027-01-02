@@ -106,13 +106,13 @@ function New-OADUCDelegationRole {
     $Directory = Resolve-OADUCCommandDirectory -Directory $Directory -BoundParameters $PSBoundParameters
     # The roles as the domain has them now: another console may have changed them.
     Use-OADUCDomainConfiguration -Directory $Directory -Force
-    $roles = @(Get-OADUCDelegationRoleList)
+    $roles = @(Get-OADUCDelegationRoleList -Directory $Directory)
     if ($Predefined) {
         $added = @(Get-OADUCMissingDelegationRolePreset -Directory $Directory)
         if (-not $added.Count) { Write-Verbose "The domain $($Directory.DomainName) has the predefined roles already."; return }
         if ($PSCmdlet.ShouldProcess($Directory.GetConfigurationTarget(), "Add the predefined roles $(@($added.Name) -join ', ')")) {
             Save-OADUCDelegationRoleList -Directory $Directory -Role (@($roles) + @($added))
-            if ($PassThru) { foreach ($each in $added) { Get-OADUCDelegationRoleByName -Name $each.Name } }
+            if ($PassThru) { foreach ($each in $added) { Get-OADUCDelegationRoleByName -Name $each.Name -Directory $Directory } }
         }
         return
     }
@@ -122,6 +122,6 @@ function New-OADUCDelegationRole {
     if ($problems.Count) { throw ($problems -join ' ') }
     if ($PSCmdlet.ShouldProcess($Directory.GetConfigurationTarget(), "Define the role '$($role.Name)'")) {
         Save-OADUCDelegationRoleList -Directory $Directory -Role (@($roles) + @($role))
-        if ($PassThru) { Get-OADUCDelegationRoleByName -Name $role.Name }
+        if ($PassThru) { Get-OADUCDelegationRoleByName -Name $role.Name -Directory $Directory }
     }
 }

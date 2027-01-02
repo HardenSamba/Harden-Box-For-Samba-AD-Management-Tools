@@ -57,8 +57,8 @@ function Get-PSGPOBackup {
         [string]$Server
     )
 
-    $approvedLabel = if ($Approved) { Get-PSGPOApprovedLabel }
-    $templateLabel = if ($Template) { Get-PSGPOTemplateLabel }
+    $approvedLabel = if ($Approved) { Get-PSGPOApprovedLabel -Directory $Directory }
+    $templateLabel = if ($Template) { Get-PSGPOTemplateLabel -Directory $Directory }
     $entries = if ($Deleted) {
         if (-not $Directory) {
             $read = @{}

@@ -264,6 +264,8 @@ InModuleScope -ModuleName HMAD {
                 $Connection
             }
             $Directory = [GPOToolsLdapDirectory]::new('contoso.com', 'DC=contoso,DC=com', 'dc1.contoso.com', 'Samba AD')
+            # The configuration of its own domain, not the one in use.
+            Set-PSGPOConfigurationState -Directory $Directory -State (Get-PSGPOConfigurationState)
             $Gpo = [GPOToolsGpo]@{ DisplayName = 'Proxy' }
             { New-PSGPODomainFilteringGroup -Directory $Directory -Gpo $Gpo -Container 'CN=Users,DC=contoso,DC=com' } | Should -Throw
             $Add = $script:Requests[0]

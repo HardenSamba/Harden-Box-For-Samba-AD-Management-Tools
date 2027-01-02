@@ -71,7 +71,7 @@ function Import-PSGPOAuditLog {
         $Directory = Get-PSGPODirectory @read -ErrorAction Stop
     }
     Use-PSGPODomainConfiguration -Directory $Directory
-    if (-not $Destination) { $Destination = "$((Get-PSGPOConfigurationData).Audit.Path)".Trim() }
+    if (-not $Destination) { $Destination = "$((Get-PSGPOConfigurationData -Directory $Directory).Audit.Path)".Trim() }
     if (-not $Destination) { throw 'No central audit log: give -Destination, or set Audit.Path in the configuration of the domain.' }
 
     $files = @(Get-ChildItem -LiteralPath $source -File -Recurse -Filter '*.jsonl')

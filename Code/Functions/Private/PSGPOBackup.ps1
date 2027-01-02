@@ -52,18 +52,18 @@ function ConvertTo-PSGPOBackupLabel {
 function Get-PSGPOApprovedLabel {
     [CmdletBinding()]
     [OutputType([string])]
-    param()
+    param([AllowNull()] [GPOToolsDirectory]$Directory)
 
-    (Get-PSGPOConfigurationData).Backup.ApprovedLabel
+    (Get-PSGPOConfigurationData -Directory $Directory).Backup.ApprovedLabel
 }
 
 # Label of the templates of new GPOs (Configuration.psd1, Backup.TemplateLabel).
 function Get-PSGPOTemplateLabel {
     [CmdletBinding()]
     [OutputType([string])]
-    param()
+    param([AllowNull()] [GPOToolsDirectory]$Directory)
 
-    (Get-PSGPOConfigurationData).Backup.TemplateLabel
+    (Get-PSGPOConfigurationData -Directory $Directory).Backup.TemplateLabel
 }
 
 # The notes of a backup folder: Comment, Labels, Updated (UTC) and UpdatedBy; empty when it has none.
@@ -407,7 +407,7 @@ function Get-PSGPODriftState {
         [AllowEmptyCollection()] [object[]]$Backups,
         [AllowEmptyCollection()] [object[]]$Current,
         [object[]]$ApprovedSetting,
-        [string]$Label = (Get-PSGPOApprovedLabel),
+        [string]$Label = (Get-PSGPOApprovedLabel -Directory $Directory),
         [switch]$Permission
     )
 
@@ -645,9 +645,9 @@ function Compare-PSGPOSettingReport {
 function Get-PSGPODefaultBackupPath {
     [CmdletBinding()]
     [OutputType([string])]
-    param()
+    param([AllowNull()] [GPOToolsDirectory]$Directory)
 
-    $central = "$((Get-PSGPOConfigurationData).Backup.Path)".Trim()
+    $central = "$((Get-PSGPOConfigurationData -Directory $Directory).Backup.Path)".Trim()
     if ($central) { return Resolve-PSGPOSharePath -Path $central }
     Get-PSGPOLocalBackupPath
 }
@@ -719,9 +719,9 @@ function Copy-PSGPOBackupSetting {
 # The templates of new GPOs: the backups with the template label, newest first, of any domain.
 function Get-PSGPOTemplateBackup {
     [CmdletBinding()]
-    param([Parameter(Mandatory)] [string]$Path)
+    param([Parameter(Mandatory)] [string]$Path, [AllowNull()] [GPOToolsDirectory]$Directory)
 
-    $label = Get-PSGPOTemplateLabel
+    $label = Get-PSGPOTemplateLabel -Directory $Directory
     @(Get-PSGPOBackupEntry -Path $Path | Where-Object { $_.Labels -contains $label })
 }
 
@@ -762,7 +762,7 @@ function Remove-PSGPODeletedGpoBackup {
     if (-not $backups.Count) { throw "No backup of the GPO $text in $Path." }
     $others = @($backups | Where-Object { -not [string]::Equals($_.Domain, $Directory.DomainName, [System.StringComparison]::OrdinalIgnoreCase) })
     if ($others.Count) { throw "The backups of the GPO $text are of $($others[0].Domain), not of $($Directory.DomainName): they are not deleted." }
-    $label = Get-PSGPOTemplateLabel
+    $label = Get-PSGPOTemplateLabel -Directory $Directory
     $templates = @($backups | Where-Object { $_.Labels -contains $label })
     $deleted = 0
     try {

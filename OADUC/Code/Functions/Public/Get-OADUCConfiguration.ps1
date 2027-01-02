@@ -42,13 +42,13 @@ function Get-OADUCConfiguration {
 
     if (-not $Directory -and $Server) { $Directory = Get-OADUCDirectory -Server $Server -ErrorAction Stop }
     if ($Directory) { Use-OADUCDomainConfiguration -Directory $Directory }
-    $state = $script:OADUCConfigurationState
+    $state = Get-OADUCConfigurationState -Directory $Directory
     [pscustomobject]@{
         DefaultPath = Get-OADUCDefaultConfigurationPath
         Domain = if ($state.Directory) { $state.Directory.DomainName }
         DomainPath = $state.Path
         DomainFileExists = $state.Exists
         Problem = $state.Problem
-        Configuration = Get-OADUCConfigurationData
+        Configuration = Get-OADUCConfigurationData -Directory $Directory
     }
 }

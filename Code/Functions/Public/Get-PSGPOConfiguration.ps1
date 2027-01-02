@@ -42,13 +42,13 @@ function Get-PSGPOConfiguration {
 
     if (-not $Directory -and $Server) { $Directory = Get-PSGPODirectory -Server $Server -ErrorAction Stop }
     if ($Directory) { Use-PSGPODomainConfiguration -Directory $Directory }
-    $state = $script:PSGPOConfigurationState
+    $state = Get-PSGPOConfigurationState -Directory $Directory
     [pscustomobject]@{
         DefaultPath = Get-PSGPODefaultConfigurationPath
         Domain = if ($state.Directory) { $state.Directory.DomainName }
         DomainPath = $state.Path
         DomainFileExists = $state.Exists
         Problem = $state.Problem
-        Configuration = Get-PSGPOConfigurationData
+        Configuration = Get-PSGPOConfigurationData -Directory $Directory
     }
 }

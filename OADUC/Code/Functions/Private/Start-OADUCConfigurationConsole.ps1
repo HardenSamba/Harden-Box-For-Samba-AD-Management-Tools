@@ -79,15 +79,15 @@ function Start-OADUCConfigurationConsole {
         $config.Dirty = $false
         if (-not $config.Directory) { return }
         Use-OADUCDomainConfiguration -Directory $config.Directory -Force
-        $config.Problem = (Get-OADUCConfigurationState).Problem
-        foreach ($setting in @(Get-OADUCConfigurationSetting)) { if ($setting.IsSet) { $config.Values[$setting.Key] = $setting.Value } }
+        $config.Problem = (Get-OADUCConfigurationState -Directory $config.Directory).Problem
+        foreach ($setting in @(Get-OADUCConfigurationSetting -Directory $config.Directory)) { if ($setting.IsSet) { $config.Values[$setting.Key] = $setting.Value } }
     }
 
     # The subtitle, the file of the configuration and whether the account saves it, the banners and
     # the status bar.
     function Update-ConfigHeader {
         $directory = $config.Directory
-        $state = Get-OADUCConfigurationState
+        $state = Get-OADUCConfigurationState -Directory $directory
         $config.CanSave = [bool]($directory -and -not $directory.IsReadOnly -and $directory.IsDomainAdministrator)
         $configUi.subtitleTextBlock.Text = if (-not $directory) { Get-OADUCText 'The domain could not be read: {0}' $config.DirectoryError }
         elseif ($directory.IsDemonstration) { Get-OADUCText 'Demonstration: the sample domain {0}' $directory.DomainName }
@@ -222,11 +222,11 @@ function Start-OADUCConfigurationConsole {
     # written the same file since it was read: a role in Delegation, a server in DHCP.
     function Get-ConfigValueToSave {
         Use-OADUCDomainConfiguration -Directory $config.Directory -Force
-        $problem = (Get-OADUCConfigurationState).Problem
+        $problem = (Get-OADUCConfigurationState -Directory $config.Directory).Problem
         # One that could not be used when it was read was said so, and is replaced.
         if ($problem -and -not $config.Problem) { throw $problem }
         $values = @{}
-        foreach ($setting in @(Get-OADUCConfigurationSetting)) { if ($setting.IsSet) { $values[$setting.Key] = $setting.Value } }
+        foreach ($setting in @(Get-OADUCConfigurationSetting -Directory $config.Directory)) { if ($setting.IsSet) { $values[$setting.Key] = $setting.Value } }
         foreach ($key in $config.Changed.Keys) { if ($config.Values.ContainsKey($key)) { $values[$key] = $config.Values[$key] } else { $values.Remove($key) } }
         $values
     }

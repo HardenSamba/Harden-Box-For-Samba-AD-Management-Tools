@@ -40,7 +40,7 @@ function Save-OADUCAddOnConfiguration {
     if (-not $PSCmdlet.ShouldProcess("Configuration of the domain $($Directory.DomainName)", $action)) { return }
     # As the domain has it now: another console may have changed it.
     Use-OADUCDomainConfiguration -Directory $Directory -Force
-    $state = $script:OADUCConfigurationState
+    $state = Get-OADUCConfigurationState -Directory $Directory
     if ($state.Problem) { throw "The configuration of the domain $($state.Path) cannot be read, nothing is written: $($state.Problem)" }
     $known = @{}
     foreach ($key in $state.Override.Keys) { if ($key -ne 'AddOns') { $known[$key] = $state.Override[$key] } }

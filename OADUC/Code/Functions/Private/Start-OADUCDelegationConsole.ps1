@@ -72,7 +72,7 @@ function Start-OADUCDelegationConsole {
         $rbac.ReadError = $null
         if (-not $rbac.Directory) { $rbac.ReadError = $rbac.DirectoryError; return }
         try {
-            $rbac.Roles = @(Get-OADUCDelegationRoleList)
+            $rbac.Roles = @(Get-OADUCDelegationRoleList -Directory $rbac.Directory)
             $rbac.Entries = @(Read-OADUCDelegationReport -Directory $rbac.Directory)
         } catch {
             $rbac.ReadError = $_.Exception.GetBaseException().Message
@@ -224,7 +224,7 @@ function Start-OADUCDelegationConsole {
         try {
             Use-OADUCDomainConfiguration -Directory $rbac.Directory -Force -WarningAction SilentlyContinue
             $added = @(Get-OADUCMissingDelegationRolePreset -Directory $rbac.Directory)
-            if ($added.Count) { Save-OADUCDelegationRoleList -Directory $rbac.Directory -Role (@(Get-OADUCDelegationRoleList) + $added) }
+            if ($added.Count) { Save-OADUCDelegationRoleList -Directory $rbac.Directory -Role (@(Get-OADUCDelegationRoleList -Directory $rbac.Directory) + $added) }
         } catch {
             Write-OADUCLogEntry -Level Error -Source 'Delegation' -Message 'The predefined roles are not added.' -ErrorRecord $_
             Show-RbacStatus -Text (Get-OADUCText 'The predefined roles are not added: {0}' $_.Exception.GetBaseException().Message) -Problem
@@ -241,7 +241,7 @@ function Start-OADUCDelegationConsole {
             -Message (Get-OADUCText "Delete the role '{0}' of the domain? The containers it was given on keep their entries." $Role.Name) -OnAccept {
                 param($Answer, $Context)
                 Use-OADUCDomainConfiguration -Directory $rbac.Directory -Force -WarningAction SilentlyContinue
-                Save-OADUCDelegationRoleList -Directory $rbac.Directory -Role @(Get-OADUCDelegationRoleList | Where-Object { $_.Name -ne $Context.Name })
+                Save-OADUCDelegationRoleList -Directory $rbac.Directory -Role @(Get-OADUCDelegationRoleList -Directory $rbac.Directory | Where-Object { $_.Name -ne $Context.Name })
                 Update-RbacAll -Text (Get-OADUCText '{0} deleted.' $Context.Name)
             }
         $rbac.ActionWindow = $action

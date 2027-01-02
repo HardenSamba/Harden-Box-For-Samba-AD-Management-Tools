@@ -79,8 +79,8 @@ function Set-OADUCDelegationRole {
         try {
             # The roles as the domain has them now: another console may have changed them.
             Use-OADUCDomainConfiguration -Directory $Directory -Force
-            $roles = @(Get-OADUCDelegationRoleList)
-            $role = Get-OADUCDelegationRoleByName -Name $Name
+            $roles = @(Get-OADUCDelegationRoleList -Directory $Directory)
+            $role = Get-OADUCDelegationRoleByName -Name $Name -Directory $Directory
             $changed = [OADUCDelegationRole]@{ Name = $role.Name; Description = $role.Description; Tasks = $role.Tasks; Permissions = $role.Permissions }
             if ($PSBoundParameters.ContainsKey('NewName')) {
                 $changed.Name = $NewName.Trim()
@@ -94,7 +94,7 @@ function Set-OADUCDelegationRole {
             if ($problems.Count) { throw ($problems -join ' ') }
             if ($PSCmdlet.ShouldProcess($Directory.GetConfigurationTarget(), "Change the role '$($role.Name)'")) {
                 Save-OADUCDelegationRoleList -Directory $Directory -Role @(foreach ($each in $roles) { if ($each.Name -eq $role.Name) { $changed } else { $each } })
-                if ($PassThru) { Get-OADUCDelegationRoleByName -Name $changed.Name }
+                if ($PassThru) { Get-OADUCDelegationRoleByName -Name $changed.Name -Directory $Directory }
             }
         } catch {
             $PSCmdlet.WriteError([System.Management.Automation.ErrorRecord]::new([System.InvalidOperationException]::new($_.Exception.GetBaseException().Message, $_.Exception), 'OADUCSetDelegationRole', 'WriteError', $Name))

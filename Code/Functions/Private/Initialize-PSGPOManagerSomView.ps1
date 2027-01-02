@@ -35,7 +35,7 @@ function Initialize-PSGPOManagerSomView {
         }
         $yesNo = { param($Value) if ($Value) { Get-PSGPOText 'Yes' } else { Get-PSGPOText 'No' } }
         # What the account does not manage: greyed, or not shown (View.ShowUnmanaged).
-        $shown = $som.CanLink -or $site -or (Test-PSGPOUnmanagedShown)
+        $shown = $som.CanLink -or $site -or (Test-PSGPOUnmanagedShown -Directory $Directory)
         $notShown = Get-PSGPOText 'Not shown: this account has no delegation here.'
 
         $rows = @(if ($shown) {

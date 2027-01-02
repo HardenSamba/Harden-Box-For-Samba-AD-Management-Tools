@@ -66,7 +66,7 @@ function Test-PSGPOBackupAllowed {
     [OutputType([bool])]
     param([AllowNull()] [GPOToolsDirectory]$Directory)
 
-    if (-not "$((Get-PSGPOConfigurationData).Backup.Path)".Trim()) { return $true }
+    if (-not "$((Get-PSGPOConfigurationData -Directory $Directory).Backup.Path)".Trim()) { return $true }
     if (-not $Directory -or -not $Directory.AuditTier) { return $true }
     $Directory.AuditTier -eq 'Tier0'
 }

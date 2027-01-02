@@ -71,7 +71,7 @@ function Get-PSGPODrift {
             $Directory = Get-PSGPODirectory @read -ErrorAction Stop
         }
         Use-PSGPODomainConfiguration -Directory $Directory
-        if (-not $Label) { $Label = Get-PSGPOApprovedLabel }
+        if (-not $Label) { $Label = Get-PSGPOApprovedLabel -Directory $Directory }
         $names = [System.Collections.Generic.List[string]]::new()
     }
     process {

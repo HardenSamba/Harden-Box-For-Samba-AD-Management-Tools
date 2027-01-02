@@ -4565,6 +4565,35 @@ InModuleScope -ModuleName HMAD {
             $State.Ticks | Should -BeGreaterThan 20 -Because 'the window answers meanwhile'
         }
 
+        It 'Gives the worker the configuration of the domain it works on, not the one in use in the window' {
+            $State = @{ Result = $null; Failed = $null; Ticks = 0; Window = $null }
+            $Saved = Get-PSGPOConfigurationState
+            $First = [GPOToolsLdapDirectory]::new('contoso.com', 'DC=contoso,DC=com', 'dc1.contoso.com', 'Samba AD')
+            $Second = [GPOToolsLdapDirectory]::new('fabrikam.com', 'DC=fabrikam,DC=com', 'dc1.fabrikam.com', 'Samba AD')
+            try {
+                foreach ($Each in $First, $Second) {
+                    Set-PSGPOConfigurationState -Directory $Each -State @{ Directory = $null; Path = 'x'; Exists = $true; Override = @{ Audit = @{ Path = "/srv/$($Each.DomainName)" } }; Unknown = @{}; Problem = $null }
+                }
+                # The page of the second domain is the one shown.
+                Use-PSGPODomainConfiguration -Directory $Second
+                Invoke-TestOperationWindow -State $State -Start {
+                    Start-PSGPOWindowOperation -Worker $Worker -ArgumentList $First, $Second -ScriptBlock {
+                        param($One, $Two)
+                        Get-PSGPOAuditPath -Directory $One
+                        Get-PSGPOAuditPath -Directory $Two
+                        Get-PSGPOAuditPath
+                        # A clone: what the worker changes is not changed in the window.
+                        (Get-PSGPOConfigurationState -Directory $One).Problem = 'Changed by the worker'
+                    } -Done { param($Result) $State.Result = $Result; $State.Window.Close() } -Failed { param($ErrorRecord) $State.Failed = $ErrorRecord; $State.Window.Close() }
+                }
+                (Get-PSGPOConfigurationState -Directory $First).Problem | Should -BeNullOrEmpty
+            } finally {
+                Set-PSGPOConfigurationState -State $Saved
+            }
+            $State.Failed | Should -BeNullOrEmpty
+            $State.Result | Should -Be @('/srv/contoso.com', '/srv/fabrikam.com', '/srv/contoso.com')
+        }
+
         It 'Gives the error of the operation' {
             $State = @{ Result = $null; Failed = $null; Ticks = 0; Window = $null }
             Invoke-TestOperationWindow -State $State -Start {

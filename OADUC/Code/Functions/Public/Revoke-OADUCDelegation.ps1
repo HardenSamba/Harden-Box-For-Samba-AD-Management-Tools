@@ -77,7 +77,7 @@ function Revoke-OADUCDelegation {
             $item = Resolve-OADUCDelegationContainer -Directory $Directory -Identity $Identity
             if ($Role.Count -and (Get-OADUCDelegationTarget -DistinguishedName $item.DistinguishedName) -ne 'Directory') { throw "The roles of the domain are delegated on its containers, not on $($item.Name): give its tasks (-Task)." }
             foreach ($name in $Task) { Assert-OADUCDelegationTaskTarget -Task $name -Item $item }
-            foreach ($definition in @(foreach ($each in $Role) { Get-OADUCDelegationRoleByName -Name $each })) {
+            foreach ($definition in @(foreach ($each in $Role) { Get-OADUCDelegationRoleByName -Name $each -Directory $Directory })) {
                 if (-not $Principal) { throw "The role $($definition.Name) is delegated to accounts: give -Principal." }
                 foreach ($account in $Principal) {
                     $sid = Resolve-OADUCPrincipalSid -Directory $Directory -Principal $account

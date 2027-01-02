@@ -82,7 +82,7 @@ function Backup-PSGPO {
         $Path = (Resolve-Path -LiteralPath $Path).ProviderPath
         $names = [System.Collections.Generic.List[string]]::new()
         $labels = @($Label)
-        if ($Approve) { $labels += Get-PSGPOApprovedLabel }
+        if ($Approve) { $labels += Get-PSGPOApprovedLabel -Directory $Directory }
         $labels = ConvertTo-PSGPOBackupLabel -Label $labels
     }
     process {

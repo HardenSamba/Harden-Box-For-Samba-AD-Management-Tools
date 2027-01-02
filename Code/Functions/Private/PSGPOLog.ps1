@@ -98,13 +98,15 @@ function Write-PSGPOSystemLog {
     param(
         [Parameter(Mandatory)] [ValidateSet('Error', 'Warning', 'Information')] [string]$Level,
         [Parameter(Mandatory)] [int]$EventId,
-        [Parameter(Mandatory)] [string]$Message
+        [Parameter(Mandatory)] [string]$Message,
+        # Of the change told, whose domain says if it goes there; else the configuration in use.
+        [AllowNull()] [GPOToolsDirectory]$Directory
     )
 
     # The tests (CI/Invoke-Tests.ps1) write nothing there.
     if ($script:PSGPOLogState.InSystemLog -or $env:PSGPOTOOLS_SKIP_SYSTEM_LOG) { return }
     try {
-        if ((Get-PSGPOConfigurationData).Log.SystemLog -eq $false) { return }
+        if ((Get-PSGPOConfigurationData -Directory $Directory).Log.SystemLog -eq $false) { return }
     } catch { return }
     $script:PSGPOLogState.InSystemLog = $true
     try {

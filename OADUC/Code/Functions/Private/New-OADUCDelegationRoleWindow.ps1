@@ -220,7 +220,7 @@ function Invoke-OADUCDelegationRoleOk {
     $tasks = [string[]]@($State.Tasks.Keys | Where-Object { $State.Tasks[$_].IsChecked })
     # The roles as the domain has them now: another console may have changed them.
     Use-OADUCDomainConfiguration -Directory $State.Directory -Force -WarningAction SilentlyContinue
-    $roles = @(Get-OADUCDelegationRoleList)
+    $roles = @(Get-OADUCDelegationRoleList -Directory $State.Directory)
     $others = @($roles | Where-Object { -not [string]::Equals($_.Name, $State.Original, [System.StringComparison]::OrdinalIgnoreCase) })
     $problem = if (-not $name) { Get-OADUCText 'Type the name of the role.' }
     elseif (@($others | Where-Object { [string]::Equals($_.Name, $name, [System.StringComparison]::OrdinalIgnoreCase) }).Count) { Get-OADUCText "The role '{0}' is already defined." $name }
