@@ -42,6 +42,34 @@ InModuleScope -ModuleName HMAD {
         Mock Get-PSGPOAdmxStartSource { @{ Path = (Join-Path $PSScriptRoot 'NoAdmx'); UICulture = 'en-US'; CentralStore = @(); StoreProblem = $null } }
         function Get-TestConfigurationInUse { param([string]$Side) & "Get-${Side}ConfigurationData" | ForEach-Object { $_.Audit.Path } }
         function New-TestConsoleDirectory { param([string]$Side, [string]$DomainName = 'corp.contoso.com') if ($Side -eq 'PSGPO') { New-TestGpoDirectory -DomainName $DomainName } else { New-TestMemoryDirectory -DomainName $DomainName } }
+        # A key as the keyboard sends it: to the control that has the focus, else to the window.
+        function Send-TestKey {
+            param($Window, [Avalonia.Input.Key]$Key)
+            $Target = $Window.FocusManager.GetFocusedElement()
+            if (-not $Target) { $Target = $Window }
+            $e = [Avalonia.Input.KeyEventArgs]::new()
+            $e.RoutedEvent = [Avalonia.Input.InputElement]::KeyDownEvent
+            $e.Key = $Key
+            $Target.RaiseEvent($e)
+        }
+        # What the bar runs waits for Complete-TestOperation, as a domain controller that is slow.
+        function Enable-TestHold {
+            $script:TestHeld = $null
+            Set-TestCommand -Name 'Start-HMADConnectionOperation' -Body {
+                param([hashtable]$Bar, [scriptblock]$ScriptBlock, [object[]]$ArgumentList = @(), [scriptblock]$Done, [scriptblock]$Failed)
+                $Bar.Operation++
+                $script:TestHeld = @{ Bar = $Bar; Number = $Bar.Operation; Done = $Done; Failed = $Failed; ScriptBlock = $ScriptBlock; ArgumentList = $ArgumentList }
+            }
+        }
+        function Complete-TestOperation {
+            param([string]$Problem)
+            $Held = $script:TestHeld
+            $script:TestHeld = $null
+            if ($Held.Number -ne $Held.Bar.Operation) { return }
+            if ($Problem) { & $Held.Failed ([System.Management.Automation.ErrorRecord]::new([System.Exception]::new($Problem), 'Test', 'NotSpecified', $null)) $Held; return }
+            $Arguments = @($Held.ArgumentList)
+            & $Held.Done @(& $Held.ScriptBlock @Arguments) $Held
+        }
     }
     Describe 'Another domain in place of the one shown: <Console>' -ForEach $Consoles -Skip:$AvaloniaMissing {
         BeforeEach { Set-TestDirectoryCommand }
@@ -306,6 +334,86 @@ InModuleScope -ModuleName HMAD {
                 & $Key 'Escape'
                 $Bar.Ui.connectionPanel.IsVisible | Should -BeFalse
                 $Bar.Timer | Should -BeNullOrEmpty
+            }
+        }
+
+        It 'Keeps the keys while it connects and after: Enter tries again what failed, Escape leaves what waits' {
+            Enable-TestHold
+            Start-OADUCUsersWindow -Directory (New-TestMemoryDirectory) -OnShown {
+                param($Ui)
+                $Bar = Get-HMADConnectionBar -Window $Ui.Window
+                Invoke-Click $Bar.Ui.connectionChangeButton
+                Complete-TestOperation
+                $Bar.Ui.connectionDomainTextBox.Text = 'corp.fabrikam.com'
+                Send-TestKey $Ui.Window Enter
+                Invoke-UiLoop -TimeoutMilliseconds 100
+                $Bar.Connecting | Should -BeTrue
+                Send-TestKey $Ui.Window Enter
+                $Bar.Connecting | Should -BeTrue -Because 'Enter still held does not cancel'
+                Complete-TestOperation -Problem 'No answer.'
+                Invoke-UiLoop -TimeoutMilliseconds 100
+                $Bar.Ui.connectionMessageTextBlock.Text | Should -Be 'No answer.'
+                Send-TestKey $Ui.Window Enter
+                $Bar.Connecting | Should -BeTrue -Because 'Enter tries again'
+                Invoke-UiLoop -TimeoutMilliseconds 100
+                Send-TestKey $Ui.Window Escape
+                $Bar.Ui.connectionPanel.IsVisible | Should -BeFalse
+                $Bar.Connecting | Should -BeFalse
+                [object]::ReferenceEquals($Ui.Window.FocusManager.GetFocusedElement(), $Bar.Ui.connectionChangeButton) | Should -BeTrue
+            }
+        }
+
+        It 'Keeps the automatic domain controller chosen while the list is read, after one given by its name' {
+            Enable-TestHold
+            Start-OADUCUsersWindow -DirectoryError 'No answer.' -DomainParameters @{ Server = 'dc1.corp.contoso.com'; DomainName = 'corp.contoso.com' } -OnShown {
+                param($Ui)
+                $Bar = Get-HMADConnectionBar -Window $Ui.Window
+                Invoke-Click $Bar.Ui.connectionChangeButton
+                $Bar.Ui.connectionServerTextBox.Text | Should -Be 'dc1.corp.contoso.com'
+                $Bar.Ui.connectionServerComboBox.SelectedIndex = 0
+                Complete-TestOperation
+                @($Bar.Servers).Count | Should -Be 2
+                $Bar.Ui.connectionServerComboBox.SelectedIndex | Should -Be 0
+                Invoke-Click $Bar.Ui.connectionConnectButton
+                $Bar.Asked.Server | Should -BeNullOrEmpty
+            }
+        }
+
+        It 'Forgets the name typed when <Choice> is chosen after it, also for another domain' -ForEach @(
+            @{ Choice = 'the automatic domain controller'; Index = 0 }
+            @{ Choice = 'one of the list'; Index = 2 }
+        ) {
+            Start-OADUCUsersWindow -Directory (New-TestMemoryDirectory) -OnShown {
+                param($Ui)
+                $Bar = Get-HMADConnectionBar -Window $Ui.Window
+                Invoke-Click $Bar.Ui.connectionChangeButton
+                Invoke-UiLoop -Until { @($Bar.Servers).Count }
+                $Bar.Ui.connectionServerComboBox.SelectedIndex = 3
+                $Bar.Ui.connectionServerTextBox.Text = 'dc7'
+                $Bar.Ui.connectionServerComboBox.SelectedIndex = $Index
+                $Bar.Ui.connectionDomainTextBox.Text = 'corp.fabrikam.com'
+                Invoke-UiLoop -Until { @($Bar.Servers) -contains 'dc2.corp.fabrikam.com' }
+                $Bar.Ui.connectionServerComboBox.SelectedIndex | Should -Be 0
+                Invoke-Click $Bar.Ui.connectionConnectButton
+                Invoke-UiLoop -Until { -not $Bar.Connecting }
+                $console.Directory.Server | Should -Be 'dc1.corp.fabrikam.com'
+            }
+        }
+
+        It 'Names its fields for a screen reader, and says the whole domain controller chosen' {
+            Start-OADUCUsersWindow -Directory (New-TestMemoryDirectory) -DomainParameters @{ Server = 'dc1.corp.contoso.com'; DomainName = 'corp.contoso.com' } -OnShown {
+                param($Ui)
+                $Bar = Get-HMADConnectionBar -Window $Ui.Window
+                Invoke-Click $Bar.Ui.connectionChangeButton
+                Invoke-UiLoop -Until { @($Bar.Servers).Count }
+                $Names = foreach ($Name in 'connectionDomainTextBox', 'connectionServerComboBox', 'connectionServerTextBox') {
+                    [Avalonia.Automation.Peers.ControlAutomationPeer]::CreatePeerForElement($Bar.Ui[$Name]).GetName()
+                }
+                $Names | Should -Be @('Domain', 'Domain controller', 'Its name')
+                # Its role is cut in the closed list.
+                [Avalonia.Controls.ToolTip]::GetTip($Bar.Ui.connectionServerComboBox) | Should -Be 'dc1.corp.contoso.com (PDC emulator, current)'
+                $Bar.Ui.connectionServerComboBox.SelectedIndex = 0
+                [Avalonia.Controls.ToolTip]::GetTip($Bar.Ui.connectionServerComboBox) | Should -Be 'PDC emulator (automatic)'
             }
         }
 
