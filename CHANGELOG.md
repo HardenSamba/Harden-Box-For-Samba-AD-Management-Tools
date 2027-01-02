@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-Update every console of the domain first, then run `Move-HMADConfiguration` once: an older console does not read the configuration in the folder `HMAD` ([update](https://hardensamba.github.io/Harden-Box-For-Samba-AD-Management-Tools/en/getting-started/installation/#update-from-older)). Until it is run, the former files are read and nothing changes.
+Update every console of the domain first, then run `Move-HMADConfiguration` once: an older console does not read the configuration in the folder `HMAD` ([update](https://hardensamba.github.io/Harden-Box-For-Samba-AD-Management-Tools/en/getting-started/installation/#update-from-older)). Until then the former files are read, but any setting saved by this version goes to the new files, which an older console does not read: change no setting before every console is updated. A console of the preview 4 does not use a `Forms.json` with `tab` or `tabs`, and says it is not valid.
 
 ### Added
 
