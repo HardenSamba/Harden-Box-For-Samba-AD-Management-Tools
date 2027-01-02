@@ -141,7 +141,8 @@ ancienne ne lit pas les nouveaux fichiers. Sans les anciens, elle a les valeurs 
 circuit d'approbation, pas de journal d'audit central. Donc, dans cet ordre :
 
 1. **Mettez d'abord à jour toutes les consoles** : chaque ordinateur, chaque tâche planifiée. D'ici là,
-   ne modifiez pas la configuration du domaine avec HMAD.
+   ne modifiez pas la configuration du domaine avec HMAD, et n'importez pas de `Forms.json` avec des
+   [onglets](../features/forms.md#tabs).
 2. **Déplacez les fichiers**, en administrateur du domaine :
 
     ```powershell

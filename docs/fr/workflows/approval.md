@@ -39,7 +39,7 @@ Les paramètres du domaine affichent **Défini pour le domaine**, les autres **P
 
 ![Workflow.Creators avec les groupes des créateurs](../assets/screenshots/28-settings-workflow-creators.fr.png)
 
-![Workflow.Enabled à True dans la fenêtre Settings](../assets/screenshots/27-settings-workflow-enabled.fr.png)
+![Workflow.Enabled à True dans la fenêtre Paramètres](../assets/screenshots/27-settings-workflow-enabled.fr.png)
 
 Le fichier de configuration contient alors :
 
@@ -86,11 +86,11 @@ et les détails du domaine disent que ses GPO attendent une approbation :
 
 ![La console d'un technicien Tier 1](../assets/screenshots/14-tier1-view.fr.png)
 
-Il crée la GPO comme d'habitude (**Create a GPO in this domain, and Link it here...**) ; le
+Il crée la GPO comme d'habitude (**Créer un objet GPO dans ce domaine, et le lier ici...**) ; le
 formulaire dit qu'elle attendra, et ne propose **pas de groupes de filtrage** : une GPO filtrée sur
 un groupe s'appliquerait à ses membres avant son approbation. Ils sont posés à l'approbation.
 
-![Le formulaire New GPO d'un créateur](../assets/screenshots/15-tier1-new-gpo.fr.png)
+![Le formulaire d'une nouvelle GPO, pour un créateur](../assets/screenshots/15-tier1-new-gpo.fr.png)
 
 Ce que le domaine lui donne, et ce que la console ajoute :
 
@@ -98,17 +98,17 @@ Ce que le domaine lui donne, et ce que la console ajoute :
 |---|---|---|
 | Propriétaire | le créateur | le créateur |
 | Le créateur | contrôle total (CREATOR OWNER de la classe) | contrôle total |
-| Ses groupes de créateurs | Edit settings (`0x200B7`) | modifier, sans supprimer (`0x1201FF`) |
+| Ses groupes de créateurs | Modifier les paramètres (`0x200B7`) | modifier, sans supprimer (`0x1201FF`) |
 | Authenticated Users | lecture, **sans « Appliquer la stratégie de groupe »** | lecture |
 
 **Elle ne s'applique à personne**, même liée, tant qu'elle n'est pas approuvée. Dans l'arbre, elle
-affiche *(waiting for approval)* ; ses détails disent qui l'a créée.
+affiche *(en attente d'approbation)* ; ses détails disent qui l'a créée.
 
 Son créateur en est propriétaire tant qu'elle attend, et le propriétaire d'un objet peut toujours
 en changer les droits : avec un autre outil que la console (`ldbmodify`, ADSI), le créateur
 pourrait redonner « Appliquer la stratégie de groupe » à quelqu'un. La console le dit alors, en
-rouge : *(waiting for approval, but it applies)* dans l'arbre, à qui elle s'applique dans ses
-détails et dans le formulaire d'approbation. L'approbation reconstruit ses droits quels qu'ils
+rouge : *(en attente d'approbation, mais il s'applique)* dans l'arbre, à qui elle s'applique dans
+ses détails et dans le formulaire d'approbation. L'approbation reconstruit ses droits quels qu'ils
 soient (ci-dessous). Pour qu'un créateur ne puisse pas faire appliquer une GPO en la liant, ne lui
 donnez pas le droit de lier des GPO (`gPLink`) là où elles ne doivent pas s'appliquer.
 
@@ -132,7 +132,7 @@ toutes ; un créateur seulement les siennes, celles qu'il modifie, pas celles de
 
     ![Les GPO en attente d'approbation, de Tier 1 et de Tier 2](../assets/screenshots/64-pending-gpos-active-directory.fr.png)
 
-Clic droit sur la GPO > **Approve...** :
+Clic droit sur la GPO > **Approuver...** :
 
 === "hardenbox.labo (Samba AD)"
 
@@ -142,13 +142,13 @@ Clic droit sur la GPO > **Approve...** :
 
     ![Approuver une GPO, avec ses groupes de filtrage](../assets/screenshots/17-approve-gpo-active-directory.fr.png)
 
-- **The creators** : *la lire seulement* (ils ne peuvent plus la modifier), ou *continuer à modifier
-  ses paramètres* (chaque modification la fait alors s'écarter de sa version approuvée) ;
-- **Create the security filtering groups** : l'approbateur crée `APPLY_<GPO>` et `DENY_<GPO>`,
-  comme le formulaire New GPO (préfixes, étendue et conteneur de la configuration) ; la GPO
+- **Les créateurs** : *la lire seulement* (ils ne peuvent plus la modifier), ou *modifier ses
+  paramètres* (chaque changement la fait alors s'écarter de sa version approuvée) ;
+- **Créer les groupes de filtrage de sécurité** : l'approbateur crée `APPLY_<GPO>` et `DENY_<GPO>`,
+  comme le formulaire d'une nouvelle GPO (préfixes, étendue et conteneur de la configuration) ; la GPO
   s'applique au premier et est refusée au second. S'ils ne peuvent pas être créés, la GPO **n'est
   pas approuvée** et reste en attente ;
-- ou **Applies to** / **Denied to** : des groupes du domaine (Authenticated Users pour l'appliquer à
+- ou **S'applique à** / **Refusée à** : des groupes du domaine (Authenticated Users pour l'appliquer à
   tous). Quand les groupes `APPLY_<GPO>` et `DENY_<GPO>` existent déjà, ils sont proposés.
 - **Les paramètres que la console n'interprète pas**, quand la GPO en a (une extension côté client
   dont elle ne lit pas les paramètres, un fichier de la GPO qu'aucun lecteur ne lit) : listés, et la
@@ -193,8 +193,8 @@ L'approbation :
    (`RemovedPermissions`, et un avertissement) et le commentaire de la sauvegarde approuvée les
    listent, en SDDL, pour que l'approbateur cherche qui les a ajoutées. Sous Windows, chaque
    fichier du dossier perd ses ACE explicites et hérite seulement du dossier ;
-3. donne aux groupes de créateurs du créateur *Edit settings* (EditSettings), ou rien de plus que
-   la lecture de tous (ReadOnly) ;
+3. donne aux groupes de créateurs du créateur *Modifier les paramètres* (EditSettings), ou rien de plus
+   que la lecture de tous (ReadOnly) ;
 4. pose qui applique la GPO et à qui elle est refusée (une ACE de refus de « Appliquer la stratégie
    de groupe », en tête de la DACL), Authenticated Users gardant la lecture ;
 5. la sauvegarde avec l'étiquette approuvée, son commentaire disant qui l'a approuvée, qui l'a
@@ -220,7 +220,7 @@ Dans le labo, l'approbation de `T1 - Servers - Proxy` avec ses groupes a donné 
 | Propriétaire | Domain Admins (la GPO, `CN=Machine`, `CN=User`, le dossier SYSVOL et chaque fichier) |
 | `DENY_T1 - Servers - Proxy` | « Appliquer la stratégie de groupe » refusé (première ACE) |
 | `APPLY_T1 - Servers - Proxy` | lecture et « Appliquer la stratégie de groupe » ; lecture et exécution sur SYSVOL |
-| `GPO-Tier1-Admins` | Edit settings (EditSettings) |
+| `GPO-Tier1-Admins` | Modifier les paramètres (EditSettings) |
 | Authenticated Users | lecture seule |
 | Les deux groupes | dans `OU=Groups,OU=Tier 1`, propriété de Domain Admins |
 
@@ -243,7 +243,7 @@ Testé dans le labo avec le compte `tiers1`, hors de la console (`smbclient`, LD
 | supprimer la GPO | refusé | refusé (*insufficient access rights*) |
 
 Avec EditSettings, chaque modification fait **s'écarter la GPO de sa version approuvée** : l'onglet
-History l'affiche en orange, `Get-PSGPODrift` la liste, et un Tier 0 l'approuve de nouveau, ou
+Historique l'affiche en orange, `Get-PSGPODrift` la liste, et un Tier 0 l'approuve de nouveau, ou
 restaure la version approuvée.
 
 ## Limites

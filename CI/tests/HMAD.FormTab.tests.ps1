@@ -271,6 +271,74 @@ InModuleScope -ModuleName HMAD {
         }
     }
 
+    Describe 'The texts of the windows in French, longer than in English' -Skip:$AvaloniaMissing {
+        BeforeAll {
+            # The width a text takes, as a control writes it.
+            function Get-TestTextWidth {
+                param([string]$Text, $As)
+                $Block = [Avalonia.Controls.TextBlock]::new()
+                $Block.Text = $Text
+                $Block.FontFamily = $As.FontFamily
+                $Block.FontSize = $As.FontSize
+                $Block.Measure([Avalonia.Size]::new([double]::PositiveInfinity, [double]::PositiveInfinity))
+                $Block.DesiredSize.Width
+            }
+        }
+
+        BeforeEach {
+            $null = Set-OADUCLanguage -Language 'fr-FR'
+            $null = Set-PSGPOLanguage -Language 'fr-FR'
+        }
+
+        AfterEach {
+            Close-TestWindow
+            $null = Set-OADUCLanguage -Language 'en-US'
+            $null = Set-PSGPOLanguage -Language 'en-US'
+        }
+
+        It 'Shows the whole text of the buttons of Group Policy Management' {
+            $Source = ConvertTo-PSGPOLocalizedXaml -Xaml (Get-PSGPOManagerWindowXaml)
+            $Window = [Avalonia.Markup.Xaml.AvaloniaRuntimeXamlLoader]::Parse($Source)
+            $Buttons = @([Avalonia.LogicalTree.LogicalExtensions]::GetLogicalDescendants($Window) | Where-Object { $_ -is [Avalonia.Controls.Button] -and -not [double]::IsNaN($_.Width) })
+            $Buttons.Count | Should -BeGreaterThan 20
+            # Out of their panels, which are not shown: as wide as what they hold.
+            $Row = [Avalonia.Controls.StackPanel]::new()
+            $Row.HorizontalAlignment = [Avalonia.Layout.HorizontalAlignment]::Left
+            $Shown = [Avalonia.Controls.Window]::new()
+            $Shown.Content = $Row
+            $script:Shown.Add($Shown)
+            $Shown.Show()
+            $Cut = foreach ($Button in $Buttons) {
+                $Width = $Button.Width
+                $null = $Button.Parent.Children.Remove($Button)
+                $Button.Width = [double]::NaN
+                $Row.Children.Add($Button)
+                $Row.UpdateLayout()
+                # Some pixels over the padding of the button are still seen.
+                if ($Button.Bounds.Width -gt $Width + 4) { "$($Button.Name): $($Button.Bounds.Width), not $Width" }
+                $Row.Children.Clear()
+            }
+            $Cut | Should -BeNullOrEmpty
+        }
+
+        It 'Shows the whole text of each choice of a zone: <_>' -ForEach 'New', 'Edit' {
+            $Directory = New-TestDirectory
+            $Zone = if ($_ -eq 'Edit') { @{ Zone = @($Directory.GetDnsZones() | Where-Object Name -EQ 'corp.contoso.com')[0]; OnStorage = {} } } else { @{} }
+            $Window = New-OADUCDnsZoneWindow -Directory $Directory @Zone
+            $script:Shown.Add($Window)
+            $Window.Show()
+            Invoke-UiLoop -TimeoutMilliseconds 50
+            $Cut = foreach ($Box in $Window.Tag.Ui.zoneUpdateComboBox, $Window.Tag.Ui.zonePartitionComboBox) {
+                if (-not $Box.IsEffectivelyVisible) { continue }
+                # What the box writes its choice in: without its padding and its arrow.
+                $Width = @([Avalonia.VisualTree.VisualExtensions]::GetVisualDescendants($Box) | Where-Object Name -EQ 'ContentPresenter')[0].Bounds.Width
+                $Width | Should -BeGreaterThan 100
+                foreach ($Text in (Get-HMADFormChoice -Control $Box)) { if ((Get-TestTextWidth -Text $Text -As $Box) -gt $Width) { "$($Box.Name): $Text" } }
+            }
+            $Cut | Should -BeNullOrEmpty
+        }
+    }
+
     Describe 'Show-HMADFormControl' -Skip:$AvaloniaMissing {
         AfterEach { Close-TestWindow }
 

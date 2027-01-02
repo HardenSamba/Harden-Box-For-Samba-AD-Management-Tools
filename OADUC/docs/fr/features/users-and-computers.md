@@ -216,14 +216,14 @@ relisté, l'objet sélectionné, et la liste le dit dessous ; un refus y est dit
 ### Nouveau { #nouveau }
 
 **Nouveau** ouvre la fenêtre Nouvel objet, comme les assistants d'Utilisateurs et ordinateurs
-Active Directory sur une page, pour le conteneur cliqué :
+Active Directory mais en une seule fenêtre, pour le conteneur cliqué :
 
 - **un utilisateur** : son prénom et son nom ; son nom complet, son nom d'ouverture de session et
-  son nom antérieur à Windows 2000 en découlent tant qu'ils ne sont pas tapés. Son mot de passe est
-  tapé deux fois, ou **généré** : au moins aussi long que la stratégie de mot de passe du domaine
-  le demande, sans les noms du compte, **Copier** et **Afficher le mot de passe** pour le garder.
-  Le compte est activé quand il a un mot de passe ; *L'utilisateur doit changer le mot de passe à
-  la prochaine ouverture de session*, *Le mot de passe n'expire jamais*, *Le compte est
+  son nom antérieur à Windows 2000 en découlent tant qu'ils ne sont pas tapés. Sur l'onglet **Compte**,
+  son mot de passe est tapé deux fois, ou **généré** : au moins aussi long que la stratégie de mot de
+  passe du domaine le demande, sans les noms du compte, **Copier** et **Afficher le mot de passe** pour
+  le garder. Le compte est activé quand il a un mot de passe ; en dessous, *L'utilisateur doit changer le
+  mot de passe à la prochaine ouverture de session*, *Le mot de passe n'expire jamais*, *Le compte est
   désactivé*.
 - **un groupe** : son nom, son nom antérieur à Windows 2000, son étendue (Domaine local, Global,
   Universel) et son type (Sécurité, Distribution).

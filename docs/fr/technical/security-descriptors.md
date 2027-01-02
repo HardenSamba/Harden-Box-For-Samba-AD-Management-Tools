@@ -57,8 +57,8 @@ objet comprises ; Samba 4.16 et avant, les ACE d'autorisation. HMAD lit la versi
 
 | Fonction | Fait |
 |---|---|
-| `ConvertTo-PSGPOPendingDescriptor` | retire « Appliquer la stratégie de groupe » de chaque ACE (une ACE qui donne d'autres droits les garde), donne aux groupes de créateurs *Edit settings* (`RP WP CC DC LC LO RC`, `0x200B7`) |
-| `ConvertTo-PSGPOApprovedDescriptor` | pose le propriétaire, retire les ACE explicites du créateur et des créateurs (les héritées suivent leur parent), et sur la GPO : *Edit settings* pour les créateurs (EditSettings), le filtrage de sécurité choisi |
+| `ConvertTo-PSGPOPendingDescriptor` | retire « Appliquer la stratégie de groupe » de chaque ACE (une ACE qui donne d'autres droits les garde), donne aux groupes de créateurs *Modifier les paramètres* (`RP WP CC DC LC LO RC`, `0x200B7`) |
+| `ConvertTo-PSGPOApprovedDescriptor` | pose le propriétaire, retire les ACE explicites du créateur et des créateurs (les héritées suivent leur parent), et sur la GPO : *Modifier les paramètres* pour les créateurs (EditSettings), le filtrage de sécurité choisi |
 | `Get-PSGPOExplicitDescriptor` | écarte les ACE héritées avant une écriture : l'annuaire les recalcule depuis le parent |
 
 Le propriétaire compte : un propriétaire peut toujours lire et changer la DACL (`READ_CONTROL`,

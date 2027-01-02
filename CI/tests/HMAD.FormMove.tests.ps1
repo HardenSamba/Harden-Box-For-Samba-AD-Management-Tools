@@ -364,6 +364,72 @@ InModuleScope -ModuleName HMAD {
             Get-TestField $Zone 'Aging' | Should -Be @('aging', 'noRefreshInterval', 'refreshInterval')
         }
 
+        It 'Hides the tab of a control the window hides itself: <Form>, <Field>' -ForEach @(
+            @{ Form = 'DnsRecord'; Field = 'createPointer' }, @{ Form = 'DhcpScope'; Field = 'active' }
+        ) {
+            if ($Form -eq 'DhcpScope') { Mock Get-OADUCDhcpServerBehavior { 'Kea' } }
+            $State = Show-TestForm -Form $Form -Fields "{ `"field`": `"$Field`", `"tab`": `"Options`" }"
+            if ($Form -eq 'DnsRecord') {
+                $Type = { param($Name) $State.Ui.recordTypeComboBox.SelectedIndex = (Get-HMADFormChoiceName -Field $State.Form.Fields.type).IndexOf($Name); Invoke-UiLoop -TimeoutMilliseconds 30 }
+                & $Type 'A'
+                Get-TestTab $State | Should -Be @('General', 'Options')
+                Select-TestTab $State 'Options'
+                & $Type 'MX'
+                Get-HMADFormTabName -Tab (Get-TestStrip $State).SelectedItem | Should -Be 'General'
+            }
+            Get-TestTab $State | Should -Not -Contain 'Options'
+            if ($Form -eq 'DnsRecord') { & $Type 'AAAA'; Get-TestTab $State | Should -Be @('General', 'Options') }
+        }
+
+        It 'Keeps the tab of a control the window hides to say something instead: <What>' -ForEach @(
+            @{ What = 'moved'; Fields = '{ "field": "createGroups", "tab": "Groups" }' }
+            @{ What = 'left alone on its tab'; Fields = '{ "field": "creatorRights", "tab": "Rights" }, { "field": "applyTo", "tab": "Rights" }, { "field": "denyTo", "tab": "Rights" }' }
+        ) {
+            $Source = Get-PSGPOManagerWindowXaml
+            $Window = [Avalonia.Markup.Xaml.AvaloniaRuntimeXamlLoader]::Parse($Source)
+            $Ui = Get-OADUCAvaloniaNamedControl -Root $Window -Xaml $Source
+            $Ui.approveGpoGroupsCheckBox.IsVisible = $false
+            $Ui.approveGpoGroupsTextBlock.Text = 'Its groups exist: APPLY_Baseline.'
+            $null = Initialize-HMADForm -Name 'ApproveGpo' -Directory (New-TestDirectory -Form 'ApproveGpo' -Fields $Fields) -Ui $Ui -Action Action
+            (Get-HMADFormTab -Control $Ui.approveGpoGroupsTextBlock).IsVisible | Should -BeTrue
+        }
+
+        It 'Moves the buttons of a password with it: <Form>' -ForEach @(
+            @{ Form = 'ResetPassword'; Buttons = 'resetGenerateButton', 'resetCopyButton', 'resetShowCheckBox' }, @{ Form = 'NewUser'; Buttons = 'newGenerateButton', 'newCopyButton', 'newShowCheckBox' }
+        ) {
+            $State = Show-TestForm -Form $Form -Fields '{ "field": "password", "tab": "Password" }'
+            foreach ($Name in $Buttons) { Get-HMADFormTabName -Tab (Get-HMADFormTab -Control $State.Ui[$Name]) | Should -Be 'Password' -Because $Name }
+        }
+
+        It 'Keeps the keyboard in the form once the command of <What> has answered' -ForEach @(
+            @{ What = 'the only field of the first tab, hidden'; Form = 'NewContact'; Tabs = '{ "tab": "Work" }'; Fields = '{ "attribute": "department", "tab": "Work", "visible": { "command": "$Request.sn -eq ''Park''" } }'; Box = 'newContactFirstTextBox' }
+            @{ What = 'the first field, hidden'; Form = 'NewUser'; Tabs = ''; Fields = '{ "field": "givenName", "visible": { "command": "$false" } }'; Box = 'newLastNameTextBox' }
+            @{ What = 'the first field, shown'; Form = 'NewUser'; Tabs = ''; Fields = '{ "field": "givenName", "visible": { "command": "$true" } }'; Box = 'newFirstNameTextBox' }
+            @{ What = 'the first field, not read only'; Form = 'NewUser'; Tabs = ''; Fields = '{ "field": "givenName", "readOnly": { "command": "$false" } }'; Box = 'newFirstNameTextBox' }
+            @{ What = 'the first field, before its list is read'; Form = 'NewUser'; Tabs = ''; Fields = '{ "field": "givenName", "readOnly": { "command": "$false" }, "list": { "command": "Start-Sleep -Milliseconds 300; ''Ana'', ''Zoe''" } }'; Box = 'newLastNameTextBox' }
+            @{ What = 'the first field of a window without tabs, not read only'; Form = 'DhcpExclusion'; Tabs = ''; Fields = '{ "field": "startAddress", "default": "10.0.0.10", "readOnly": { "command": "$false" } }'; Box = 'fieldFirstTextBox' }
+            @{ What = 'the first field of a window without tabs, hidden'; Form = 'DhcpExclusion'; Tabs = ''; Fields = '{ "field": "startAddress", "default": "10.0.0.10", "visible": { "command": "$false" } }'; Box = 'fieldSecondTextBox' }
+        ) {
+            $script:HMADFormInline = $false
+            $State = Show-TestForm -Form $Form -Tabs $Tabs -Fields $Fields
+            Invoke-UiLoop -TimeoutMilliseconds 100
+            $State.Ui[$Box].IsKeyboardFocusWithin | Should -BeTrue
+        }
+
+        It 'Does not leave the keyboard to a field a command <What>' -ForEach @(
+            @{ What = 'hides'; Key = 'visible'; Test = '-ne' }, @{ What = 'makes read only'; Key = 'readOnly'; Test = '-eq' }
+        ) {
+            $script:HMADFormInline = $false
+            $State = Show-TestForm -Form 'NewUser' -Fields "{ `"field`": `"sn`", `"$Key`": { `"command`": `"`$Request.givenName $Test 'Zoe'`" } }"
+            $State.Ui.newLastNameTextBox.Focus() | Should -BeTrue
+            $State.Ui.newFirstNameTextBox.Text = 'Zoe'
+            Wait-TestRule -Form $State.Form
+            $State.Ui.newLastNameTextBox.IsKeyboardFocusWithin | Should -BeFalse
+            # Nor to another one, where the end of what is typed would go: nothing has it, or the text that is only read.
+            $Focused = $State.Window.FocusManager.GetFocusedElement()
+            if ($Key -eq 'readOnly') { [object]::ReferenceEquals($Focused, $State.Form.Fields.sn.Link.ViewText) | Should -BeTrue } else { $Focused | Should -BeNullOrEmpty }
+        }
+
         It 'Gives tabs to a window of one question once a field goes to one' {
             $State = Show-TestForm -Form 'ResetPassword' -Fields '{ "field": "unlockAccount", "tab": "Options" }, { "field": "mustChangePassword", "tab": "Options", "label": "Change it" }'
             Get-TestTab $State | Should -Be @('General', 'Options')
@@ -454,6 +520,19 @@ InModuleScope -ModuleName HMAD {
             Get-TestTab $State | Should -Contain 'Organization'
             $Page = @((Get-TestStrip $State).Items | Where-Object { $_.Tag.Name -eq 'Organization' })[0].Content.Content
             $Page.Children[0].Text | Should -Be 'Direct reports'
+        }
+
+        It 'Keeps the place of a page that a field leaves and another one joins, whatever their order in the file' {
+            $Make = {
+                param($Directory)
+                $Computer = @($Directory.FindObjects('DC=corp,DC=contoso,DC=com', '', @('Computer'), $false, 500))[0]
+                New-OADUCPropertiesWindow -Sheet (New-OADUCPropertySheet -Directory $Directory -DistinguishedName $Computer.DistinguishedName) -Directory $Directory
+            }
+            $Fields = '{ "attribute": "location", "tab": "General" }', '{ "attribute": "description", "tab": "Location" }'
+            foreach ($Each in ($Fields -join ', '), ($Fields[1, 0] -join ', ')) {
+                $Names = Get-TestTab (Show-TestForm -Form 'ComputerProperties' -Fields $Each -Make $Make)
+                $Names[0..4] | Should -Be @('General', 'Operating System', 'Member Of', 'Location', 'Managed By') -Because $Each
+            }
         }
 
         It 'Moves the folder of a manager with its name' {

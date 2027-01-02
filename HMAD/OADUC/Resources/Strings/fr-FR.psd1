@@ -845,7 +845,7 @@
     'To all DNS servers running on domain controllers in this forest' = 'Vers tous les serveurs DNS exécutés sur des contrôleurs de domaine dans cette forêt'
     'To all DNS servers running on domain controllers in this domain' = 'Vers tous les serveurs DNS exécutés sur des contrôleurs de domaine dans ce domaine'
     'To all domain controllers in this domain (for Windows 2000 compatibility)' = 'Vers tous les contrôleurs de domaine dans ce domaine (pour la compatibilité Windows 2000)'
-    'Allow only secure dynamic updates (recommended for Active Directory)' = 'Autoriser uniquement les mises à jour dynamiques sécurisées (recommandé pour Active Directory)'
+    'Allow only secure dynamic updates (recommended for Active Directory)' = 'Autoriser uniquement les mises à jour sécurisées (recommandé pour Active Directory)'
     'Allow both nonsecure and secure dynamic updates' = 'Autoriser à la fois les mises à jour dynamiques sécurisées et non sécurisées'
     'Do not allow dynamic updates' = 'Ne pas autoriser les mises à jour dynamiques'
     'Type: {0}' = 'Type : {0}'

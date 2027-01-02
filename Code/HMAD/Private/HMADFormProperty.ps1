@@ -33,6 +33,7 @@ function Add-HMADFormPropertyField {
     $schema = [hashtable]::new([System.StringComparer]::OrdinalIgnoreCase)
     # What is wrong is said by Initialize-HMADForm, in the window.
     if ($added.Count) { try { foreach ($each in @(Get-HMADActiveDirectorySchema -Directory $Directory -Name ([string[]]@($added.Name)))) { $schema[$each.Name] = $each } } catch { Write-Verbose $_.Exception.Message } }
+    $left = [System.Collections.Generic.List[OADUCPropertyPage]]::new()
     foreach ($change in $layout.Fields.Values) {
         $fields = [System.Collections.Generic.List[OADUCPropertyField]]::new()
         $from = $null
@@ -60,8 +61,10 @@ function Add-HMADFormPropertyField {
             $Sheet.Pages = $pages.ToArray()
         }
         foreach ($field in $fields) { if ($from) { $null = $from.Fields.Remove($field) }; $page.Fields.Add($field) }
-        if ($from -and -not $from.Fields.Count -and -not $from.Items.Count -and -not $from.IsList) { $Sheet.Pages = [OADUCPropertyPage[]]@($Sheet.Pages | Where-Object { -not [object]::ReferenceEquals($_, $from) }) }
+        if ($from) { $left.Add($from) }
     }
+    # Once every field is where it goes: a page that one has left can receive another, and keeps its place.
+    $Sheet.Pages = [OADUCPropertyPage[]]@($Sheet.Pages | Where-Object { -not $left.Contains($_) -or $_.Fields.Count -or $_.Items.Count -or $_.IsList })
     $order = Get-HMADFormTabOrder -Form $spec -Layout $layout -Name ([string[]]@($Sheet.Pages.Name))
     $Sheet.Pages = [OADUCPropertyPage[]]@(foreach ($each in $order) { $Sheet.Pages | Where-Object { $_.Name -eq $each } })
 }

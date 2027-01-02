@@ -16,6 +16,9 @@ function Import-HMADForm {
         A console that is open uses the new forms after F5 or once it is opened again. Samba does not
         replicate SYSVOL by itself: a console connected to another domain controller uses the file when
         your replication of SYSVOL has copied it there.
+
+        A console in 1.0.0-preview4 does not use a form that has 'tab' or 'tabs', as almost all those of
+        Export-HMADForm have: update every console first.
     .PARAMETER Path
         The file.
     .PARAMETER Directory

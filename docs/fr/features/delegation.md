@@ -11,8 +11,8 @@ L'annuaire les calcule pour le compte connecté :
 | Droit | Lu dans | Donne |
 |---|---|---|
 | Lier des GPO à un domaine ou une OU | `allowedAttributesEffective` du domaine / de l'OU contient `gPLink` | l'OU n'est pas grisée ; créer et lier, lier, supprimer un lien, bloquer l'héritage |
-| Modifier une GPO | `allowedAttributesEffective` de son conteneur contient `versionNumber` | la GPO n'est pas grisée ; Edit, Apply, restaurer, supprimer |
-| Créer des GPO | `allowedChildClassesEffective` de `CN=Policies` contient `groupPolicyContainer` | New GPO |
+| Modifier une GPO | `allowedAttributesEffective` de son conteneur contient `versionNumber` | la GPO n'est pas grisée ; Modifier, Appliquer, restaurer, supprimer |
+| Créer des GPO | `allowedChildClassesEffective` de `CN=Policies` contient `groupPolicyContainer` | Nouvel objet GPO |
 | Créer des filtres WMI | `allowedChildClassesEffective` de `CN=SOM,CN=WMIPolicy,CN=System` contient `msWMI-Som` | Nouveau filtre WMI |
 | Modifier un filtre WMI | `allowedAttributesEffective` du filtre contient `msWMI-Parm2` | Modifier le filtre WMI, Supprimer le filtre WMI |
 

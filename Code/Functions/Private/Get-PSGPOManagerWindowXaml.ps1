@@ -358,7 +358,7 @@ $(Get-PSGPOWindowResourceXaml)
                                         <StackPanel Spacing='8'>
                                             <TextBlock Name='deleteLinkTextBlock' TextWrapping='Wrap' Foreground='{DynamicResource TextBrush}'/>
                                             <StackPanel Orientation='Horizontal' Spacing='8' HorizontalAlignment='Right'>
-                                                <Button Name='deleteLinkConfirmButton' Content='Delete link' Width='120'/>
+                                                <Button Name='deleteLinkConfirmButton' Content='Delete link' MinWidth='120'/>
                                                 <Button Name='deleteLinkCancelButton' Content='Cancel' Width='100'/>
                                             </StackPanel>
                                         </StackPanel>
@@ -1458,7 +1458,7 @@ $(Get-PSGPOWindowResourceXaml)
                                         <TextBlock Name='preferencesFormErrorTextBlock' Foreground='#D13438' TextWrapping='Wrap'
                                                    IsVisible='{Binding `$self.Text, Converter={x:Static StringConverters.IsNotNullOrEmpty}}'/>
                                         <StackPanel Orientation='Horizontal' Spacing='8' HorizontalAlignment='Right'>
-                                            <Button Name='preferencesSaveButton' Width='100'>
+                                            <Button Name='preferencesSaveButton' MinWidth='100'>
                                                 <StackPanel Orientation='Horizontal' Spacing='6'>
                                                     <PathIcon Data='{StaticResource Icon.save}' Width='14' Height='14'/>
                                                     <TextBlock Text='Save' VerticalAlignment='Center'/>
@@ -1544,7 +1544,7 @@ $(Get-PSGPOWindowResourceXaml)
                                         <TextBlock Name='restrictedGroupsFormErrorTextBlock' Foreground='#D13438' TextWrapping='Wrap'
                                                    IsVisible='{Binding `$self.Text, Converter={x:Static StringConverters.IsNotNullOrEmpty}}'/>
                                         <StackPanel Orientation='Horizontal' Spacing='8' HorizontalAlignment='Right'>
-                                            <Button Name='restrictedGroupsSaveButton' Width='100'>
+                                            <Button Name='restrictedGroupsSaveButton' MinWidth='100'>
                                                 <StackPanel Orientation='Horizontal' Spacing='6'>
                                                     <PathIcon Data='{StaticResource Icon.save}' Width='14' Height='14'/>
                                                     <TextBlock Text='Save' VerticalAlignment='Center'/>
@@ -1642,7 +1642,7 @@ $(Get-PSGPOWindowResourceXaml)
                                         <TextBlock Name='scriptsFormErrorTextBlock' Foreground='#D13438' TextWrapping='Wrap'
                                                    IsVisible='{Binding `$self.Text, Converter={x:Static StringConverters.IsNotNullOrEmpty}}'/>
                                         <StackPanel Orientation='Horizontal' Spacing='8' HorizontalAlignment='Right'>
-                                            <Button Name='scriptsSaveButton' Width='100'>
+                                            <Button Name='scriptsSaveButton' MinWidth='100'>
                                                 <StackPanel Orientation='Horizontal' Spacing='6'>
                                                     <PathIcon Data='{StaticResource Icon.save}' Width='14' Height='14'/>
                                                     <TextBlock Text='Save' VerticalAlignment='Center'/>

@@ -21,11 +21,11 @@ La page Gestion de stratégie de groupe, sur les deux domaines du [labo](getting
 
 === "Samba AD (Linux)"
 
-    ![La vue Group Policy Management sur un domaine Samba AD](assets/screenshots/01-console-domain.fr.png)
+    ![La vue Gestion de stratégie de groupe sur un domaine Samba AD](assets/screenshots/01-console-domain.fr.png)
 
 === "Active Directory (Windows)"
 
-    ![La vue Group Policy Management sur un domaine Active Directory](assets/screenshots/65-console-active-directory.fr.png)
+    ![La vue Gestion de stratégie de groupe sur un domaine Active Directory](assets/screenshots/65-console-active-directory.fr.png)
 
 ## Ce qu'il fait
 
@@ -49,9 +49,9 @@ La page Gestion de stratégie de groupe, sur les deux domaines du [labo](getting
     (`Get-ADUser`, `New-ADUser`...), pour Samba AD et Active Directory, depuis Windows et Linux.
     [GroupPolicy](compatibility-grouppolicy.md), [ActiveDirectory](compatibility-activedirectory.md)
 
-- **Vue Group Policy Management**
+- **Vue Gestion de stratégie de groupe**
 
-    Le domaine, ses OU et leurs liens de GPO, les Group Policy Objects, comme GPMC les montre :
+    Le domaine, ses OU et leurs liens de GPO, les objets de stratégie de groupe, comme GPMC les montre :
     créer, lier, supprimer et restaurer des GPO, appliquer (Enforced), désactiver et ordonner leurs liens, bloquer l'héritage, régler leur statut et leur filtrage de sécurité.
     [La console](features/console.md)
 
