@@ -71,6 +71,8 @@ function Add-OADUCPropertiesFieldEditor {
         }
         $box = [Avalonia.Controls.TextBox]::new()
         $box.Text = $Field.Value
+        # Not as high as a label on two lines.
+        $box.VerticalAlignment = [Avalonia.Layout.VerticalAlignment]::Center
         if ($Field.Kind -eq 'Values') {
             $box.AcceptsReturn = $true
             $box.MinHeight = 56
@@ -117,6 +119,7 @@ function Get-OADUCPropertiesChange {
     $attributes = $State.Sheet.Attributes
     if ($attributes.ContainsKey('userAccountControl')) { $control = [long]"$($attributes['userAccountControl'][0])" }
     $newControl = $control
+    $State.Refused = $null
     foreach ($edit in $State.Edits) {
         switch ($edit.Kind) {
             'Text' {
@@ -135,6 +138,8 @@ function Get-OADUCPropertiesChange {
                 $date = [datetime]::MinValue
                 if (-not ([datetime]::TryParse($typed, [cultureinfo]::CurrentCulture, [System.Globalization.DateTimeStyles]::AssumeLocal, [ref]$date) -or
                         [datetime]::TryParse($typed, [cultureinfo]::InvariantCulture, [System.Globalization.DateTimeStyles]::AssumeLocal, [ref]$date))) {
+                    # The field Apply shows.
+                    $State.Refused = $edit.Control
                     throw (Get-OADUCText 'Account expires: Never, or a date (2026-12-31), not {0}.' $typed)
                 }
                 $replace['accountExpires'] = [string[]]@("$($date.ToUniversalTime().ToFileTimeUtc())")
@@ -180,6 +185,7 @@ function Invoke-OADUCPropertiesApply {
         $directory.SetAttributes($directory.FindObject($State.DistinguishedName), $replace, @{}, @{})
     } catch {
         Set-OADUCPropertiesError -State $State -Text (Get-OADUCText 'The changes of {0} are not saved: {1}' $State.Name $_.Exception.GetBaseException().Message)
+        Show-HMADFormControl -Control $State.Refused
         Write-OADUCLogEntry -Level Error -Source 'Users and Computers' -Message "The changes of $($State.DistinguishedName) are not saved." -ErrorRecord $_
         return $false
     }

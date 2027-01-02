@@ -1296,7 +1296,8 @@ function Close-HMADFormWindow {
 }
 
 # Why OK is refused: a rule being calculated, a value nobody can type that is not known, a required field
-# without a value, a value an attribute does not take; '' when the form can be used.
+# without a value, a value an attribute does not take; '' when the form can be used. The field it is
+# about is shown, on its tab, with the focus.
 function Get-HMADFormProblem {
     [CmdletBinding()]
     [OutputType([string])]
@@ -1315,6 +1316,7 @@ function Get-HMADFormProblem {
             # Calculated again: OK can be clicked again once it is.
             $problem = $value.Problem
             Start-HMADFormRule -Rule $value
+            Show-HMADFormField -Field $field
             return Get-PSGPOText 'The value of {0} cannot be calculated: {1}' $name $problem
         }
         $list = $field.Rules['list']
@@ -1322,18 +1324,21 @@ function Get-HMADFormProblem {
             # The value waits for a list that is not known.
             $problem = $list.Problem
             Start-HMADFormRule -Rule $list
+            Show-HMADFormField -Field $field
             return Get-PSGPOText 'The value of {0} cannot be calculated: {1}' $name $problem
         }
         # A choice, or a number, of the window always has a value: its list left none to choose, and the one of the window
         # is not in it.
         $always = if ($field.Kind -eq 'Choice') { $field.Control.Items.Count -and -not $field.Start.Empty } else { $field.Kind -eq 'Number' -and $field.Own }
         if ($shown -and $always -and $field.List -and $field.Loaded -and $field.Link.Box -and $field.Link.Box.SelectedIndex -lt 0) {
+            Show-HMADFormField -Field $field
             if ($list -and $list.Problem) { return Get-PSGPOText '{0} is required, and its list cannot be read: {1}' $name $list.Problem }
             return Get-PSGPOText '{0} is required.' $name
         }
         if (-not $shown -or -not $field.Required -or -not (Test-HMADFormEmpty -Field $field)) { continue }
         # An object that has no value there already can still be changed elsewhere; one that has a value keeps it.
         if ($Form.Action -eq 'Edit' -and ($locked -or ($field.Start -and $field.Start.Empty))) { continue }
+        Show-HMADFormField -Field $field
         if ($list -and $list.Problem) { return Get-PSGPOText '{0} is required, and its list cannot be read: {1}' $name $list.Problem }
         return Get-PSGPOText '{0} is required.' $name
     }
@@ -1341,7 +1346,7 @@ function Get-HMADFormProblem {
         if (-not $field.IsAdded -or $field.IsFixed) { continue }
         $values = Get-HMADFormAttributeValue -Field $field
         $problem = Test-OADUCAttributeValue -Schema $field.Schema -Value $values
-        if ($problem) { return Get-PSGPOText '{0}: {1}' (Get-HMADFormFieldName -Field $field) $problem }
+        if ($problem) { Show-HMADFormField -Field $field; return Get-PSGPOText '{0}: {1}' (Get-HMADFormFieldName -Field $field) $problem }
     }
     ''
 }

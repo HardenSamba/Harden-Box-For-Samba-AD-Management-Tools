@@ -2,9 +2,9 @@
     The window of the properties of an object (the console of the users and computers), as the
     property sheet of Active Directory Users and Computers: its name and type, a page for each tab
     of its properties (New-OADUCPropertySheet); with a directory that can be changed, the fields that
-    say their attribute are changed there, and the page Attributes edits every attribute (OK, Cancel,
-    Apply: OADUCPropertiesEdit.ps1). The pages are listed on the left, not as
-    tabs above: an account has eight or nine, wider in French, which would wrap on several rows. The fields of a page: a label and its
+    say their attribute are changed there, and the page Attributes, shown as Attribute Editor, edits
+    every attribute (OK, Cancel, Apply: OADUCPropertiesEdit.ps1). The tabs are above, on several rows
+    when one is too short for them. The fields of a page: a label and its
     value, which can be selected and copied; an option of an account: a check box; the objects a
     page lists (Members, Member Of, the direct reports): their name and folder, the primary group
     said under them. Opened beside the console, owned by it: it closes with it.
@@ -48,8 +48,8 @@ $(Get-OADUCWindowResourceXaml)
                 <TextBlock Name='propertiesTypeTextBlock' FontSize='12' Foreground='{DynamicResource SecondaryTextBrush}'/>
             </StackPanel>
         </Grid>
-        <!-- The pages on the left, their content on the right -->
-        <TabControl Grid.Row='1' Name='propertyTabs' TabStripPlacement='Left'/>
+        <!-- A tab for each page -->
+        <TabControl Grid.Row='1' Name='propertyTabs' Classes='form'/>
         <Grid Grid.Row='2' ColumnDefinitions='*,Auto' Margin='0,12,0,0'>
             <TextBlock Grid.Column='0' Name='propertiesErrorTextBlock' TextWrapping='Wrap' VerticalAlignment='Center' Margin='0,0,12,0' Foreground='#C42B1C' IsVisible='False'/>
             <StackPanel Grid.Column='1' Orientation='Horizontal' Spacing='8'>
@@ -116,7 +116,7 @@ function New-OADUCPropertiesWindow {
     $state = @{
         Window = $properties; Ui = $ui; Directory = $Directory; DistinguishedName = $Sheet.DistinguishedName; Name = $Sheet.Name; Lists = @{}; SelectWindow = $null; ActionWindow = $null; Laps = $null; Protection = $null; ProtectionReverting = $false; Security = $null
         Editable = $editable; Sheet = $Sheet; Effective = $effective; Edits = [System.Collections.Generic.List[hashtable]]::new(); AttributePanel = $null; EditorWindow = $null
-        Delegation = $null; OnDelegationChanged = $OnDelegationChanged
+        Delegation = $null; OnDelegationChanged = $OnDelegationChanged; Refused = $null
     }
     $properties.Tag = $state
     $selected = 0
@@ -173,7 +173,7 @@ function New-OADUCPropertiesWindow {
                     # A long label on two lines, not the values: User logon name (pre-Windows 2000)
                     # is wider than half the page in French.
                     $name.TextWrapping = [Avalonia.Media.TextWrapping]::Wrap
-                    $name.MaxWidth = 260
+                    $name.MaxWidth = 330
                     $name.Margin = [Avalonia.Thickness]::new(0, 4, 16, 4)
                     $null = $name.Bind([Avalonia.Controls.TextBlock]::ForegroundProperty, $secondary)
                     [Avalonia.Controls.Grid]::SetRow($name, $row)
@@ -261,14 +261,10 @@ function New-OADUCPropertiesWindow {
         $scroll = [Avalonia.Controls.ScrollViewer]::new()
         $scroll.Content = $panel
         if ($attributesPage) { $scroll.VerticalScrollBarVisibility = [Avalonia.Controls.Primitives.ScrollBarVisibility]::Disabled }
-        $tab = [Avalonia.Controls.TabItem]::new()
-        $tab.Header = Get-OADUCText $page.Name
-        # The size of a text of the window: a tab of Fluent is written large.
-        $tab.FontSize = 14
-        $tab.MinHeight = 34
-        $tab.Padding = [Avalonia.Thickness]::new(12, 6, 16, 6)
-        $tab.Content = $scroll
-        # The page it shows, for the tests.
+        $tab = New-HMADFormTab -Name $page.Name -Content $scroll
+        # As Active Directory Users and Computers names it.
+        if ($page.Name -eq 'Attributes') { $tab.Header = Get-OADUCText 'Attribute Editor' }
+        # The page it shows, its name with it.
         $tab.Tag = $page
         $null = $ui.propertyTabs.Items.Add($tab)
     }

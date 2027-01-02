@@ -56,14 +56,14 @@ le menu de la liste, ouvre le conteneur d'un objet trouvé, l'objet sélectionn�
 
 ## Les propriétés { #proprietes }
 
-Un double-clic sur un objet, ou **Propriétés** dans son menu, ouvre ses propriétés dans une
-fenêtre à elles, à côté de la console, ses pages listées à gauche, comme les pages de propriétés
+Un double-clic sur un objet, ou **Propriétés** dans son menu, ouvre ses propriétés dans une fenêtre
+à elles, à côté de la console, ses pages en onglets au-dessus, comme les pages de propriétés
 d'Utilisateurs et ordinateurs Active Directory pour son type : Général, Adresse, Compte (ses noms
 d'ouverture de session et ses options), Profil, Téléphones, Organisation, Membre de (son groupe
-principal indiqué dessous), Membres, Géré par, Système d'exploitation, Emplacement, [LAPS](#laps), Objet, et
-[Sécurité](#securite) dans l'affichage avancé, et [Attributs](#attributs). Elles sont lues à
-l'ouverture de la fenêtre ; plusieurs peuvent être ouvertes à la fois, et elles se ferment avec la
-console.
+principal indiqué dessous), Membres, Géré par, Système d'exploitation, Emplacement, Objet,
+[Sécurité](#securite) dans l'affichage avancé, [LAPS](#laps), et [Éditeur d'attributs](#attributs).
+Elles sont lues à l'ouverture de la fenêtre ; plusieurs peuvent être ouvertes à la fois, et elles se
+ferment avec la console.
 
 ![Les propriétés d'un utilisateur](../assets/screenshots/07-users-computers-properties.fr.png)
 
@@ -78,16 +78,17 @@ date), le profil, les téléphones, l'organisation, et **Gestionnaire** et **Gé
 complémentaires, puis le [journal d'audit](audit-log.md), `SetAttributes` : chaque attribut, ses
 valeurs avant et après), **OK** écrit et ferme, **Annuler** l'oublie ; un refus du contrôleur de
 domaine (un nom de compte déjà pris, un droit que le compte n'a pas) est dit sous les pages, les
-champs gardés. Ce que le compte ne peut pas écrire (le contrôleur de domaine le dit :
-`allowedAttributesEffective`), ce que garde le contrôleur de domaine (le GUID, le SID, les dates),
-les noms (Renommer), les groupes (Membre de) et l'étendue d'un groupe restent en lecture seule.
+champs gardés ; une date qui n'en est pas une montre sa page et son champ. Ce que le compte ne peut
+pas écrire (le contrôleur de domaine le dit : `allowedAttributesEffective`), ce que garde le
+contrôleur de domaine (le GUID, le SID, les dates), les noms (Renommer), les groupes (Membre de) et
+l'étendue d'un groupe restent en lecture seule.
 
 ![La page Général en cours de modification](../assets/screenshots/38-users-computers-edit.fr.png)
 
-### Attributs { #attributs }
+### Éditeur d'attributs { #attributs }
 
-La page **Attributs**, comme l'Éditeur d'attributs d'Utilisateurs et ordinateurs Active Directory :
-chaque attribut de l'objet, son nom tel que l'écrit le schéma, ses valeurs en mots (une date en heure
+La page **Éditeur d'attributs**, comme dans Utilisateurs et ordinateurs Active Directory : chaque
+attribut de l'objet, son nom tel que l'écrit le schéma, ses valeurs en mots (une date en heure
 locale, `(jamais)`, les drapeaux de `userAccountControl` et de `groupType`) ; le texte au-dessus les
 filtre, **Afficher uniquement les attributs qui ont des valeurs** décoché liste aussi ceux qu'il
 peut avoir (`<non défini>`). Un double-clic ou **Modifier...** ouvre l'éditeur d'un attribut : une
@@ -96,7 +97,7 @@ multiples : **Ajouter**, **Supprimer**), les valeurs vérifiées selon sa syntax
 FALSE, un nom unique, une date au format généralisé) et écrites aussitôt. Un attribut en octets (un
 SID, un descripteur de sécurité...) est affiché, pas modifié.
 
-![La page Attributs](../assets/screenshots/39-users-computers-attributes.fr.png)
+![La page Éditeur d'attributs](../assets/screenshots/39-users-computers-attributes.fr.png)
 
 ![L'éditeur d'un attribut](../assets/screenshots/40-users-computers-attribute-editor.fr.png)
 
@@ -144,7 +145,8 @@ garde pas) et quand le mot de passe a été posé.
   déchiffré) est indiquée sous les pages.
 
 Les mots de passe ne figurent jamais parmi les attributs des propriétés, pas même dans la page
-Attributs : seule la page LAPS les lit, pour que chaque lecture soit dans le journal d'audit.
+Éditeur d'attributs : seule la page LAPS les lit, pour que chaque lecture soit dans le journal
+d'audit.
 
 ![La page LAPS d'un ordinateur](../assets/screenshots/17-users-computers-laps.fr.png)
 
