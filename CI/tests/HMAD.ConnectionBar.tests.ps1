@@ -13,7 +13,8 @@ InModuleScope -ModuleName HMAD {
     $Rid = Get-PSGPOAvaloniaRid
     $AvaloniaMissing = -not (Get-PSGPOAvaloniaPath -Rid $Rid)
     # Lazy: the console reads its domain once something needs it. Says: the control that names the
-    # domain, the text under the title without it.
+    # domain, the text under the title without it. Takes: what it is given of its domain, a directory
+    # without it.
     $Consoles = @(
         @{ Console = 'Users and Computers'; Start = 'Start-OADUCUsersWindow'; Side = 'OADUC' }
         @{ Console = 'Passwords'; Start = 'Start-OADUCPasswordPolicyWindow'; Side = 'OADUC' }
@@ -25,6 +26,7 @@ InModuleScope -ModuleName HMAD {
         @{ Console = 'Configuration'; Start = 'Start-OADUCConfigurationConsole'; Side = 'OADUC' }
         @{ Console = 'Audit log of the directory'; Start = 'Start-OADUCAuditLogWindow'; Side = 'OADUC' }
         @{ Console = 'Group Policy Management'; Start = 'Start-PSGPOManagerWindow'; Side = 'PSGPO' }
+        @{ Console = 'PSO Manager'; Start = 'Start-PSGPOPasswordPolicyWindow'; Side = 'PSGPO'; Takes = 'Store' }
         @{ Console = 'Audit log of the GPOs'; Start = 'Start-PSGPOAuditLogWindow'; Side = 'PSGPO' }
         @{ Console = 'WMI filters'; Start = 'Start-PSGPOWmiFilterCreatorWindow'; Side = 'PSGPO'; Lazy = $true; Says = 'domainHintTextBlock' }
         @{ Console = 'Policy Analyzer'; Start = 'Start-PSGPOPolicyAnalyzerWindow'; Side = 'PSGPO'; Lazy = $true; Says = 'connectionTextBlock' }
@@ -76,9 +78,13 @@ InModuleScope -ModuleName HMAD {
         AfterEach { Restore-TestCommand; Use-OADUCDomainConfiguration -Directory $null; Use-PSGPODomainConfiguration -Directory $null }
 
         It 'Is connected from the sample directory, then to another domain controller, where Refresh stays' {
-            $Sample = if ($Side -eq 'PSGPO') { Import-PSGPODirectory -Path (Join-Path $PSScriptRoot '..' '..' 'HMAD' 'Samples' 'Directory.sample.json') } else { Import-OADUCDirectory -Path (Join-Path $PSScriptRoot '..' '..' 'HMAD' 'OADUC' 'Samples' 'Directory.sample.json') }
+            $Samples = Join-Path $PSScriptRoot '..' '..' 'HMAD' 'Samples'
+            $Sample = if ($Takes -eq 'Store') { Import-PSGPOPasswordPolicyStore -Path (Join-Path $Samples 'PasswordPolicy.sample.json') }
+            elseif ($Side -eq 'PSGPO') { Import-PSGPODirectory -Path (Join-Path $Samples 'Directory.sample.json') }
+            else { Import-OADUCDirectory -Path (Join-Path $PSScriptRoot '..' '..' 'HMAD' 'OADUC' 'Samples' 'Directory.sample.json') }
             $Sample.IsDemonstration = $true
-            & $Start -Directory $Sample -OnShown {
+            $Given = @{ ($Takes ?? 'Directory') = $Sample }
+            & $Start @Given -OnShown {
                 param($Ui)
                 $Bar = Get-HMADConnectionBar -Window $Ui.Window
                 $Bar.Ui.connectionBar.IsVisible | Should -BeTrue
@@ -113,7 +119,8 @@ InModuleScope -ModuleName HMAD {
         It 'Is connected after a first reading that failed, and keeps what it has when the next one fails' {
             $script:TestProblem = 'The server is not operational.'
             $Given = @{ DomainParameters = @{ Server = 'dc9.corp.contoso.com' } }
-            if ((Get-Command $Start).Parameters.ContainsKey('DirectoryError')) { $Given.DirectoryError = $script:TestProblem }
+            $Why = "$($Takes ?? 'Directory')Error"
+            if ((Get-Command $Start).Parameters.ContainsKey($Why)) { $Given.$Why = $script:TestProblem }
             & $Start @Given -OnShown {
                 param($Ui)
                 Invoke-UiLoop -TimeoutMilliseconds 200
@@ -140,7 +147,7 @@ InModuleScope -ModuleName HMAD {
         }
 
         It 'Keeps in memory none of the domains shown before, after ten changes' -Skip:([bool]$Lazy) {
-            $Given = @{ Directory = New-TestConsoleDirectory $Side }
+            $Given = @{ ($Takes ?? 'Directory') = if ($Takes -eq 'Store') { New-TestPasswordPolicyStore } else { New-TestConsoleDirectory $Side } }
             & $Start @Given -OnShown {
                 param($Ui)
                 $Bar = Get-HMADConnectionBar -Window $Ui.Window
@@ -301,6 +308,45 @@ InModuleScope -ModuleName HMAD {
                 $analyzer.Directory | Should -BeNullOrEmpty -Because 'read when GPOs are asked for'
                 (Get-AnalyzerDirectory).DomainName | Should -Be 'corp.fabrikam.com'
                 $Bar.Ui.connectionTextBlock.Text | Should -Be 'corp.fabrikam.com - dc1.corp.fabrikam.com (PDC emulator)'
+            }
+        }
+
+        It 'Is in every console' {
+            $Made = @(Get-ChildItem -Path 'function:Start-*' | Where-Object { $_.ModuleName -eq 'HMAD' -and $_.Definition -match 'New-HMADConsoleWindow' })
+            $Made.Count | Should -BeGreaterThan 10
+            @($Made | Where-Object Definition -NotMatch 'Register-HMADConsoleConnection').Name | Should -BeNullOrEmpty
+        }
+
+        It 'Changes nothing while a PSO is open or its deletion not confirmed, then forgets the account chosen' {
+            Start-PSGPOPasswordPolicyWindow -Store (New-TestPasswordPolicyStore) -OnShown {
+                param($Ui)
+                $Bar = Get-HMADConnectionBar -Window $Ui.Window
+                Invoke-Click $Ui.newPolicyButton
+                Connect-TestConsole $Bar -DomainName 'corp.fabrikam.com'
+                $Bar.Ui.connectionMessageTextBlock.Text | Should -Be 'Close the windows opened from this tool first: Create Password Settings.'
+                $Ui.Editor.Ui.Window.Close()
+
+                $Ui.policiesList.SelectedItem = @($Ui.policiesList.ItemsSource | Where-Object { -not $_.Policy.ProtectedFromAccidentalDeletion })[0]
+                Invoke-Click $Ui.deletePolicyButton
+                $Ui.deletePolicyPanel.IsVisible | Should -BeTrue
+                Connect-TestConsole $Bar -DomainName 'corp.fabrikam.com'
+                $Bar.Ui.connectionMessageTextBlock.Text | Should -BeLike 'A form is open*'
+                $Bar.Ui.connectionTextBlock.Text | Should -Be 'corp.contoso.com - dc1.corp.contoso.com (PDC emulator)'
+                $Ui.Pso.Store.DomainName | Should -Be 'corp.contoso.com'
+                Invoke-Click $Ui.deletePolicyCancelButton
+
+                $Account = [GPOToolsPasswordAccount]::new()
+                $Account.Name = 'Alice Martin'
+                $Account.DistinguishedName = 'CN=Alice Martin,DC=corp,DC=contoso,DC=com'
+                $Ui.identitiesList.ItemsSource = @(ConvertTo-PSGPOPasswordAccountRow -Account $Account)
+                $Ui.identitiesList.SelectedIndex = 0
+                Connect-TestConsole $Bar -DomainName 'corp.fabrikam.com' -Server 'dc2.corp.fabrikam.com'
+                $Bar.Ui.connectionPanel.IsVisible | Should -BeFalse -Because 'it is connected'
+                $Ui.Pso.Store.DomainName | Should -Be 'corp.fabrikam.com'
+                $Ui.Resultant.Account | Should -BeNullOrEmpty
+                $Ui.identitiesList.ItemCount | Should -Be 0
+                @($Ui.policiesList.ItemsSource).Count | Should -Be 7
+                "$($Ui.statusBarList.ItemsSource.Text)" | Should -Match 'DC dc2\.corp\.fabrikam\.com'
             }
         }
 

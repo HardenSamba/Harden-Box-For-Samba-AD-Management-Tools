@@ -73,7 +73,7 @@ What to know:
 - **The account stays the same**: the one of the session, or the one of `-Credential`, which the bar names.
 - F5 reads the domain again from the same domain controller.
 - The tools in a window of their own have the same bar. The DHCP servers given by `-DhcpServer` and an audit log opened
-  from a folder (`-Path`) belong to no domain: no bar there. `Show-PSOManagerAvalonia` has none either.
+  from a folder (`-Path`) belong to no domain: no bar there.
 
 When the domain has no central store and your account administers it, the Group Policy tool offers to
 create it: see [the central store](../getting-started/installation.md#central-store-proposed).

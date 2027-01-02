@@ -658,17 +658,24 @@ function Get-PSGPOPasswordPolicyAuditDetail {
 }
 
 # Connects to a domain controller and reads the fine-grained password policies of its domain,
-# without its GPOs.
+# without its GPOs. -DomainName: as Get-PSGPODirectory, this domain and no other.
 function Connect-PSGPOPasswordPolicyStore {
     [CmdletBinding()]
     [OutputType([GPOToolsLdapPasswordPolicyStore])]
     param(
         [string]$Server,
+        [string]$DomainName,
         [pscredential]$Credential,
         [switch]$UseSsl,
         [int]$Port
     )
 
+    if ($DomainName) {
+        $DomainName = Resolve-HMADDnsName -Name $DomainName
+        # Without LDAP on this computer, nothing is looked for.
+        $null = Resolve-PSGPODomainServer -Server $DomainName
+        if (-not $Server) { $Server = Resolve-HMADDomainServer -DomainName $DomainName -Port $Port -UseSsl:$UseSsl -WithCredential:([bool]$Credential) }
+    }
     $Server = Resolve-PSGPODomainServer -Server $Server
     $connection = New-PSGPOLdapConnection -Server $Server -Credential $Credential -UseSsl:$UseSsl -Port $Port
     try {
@@ -676,12 +683,17 @@ function Connect-PSGPOPasswordPolicyStore {
         $domainDN = Get-PSGPOLdapValue $rootDse 'defaultNamingContext'
         if (-not $domainDN) { throw "$Server did not give its default naming context: is it a domain controller?" }
         $dnsHostName = Get-PSGPOLdapValue $rootDse 'dnsHostName'
+        $reached = if ($dnsHostName) { $dnsHostName } else { $Server }
+        if ($DomainName) { Assert-HMADDomainName -DomainName $DomainName -DistinguishedName $domainDN -Server $reached }
         $account = Get-PSGPOLdapAccount -Connection $connection
+        $domain = Invoke-PSGPOLdapSearch -Connection $connection -SearchBase $domainDN -Scope Base -Attribute 'fSMORoleOwner'
+        $pdc = Get-PSGPOPdcEmulator -Connection $connection -DomainEntry $domain
     } finally {
         $connection.Dispose()
     }
-    $domainName = (@([regex]::Matches($domainDN, '(?i)(?:^|,)DC=([^,]+)') | ForEach-Object { $_.Groups[1].Value }) -join '.').ToLowerInvariant()
-    $directory = [GPOToolsLdapDirectory]::new($domainName, $domainDN, $(if ($dnsHostName) { $dnsHostName } else { $Server }), [GPOToolsLdapDirectory]::GetServerType((Get-PSGPOLdapValue $rootDse 'vendorName')))
+    $readName = (@([regex]::Matches($domainDN, '(?i)(?:^|,)DC=([^,]+)') | ForEach-Object { $_.Groups[1].Value }) -join '.').ToLowerInvariant()
+    $directory = [GPOToolsLdapDirectory]::new($readName, $domainDN, $reached, [GPOToolsLdapDirectory]::GetServerType((Get-PSGPOLdapValue $rootDse 'vendorName')))
+    $directory.PdcEmulator = $pdc
     $directory.Account = $account
     $directory.Credential = $Credential
     $directory.UseSsl = [bool]$UseSsl
@@ -691,15 +703,15 @@ function Connect-PSGPOPasswordPolicyStore {
     $store
 }
 
-# The fine-grained password policies of the commands: those of the domain of -Server (or of the
-# domain of the computer), read with -Credential and -UseSsl when given.
+# The fine-grained password policies of the commands: those of the domain of -Server or -DomainName (or
+# of the domain of the computer), read with -Credential and -UseSsl when given.
 function Get-PSGPOPasswordPolicyStore {
     [CmdletBinding()]
     [OutputType([GPOToolsPasswordPolicyStore])]
     param([hashtable]$BoundParameters)
 
     $read = @{}
-    foreach ($name in 'Server', 'Credential', 'UseSsl') { if ($BoundParameters.ContainsKey($name)) { $read[$name] = $BoundParameters[$name] } }
+    foreach ($name in 'Server', 'DomainName', 'Credential', 'UseSsl') { if ($BoundParameters.ContainsKey($name)) { $read[$name] = $BoundParameters[$name] } }
     Connect-PSGPOPasswordPolicyStore @read
 }
 
