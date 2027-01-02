@@ -940,7 +940,12 @@ function Update-HMADFormFromControl {
     param([Parameter(Mandatory)] [hashtable]$Field, [Parameter(Mandatory)] [string]$Property)
 
     $link = $Field.Link
-    if ($Property -in 'IsVisible', 'IsEnabled') { Update-HMADFormLook -Field $Field; return }
+    if ($Property -in 'IsVisible', 'IsEnabled') {
+        Update-HMADFormLook -Field $Field
+        # The window hides the control itself: its tab can have nothing left to show.
+        if ($Property -eq 'IsVisible' -and $Field.Form.OnVisible -and -not $Field.Form.Closed) { & $Field.Form.OnVisible $Field.Form }
+        return
+    }
     if ($link.View -and $link.View.IsVisible) { $link.ViewText.Text = Get-HMADFormShownText -Field $Field }
     if ($link.Busy) { return }
     $form = $Field.Form

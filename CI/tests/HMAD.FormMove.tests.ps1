@@ -364,6 +364,36 @@ InModuleScope -ModuleName HMAD {
             Get-TestField $Zone 'Aging' | Should -Be @('aging', 'noRefreshInterval', 'refreshInterval')
         }
 
+        It 'Hides the tab of a control the window hides itself: <Form>, <Field>' -ForEach @(
+            @{ Form = 'DnsRecord'; Field = 'createPointer' }, @{ Form = 'DhcpScope'; Field = 'active' }
+        ) {
+            if ($Form -eq 'DhcpScope') { Mock Get-OADUCDhcpServerBehavior { 'Kea' } }
+            $State = Show-TestForm -Form $Form -Fields "{ `"field`": `"$Field`", `"tab`": `"Options`" }"
+            if ($Form -eq 'DnsRecord') {
+                $Type = { param($Name) $State.Ui.recordTypeComboBox.SelectedIndex = (Get-HMADFormChoiceName -Field $State.Form.Fields.type).IndexOf($Name); Invoke-UiLoop -TimeoutMilliseconds 30 }
+                & $Type 'A'
+                Get-TestTab $State | Should -Be @('General', 'Options')
+                Select-TestTab $State 'Options'
+                & $Type 'MX'
+                Get-HMADFormTabName -Tab (Get-TestStrip $State).SelectedItem | Should -Be 'General'
+            }
+            Get-TestTab $State | Should -Not -Contain 'Options'
+            if ($Form -eq 'DnsRecord') { & $Type 'AAAA'; Get-TestTab $State | Should -Be @('General', 'Options') }
+        }
+
+        It 'Keeps the tab of a control the window hides to say something instead: <What>' -ForEach @(
+            @{ What = 'moved'; Fields = '{ "field": "createGroups", "tab": "Groups" }' }
+            @{ What = 'left alone on its tab'; Fields = '{ "field": "creatorRights", "tab": "Rights" }, { "field": "applyTo", "tab": "Rights" }, { "field": "denyTo", "tab": "Rights" }' }
+        ) {
+            $Source = Get-PSGPOManagerWindowXaml
+            $Window = [Avalonia.Markup.Xaml.AvaloniaRuntimeXamlLoader]::Parse($Source)
+            $Ui = Get-OADUCAvaloniaNamedControl -Root $Window -Xaml $Source
+            $Ui.approveGpoGroupsCheckBox.IsVisible = $false
+            $Ui.approveGpoGroupsTextBlock.Text = 'Its groups exist: APPLY_Baseline.'
+            $null = Initialize-HMADForm -Name 'ApproveGpo' -Directory (New-TestDirectory -Form 'ApproveGpo' -Fields $Fields) -Ui $Ui -Action Action
+            (Get-HMADFormTab -Control $Ui.approveGpoGroupsTextBlock).IsVisible | Should -BeTrue
+        }
+
         It 'Gives tabs to a window of one question once a field goes to one' {
             $State = Show-TestForm -Form 'ResetPassword' -Fields '{ "field": "unlockAccount", "tab": "Options" }, { "field": "mustChangePassword", "tab": "Options", "label": "Change it" }'
             Get-TestTab $State | Should -Be @('General', 'Options')

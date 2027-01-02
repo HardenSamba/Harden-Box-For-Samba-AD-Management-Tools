@@ -143,11 +143,26 @@ function Update-HMADFormEmptyTab {
     foreach ($place in @($Form.Fields.Values | ForEach-Object { $_.Place } | Where-Object { $_ })) { Set-HMADFormFollower -Follower $place }
     foreach ($tab in Get-HMADFormFieldTab -Form $Form) {
         $shown = @($Form.Fields.Values | Where-Object {
-                $_.Visible -and [object]::ReferenceEquals((Get-HMADFormTab -Control $_.Control), $tab) -and
+                $_.Visible -and (Test-HMADFormSeen -Field $_) -and [object]::ReferenceEquals((Get-HMADFormTab -Control $_.Control), $tab) -and
                 $(if ($_.Place) { $_.Place.IsVisible } else { -not $Form.Elements.Count -or -not @(Get-HMADFormAround -Control $_.Control | Where-Object { -not $_.IsVisible }).Count })
             }).Count -or (Test-HMADFormTabUsed -Tab $tab)
         Set-HMADFormTabVisible -Tab $tab -Visible ([bool]$shown) -Form
     }
+}
+
+# The window shows the control of a field, or a text that goes with it (the groups of a GPO that exist already): it can
+# hide the control itself, not a panel around it.
+function Test-HMADFormSeen {
+    [CmdletBinding()]
+    [OutputType([bool])]
+    param([Parameter(Mandatory)] [hashtable]$Field)
+
+    # Nothing has moved: the tab is as the window makes it.
+    if ($Field.Control.IsVisible -or -not $Field.Form.Parts.Count) { return $true }
+    foreach ($part in $Field.Form.Parts[$Field.Name]) {
+        if ($part -is [Avalonia.Controls.TextBlock] -and $part.Text -and $part.IsVisible -and -not [object]::ReferenceEquals($part, $Field.Label)) { return $true }
+    }
+    $false
 }
 
 # A tab has a control that is shown, other than a text.
