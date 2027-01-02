@@ -291,9 +291,9 @@ function Get-HMADFormWantedTab {
     if ($name -eq 'Attribute Editor') { $name = 'Attributes' }
     $known = $null
     foreach ($tab in $Form.Tabs) { if ($tab.Name -eq $name) { $known = $tab } }
-    if ($known -and $known.IsReserved) { throw "$What cannot go to the tab '$name', which has no field: 'tabs' can only order it and name it." }
+    if ($known -and $known.IsReserved) { throw "$What cannot go to the tab '$($names[0])', which has no field: 'tabs' can only order it and name it." }
     # Nor can a tab be made with the name of one that shows something else: every one of the properties, and the permissions.
-    if (-not $known -and ($name -eq 'Security' -or ($Form.Mode -eq 'Edit' -and $Form.Class -and $name -in $script:HMADFormReservedTab))) { throw "$What cannot go to a tab '$name': HMAD keeps this name for a tab that has no field." }
+    if (-not $known -and ($name -eq 'Security' -or ($Form.Mode -eq 'Edit' -and $Form.Class -and $name -in $script:HMADFormReservedTab))) { throw "$What cannot go to a tab '$($names[0])': HMAD keeps this name for a tab that has no field." }
     $name
 }
 

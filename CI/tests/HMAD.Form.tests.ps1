@@ -115,7 +115,8 @@ InModuleScope -ModuleName HMAD {
             @{ Name = 'a tab without a name'; Form = 'NewUser'; Fields = '{ "attribute": "mail", "tab": " " }'; Like = "*'tab' that is not the name of a tab*" }
             @{ Name = 'a tab and a page that are not the same'; Form = 'UserProperties'; Fields = '{ "attribute": "mail", "tab": "Address", "page": "Organization" }'; Like = "*the 'tab' 'Address' and the 'page' 'Organization'*" }
             @{ Name = 'the tab of the permissions'; Form = 'UserProperties'; Fields = '{ "attribute": "mail", "tab": "security" }'; Like = "*cannot go to the tab*'tabs' can only order it and name it*" }
-            @{ Name = 'the tab of the attributes, by the name the window gives it'; Form = 'UserProperties'; Fields = '{ "attribute": "mail", "tab": "Attribute Editor" }'; Like = "*cannot go to the tab 'Attributes'*" }
+            @{ Name = 'the tab of the attributes, by the name the window gives it'; Form = 'UserProperties'; Fields = '{ "attribute": "mail", "tab": "Attribute Editor" }'; Like = "*cannot go to the tab 'Attribute Editor'*" }
+            @{ Name = 'the same tab, by the older name of the key'; Form = 'UserProperties'; Fields = '{ "attribute": "mail", "page": "Attribute Editor" }'; Like = "*cannot go to the tab 'Attribute Editor'*" }
             @{ Name = 'the tab of the members'; Form = 'GroupProperties'; Fields = '{ "attribute": "mail", "tab": "Members" }'; Like = "*cannot go to the tab 'Members'*" }
             @{ Name = 'the tab of the permissions of a zone'; Form = 'DnsZone'; Fields = '{ "field": "aging", "tab": "Security" }'; Like = "*cannot go to the tab 'Security'*" }
             @{ Name = 'a tab made with a name HMAD keeps'; Form = 'OrganizationalUnitProperties'; Fields = '{ "attribute": "l", "tab": "LAPS" }'; Like = "*cannot go to a tab 'LAPS'*" }
