@@ -394,6 +394,13 @@ InModuleScope -ModuleName HMAD {
             (Get-HMADFormTab -Control $Ui.approveGpoGroupsTextBlock).IsVisible | Should -BeTrue
         }
 
+        It 'Moves the buttons of a password with it: <Form>' -ForEach @(
+            @{ Form = 'ResetPassword'; Buttons = 'resetGenerateButton', 'resetCopyButton', 'resetShowCheckBox' }, @{ Form = 'NewUser'; Buttons = 'newGenerateButton', 'newCopyButton', 'newShowCheckBox' }
+        ) {
+            $State = Show-TestForm -Form $Form -Fields '{ "field": "password", "tab": "Password" }'
+            foreach ($Name in $Buttons) { Get-HMADFormTabName -Tab (Get-HMADFormTab -Control $State.Ui[$Name]) | Should -Be 'Password' -Because $Name }
+        }
+
         It 'Gives tabs to a window of one question once a field goes to one' {
             $State = Show-TestForm -Form 'ResetPassword' -Fields '{ "field": "unlockAccount", "tab": "Options" }, { "field": "mustChangePassword", "tab": "Options", "label": "Change it" }'
             Get-TestTab $State | Should -Be @('General', 'Options')

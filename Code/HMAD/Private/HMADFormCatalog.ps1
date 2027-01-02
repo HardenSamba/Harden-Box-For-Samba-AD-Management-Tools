@@ -258,7 +258,7 @@ function Get-HMADFormCatalog {
         & $add "$($kind[0])Properties" "Properties - $(if ($kind[0] -eq 'OrganizationalUnit') { 'Organizational unit' } else { $kind[0] })" 'Edit' $kind[1] @(Get-HMADFormPropertyField -Class $kind[1]) @(Get-HMADFormPropertyTab -Class $kind[1])
     }
     & $add 'ResetPassword' 'Reset Password' 'Action' '' @(
-        New-HMADFormField password 'New password' Password 'resetPasswordTextBox' @{ With = @('resetConfirmTextBox'); Needed = $true }
+        New-HMADFormField password 'New password' Password 'resetPasswordTextBox' @{ With = @('resetConfirmTextBox', 'resetPasswordButtonPanel'); Needed = $true }
         New-HMADFormField mustChangePassword 'User must change password at next logon' Check 'resetMustChangeCheckBox'
         New-HMADFormField unlockAccount "Unlock the user's account" Check 'resetUnlockCheckBox' @{ With = @('resetLockoutTextBlock') }
     )
