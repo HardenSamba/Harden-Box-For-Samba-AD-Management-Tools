@@ -9,7 +9,7 @@ Update every console of the domain first, then run `Move-HMADConfiguration` once
 * A bar at the top of every console, alone and in the window of HMAD, says which domain and which domain controller it works on. **Change...** connects it to another domain, by its name, or to another domain controller, chosen in a list or typed, without opening the console again. It names the account given with `-Credential`, which is used for the other domain too.
 * In the window of HMAD each tool has its own connection: two tools can work on two domains, each with the configuration and the audit log of its own. A tool opened later starts on the connection of the tool shown, and a tool that cannot open can be connected to another domain from its page.
 * `Start-HMAD`, `Get-OADUCDirectory`, `Get-PSGPODirectory` and the commands that open a tool take `-DomainName`: the domain controllers of this domain are found in the DNS, the PDC emulator first, on Windows and Linux. A domain controller of another domain is refused.
-* `Import-HMADForm`, `Remove-HMADForm` and `Export-HMADForm` take `-Server`, the DNS name of a domain controller or an object of `Get-ADDomainController`.
+* `Import-HMADForm`, `Remove-HMADForm` and `Export-HMADForm` take `-Server`, the DNS name of a domain controller or an object of `Get-ADDomainController`. It is one of the domain: one of another domain is refused.
 * `Forms.json` puts any field of any form on the tab you want with `tab`, a tab of the form or a new one; its label and what it is used with go with it. `tabs` gives the order of the tabs of a form and their names, by language. The attributes added to a new object or to the properties of an object can go to any tab.
 * `Export-HMADForm -Path` without `-Name` writes every form of HMAD, with its tabs, its fields and their labels in English and in French: a file to start from. HMAD has the same one, `HMAD/Resources/Forms.default.json`; as it is, it changes nothing.
 * `Get-HMADForm` gives the tabs of each form (`Tabs`) and the tab of each field (`Tab`).
@@ -24,9 +24,11 @@ Update every console of the domain first, then run `Move-HMADConfiguration` once
 * The other forms show their fields on tabs, as the consoles of Microsoft: DNS, DHCP, sites, new objects, delegation roles, password settings (**General**, **Start of Authority (SOA)**, **Name Servers**, **Conditions**, **Lease**, **Account lockout**...), and in Group Policy Management the new GPOs, the Starter GPOs, the WMI filters, the scripts and the preferences (**General**, the tabs of the type, **Common**). The windows that ask one question have none.
 * When a window refuses **OK** because of a field, it shows the tab of this field and gives it the focus, for the checks of HMAD and for those of `Forms.json`. A tab whose every field is hidden by `Forms.json` is hidden too.
 * `Import-HMADForm`, `Remove-HMADForm` and `Export-HMADForm` work on the PDC emulator of the domain by default, and `-Directory` is optional. When it does not answer, nothing is written and the error says to give `-Server`.
-* `page`, the key of `Forms.json` of the preview 4, is now `tab`; `page` is still read. In the result of `Get-HMADForm`, `Change.Page` is now `Change.Tab`. A label or a tab written as HMAD has it counts as not written.
+* `page`, the key of `Forms.json` of the preview 4, is now `tab`; `page` is still read. A page named `Attribute Editor` in a file of the preview 4 is now the tab of HMAD, where no field goes: give it another name. In the result of `Get-HMADForm`, `Change.Page` is now `Change.Tab`. A label or a tab written as HMAD has it counts as not written.
 * **Change Domain Controller...** of Group Policy Management opens the bar of the connection. After a change of domain, it takes the ADMX files of the central store of the new domain when it has one, unless `-PolicyDefinitions` gave a folder.
-* When the PDC emulator does not answer, the domain is read from another domain controller after a few seconds, with a warning that names both.
+* When the PDC emulator does not answer, the domain is read from another domain controller after a few seconds, with a warning that names both. Every address of a domain controller is tried, and every DNS server of the computer on Linux.
+* On Linux and macOS, a session of root that keeps the home folder of the user (`sudo -E`) has folders of its own (`/root`, `/var/root`) for the settings, the logs and the local audit log: the user could not write in those it made. A folder `HMAD` of the user that already belongs to root is named in a warning, with the command that gives it back.
+* A window of HMAD is no larger than the screen when it opens.
 * `Test-PSGPOSecurityPosture` checks the folder `HMAD` of SYSVOL for the configuration and the forms, and the former folders while they exist. Group Policy Creator Owners is accepted only in `Policies`.
 
 ### Fixed
@@ -35,6 +37,11 @@ Update every console of the domain first, then run `Move-HMADConfiguration` once
 * The operation that followed a cancelled one in the background of a console lost its result without an error.
 * The settings of the user that could not be read were replaced by the next change; they are left as they are.
 * The directory editor opens when its domain cannot be read.
+* A change that can be neither written to the audit log nor kept to be written later is a warning: the command failed, once the change was done. An account without a home folder (a service with `XDG_DATA_HOME` only) has its logs, and writes the audit log.
+* Group Policy Management: after **Refresh**, the domain is selected when the object selected is no longer in it, instead of the former object with its menu; a WMI filter stays selected.
+* Policy Analyzer and the WMI Filter Creator are usable on a low screen (1366x768): the lists keep their room, and the buttons of the forms stay visible.
+* When a command of `Forms.json` hides a field or makes it read only, the keyboard no longer stays in the box that is not shown, where what was typed went.
+* In French, the connection errors shown in the windows are translated, and the buttons **Enregistrer** and **Supprimer le lien** and some choices of the lists of a GPO and of a DNS zone are no longer cut. The French documentation names the nodes, the tabs and the buttons as the French interface does.
 * The documentation said to delete the folder `HMAD` of SYSVOL to remove the forms: it holds the configuration of the domain too. It also gave the settings of the approval workflow in an order the window refuses: `Workflow.Creators` comes before `Workflow.Enabled`.
 
 ## 1.0.0 - preview4
