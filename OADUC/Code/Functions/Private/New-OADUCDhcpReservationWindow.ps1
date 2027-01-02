@@ -30,6 +30,9 @@ $(Get-OADUCWindowResourceXaml)
                 <TextBlock Name='reservationScopeTextBlock' FontSize='12' TextWrapping='Wrap' Foreground='{DynamicResource SecondaryTextBrush}'/>
             </StackPanel>
         </Grid>
+        <TabControl Name='reservationTabs' Classes='form'>
+        <TabItem Name='reservationGeneralTab' Header='General' Tag='General'>
+        <StackPanel Spacing='8' Margin='0,8,0,0'>
         <TextBlock Text='Reservation name:'/>
         <TextBox Name='reservationNameTextBox'/>
         <TextBlock Text='IP address:'/>
@@ -46,6 +49,9 @@ $(Get-OADUCWindowResourceXaml)
                 <RadioButton Name='reservationBootpRadio' GroupName='reservationType' Content='BOOTP'/>
             </StackPanel>
         </StackPanel>
+        </StackPanel>
+        </TabItem>
+        </TabControl>
         <TextBlock Name='reservationErrorTextBlock' TextWrapping='Wrap' Foreground='#C42B1C'/>
         <StackPanel Orientation='Horizontal' HorizontalAlignment='Right' Spacing='8' Margin='0,8,0,0'>
             <Button Name='reservationOkButton' Content='OK' MinWidth='96' HorizontalContentAlignment='Center' IsDefault='True'/>
@@ -73,6 +79,7 @@ function New-OADUCDhcpReservationWindow {
     Set-OADUCWindowIcon -Window $window
     Register-OADUCThemeWindow -Window $window
     $ui = Get-OADUCAvaloniaNamedControl -Root $window -Xaml $xaml
+    Initialize-HMADFormTab -Tabs $ui.reservationTabs -SameHeight
     $server = Get-OADUCDhcpObjectServer -InputObject $Scope
 
     $state = @{ Window = $window; Ui = $ui; Scope = $Scope; Reservation = $Reservation; OnSaved = $OnSaved; Saved = $null }
@@ -138,7 +145,11 @@ function Invoke-OADUCDhcpReservationWindowOk {
         if ($State.Reservation) { $null = Set-OADUCDhcpReservation -Reservation $State.Reservation @values }
         else { Add-OADUCDhcpReservation -Scope $State.Scope @values }
     } catch {
-        $ui.reservationErrorTextBlock.Text = Get-OADUCText 'Not saved: {0}' $_.Exception.GetBaseException().Message
+        $message = $_.Exception.GetBaseException().Message
+        $ui.reservationErrorTextBlock.Text = Get-OADUCText 'Not saved: {0}' $message
+        # The address, when it is none or not one of the scope, or taken; else the client.
+        $address = $null -eq (ConvertTo-OADUCDhcpAddressNumber -Address $values.IPAddress) -or $message -match ' is not an address of the scope | is reserved already '
+        Show-HMADFormControl -Control $(if ($address) { $ui.reservationAddressTextBox } elseif (-not (ConvertTo-OADUCDhcpClientId -ClientId $values.ClientId) -or $message -match ' has a reservation already') { $ui.reservationClientTextBox })
         Write-OADUCLogEntry -Level Error -Source 'DHCP' -Message "The reservation $($values.IPAddress) is not saved." -ErrorRecord $_
         return
     }

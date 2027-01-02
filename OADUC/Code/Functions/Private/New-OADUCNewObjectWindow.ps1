@@ -1,7 +1,7 @@
 <#
     The window New Object of the console of the users and computers, as the wizards New of Active
-    Directory Users and Computers, on one page: a user (its names, its logon names made from them,
-    its password typed or generated, its options), a group (its scope and type), a computer, a
+    Directory Users and Computers, a tab for each of their pages: a user (General: its names, its logon
+    names made from them; Account: its password typed or generated, its options), a group (its scope and type), a computer, a
     contact, an organizational unit (protected from accidental deletion). The names follow one
     another as dsa.msc fills them (the full name from the first and last names, the pre-Windows 2000
     name from the logon name...) until they are typed. OK makes the object in the container of the
@@ -35,7 +35,10 @@ $(Get-OADUCWindowResourceXaml)
             </StackPanel>
         </Grid>
 
-        <!-- A user -->
+        <TabControl Name='newObjectTabs' Classes='form'>
+        <TabItem Name='newGeneralTab' Header='General' Tag='General'>
+        <StackPanel Spacing='8' Margin='0,8,0,0'>
+        <!-- A user: its password and its options are on the tab Account -->
         <StackPanel Name='newUserPanel' Spacing='6' IsVisible='False'>
             <Grid ColumnDefinitions='*,12,*'>
                 <StackPanel Grid.Column='0' Spacing='4'>
@@ -54,29 +57,12 @@ $(Get-OADUCWindowResourceXaml)
                 <TextBox Grid.Column='0' Name='newLogonTextBox'/>
                 <TextBlock Grid.Column='1' Name='newSuffixTextBlock' VerticalAlignment='Center' Margin='8,0,0,0' Foreground='{DynamicResource SecondaryTextBrush}'/>
             </Grid>
-            <TextBlock Name='newSamLabel' Text='User logon name (pre-Windows 2000):'/>
+            <TextBlock Name='newSamLabel' Text='User logon name (pre-Windows 2000):' TextWrapping='Wrap'/>
             <Grid ColumnDefinitions='Auto,*'>
                 <TextBlock Grid.Column='0' Name='newSamPrefixTextBlock' VerticalAlignment='Center' Margin='0,0,8,0' Foreground='{DynamicResource SecondaryTextBrush}'/>
                 <TextBox Grid.Column='1' Name='newSamTextBox' MaxLength='20'/>
             </Grid>
-            <Grid ColumnDefinitions='*,12,*' Margin='0,6,0,0'>
-                <StackPanel Grid.Column='0' Spacing='4'>
-                    <TextBlock Text='Password:'/>
-                    <TextBox Name='newPasswordTextBox' PasswordChar='&#x2022;'/>
-                </StackPanel>
-                <StackPanel Grid.Column='2' Spacing='4'>
-                    <TextBlock Text='Confirm password:'/>
-                    <TextBox Name='newConfirmTextBox' PasswordChar='&#x2022;'/>
-                </StackPanel>
-            </Grid>
-            <StackPanel Name='newPasswordButtonPanel' Orientation='Horizontal' Spacing='12'>
-                <Button Name='newGenerateButton' Content='Generate'/>
-                <Button Name='newCopyButton' Content='Copy' IsEnabled='False'/>
-                <CheckBox Name='newShowCheckBox' Content='Show the password' VerticalAlignment='Center'/>
-            </StackPanel>
-            <CheckBox Name='newMustChangeCheckBox' Content='User must change password at next logon' IsChecked='True'/>
-            <CheckBox Name='newNeverExpiresCheckBox' Content='Password never expires'/>
-            <CheckBox Name='newDisabledCheckBox' Content='Account is disabled'/>
+            <TextBlock Text='Its password and its options are on the tab Account: without a password, the account is disabled.' TextWrapping='Wrap' FontSize='12' Margin='0,4,0,0' Foreground='{DynamicResource SecondaryTextBrush}'/>
         </StackPanel>
 
         <!-- A group -->
@@ -138,6 +124,33 @@ $(Get-OADUCWindowResourceXaml)
             <StackPanel Name='newFormPanel' Spacing='6' IsVisible='False'/>
         </ScrollViewer>
 
+        </StackPanel>
+        </TabItem>
+        <!-- The account of a user -->
+        <TabItem Name='newAccountTab' Header='Account' Tag='Account' IsVisible='False'>
+        <StackPanel Spacing='6' Margin='0,8,0,0'>
+            <Grid ColumnDefinitions='*,12,*'>
+                <StackPanel Grid.Column='0' Spacing='4'>
+                    <TextBlock Text='Password:'/>
+                    <TextBox Name='newPasswordTextBox' PasswordChar='&#x2022;'/>
+                </StackPanel>
+                <StackPanel Grid.Column='2' Spacing='4'>
+                    <TextBlock Text='Confirm password:'/>
+                    <TextBox Name='newConfirmTextBox' PasswordChar='&#x2022;'/>
+                </StackPanel>
+            </Grid>
+            <StackPanel Name='newPasswordButtonPanel' Orientation='Horizontal' Spacing='12'>
+                <Button Name='newGenerateButton' Content='Generate'/>
+                <Button Name='newCopyButton' Content='Copy' IsEnabled='False'/>
+                <CheckBox Name='newShowCheckBox' Content='Show the password' VerticalAlignment='Center'/>
+            </StackPanel>
+            <CheckBox Name='newMustChangeCheckBox' Content='User must change password at next logon' IsChecked='True'/>
+            <CheckBox Name='newNeverExpiresCheckBox' Content='Password never expires'/>
+            <CheckBox Name='newDisabledCheckBox' Content='Account is disabled'/>
+        </StackPanel>
+        </TabItem>
+        </TabControl>
+
         <TextBlock Name='newErrorTextBlock' TextWrapping='Wrap' Foreground='#C42B1C' IsVisible='False'/>
         <StackPanel Orientation='Horizontal' HorizontalAlignment='Right' Spacing='8' Margin='0,8,0,0'>
             <Button Name='newOkButton' Content='OK' MinWidth='96' HorizontalContentAlignment='Center' IsDefault='True'/>
@@ -165,6 +178,7 @@ function New-OADUCNewObjectWindow {
     Set-OADUCWindowIcon -Window $window
     Register-OADUCThemeWindow -Window $window
     $ui = Get-OADUCAvaloniaNamedControl -Root $window -Xaml $xaml
+    Initialize-HMADFormTab -Tabs $ui.newObjectTabs -SameHeight
     $what = @{ User = @('User', 'person', 'newUserPanel', 'newFullNameTextBox'); Group = @('Group', 'people', 'newGroupPanel', 'newGroupNameTextBox')
         Computer = @('Computer', 'desktop', 'newComputerPanel', 'newComputerNameTextBox'); Contact = @('Contact', 'person', 'newContactPanel', 'newContactFullTextBox')
         OrganizationalUnit = @('Organizational unit', 'organization', 'newUnitPanel', 'newUnitNameTextBox')
@@ -175,6 +189,7 @@ function New-OADUCNewObjectWindow {
     $ui.newIcon.Data = [Avalonia.Media.Geometry]::Parse((Get-OADUCIconData -Name $what[1]))
     $ui.newIcon.Foreground = [Avalonia.Media.Brush]::Parse($script:OADUCIconBrush[$what[1]])
     $ui[$what[2]].IsVisible = $true
+    Set-HMADFormTabVisible -Tab $ui.newAccountTab -Visible ($Kind -eq 'User')
     $ui.newSuffixTextBlock.Text = "@$($Directory.DomainName)"
     $ui.newSamPrefixTextBlock.Text = "$(if ($Directory.NetBiosName) { $Directory.NetBiosName } else { $Directory.DomainName.Split('.')[0].ToUpperInvariant() })\"
 
@@ -271,6 +286,23 @@ function Invoke-OADUCNewObjectGenerate {
     $ui.newCopyButton.IsEnabled = $true
 }
 
+# The field of the window a refusal is about: the password, a name left empty or used already; nothing
+# when it is about none of them.
+function Get-OADUCNewObjectWrong {
+    [CmdletBinding()]
+    param([Parameter(Mandatory)] [hashtable]$State, [string]$Message)
+
+    $ui = $State.Ui
+    if ($State.Kind -eq 'User' -and $Message -like 'The password of *') { return $ui.newPasswordTextBox }
+    $names = @(switch ($State.Kind) {
+            'User' { 'newFullNameTextBox', 'newSamTextBox' } 'Group' { 'newGroupNameTextBox', 'newGroupSamTextBox' } 'Computer' { 'newComputerNameTextBox', 'newComputerSamTextBox' }
+            'Contact' { , 'newContactFullTextBox' } 'OrganizationalUnit' { , 'newUnitNameTextBox' }
+        })
+    foreach ($name in $names) { if (-not "$($ui[$name].Text)".Trim()) { return $ui[$name] } }
+    if ($Message -like 'An object named *') { return $ui[$names[0]] }
+    if ($Message -like 'The account name *') { return $ui[$names[-1]] }
+}
+
 # OK: the object of the window made in its container; a refusal said in the window.
 function Invoke-OADUCNewObjectOk {
     [CmdletBinding()]
@@ -291,7 +323,7 @@ function Invoke-OADUCNewObjectOk {
             }
             'User' {
                 $password = "$($ui.newPasswordTextBox.Text)"
-                if ($password -cne "$($ui.newConfirmTextBox.Text)") { & $say (Get-OADUCText 'The passwords do not match.'); return }
+                if ($password -cne "$($ui.newConfirmTextBox.Text)") { & $say (Get-OADUCText 'The passwords do not match.'); Show-HMADFormControl -Control $ui.newConfirmTextBox; return }
                 $secure = $null
                 if ($password) {
                     $secure = [securestring]::new()
@@ -331,7 +363,9 @@ function Invoke-OADUCNewObjectOk {
             }
         }
     } catch {
-        & $say $_.Exception.GetBaseException().Message
+        $message = $_.Exception.GetBaseException().Message
+        & $say $message
+        Show-HMADFormControl -Control (Get-OADUCNewObjectWrong -State $State -Message $message)
         Write-OADUCLogEntry -Level Error -Source 'Users and Computers' -Message "A new $($State.Kind) in $($State.Container) cannot be made." -ErrorRecord $_
         return
     }

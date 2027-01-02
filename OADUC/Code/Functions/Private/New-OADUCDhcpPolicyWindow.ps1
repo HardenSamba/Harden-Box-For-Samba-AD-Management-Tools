@@ -1,9 +1,9 @@
 <#
     The window of a policy of a DHCP server or of a scope, as the policy of the DHCP console of
-    Windows: its name, its description, whether it is enabled, its conditions (what the client
-    sends: its vendor class, its user class, its MAC address, its identifier, its name, what the
+    Windows: the tabs General (its name, its description, whether it is enabled), Conditions (what the
+    client sends: its vendor class, its user class, its MAC address, its identifier, its name, what the
     relay agent adds; each equal to one of its values or to none of them, all of them or one of them
-    holding), its ranges of addresses in its scope and the lease duration of its clients. The client
+    holding), IP Address Range (in its scope) and Lease (the duration of its clients). The client
     classes of Kea are its policies; one HMAD did not write keeps its test, shown. OK writes the
     policy (New-OADUCDhcpPolicy, Set-OADUCDhcpPolicy: the add-ons, the audit log); the window stays
     open with the reason when it is refused.
@@ -41,18 +41,19 @@ $(Get-OADUCWindowResourceXaml)
                 <TextBlock Name='policyLevelTextBlock' FontSize='12' TextWrapping='Wrap' Foreground='{DynamicResource SecondaryTextBrush}'/>
             </StackPanel>
         </Grid>
-        <Grid ColumnDefinitions='*,12,2*'>
-            <StackPanel Grid.Column='0' Spacing='4'>
-                <TextBlock Text='Policy name:'/>
-                <TextBox Name='policyNameTextBox'/>
-            </StackPanel>
-            <StackPanel Grid.Column='2' Spacing='4'>
-                <TextBlock Text='Description:'/>
-                <TextBox Name='policyDescriptionTextBox'/>
-            </StackPanel>
-        </Grid>
+        <TabControl Name='policyTabs' Classes='form'>
+        <TabItem Name='policyGeneralTab' Header='General' Tag='General'>
+        <StackPanel Spacing='8' Margin='0,8,0,0'>
+        <TextBlock Text='Policy name:'/>
+        <TextBox Name='policyNameTextBox'/>
+        <TextBlock Text='Description:'/>
+        <TextBox Name='policyDescriptionTextBox'/>
         <CheckBox Name='policyEnabledCheckBox' Content='Enable this policy'/>
-        <Grid ColumnDefinitions='Auto,12,*' Margin='0,4,0,0'>
+        </StackPanel>
+        </TabItem>
+        <TabItem Name='policyConditionTab' Header='Conditions' Tag='Conditions'>
+        <StackPanel Spacing='8' Margin='0,8,0,0'>
+        <Grid ColumnDefinitions='Auto,12,*'>
             <TextBlock Grid.Column='0' Text='Conditions:' FontWeight='SemiBold' VerticalAlignment='Center'/>
             <ComboBox Grid.Column='2' Name='policyConditionComboBox' HorizontalAlignment='Stretch'/>
         </Grid>
@@ -61,10 +62,18 @@ $($rows -join "`n")
         </Grid>
         <TextBlock Name='policyHintTextBlock' FontSize='12' TextWrapping='Wrap' Foreground='{DynamicResource SecondaryTextBrush}'/>
         <TextBlock Name='policyExpressionTextBlock' FontSize='12' TextWrapping='Wrap' IsVisible='False' Foreground='{DynamicResource SecondaryTextBrush}'/>
+        </StackPanel>
+        </TabItem>
+        <TabItem Name='policyRangeTab' Header='IP Address Range' Tag='IP Address Range'>
+        <StackPanel Spacing='8' Margin='0,8,0,0'>
         <StackPanel Name='policyRangePanel' Spacing='4'>
             <TextBlock Text='Address ranges of the policy (one range a line: 192.168.250.120 - 192.168.250.129):'/>
-            <TextBox Name='policyRangeTextBox' AcceptsReturn='True' TextWrapping='Wrap' Height='56'/>
+            <TextBox Name='policyRangeTextBox' AcceptsReturn='True' TextWrapping='Wrap' Height='160'/>
         </StackPanel>
+        </StackPanel>
+        </TabItem>
+        <TabItem Name='policyLeaseTab' Header='Lease' Tag='Lease'>
+        <StackPanel Spacing='8' Margin='0,8,0,0'>
         <CheckBox Name='policyLeaseCheckBox' Content='Set the lease duration for the clients of this policy'/>
         <Grid Name='policyLeasePanel' ColumnDefinitions='*,12,*,12,*'>
             <StackPanel Grid.Column='0' Spacing='4'>
@@ -80,6 +89,9 @@ $($rows -join "`n")
                 <NumericUpDown Name='policyMinutesUpDown' Minimum='0' Maximum='59' Increment='1' FormatString='0'/>
             </StackPanel>
         </Grid>
+        </StackPanel>
+        </TabItem>
+        </TabControl>
         <TextBlock Name='policyErrorTextBlock' TextWrapping='Wrap' Foreground='#C42B1C'/>
         <StackPanel Orientation='Horizontal' HorizontalAlignment='Right' Spacing='8' Margin='0,8,0,0'>
             <Button Name='policyOkButton' Content='OK' MinWidth='96' HorizontalContentAlignment='Center' IsDefault='True'/>
@@ -107,6 +119,7 @@ function New-OADUCDhcpPolicyWindow {
     Set-OADUCWindowIcon -Window $window
     Register-OADUCThemeWindow -Window $window
     $ui = Get-OADUCAvaloniaNamedControl -Root $window -Xaml $xaml
+    Initialize-HMADFormTab -Tabs $ui.policyTabs -SameHeight
     if ($Policy -and -not $Policy.ScopeId) { $Scope = $null }
 
     $state = @{ Window = $window; Ui = $ui; DhcpServer = $DhcpServer; Scope = $Scope; Policy = $Policy; OnSaved = $OnSaved; Saved = $null }
@@ -139,6 +152,8 @@ function New-OADUCDhcpPolicyWindow {
     }
     $ui.policyHintTextBlock.Text = $hint
     $ui.policyRangePanel.IsVisible = [bool]$Scope
+    # A policy of the server gives no addresses.
+    Set-HMADFormTabVisible -Tab $ui.policyRangeTab -Visible ([bool]$Scope)
 
     if ($Policy) {
         $ui.policyNameTextBox.Text = $Policy.Name
@@ -191,6 +206,28 @@ function New-OADUCDhcpPolicyWindow {
     $window
 }
 
+# The field of the window a refusal is about, from what the command says of the policy
+# (Test-OADUCDhcpPolicy); nothing when it is the server that refuses.
+function Get-OADUCDhcpPolicyWindowWrong {
+    [CmdletBinding()]
+    param([Parameter(Mandatory)] [hashtable]$State, [string]$Message)
+
+    $ui = $State.Ui
+    $types = @($script:OADUCDhcpPolicyConditionType.Keys)
+    switch -Regex ($Message) {
+        '^The name of the policy |^A policy needs a name| has a policy .* already\.$' { return $ui.policyNameTextBox }
+        ' needs a condition\.$' { return $ui["policy$($types[0])TextBox"] }
+        '^The range | is not a range of IPv4 addresses\.$' { return $ui.policyRangeTextBox }
+        ' has no vendor class ' { return $ui.policyVendorClassTextBox }
+        ' has no user class ' { return $ui.policyUserClassTextBox }
+    }
+    foreach ($type in $types) {
+        foreach ($value in @("$($ui["policy$($type)TextBox"].Text)" -split '[\r\n,;]+' | ForEach-Object { $_.Trim() } | Where-Object { $_ })) {
+            try { $null = ConvertTo-OADUCDhcpPolicyValue -Type $type -Value $value } catch { return $ui["policy$($type)TextBox"] }
+        }
+    }
+}
+
 # OK: the policy made or changed on its server; a refusal said in the window.
 function Invoke-OADUCDhcpPolicyWindowOk {
     [CmdletBinding()]
@@ -220,10 +257,12 @@ function Invoke-OADUCDhcpPolicyWindowOk {
         if ($ranges.Count -or $policy) { $common.Range = $ranges }
     }
     $number = { param($UpDown) if ($null -ne $UpDown.Value) { [int]$UpDown.Value } else { 0 } }
+    # The field a check is about, shown when it refuses it.
+    $wrong = $null
     try {
         if ($ui.policyLeaseCheckBox.IsChecked) {
             $lease = [timespan]::new((& $number $ui.policyDaysUpDown), (& $number $ui.policyHoursUpDown), (& $number $ui.policyMinutesUpDown), 0)
-            if ($lease -le [timespan]::Zero) { throw (Get-OADUCText 'Give the lease duration of the clients of the policy.') }
+            if ($lease -le [timespan]::Zero) { $wrong = $ui.policyDaysUpDown; throw (Get-OADUCText 'Give the lease duration of the clients of the policy.') }
             $common.LeaseDuration = $lease
         } elseif ($policy -and $null -ne $policy.LeaseDuration) {
             # Zero: the lease duration of the scope again.
@@ -233,12 +272,14 @@ function Invoke-OADUCDhcpPolicyWindowOk {
             if ($name -and $name -cne $policy.Name) { $common.NewName = $name }
             $State.Saved = Set-OADUCDhcpPolicy -Policy $policy -Enabled $enabled @common
         } else {
-            if (-not $name) { throw (Get-OADUCText 'The name of the policy is required.') }
+            if (-not $name) { $wrong = $ui.policyNameTextBox; throw (Get-OADUCText 'The name of the policy is required.') }
             $level = if ($State.Scope) { @{ Scope = $State.Scope } } else { @{ DhcpServer = $State.DhcpServer } }
             $State.Saved = New-OADUCDhcpPolicy @level -Name $name -Disabled:(-not $enabled) @common
         }
     } catch {
-        $ui.policyErrorTextBlock.Text = Get-OADUCText 'Not saved: {0}' $_.Exception.GetBaseException().Message
+        $message = $_.Exception.GetBaseException().Message
+        $ui.policyErrorTextBlock.Text = Get-OADUCText 'Not saved: {0}' $message
+        Show-HMADFormControl -Control $(if ($wrong) { $wrong } else { Get-OADUCDhcpPolicyWindowWrong -State $State -Message $message })
         Write-OADUCLogEntry -Level Error -Source 'DHCP' -Message "The policy $name of $($State.DhcpServer.Name) is not saved." -ErrorRecord $_
         return
     }

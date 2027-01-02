@@ -356,7 +356,7 @@ InModuleScope -ModuleName HMAD {
             }
         }
 
-        It 'Opens the properties of an object with a double-click: its pages on the left, its fields, its options, its groups' {
+        It 'Opens the properties of an object with a double-click: its pages above, its fields, its options, its groups' {
             $Directory = Import-OADUCDirectory -Path $SamplePath
             Start-OADUCUsersWindow -Directory $Directory -OnShown {
                 param($Ui)
@@ -373,8 +373,8 @@ InModuleScope -ModuleName HMAD {
                 (Get-OADUCAvaloniaControl $Properties 'propertiesNameTextBlock').Text | Should -Be 'Alice Martin'
                 (Get-OADUCAvaloniaControl $Properties 'propertiesTypeTextBlock').Text | Should -Be 'User'
                 $Tabs = Get-OADUCAvaloniaControl $Properties 'propertyTabs'
-                $Tabs.TabStripPlacement | Should -Be ([Avalonia.Controls.Dock]::Left) -Because 'the pages of an account would wrap on several rows above'
-                @($Tabs.Items.Header) | Should -Be @('General', 'Address', 'Account', 'Profile', 'Telephones', 'Organization', 'Member Of', 'Object', 'Attributes')
+                $Tabs.TabStripPlacement | Should -Be ([Avalonia.Controls.Dock]::Top) -Because 'as in Active Directory Users and Computers, on several rows when they do not fit'
+                @($Tabs.Items.Header) | Should -Be @('General', 'Address', 'Account', 'Profile', 'Telephones', 'Organization', 'Member Of', 'Object', 'Attribute Editor')
                 $Tabs.SelectedIndex | Should -Be 0
                 $Fields = (Get-TestPageControl $Tabs.Items[0])[0]
                 @($Fields.Children | Where-Object { $_ -is [Avalonia.Controls.TextBlock] -and $_ -isnot [Avalonia.Controls.SelectableTextBlock] } | ForEach-Object Text) | Should -Contain 'First name:'
@@ -415,7 +415,7 @@ InModuleScope -ModuleName HMAD {
                     $Properties = $Ui.Console.PropertyWindows[0]
                     $Properties.Title | Should -Be ("Propri$([char]0xE9)t$([char]0xE9)s de Domain Admins")
                     $Tabs = Get-OADUCAvaloniaControl $Properties 'propertyTabs'
-                    @($Tabs.Items.Header) | Should -Be @("G$([char]0xE9)n$([char]0xE9)ral", 'Membres', 'Membre de', "G$([char]0xE9)r$([char]0xE9) par", 'Objet', "S$([char]0xE9)curit$([char]0xE9)", 'Attributs')
+                    @($Tabs.Items.Header) | Should -Be @("G$([char]0xE9)n$([char]0xE9)ral", 'Membres', 'Membre de', "G$([char]0xE9)r$([char]0xE9) par", 'Objet', "S$([char]0xE9)curit$([char]0xE9)", "$([char]0xC9)diteur d'attributs")
                     $General = @((Get-TestPageControl $Tabs.Items[0])[0].Children | ForEach-Object Text)
                     $General | Should -Contain ("Nom du groupe (ant$([char]0xE9)rieur $([char]0xE0) Windows 2000) :")
                     $General | Should -Contain ("S$([char]0xE9)curit$([char]0xE9)")
@@ -1400,7 +1400,7 @@ InModuleScope -ModuleName HMAD {
                 & $Ui.ShowProperties @($Ui.objectGrid.ItemsSource | Where-Object Name -EQ 'Workstations')[0] 'Delegation'
                 $Properties = @($Ui.Console.PropertyWindows)[-1]
                 $Tabs = Get-OADUCAvaloniaControl $Properties 'propertyTabs'
-                @($Tabs.Items.Header) | Should -Be @('General', 'Managed By', 'Object', 'Delegation', 'Attributes')
+                @($Tabs.Items.Header) | Should -Be @('General', 'Managed By', 'Object', 'Delegation', 'Attribute Editor')
                 $State = $Properties.Tag
                 $Page = $State.Delegation
                 $Page.Loaded | Should -BeTrue -Because 'the page shown first'
@@ -2373,7 +2373,7 @@ InModuleScope -ModuleName HMAD {
                 $Window = $Ui.Dns.EditorWindow
                 $Zone = $Window.Tag.Ui
                 @($Window.Title, $Zone.zoneSerialTextBlock.Text, $Zone.zonePrimaryTextBox.Text, $Zone.zoneNameServersTextBlock.Text) | Should -Be @(
-                    '2.0.10.in-addr.arpa Properties', 'Serial number: 1', 'dc01.corp.contoso.com', 'Name servers: dc01.corp.contoso.com')
+                    '2.0.10.in-addr.arpa Properties', 'Serial number: 1', 'dc01.corp.contoso.com', 'dc01.corp.contoso.com')
                 # Its Security page: the entries it inherits from the partition of the DNS.
                 $Zone.zoneTabs.SelectedItem = $Zone.zoneSecurityTab
                 $Security = $Window.Tag.Security
@@ -3291,7 +3291,7 @@ InModuleScope -ModuleName HMAD {
                 $Properties = $Ui.Editor.EditorWindow
                 $Properties.Title | Should -Be 'Properties of Lyon'
                 $Properties.Tag.Editable | Should -BeFalse
-                @($Properties.Tag.Ui.propertyTabs.Items | ForEach-Object { $_.Header }) | Should -Be @('Attributes', 'Security')
+                @($Properties.Tag.Ui.propertyTabs.Items | ForEach-Object { $_.Header }) | Should -Be @('Attribute Editor', 'Security')
                 $Properties.Close()
 
                 # The schema, made in memory when it is opened.

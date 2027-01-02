@@ -32,8 +32,8 @@ $(Get-OADUCWindowResourceXaml)
                 <TextBlock Name='recordZoneTextBlock' FontSize='12' TextWrapping='Wrap' Foreground='{DynamicResource SecondaryTextBrush}'/>
             </StackPanel>
         </Grid>
-        <TabControl Name='recordTabs'>
-        <TabItem Name='recordGeneralTab' Header='General'>
+        <TabControl Name='recordTabs' Classes='form'>
+        <TabItem Name='recordGeneralTab' Header='General' Tag='General'>
         <StackPanel Spacing='8' Margin='0,8,0,0'>
         <StackPanel Name='recordTypePanel' Spacing='4'>
             <TextBlock Text='Select a resource record type:'/>
@@ -73,7 +73,7 @@ $(Get-OADUCWindowResourceXaml)
         </StackPanel>
         </TabItem>
         <!-- Security: the permissions of the node of the record (OADUCPropertiesSecurity.ps1) -->
-        <TabItem Name='recordSecurityTab' Header='Security'>
+        <TabItem Name='recordSecurityTab' Header='Security' Tag='Security'>
             <StackPanel Name='recordSecurityPanel' Spacing='8' Margin='0,8,0,0'/>
         </TabItem>
         </TabControl>
@@ -111,6 +111,7 @@ function New-OADUCDnsRecordWindow {
     Set-OADUCWindowIcon -Window $window
     Register-OADUCThemeWindow -Window $window
     $ui = Get-OADUCAvaloniaNamedControl -Root $window -Xaml $xaml
+    Initialize-HMADFormTab -Tabs $ui.recordTabs -SameHeight
 
     # The state of the window in its Tag: the handlers run once this function has returned, and find
     # it from the control they are called by (no closure: it would not see the functions of the module).
@@ -154,7 +155,7 @@ function New-OADUCDnsRecordWindow {
     }
     $ui.recordTimeStampTextBlock.IsVisible = [bool]$ui.recordTimeStampTextBlock.Text
     # The Security page of its node, for a record made.
-    $ui.recordSecurityTab.IsVisible = [bool]$Record
+    Set-HMADFormTabVisible -Tab $ui.recordSecurityTab -Visible ([bool]$Record)
     if ($Record) {
         $node = if ($Record.NodeDistinguishedName) { $Record.NodeDistinguishedName } else { "DC=$([OADUCDirectory]::EscapeRdnValue($Record.Name)),$($Zone.DistinguishedName)" }
         Add-OADUCDnsSecurityPage -State $state -Name $Record.HostName -DistinguishedName $node -Tabs $ui.recordTabs -Tab $ui.recordSecurityTab -Panel $ui.recordSecurityPanel -ErrorText $ui.recordErrorTextBlock
@@ -264,6 +265,9 @@ function Invoke-OADUCDnsRecordWindowOk {
             -Port (& $number $ui.recordPortUpDown 0) -TimeToLive (& $number $ui.recordTtlUpDown 3600) -AgeRecord:([bool]$ui.recordAgeCheckBox.IsChecked)
     } catch {
         $ui.recordErrorTextBlock.Text = $_.Exception.GetBaseException().Message
+        # The name of a service, or an alias of the zone itself; else what the record gives.
+        $named = ($type -eq 'SRV' -and (Get-OADUCDnsRecordWindowName -State $State) -notmatch '^_[^.]+\._[^.]+') -or ($type -eq 'CNAME' -and (Get-OADUCDnsRecordWindowName -State $State) -eq '@')
+        Show-HMADFormControl -Control $(if ($named -and -not $State.Record) { $ui.recordNameTextBox } else { $ui.recordDataTextBox })
         return
     }
     $old = $State.Record

@@ -1,9 +1,10 @@
 <#
     Window of a fine-grained password policy (PSO), as "Create Password Settings" and the
-    properties of a PSO in the Active Directory Administrative Center: its name and precedence,
-    the password settings ("Enforce..." boxes: unchecked, no minimum, no history, a password that
-    never expires, no lockout), the protection from accidental deletion, the description, and the
-    users and groups it directly applies to (searched in the domain). OK checks the settings, then
+    properties of a PSO in the Active Directory Administrative Center, a tab for each of its
+    sections: Password Settings (its name and precedence, the length, the history, the protection
+    from accidental deletion, the description), Password age, Account lockout ("Enforce..." boxes:
+    unchecked, no minimum, no history, a password that never expires, no lockout) and Directly
+    Applies To (the users and groups, searched in the domain). OK checks the settings, then
     creates or changes the PSO in the domain; the window stays open with the reason when the
     domain refuses it.
 
@@ -30,9 +31,10 @@ function New-PSGPOPasswordPolicyEditorWindow {
         'historyUpDown', 'complexityCheckBox', 'reversibleCheckBox', 'protectCheckBox', 'descriptionTextBox', 'enforceMinAgeCheckBox', 'minAgeUpDown',
         'enforceMaxAgeCheckBox', 'maxAgeUpDown', 'enforceLockoutCheckBox', 'lockoutPanel', 'thresholdUpDown', 'observationUpDown', 'lockForDurationRadio',
         'durationUpDown', 'lockUntilUnlockRadio', 'groupRuleTextBlock', 'subjectsList', 'subjectRemoveButton', 'subjectSearchTextBox', 'subjectSearchButton',
-        'subjectResultsList', 'subjectAddButton', 'errorTextBlock', 'okButton', 'cancelButton', 'formScrollViewer') {
+        'subjectResultsList', 'subjectAddButton', 'errorTextBlock', 'okButton', 'cancelButton', 'settingsTabs') {
         $Controls[$Name] = Get-PSGPOAvaloniaControl $Window $Name
     }
+    Initialize-HMADFormTab -Tabs $Controls.settingsTabs
 
     # The functions the handlers call, captured: a closure (GetNewClosure) does not see the
     # private functions of the module, only the variables it holds.
@@ -40,6 +42,8 @@ function New-PSGPOPasswordPolicyEditorWindow {
     $TestPolicy = ${function:Test-PSGPOPasswordPolicy}
     $AccountRow = ${function:ConvertTo-PSGPOPasswordAccountRow}
     $FormProblem = ${function:Get-HMADFormProblem}
+    $ShowControl = ${function:Show-HMADFormControl}
+    $WrongControl = ${function:Get-HMADPasswordSettingControl}
 
     $isNew = -not $Policy
     $source = if ($Policy) { $Policy } else { [GPOToolsPasswordPolicy]::NewDefault() }
@@ -171,7 +175,11 @@ function New-PSGPOPasswordPolicyEditorWindow {
         if ($problem) { $Controls.errorTextBlock.Text = $problem; return }
         $changed = & $BuildPolicy
         $problems = @(& $TestPolicy -Policy $changed -Localized)
-        if ($problems.Count) { $Controls.errorTextBlock.Text = $problems -join ' '; return }
+        if ($problems.Count) {
+            $Controls.errorTextBlock.Text = $problems -join ' '
+            & $ShowControl -Control (& $WrongControl -Ui $Controls -Policy $changed)
+            return
+        }
         try {
             $State.Saved = if ($State.Policy) { $State.Store.SetPolicy($State.Policy, $changed) } else { $State.Store.NewPolicy($changed) }
         } catch {
@@ -197,7 +205,7 @@ function Get-PSGPOPasswordPolicyEditorXaml {
     @'
 <Window xmlns='https://github.com/avaloniaui'
         xmlns:x='http://schemas.microsoft.com/winfx/2006/xaml'
-        Title='Password Settings' Width='1000' Height='760' MinWidth='760' MinHeight='560' WindowStartupLocation='CenterOwner'>
+        Title='Password Settings' Width='880' Height='690' MinWidth='620' MinHeight='480' WindowStartupLocation='CenterOwner'>
     <Window.Resources>
         <ResourceDictionary>
             <!-- The colour of a field read only (Forms.json), as in the console -->
@@ -219,12 +227,11 @@ function Get-PSGPOPasswordPolicyEditorXaml {
             <TextBlock Name='containerTextBlock' FontSize='12' Opacity='0.75' TextWrapping='Wrap'/>
         </StackPanel>
 
-        <ScrollViewer Grid.Row='1' Name='formScrollViewer' Margin='0,12,0,12'>
-            <StackPanel Spacing='16'>
-                <Grid ColumnDefinitions='*,24,*'>
-                    <!-- Password Settings -->
-                    <StackPanel Grid.Column='0' Spacing='8'>
-                        <TextBlock Text='Password Settings' FontSize='15' FontWeight='SemiBold'/>
+        <!-- The sections of the Administrative Center, a tab each -->
+        <TabControl Grid.Row='1' Name='settingsTabs' Classes='form' Margin='0,12,0,12'>
+            <TabItem Name='settingsTab' Header='Password Settings' Tag='Password Settings'>
+                <ScrollViewer>
+                    <StackPanel Spacing='8' Margin='0,8,16,0'>
                         <TextBlock Text='Name:'/>
                         <TextBox Name='nameTextBox'/>
                         <TextBlock Text='Precedence:'/>
@@ -245,10 +252,11 @@ function Get-PSGPOPasswordPolicyEditorXaml {
                         <TextBlock Text='Description:'/>
                         <TextBox Name='descriptionTextBox' AcceptsReturn='True' TextWrapping='Wrap' Height='64'/>
                     </StackPanel>
-
-                    <!-- Password age and lockout -->
-                    <StackPanel Grid.Column='2' Spacing='8'>
-                        <TextBlock Text='Password age options:' FontSize='15' FontWeight='SemiBold'/>
+                </ScrollViewer>
+            </TabItem>
+            <TabItem Name='ageTab' Header='Password age' Tag='Password age'>
+                <ScrollViewer>
+                    <StackPanel Spacing='8' Margin='0,8,16,0'>
                         <CheckBox Name='enforceMinAgeCheckBox' Content='Enforce minimum password age'/>
                         <Grid ColumnDefinitions='*,Auto' Margin='28,0,0,0'>
                             <TextBlock Text='User cannot change the password within (days):' TextWrapping='Wrap' VerticalAlignment='Center' Margin='0,0,8,0'/>
@@ -259,7 +267,13 @@ function Get-PSGPOPasswordPolicyEditorXaml {
                             <TextBlock Text='User must change the password after (days):' TextWrapping='Wrap' VerticalAlignment='Center' Margin='0,0,8,0'/>
                             <NumericUpDown Grid.Column='1' Name='maxAgeUpDown' Minimum='1' Maximum='999' Increment='1' FormatString='0' Width='130'/>
                         </Grid>
-                        <CheckBox Name='enforceLockoutCheckBox' Content='Enforce account lockout policy:' Margin='0,8,0,0'/>
+                    </StackPanel>
+                </ScrollViewer>
+            </TabItem>
+            <TabItem Name='lockoutTab' Header='Account lockout' Tag='Account lockout'>
+                <ScrollViewer>
+                    <StackPanel Spacing='8' Margin='0,8,16,0'>
+                        <CheckBox Name='enforceLockoutCheckBox' Content='Enforce account lockout policy:'/>
                         <StackPanel Name='lockoutPanel' Spacing='8' Margin='28,0,0,0'>
                             <Grid ColumnDefinitions='*,Auto'>
                                 <TextBlock Text='Number of failed logon attempts allowed:' TextWrapping='Wrap' VerticalAlignment='Center' Margin='0,0,8,0'/>
@@ -279,16 +293,15 @@ function Get-PSGPOPasswordPolicyEditorXaml {
                             </RadioButton>
                         </StackPanel>
                     </StackPanel>
-                </Grid>
-
-                <!-- Directly Applies To -->
-                <Border Padding='12' CornerRadius='4' BorderThickness='1' BorderBrush='#0078D4'>
-                    <StackPanel Spacing='8'>
-                        <TextBlock Text='Directly Applies To' FontSize='15' FontWeight='SemiBold'/>
+                </ScrollViewer>
+            </TabItem>
+            <TabItem Name='appliesToTab' Header='Directly Applies To' Tag='Directly Applies To'>
+                <ScrollViewer>
+                    <StackPanel Spacing='8' Margin='0,8,16,0'>
                         <TextBlock Name='groupRuleTextBlock' FontSize='12' TextWrapping='Wrap' Opacity='0.75'/>
                         <Grid ColumnDefinitions='*,16,*'>
                             <StackPanel Grid.Column='0' Spacing='6'>
-                                <ListBox Name='subjectsList' Height='170' SelectionMode='Multiple'>
+                                <ListBox Name='subjectsList' Height='300' SelectionMode='Multiple'>
                                     <ListBox.ItemTemplate>
                                         <DataTemplate>
                                             <StackPanel>
@@ -305,7 +318,7 @@ function Get-PSGPOPasswordPolicyEditorXaml {
                                     <TextBox Grid.Column='0' Name='subjectSearchTextBox' Watermark='Search a user or a group...'/>
                                     <Button Grid.Column='1' Name='subjectSearchButton' Content='Search' Margin='8,0,0,0'/>
                                 </Grid>
-                                <ListBox Name='subjectResultsList' Height='128' SelectionMode='Multiple'>
+                                <ListBox Name='subjectResultsList' Height='262' SelectionMode='Multiple'>
                                     <ListBox.ItemTemplate>
                                         <DataTemplate>
                                             <StackPanel>
@@ -319,9 +332,9 @@ function Get-PSGPOPasswordPolicyEditorXaml {
                             </StackPanel>
                         </Grid>
                     </StackPanel>
-                </Border>
-            </StackPanel>
-        </ScrollViewer>
+                </ScrollViewer>
+            </TabItem>
+        </TabControl>
 
         <Grid Grid.Row='2' ColumnDefinitions='*,Auto'>
             <TextBlock Name='errorTextBlock' TextWrapping='Wrap' VerticalAlignment='Center' Foreground='#D13438' Margin='0,0,12,0'/>

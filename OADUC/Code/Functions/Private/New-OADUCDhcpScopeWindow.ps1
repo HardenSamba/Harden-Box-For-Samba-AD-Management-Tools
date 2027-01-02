@@ -1,9 +1,9 @@
 <#
     The window of a scope of a DHCP server, as New Scope and the properties of a scope in the DHCP
-    console of Windows: its name and description, the range of addresses it gives (its network and
-    mask from the start address and the length, for a new scope; not changed once made), the
-    addresses excluded, its lease duration and its state (Windows and the servers in memory; the
-    scopes of Kea and ISC dhcpd are always active). OK checks the scope, then makes or changes it on
+    console of Windows: the tabs General (its name and description, the range of addresses it gives,
+    its network and mask from the start address and the length, for a new scope, not changed once made;
+    its state, for Windows and the servers in memory: the scopes of Kea and ISC dhcpd are always
+    active), Exclusions (the addresses excluded) and Lease (its duration). OK checks the scope, then makes or changes it on
     its server (New-OADUCDhcpScope, Set-OADUCDhcpScope: the add-ons, the audit log); the window
     stays open with the reason when it is refused.
 #>
@@ -31,6 +31,9 @@ $(Get-OADUCWindowResourceXaml)
                 <TextBlock Name='scopeServerTextBlock' FontSize='12' TextWrapping='Wrap' Foreground='{DynamicResource SecondaryTextBrush}'/>
             </StackPanel>
         </Grid>
+        <TabControl Name='scopeTabs' Classes='form'>
+        <TabItem Name='scopeGeneralTab' Header='General' Tag='General'>
+        <StackPanel Spacing='8' Margin='0,8,0,0'>
         <TextBlock Text='Name:'/>
         <TextBox Name='scopeNameTextBox'/>
         <TextBlock Text='Description:'/>
@@ -56,8 +59,17 @@ $(Get-OADUCWindowResourceXaml)
             </StackPanel>
         </Grid>
         <TextBlock Name='scopeNetworkTextBlock' FontSize='12' Foreground='{DynamicResource SecondaryTextBrush}'/>
-        <TextBlock Text='Excluded addresses (one range a line: 192.168.250.150 - 192.168.250.159):'/>
-        <TextBox Name='scopeExclusionTextBox' AcceptsReturn='True' TextWrapping='Wrap' Height='72'/>
+        <CheckBox Name='scopeActiveCheckBox' Content='Activate this scope'/>
+        </StackPanel>
+        </TabItem>
+        <TabItem Name='scopeExclusionTab' Header='Exclusions' Tag='Exclusions'>
+        <StackPanel Spacing='8' Margin='0,8,0,0'>
+        <TextBlock Text='Excluded addresses (one range a line: 192.168.250.150 - 192.168.250.159):' TextWrapping='Wrap'/>
+        <TextBox Name='scopeExclusionTextBox' AcceptsReturn='True' TextWrapping='Wrap' Height='160'/>
+        </StackPanel>
+        </TabItem>
+        <TabItem Name='scopeLeaseTab' Header='Lease' Tag='Lease'>
+        <StackPanel Spacing='8' Margin='0,8,0,0'>
         <TextBlock Text='Lease duration for DHCP clients:'/>
         <Grid ColumnDefinitions='*,12,*,12,*'>
             <StackPanel Grid.Column='0' Spacing='4'>
@@ -73,7 +85,9 @@ $(Get-OADUCWindowResourceXaml)
                 <NumericUpDown Name='scopeMinutesUpDown' Minimum='0' Maximum='59' Increment='1' FormatString='0'/>
             </StackPanel>
         </Grid>
-        <CheckBox Name='scopeActiveCheckBox' Content='Activate this scope'/>
+        </StackPanel>
+        </TabItem>
+        </TabControl>
         <TextBlock Name='scopeErrorTextBlock' TextWrapping='Wrap' Foreground='#C42B1C'/>
         <StackPanel Orientation='Horizontal' HorizontalAlignment='Right' Spacing='8' Margin='0,8,0,0'>
             <Button Name='scopeOkButton' Content='OK' MinWidth='96' HorizontalContentAlignment='Center' IsDefault='True'/>
@@ -99,6 +113,7 @@ function New-OADUCDhcpScopeWindow {
     Set-OADUCWindowIcon -Window $window
     Register-OADUCThemeWindow -Window $window
     $ui = Get-OADUCAvaloniaNamedControl -Root $window -Xaml $xaml
+    Initialize-HMADFormTab -Tabs $ui.scopeTabs -SameHeight
 
     # The state of the window in its Tag: the handlers find it from the control they are called by.
     $state = @{ Window = $window; Ui = $ui; DhcpServer = $DhcpServer; Scope = $Scope; OnSaved = $OnSaved; Saved = $null }
@@ -197,20 +212,26 @@ function Invoke-OADUCDhcpScopeWindowOk {
         StartRange = "$($ui.scopeStartTextBox.Text)".Trim(); EndRange = "$($ui.scopeEndTextBox.Text)".Trim()
         Exclusion = $exclusions; LeaseDuration = $lease; ErrorAction = 'Stop'; Confirm = $false
     }
+    # The field a check is about, shown when it refuses it.
+    $wrong = $null
     $active = [bool]$ui.scopeActiveCheckBox.IsChecked -or -not $ui.scopeActiveCheckBox.IsVisible
     try {
         if ($State.Scope) {
             if ($ui.scopeActiveCheckBox.IsVisible) { $common.State = if ($active) { 'Active' } else { 'Inactive' } }
             $State.Saved = Set-OADUCDhcpScope -Scope $State.Scope @common -PassThru
         } else {
-            if (-not $common.Name) { throw (Get-OADUCText 'The name of the scope is required.') }
+            if (-not $common.Name) { $wrong = $ui.scopeNameTextBox; throw (Get-OADUCText 'The name of the scope is required.') }
             $length = & $number $ui.scopeLengthUpDown
             $network = Get-OADUCDhcpScopeWindowNetwork -Start $common.StartRange -Mask (Get-OADUCDhcpSubnetMask -PrefixLength $length)
-            if (-not $network) { throw (Get-OADUCText 'The start and end addresses of the range are required.') }
+            if (-not $network) { $wrong = $ui.scopeStartTextBox; throw (Get-OADUCText 'The start and end addresses of the range are required.') }
             $State.Saved = New-OADUCDhcpScope -DhcpServer $State.DhcpServer -ScopeId $network -PrefixLength $length @common -Inactive:(-not $active)
         }
     } catch {
-        $ui.scopeErrorTextBlock.Text = Get-OADUCText 'Not saved: {0}' $_.Exception.GetBaseException().Message
+        $message = $_.Exception.GetBaseException().Message
+        $ui.scopeErrorTextBlock.Text = Get-OADUCText 'Not saved: {0}' $message
+        # What the command says of the scope (Test-OADUCDhcpScope).
+        if (-not $wrong) { $wrong = switch -Wildcard ($message) { 'The exclusion *' { $ui.scopeExclusionTextBox } 'The lease duration *' { $ui.scopeDaysUpDown } 'The start and end *' { $ui.scopeEndTextBox } 'The range *' { $ui.scopeStartTextBox } } }
+        Show-HMADFormControl -Control $wrong
         Write-OADUCLogEntry -Level Error -Source 'DHCP' -Message "The scope of $($State.DhcpServer.Name) is not saved." -ErrorRecord $_
         return
     }
