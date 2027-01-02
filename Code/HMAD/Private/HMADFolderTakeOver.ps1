@@ -199,18 +199,26 @@ function Move-HMADFormerFile {
     Move-HMADFile -From $From -To $target
 }
 
-# Moves a file, or leaves everything as it was. .NET does it in two steps outside Windows (a second name,
-# then the first one deleted): without the right to delete, the file would be there twice, and once more
-# in each session.
+# Moves a file, or leaves everything as it was. .NET copies it to another file system, then deletes the
+# first one: a full disk or a process that is stopped would leave a part of it, and a file that cannot be
+# deleted would be there twice. So it has a name no reader takes first, then its own.
 function Move-HMADFile {
     [CmdletBinding()]
     param([Parameter(Mandatory)] [string]$From, [Parameter(Mandatory)] [string]$To)
 
+    $aside = "$To.$([guid]::NewGuid().ToString('N').Substring(0, 8)).tmp"
     try {
-        [System.IO.File]::Move($From, $To, $false)
+        [System.IO.File]::Move($From, $aside, $false)
     } catch {
-        # The same content: what this call made, or a copy nobody loses.
-        if (Test-HMADSameFile -First $From -Second $To) { [System.IO.File]::Delete($To) }
+        # The file is still there: what this call made is a copy of it, whole or not.
+        if ([System.IO.File]::Exists($From)) { [System.IO.File]::Delete($aside) }
+        throw
+    }
+    try {
+        [System.IO.File]::Move($aside, $To, $false)
+    } catch {
+        # Another process has just made a file of this name.
+        [System.IO.File]::Move($aside, $From, $false)
         throw
     }
 }

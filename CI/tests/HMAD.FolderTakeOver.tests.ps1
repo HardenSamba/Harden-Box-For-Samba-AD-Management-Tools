@@ -309,6 +309,36 @@ foreach ($Number in 1..20) { Set-HMADSetting -Path $Path -Values @{ "$Name$Numbe
             foreach ($Folder in 'config/PSGPOTools', 'data/PSGPOTools', 'data/OADUC') { Test-TestFolder $Folder | Should -BeFalse -Because $Folder }
         }
 
+        It 'Leaves no part of a file when the disk is full, and nothing taken from another file system is lost' -Skip:(-not $IsLinux) {
+            $Other = "/dev/shm/hmad-test-$([guid]::NewGuid().ToString('N'))"
+            try {
+                $null = New-Item -ItemType Directory -Path "$Other/Audit", (Join-Path $env:HMAD_USER_PATH 'data') -Force
+                [System.IO.File]::WriteAllText("$Other/Audit/contoso.com-2026-12.jsonl", 'x' * 2000000)
+                $null = New-Item -ItemType SymbolicLink -Path (Join-Path $env:HMAD_USER_PATH 'data' 'OADUC') -Target $Other
+                $Script = Join-Path $TestDrive 'full.ps1'
+                Set-Content -LiteralPath $Script -Value @'
+param([string]$Private)
+foreach ($File in 'HMADUserFolder', 'HMADFolderTakeOver', 'HMADUserSetting') { . (Join-Path $Private "$File.ps1") }
+# No file of more than 500 KB from now on: the copy stops there, as on a full disk.
+$null = prlimit --pid $PID --fsize=500000
+Invoke-HMADFolderTakeOver
+'@
+                # Past the limit, a signal stops the process unless it is ignored; without the variable, .NET
+                # has files of its own in memory, over the limit.
+                $env:DOTNET_EnableWriteXorExecute = '0'
+                bash -c 'trap "" XFSZ; exec pwsh -NoProfile -NonInteractive -File "$1" "$2"' _ $Script (Join-Path $PSScriptRoot '..' '..' 'Code' 'HMAD' 'Private')
+                (Get-Item -LiteralPath "$Other/Audit/contoso.com-2026-12.jsonl").Length | Should -Be 2000000
+                Test-TestFolder 'data/HMAD/Audit' | Should -BeTrue -Because 'the take-over began'
+                Get-TestTree 'data/HMAD' | Should -BeNullOrEmpty
+                Start-TestSession
+                Get-TestTree 'data/HMAD' | Should -Be @('data/HMAD/Audit/contoso.com-2026-12-oaduc.jsonl')
+                (Get-TestFile 'data/HMAD/Audit/contoso.com-2026-12-oaduc.jsonl').Length | Should -Be 2000000
+            } finally {
+                $env:DOTNET_EnableWriteXorExecute = $null
+                Remove-Item -LiteralPath $Other -Recurse -Force
+            }
+        }
+
         It 'Leaves a file another process has open where it is, and takes the others over' -Skip:(-not $IsWindows) {
             Set-TestFile 'data/PSGPOTools/Logs/hgpm-2026-12-31.log' 'open'
             Set-TestFile 'data/PSGPOTools/Logs/hgpm-2026-12-30.log' 'closed'
