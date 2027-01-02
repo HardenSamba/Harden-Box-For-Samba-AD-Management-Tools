@@ -48,7 +48,8 @@ que pose le code passent par `Get-OADUCText`. Les deux lisent `Resources/Strings
 Une fenêtre est dans la langue qu'on lui donne (`-Language`), par défaut celle de la session. La
 liste de l'en-tête de `Start-HMAD` change la langue de tous les outils : la fenêtre s'ouvre de nouveau
 sur le même outil, ses consoles sont reconstruites, et le choix est gardé pour le démarrage suivant.
-Les commandes, leurs messages et leurs erreurs restent en anglais.
+Les commandes, leurs messages et leurs erreurs restent en anglais, sauf les erreurs de connexion, qui
+sont dans la langue de la dernière fenêtre affichée dans la session.
 
 ## Le thème
 

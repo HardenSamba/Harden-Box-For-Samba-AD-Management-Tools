@@ -141,7 +141,8 @@ stays in English. The names of the security settings, of the preferences and the
 the configuration come from `Resources/Strings/Catalogs/<language>.psd1`, with the names of the
 French Group Policy editor; the Settings and History tabs show their reports in the same language.
 The commands, their messages and their errors stay in English, as those of PowerShell, and so do
-their reports (`Compare-PSGPOBackup`, `Get-PSGPODrift`).
+their reports (`Compare-PSGPOBackup`, `Get-PSGPODrift`). One exception: after a console was shown in
+French, the connection errors of the commands of the same PowerShell session are in French too.
 
 ```powershell
 Show-GPOManagerAvalonia -Language fr-FR

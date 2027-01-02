@@ -145,7 +145,9 @@ en anglais. Les noms des paramètres de sécurité, des préférences et les des
 configuration viennent de `Resources/Strings/Catalogs/<langue>.psd1`, avec les noms de l'éditeur de
 stratégie de groupe français ; les onglets Paramètres et Historique montrent leurs rapports dans la
 même langue. Les commandes, leurs messages et leurs erreurs restent en anglais, comme ceux de
-PowerShell, ainsi que leurs rapports (`Compare-PSGPOBackup`, `Get-PSGPODrift`).
+PowerShell, ainsi que leurs rapports (`Compare-PSGPOBackup`, `Get-PSGPODrift`). Une exception : une fois
+une console affichée en français, les erreurs de connexion des commandes de la même session PowerShell
+sont en français aussi.
 
 ```powershell
 Show-GPOManagerAvalonia -Language fr-FR

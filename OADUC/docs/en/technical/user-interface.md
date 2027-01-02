@@ -45,7 +45,8 @@ translates the XAML of a window before it is parsed: the values of its `Header`,
 A window is in the language it is given (`-Language`), by default the one of the session. The list
 of the header of `Start-HMAD` changes the language of every tool: the window opens again on the same
 tool, its consoles are built again, and the choice is kept for the next start. The commands, their
-messages and their errors stay in English.
+messages and their errors stay in English, but for the connection errors, which are in the language of
+the last window shown in the session.
 
 ## The theme
 
