@@ -562,6 +562,8 @@ function Connect-HMADConnectionBar {
         $barTarget = @($Result)[0]
         # It had the time to open a window, or to start something.
         $barProblem = Get-HMADConnectionProblem -Bar $barChanged
+        # Without a name, the console would read the domain of the computer, which nobody asked for.
+        if (-not $barProblem -and -not ($barTarget.DomainName -and $barTarget.Server)) { $barProblem = Get-PSGPOText 'The domain could not be read.' }
         if (-not $barProblem) {
             # This domain controller and no other: nothing is looked for again on the thread of the window.
             $barParameters = $barChanged.Asked.Clone()

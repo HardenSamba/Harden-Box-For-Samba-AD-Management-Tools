@@ -388,7 +388,9 @@ InModuleScope -ModuleName HMAD {
                 Invoke-UiLoop -Until { $script:Ready } -TimeoutMilliseconds 60000
                 $Bar.Ui.connectionServerTextBox.Text = ''
                 $Bar.Ui.connectionDomainTextBox.Text = 'corp.fabrikam.com'
-                Invoke-UiLoop -Until { $Bar.Worker.Operation }
+                # Running in the worker, not only asked for: it is stopped there.
+                Invoke-UiLoop -Until { $Bar.Worker.Operation -and $Bar.Worker.Operation.Started }
+                Invoke-UiLoop -TimeoutMilliseconds 300
                 $Bar.Ui.connectionMessageTextBlock.Text | Should -Be 'Looking for the domain controllers of corp.fabrikam.com...'
                 $Bar.Ui.connectionServerComboBox.SelectedIndex = 0
                 Invoke-Click $Bar.Ui.connectionConnectButton
@@ -398,6 +400,19 @@ InModuleScope -ModuleName HMAD {
                 $Bar.Worker | Should -BeNullOrEmpty
                 $Bar.Ui.connectionTextBlock.Text | Should -Be 'corp.fabrikam.com - dc4.corp.fabrikam.com'
                 $Bar.Parameters.Server | Should -BeNullOrEmpty -Because 'the PDC emulator was asked for, whichever it is'
+            }
+        }
+
+        It 'Connects nowhere when its worker gives no domain: never to the domain of the computer instead' {
+            Set-TestCommand -Name 'Read-HMADConnectionTarget' -Body { }
+            Start-OADUCUsersWindow -Directory (New-TestMemoryDirectory) -OnShown {
+                param($Ui)
+                $Bar = Get-HMADConnectionBar -Window $Ui.Window
+                $Former = $console.Directory
+                Connect-TestConsole $Bar -DomainName 'corp.fabrikam.com'
+                $Bar.Ui.connectionMessageTextBlock.Text | Should -Be 'The domain could not be read.'
+                [object]::ReferenceEquals($console.Directory, $Former) | Should -BeTrue
+                $script:TestAsked.Count | Should -Be 0 -Because 'the console read nothing'
             }
         }
 

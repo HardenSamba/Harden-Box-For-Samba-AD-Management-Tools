@@ -81,7 +81,7 @@ function Start-PSGPOWindowOperation {
     }
     if ($Worker.Operation) { throw 'An operation of the console runs already: wait for it, or cancel it.' }
 
-    $operation = @{ Done = $Done; Failed = $Failed; Cancelled = $Cancelled; Stopped = $false; Handle = $null; Timer = $null; Started = $false }
+    $operation = @{ Done = $Done; Failed = $Failed; Cancelled = $Cancelled; Stopped = $false; Handle = $null; Output = $null; Timer = $null; Started = $false }
     $Worker.Operation = $operation
     # The configuration of the domain of each directory given to the operation, the first one in use in
     # the worker; without a directory, the one in use here.
@@ -104,7 +104,12 @@ function Start-PSGPOWindowOperation {
                 } $State
                 & $module ([scriptblock]::Create($Body)) @Arguments
             }.ToString()).AddArgument($ScriptBlock.ToString()).AddArgument(@($ArgumentList)).AddArgument($state)
-        $operation.Handle = $Worker.PowerShell.BeginInvoke()
+        # Its own collection for what it gives: after an invocation that was stopped, EndInvoke returns
+        # nothing for the next one.
+        $none = [System.Management.Automation.PSDataCollection[psobject]]::new()
+        $none.Complete()
+        $operation.Output = [System.Management.Automation.PSDataCollection[psobject]]::new()
+        $operation.Handle = $Worker.PowerShell.BeginInvoke($none, $operation.Output)
         $operation.Started = $true
     }.GetNewClosure()
 
@@ -132,7 +137,8 @@ function Start-PSGPOWindowOperation {
             $result = $null
             $failure = $null
             try {
-                $result = @($Worker.PowerShell.EndInvoke($operation.Handle))
+                $null = $Worker.PowerShell.EndInvoke($operation.Handle)
+                $result = @($operation.Output)
                 if ($Worker.PowerShell.HadErrors -and $Worker.PowerShell.Streams.Error.Count) { $failure = $Worker.PowerShell.Streams.Error[0] }
             } catch {
                 $failure = $_

@@ -3857,6 +3857,32 @@ InModuleScope -ModuleName HMAD {
             $State.Ticks | Should -BeGreaterThan 20 -Because 'the window answers meanwhile'
         }
 
+        It 'Gives back what the operation after a cancelled one returns' {
+            $State = @{ Results = [System.Collections.Generic.List[string]]::new(); Failed = $null; Ticks = 0; Window = $null; Left = 2 }
+            Invoke-TestOperationWindow -State $State -Start {
+                # Each one started by the end of the one before, as a console does.
+                $State.Next = {
+                    Start-OADUCWindowOperation -Worker $Worker -ScriptBlock { 'given' } -Done {
+                        param($Result)
+                        $State.Results.Add("$Result")
+                        $State.Left--
+                        if ($State.Left) { & $State.Next } else { $State.Window.Close() }
+                    } -Failed { param($ErrorRecord) $State.Failed = $ErrorRecord; $State.Window.Close() }
+                }
+                Start-OADUCWindowOperation -Worker $Worker -ScriptBlock { Start-Sleep -Seconds 120 } -Done { } -Failed { param($ErrorRecord) $State.Failed = $ErrorRecord; $State.Window.Close() } -Cancelled { & $State.Next }
+                $State.Stopper = [Avalonia.Threading.DispatcherTimer]::new()
+                $State.Stopper.Interval = [TimeSpan]::FromMilliseconds(200)
+                $State.Stopper.Add_Tick({
+                        if (-not $Worker.Operation -or -not $Worker.Operation.Started) { return }
+                        $State.Stopper.Stop()
+                        Stop-OADUCWindowOperation -Worker $Worker
+                    })
+                $State.Stopper.Start()
+            }
+            $State.Failed | Should -BeNullOrEmpty
+            $State.Results | Should -Be @('given', 'given')
+        }
+
         It 'Closes a window without waiting for what its worker runs' {
             $Own = New-OADUCWindowWorker
             # Its import asks the runspace of the test for the classes: it answers between two commands.

@@ -4640,5 +4640,31 @@ InModuleScope -ModuleName HMAD {
             ($State.Ended - $State.StoppedAt).TotalSeconds | Should -BeLessThan 10 -Because 'Start-Sleep is stopped, not waited for'
             $Worker.Operation | Should -BeNullOrEmpty -Because 'the worker can run the next one'
         }
+
+        It 'Gives back what the operation after a cancelled one returns' {
+            $State = @{ Results = [System.Collections.Generic.List[string]]::new(); Failed = $null; Ticks = 0; Window = $null; Left = 2 }
+            Invoke-TestOperationWindow -State $State -Start {
+                # Each one started by the end of the one before, as a console does.
+                $State.Next = {
+                    Start-PSGPOWindowOperation -Worker $Worker -ScriptBlock { 'given' } -Done {
+                        param($Result)
+                        $State.Results.Add("$Result")
+                        $State.Left--
+                        if ($State.Left) { & $State.Next } else { $State.Window.Close() }
+                    } -Failed { param($ErrorRecord) $State.Failed = $ErrorRecord; $State.Window.Close() }
+                }
+                Start-PSGPOWindowOperation -Worker $Worker -ScriptBlock { Start-Sleep -Seconds 120 } -Done { } -Failed { param($ErrorRecord) $State.Failed = $ErrorRecord; $State.Window.Close() } -Cancelled { & $State.Next }
+                $State.Stopper = [Avalonia.Threading.DispatcherTimer]::new()
+                $State.Stopper.Interval = [TimeSpan]::FromMilliseconds(200)
+                $State.Stopper.Add_Tick({
+                        if (-not $Worker.Operation -or -not $Worker.Operation.Started) { return }
+                        $State.Stopper.Stop()
+                        Stop-PSGPOWindowOperation -Worker $Worker
+                    })
+                $State.Stopper.Start()
+            }
+            $State.Failed | Should -BeNullOrEmpty
+            $State.Results | Should -Be @('given', 'given')
+        }
     }
 }
