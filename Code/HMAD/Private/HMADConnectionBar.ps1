@@ -327,8 +327,10 @@ function Close-HMADConnectionBar {
     $Bar.Connecting = $false
     Set-HMADConnectionEnabled -Bar $Bar
     Set-HMADConnectionMessage -Bar $Bar
-    if ($Bar.Ui.connectionBar.IsKeyboardFocusWithin) { $null = $Bar.Ui.connectionChangeButton.Focus() }
+    # Hidden first: the field of the domain, left while it is shown, looks for its domain controllers.
+    $barFocused = $Bar.Ui.connectionBar.IsKeyboardFocusWithin
     $Bar.Ui.connectionPanel.IsVisible = $false
+    if ($barFocused) { $null = $Bar.Ui.connectionChangeButton.Focus() }
 }
 
 # The fields, while a connection is tried and after.

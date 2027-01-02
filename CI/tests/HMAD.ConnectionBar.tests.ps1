@@ -436,6 +436,22 @@ InModuleScope -ModuleName HMAD {
             }
         }
 
+        It 'Looks for no domain controller once it is left, a domain just typed' {
+            Enable-TestHold
+            Start-OADUCUsersWindow -Directory (New-TestMemoryDirectory) -OnShown {
+                param($Ui)
+                $Bar = Get-HMADConnectionBar -Window $Ui.Window
+                Invoke-Click $Bar.Ui.connectionChangeButton
+                Complete-TestOperation
+                $Bar.Ui.connectionDomainTextBox.Text = 'corp.fabrikam.com'
+                Send-TestKey $Ui.Window Escape
+                Invoke-UiLoop -TimeoutMilliseconds 100
+                $Bar.Ui.connectionPanel.IsVisible | Should -BeFalse
+                $script:TestHeld | Should -BeNullOrEmpty -Because 'without its worker, it would stop the window'
+                [object]::ReferenceEquals($Ui.Window.FocusManager.GetFocusedElement(), $Bar.Ui.connectionChangeButton) | Should -BeTrue
+            }
+        }
+
         It 'Keeps the automatic domain controller chosen while the list is read, after one given by its name' {
             Enable-TestHold
             Start-OADUCUsersWindow -DirectoryError 'No answer.' -DomainParameters @{ Server = 'dc1.corp.contoso.com'; DomainName = 'corp.contoso.com' } -OnShown {
