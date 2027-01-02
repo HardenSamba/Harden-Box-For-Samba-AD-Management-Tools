@@ -176,8 +176,9 @@ stays, and a log or an audit file that differs is kept under another name. A fil
 is tried again in the next session.
 
 On Linux and macOS, root has folders of its own, in its own home folder, even in a session that keeps yours
-(`sudo -E`). When such a session made a folder `HMAD` in your home folder before this version, HMAD cannot
-write there: a warning names it, and gives the command that gives it back to you (`sudo chown -R`).
+(`sudo -E`): only its backups go to your documents. When such a session made a folder `HMAD` in your home
+folder before this version, HMAD cannot write there: a warning names it, and gives the command that gives it
+back to you (`sudo chown -R`).
 
 **What does not change**: the folder of the backups (`PSGPOTools Backups` stays in use when it is there; a
 new one is named `HMAD Backups`), the central shares, the names of the log files (`hgpm-*.log`,

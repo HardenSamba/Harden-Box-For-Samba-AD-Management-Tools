@@ -182,6 +182,8 @@ Get-Item "$documents/HMAD Backups", "$documents/PSGPOTools Backups" -ErrorAction
     Copy-Item -Destination $central -Recurse
 ```
 
+When another folder of the backups was chosen in the **History** tab, give it to `Get-Item`.
+
 ## Audit log
 
 Each change the domain accepted, from the console or a command, is a line of the audit log:

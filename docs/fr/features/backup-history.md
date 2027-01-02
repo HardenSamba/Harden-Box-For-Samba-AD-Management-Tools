@@ -187,6 +187,8 @@ Get-Item "$documents/HMAD Backups", "$documents/PSGPOTools Backups" -ErrorAction
     Copy-Item -Destination $central -Recurse
 ```
 
+Quand un autre dossier des sauvegardes a été choisi dans l'onglet **History**, donnez-le à `Get-Item`.
+
 ## Journal d'audit
 
 Chaque modification acceptée par le domaine, depuis la console ou une commande, est une ligne du
