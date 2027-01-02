@@ -354,6 +354,10 @@ InModuleScope -ModuleName HMAD {
             $Read = Get-PSGPODirectory -WarningVariable Warnings 3>$null
             $Read.Server | Should -Be 'dc2.hardenbox.labo'
             @($Warnings | Where-Object { "$_" -like 'The PDC emulator*' }) | Should -BeLike 'The PDC emulator of the domain, dc1.hardenbox.labo, cannot be read (*unavailable*): the domain is read from dc2.hardenbox.labo.'
+            "$Warnings" | Should -Not -BeLike '*Give -Server*' -Because 'nobody chose dc2, and dc1 cannot be read'
+            # Chosen afterwards: said as before.
+            $null = Get-PSGPODirectory -Server 'dc2.hardenbox.labo' -WarningVariable Warnings 3>$null
+            "$Warnings" | Should -BeLike '*Give -Server dc1.hardenbox.labo*'
         }
 
         It 'Reads the domain of -DomainName from the domain controller the DNS gives, without another wait for a PDC emulator that does not answer' {
@@ -377,6 +381,14 @@ InModuleScope -ModuleName HMAD {
             $null = Get-PSGPODirectory -DomainName 'hardenbox.labo' -Credential $Secret -UseSsl 3>$null
             $script:Found.WithCredential | Should -BeTrue -Because 'a password only goes to a name of this domain'
             $script:Found.UseSsl | Should -BeTrue
+        }
+
+        It 'Does not advise a PDC emulator that does not answer' {
+            Mock Resolve-HMADDomainServer { 'dc2.hardenbox.labo' }
+            Mock Select-HMADListeningServer { }
+            $null = Get-PSGPODirectory -DomainName 'hardenbox.labo' -WarningVariable Warnings 3>$null
+            "$Warnings" | Should -BeLike '*dc1.hardenbox.labo, does not answer*'
+            "$Warnings" | Should -Not -BeLike '*Give -Server dc1.hardenbox.labo*'
         }
 
         It 'Never reads another domain than the one of -DomainName' {

@@ -159,13 +159,15 @@ function Get-PSGPODirectory {
             return Get-PSGPODirectory -Server $retarget @again
         } catch {
             Write-Warning "The PDC emulator of the domain, $retarget, cannot be read ($($_.Exception.GetBaseException().Message)): the domain is read from $reached."
-            return Get-PSGPODirectory -Server $reached @again
+            $script:PSGPOPdcEmulatorUnread = $true
+            try { return Get-PSGPODirectory -Server $reached @again } finally { $script:PSGPOPdcEmulatorUnread = $false }
         }
     }
     # A domain controller given that is not the PDC emulator: GPMC changes the GPOs on the PDC
-    # emulator, which the other domain controllers replicate from.
+    # emulator, which the other domain controllers replicate from. Not said of the one read in place of
+    # a PDC emulator that does not answer, or cannot be read: nobody gave it.
     $directory.PdcEmulator = $pdc
-    if ($pdc -and -not $directory.IsPdcEmulator()) {
+    if ($pdc -and $chosen -and -not $script:PSGPOPdcEmulatorUnread -and -not $directory.IsPdcEmulator()) {
         Write-Warning "$reached is not the PDC emulator of $($directory.DomainName) ($pdc): GPMC changes the GPOs on the PDC emulator, which the other domain controllers replicate from (Samba does not replicate SYSVOL). Give -Server $pdc, or no -Server."
     }
     # The changes connect again as the directory was read.
