@@ -175,6 +175,15 @@ InModuleScope -ModuleName HMAD {
             @($script:Sysvol.Keys) | Should -Be 'dc5.servers.example|contoso.com\HMAD\Forms.json'
         }
 
+        It 'Takes the one the directory was read from, whatever its name: <Case>' -ForEach @(
+            @{ Case = 'the forest does not have it'; Known = $false }, @{ Case = 'the forest does not say its account'; Known = $true }
+        ) {
+            $Directory = New-TestDirectory -Server 'dc5.servers.example'
+            if ($Known) { $Directory.ReplicationTopology.Servers += [OADUCReplicationServer]@{ Name = 'DC5'; DnsHostName = 'dc5.servers.example'; IsDomainController = $true } }
+            Import-HMADForm -Path $script:FormFile -Directory $Directory -Server 'dc5.servers.example' -Confirm:$false -WarningAction SilentlyContinue
+            @($script:Sysvol.Keys) | Should -Be 'dc5.servers.example|contoso.com\HMAD\Forms.json'
+        }
+
         It 'Takes a name of the domain as it is when the domain controllers of the forest cannot be read' {
             $Directory = New-TestDirectory
             $Directory.ReplicationTopology.Servers = @()
