@@ -19,8 +19,8 @@
 
     What a variable replaces (PSGPOTOOLS_LOG_PATH...) is left as it is, as any path a variable names. So is
     everything for a command run with -WhatIf, and a former folder of another account for root, which has
-    folders of its own (Get-HMADUserRoot). Where root made the folder HMAD of the user before that, nothing
-    can be taken over: a warning names it, with the command that gives it back.
+    folders of its own (Get-HMADUserRoot). Where root made the folder HMAD of the user before that, or one of
+    the former folders, nothing can be taken over: a warning names it, with the command that gives it back.
 
     Only .NET calls here: the commands of PowerShell follow -WhatIf and -Confirm of the command that asked.
 #>
@@ -78,12 +78,40 @@ function Invoke-HMADFolderTakeOver {
     }
     if ($closed.Count) {
         $command = "sudo chown -R '$([Environment]::UserName)' $(@($closed | ForEach-Object { "'$_'" }) -join ' ')"
-        Write-Warning "$($closed -join ', ') is root's: HMAD can keep neither your settings, nor its logs, nor the audit log of your account there. Give it back to your account, then open a new session: $command"
+        $former = @($closed | Where-Object { [System.IO.Path]::GetFileName($_) -in $script:HMADFormerFolderName })
+        $effect = @(
+            if ($former.Count -lt $closed.Count) { 'HMAD can keep neither your settings, nor its logs, nor the audit log of your account there' }
+            if ($former.Count) { "HMAD cannot take over what a former version left in $($former -join ', ') (settings, changes that wait for the audit log)" }
+        ) -join '; '
+        Write-Warning "$($closed -join ', ') is root's: $effect. Give it back to your account, then open a new session: $command"
     }
 }
 
-# The folders HMAD root made in those of the user (sudo with the home folder of the user, until
-# 1.0.0-preview4), where this account cannot write.
+# Whether root owns a file or a folder (not on Windows).
+function Test-HMADRootOwner {
+    [CmdletBinding()]
+    [OutputType([bool])]
+    param([Parameter(Mandatory)] [string]$Path)
+
+    (Get-Item -LiteralPath $Path -Force -ErrorAction Ignore).UnixStat.UserId -eq 0
+}
+
+# Whether this account can write in a folder: a file made and deleted at once.
+function Test-HMADFolderWrite {
+    [CmdletBinding()]
+    [OutputType([bool])]
+    param([Parameter(Mandatory)] [string]$Path)
+
+    $file = [System.IO.Path]::Combine($Path, ".write-$([guid]::NewGuid().ToString('N'))")
+    try {
+        [System.IO.FileStream]::new($file, [System.IO.FileMode]::CreateNew, [System.IO.FileAccess]::Write, [System.IO.FileShare]::None, 1, [System.IO.FileOptions]::DeleteOnClose).Dispose()
+        $true
+    } catch { $false }
+}
+
+# The folders root made in those of the user (sudo with the home folder of the user, until
+# 1.0.0-preview4), where this account cannot write: the folder HMAD, and the former folders still there
+# because they, or a folder in them, are root's.
 function Get-HMADRootFolder {
     [CmdletBinding()]
     [OutputType([string])]
@@ -92,10 +120,17 @@ function Get-HMADRootFolder {
     if ($IsWindows -or [Environment]::IsPrivilegedProcess) { return }
     foreach ($place in Get-HMADUserPlace) {
         $folder = [System.IO.Path]::Combine($place, 'HMAD')
-        if (-not [System.IO.Directory]::Exists($folder)) { continue }
-        if ((Get-Item -LiteralPath $folder -Force -ErrorAction Ignore).UnixStat.UserId -ne 0) { continue }
-        $lock = Open-HMADFolderLock -Folder $folder
-        if ($lock) { $lock.Dispose() } else { $folder }
+        if ([System.IO.Directory]::Exists($folder) -and (Test-HMADRootOwner -Path $folder)) {
+            $lock = Open-HMADFolderLock -Folder $folder
+            if ($lock) { $lock.Dispose() } else { $folder }
+        }
+        foreach ($name in $script:HMADFormerFolderName) {
+            $folder = [System.IO.Path]::Combine($place, $name)
+            if (-not [System.IO.Directory]::Exists($folder)) { continue }
+            foreach ($each in @($folder) + @(Get-ChildItem -LiteralPath $folder -Directory -Force -ErrorAction Ignore | ForEach-Object { $_.FullName })) {
+                if ((Test-HMADRootOwner -Path $each) -and -not (Test-HMADFolderWrite -Path $each)) { $folder; break }
+            }
+        }
     }
 }
 

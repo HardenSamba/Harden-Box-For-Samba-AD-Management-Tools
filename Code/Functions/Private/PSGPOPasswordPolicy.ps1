@@ -657,6 +657,24 @@ function Get-PSGPOPasswordPolicyAuditDetail {
     $details
 }
 
+# Where a change of the password policies is written: Audit.Path of the configuration of the domain, in the
+# folder of the tier of the account. Read before the first change, not with the policies, which need LDAP
+# only (Get-PSGPODirectory reads both for the GPOs).
+function Initialize-PSGPOPasswordPolicyAudit {
+    [CmdletBinding()]
+    param([Parameter(Mandatory)] [GPOToolsLdapDirectory]$Directory)
+
+    Use-PSGPODomainConfiguration -Directory $Directory
+    if ($Directory.AuditTier -or -not "$((Get-PSGPOConfigurationData -Directory $Directory).Audit.Path)".Trim()) { return }
+    $connection = New-PSGPODirectoryConnection -Directory $Directory
+    try {
+        $Directory.IsDomainAdministrator = Test-PSGPODomainAdministrator -Connection $connection -DomainDistinguishedName $Directory.Domain.DistinguishedName -Account $Directory.Account
+        Update-PSGPOAuditTier -Connection $connection -Directory $Directory
+    } finally {
+        $connection.Dispose()
+    }
+}
+
 # Connects to a domain controller and reads the fine-grained password policies of its domain,
 # without its GPOs. -DomainName: as Get-PSGPODirectory, this domain and no other.
 function Connect-PSGPOPasswordPolicyStore {

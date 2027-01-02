@@ -978,6 +978,37 @@ InModuleScope -ModuleName HMAD {
             }
         }
 
+        It 'Runs the commands of the forms of the domain it was started on, not of one chosen in the bar' {
+            $script:HMADFormCommandMode = 'Always'
+            try {
+                Start-HMADWindow -View 'Users' -DomainParameters @{ DomainName = 'corp.contoso.com' } -OnShown {
+                    param($Ui)
+                    $Bar = Open-TestPage $Ui 'Users'
+                    Test-HMADFormCommandAllowed -Directory (& $Bar.Contract.Directory) | Should -BeTrue
+                    Connect-TestConsole $Bar -DomainName 'corp.fabrikam.com'
+                    (& $Bar.Contract.Directory).DomainName | Should -Be 'corp.fabrikam.com'
+                    Test-HMADFormCommandAllowed -Directory (& $Bar.Contract.Directory) | Should -BeFalse
+                    Connect-TestConsole $Bar -DomainName 'corp.contoso.com'
+                    Test-HMADFormCommandAllowed -Directory (& $Bar.Contract.Directory) | Should -BeTrue
+                }
+            } finally { $script:HMADFormCommandMode = 'Auto'; $script:HMADFormCommandStart = $null }
+        }
+
+        It 'Keeps the domain it was started on from the tool that read it, when a tool that read none is connected first' {
+            $script:HMADFormCommandMode = 'Always'
+            try {
+                Start-HMADWindow -View 'Users' -DomainParameters @{ Server = 'dc1.corp.contoso.com' } -OnShown {
+                    param($Ui)
+                    $Users = Open-TestPage $Ui 'Users'
+                    $Analyzer = Open-TestPage $Ui 'PolicyAnalyzer'
+                    & $Analyzer.Contract.Directory | Should -BeNullOrEmpty
+                    Connect-TestConsole $Analyzer -DomainName 'corp.fabrikam.com'
+                    $script:HMADFormCommandStart.DomainName | Should -Be 'corp.contoso.com'
+                    Test-HMADFormCommandAllowed -Directory (& $Users.Contract.Directory) | Should -BeTrue
+                }
+            } finally { $script:HMADFormCommandMode = 'Auto'; $script:HMADFormCommandStart = $null }
+        }
+
         It 'Gives the bar to a tool that did not open, which opens on the domain chosen there' {
             $script:Sites = ${function:Show-OADUCSitesAndServices}
             Mock Show-OADUCSitesAndServices { if ($Server -or $DomainName -eq 'corp.contoso.com') { throw 'No domain controller answers.' }; & $script:Sites @PesterBoundParameters }

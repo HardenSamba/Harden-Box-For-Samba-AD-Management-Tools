@@ -557,6 +557,7 @@ function Connect-HMADConnectionBar {
         return
     }
 
+    Save-HMADFormCommandStart -Bar $Bar
     $Bar.Asked = Get-HMADConnectionParameter -Directory (& $Bar.Contract.Directory) -DomainParameters $Bar.Parameters -Server $barServer -DomainName $barName
     $Bar.Connecting = $true
     Set-HMADConnectionEnabled -Bar $Bar

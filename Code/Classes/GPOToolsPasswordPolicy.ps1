@@ -310,17 +310,20 @@ class GPOToolsLdapPasswordPolicyStore : GPOToolsPasswordPolicyStore {
     }
 
     hidden [void] SaveNewPolicy([GPOToolsPasswordPolicy]$Policy) {
+        Initialize-PSGPOPasswordPolicyAudit -Directory $this.Directory
         New-PSGPODomainPasswordPolicy -Directory $this.Directory -Policy $Policy
         Write-PSGPOAuditEntry -Directory $this.Directory -Action 'NewPasswordPolicy' -Target $Policy.DistinguishedName -Details (Get-PSGPOPasswordPolicyAuditDetail -Policy $Policy)
     }
 
     hidden [string] SavePolicy([GPOToolsPasswordPolicy]$Policy, [GPOToolsPasswordPolicy]$Changed) {
+        Initialize-PSGPOPasswordPolicyAudit -Directory $this.Directory
         $DistinguishedName = Set-PSGPODomainPasswordPolicy -Directory $this.Directory -Policy $Policy -Changed $Changed
         Write-PSGPOAuditEntry -Directory $this.Directory -Action 'SetPasswordPolicy' -Target $DistinguishedName -Details (Get-PSGPOPasswordPolicyAuditDetail -Policy $Changed -Before $Policy)
         return $DistinguishedName
     }
 
     hidden [void] SaveRemovedPolicy([GPOToolsPasswordPolicy]$Policy) {
+        Initialize-PSGPOPasswordPolicyAudit -Directory $this.Directory
         Remove-PSGPODomainPasswordPolicy -Directory $this.Directory -Policy $Policy
         Write-PSGPOAuditEntry -Directory $this.Directory -Action 'RemovePasswordPolicy' -Target $Policy.DistinguishedName -Details @{ Name = $Policy.Name }
     }

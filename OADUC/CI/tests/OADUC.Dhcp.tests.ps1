@@ -1279,8 +1279,17 @@ subnet 192.168.252.0 netmask 255.255.255.0 {
             $Kea.Name | Should -Be 'Kea test'
             $Kea.Uri | Should -Be 'http://kea.test:8000/'
             (New-OADUCDhcpServerFromEntry -Entry @{ Name = 'Kea test'; Kind = 'Kea'; Uri = 'http://kea.test:8000/' } -Directory $Directory).Credential.UserName | Should -Be 'kea-api'
+            # The server of the same name of another domain, or the same one in clear: not this secret.
+            foreach ($Uri in 'http://kea.other.test:8000/', 'http://kea.test:8001/', 'https://kea.test:8000/') {
+                $Other = New-OADUCDhcpServerFromEntry -Entry @{ Name = 'Kea test'; Kind = 'Kea'; Uri = $Uri; UserName = 'kea-api' } -Directory $Directory
+                $Other.Credential | Should -BeNullOrEmpty -Because $Uri
+            }
             $Isc = New-OADUCDhcpServerFromEntry -Entry @{ Name = 'ISC test'; Kind = 'Isc'; Host = 'isc.test'; ConfigurationPath = 'dhcpd.conf' } -Directory $Directory
             $Isc.OmapiPort | Should -Be 7911
+            $Isc.OmapiKey | Should -BeNullOrEmpty
+            Set-OADUCDhcpServerCredential -DhcpServer $Isc -Credential $Credential
+            (New-OADUCDhcpServerFromEntry -Entry @{ Name = 'ISC'; Kind = 'Isc'; Host = 'ISC.test'; Port = 7911; ConfigurationPath = 'dhcpd.conf' } -Directory $Directory).OmapiKey.UserName | Should -Be 'kea-api'
+            (New-OADUCDhcpServerFromEntry -Entry @{ Name = 'ISC test'; Kind = 'Isc'; Host = 'isc.other.test'; ConfigurationPath = 'dhcpd.conf' } -Directory $Directory).OmapiKey | Should -BeNullOrEmpty
             $Isc.ReadOnlyParts | Should -Be @('Scopes', 'Options', 'OptionDefinitions', 'Classes', 'Policies')
         }
     }

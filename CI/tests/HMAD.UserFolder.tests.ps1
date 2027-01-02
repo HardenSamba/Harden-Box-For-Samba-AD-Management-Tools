@@ -119,6 +119,8 @@ InModuleScope -ModuleName HMAD {
 
         It 'Knows the folders of another account by their owner, or the one above them, for root only' -Skip:$NoNamespace {
             Test-HMADOtherAccountPlace -Path '/usr' | Should -BeFalse -Because 'this account is not root'
+            Test-HMADRootOwner -Path '/usr' | Should -BeTrue
+            Test-HMADRootOwner -Path $TestDrive | Should -BeFalse
             $Script = Join-Path $TestDrive 'root.ps1'
             Set-Content -LiteralPath $Script -Value @'
 param([string]$Private, [string]$Own)

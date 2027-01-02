@@ -425,6 +425,34 @@ InModuleScope -ModuleName HMAD {
             Test-HMADFormCommandAllowed -Directory $Own | Should -BeFalse
         }
 
+        It 'Run with Always for the domain HMAD was started on, not for one a console is connected to later: <Case>' -ForEach @(
+            # The domain read; what HMAD was asked for when nothing was read.
+            @{ Case = 'a domain read'; Read = 'dc1.fabrikam.com'; Asked = @{}; Allowed = $true }
+            @{ Case = 'a domain read from a domain controller of another name'; Read = 'dc1.ad.example'; Asked = @{ Server = 'dc1.ad.example' }; Allowed = $true }
+            @{ Case = 'a domain by its name, not read'; Read = ''; Asked = @{ DomainName = 'fabrikam.com.' }; Allowed = $true }
+            @{ Case = 'a domain controller, not read'; Read = ''; Asked = @{ Server = 'dc1.fabrikam.com' }; Allowed = $true }
+            @{ Case = 'a domain controller by a short name, not read'; Read = ''; Asked = @{ Server = 'dc1' }; Allowed = $false }
+            @{ Case = 'nothing, on a computer in no domain'; Read = ''; Asked = @{}; Allowed = $false }
+        ) {
+            $script:Platform.DomainName = ''
+            $New = { param($Domain, $Server) [OADUCLdapDirectory]::new($Domain, "DC=$($Domain.Replace('.', ',DC='))", $Server, 'Samba') }
+            $script:HMADFormCommandMode = 'Always'
+            try {
+                $script:StartDirectory = if ($Read) { & $New 'fabrikam.com' $Read }
+                Save-HMADFormCommandStart -Bar @{ Contract = @{ Directory = { $script:StartDirectory } }; Parameters = $Asked }
+                # Later, another one: what was kept stays.
+                $Later = & $New 'litware.com' 'dc1.litware.com'
+                $First = $script:StartDirectory
+                $script:StartDirectory = $Later
+                Save-HMADFormCommandStart -Bar @{ Contract = @{ Directory = { $script:StartDirectory } }; Parameters = @{ DomainName = 'litware.com' } }
+                Test-HMADFormCommandAllowed -Directory $Later | Should -BeFalse
+                if ($First) { Test-HMADFormCommandAllowed -Directory $First | Should -BeTrue -Because 'HMAD was started on it' }
+                Test-HMADFormCommandAllowed -Directory (& $New 'fabrikam.com' 'dc2.fabrikam.com') | Should -Be $Allowed
+                # A server typed later that says it is of the domain HMAD was started on.
+                Test-HMADFormCommandAllowed -Directory (& $New 'fabrikam.com' 'dc1.evil.example') | Should -BeFalse
+            } finally { $script:HMADFormCommandStart = $null }
+        }
+
         It 'Runs the commands of the domain of the Kerberos ticket' -Skip:$IsWindows {
             $script:HMADFormCommandMode = 'Auto'
             $script:Platform.DomainName = 'corp.contoso.com'

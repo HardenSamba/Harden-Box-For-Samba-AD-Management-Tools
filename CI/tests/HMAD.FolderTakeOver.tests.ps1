@@ -121,6 +121,31 @@ InModuleScope -ModuleName HMAD {
     Describe 'The settings of both sides in one file' {
         BeforeEach { $null = New-TestUser }
 
+        It 'Reads the path a variable names as PowerShell does: ~ and the current location (<Variable>)' -ForEach @(
+            @{ Variable = 'PSGPOTOOLS_SETTINGS_PATH'; Name = 'PSGPO' }
+            @{ Variable = 'OADUC_SETTINGS_PATH'; Name = 'OADUC' }
+        ) {
+            [Environment]::SetEnvironmentVariable($Variable, '~/hmad-test-settings.json')
+            & "Get-${Name}UserSettingPath" | Should -Be (Join-Path (Resolve-Path -LiteralPath '~').ProviderPath 'hmad-test-settings.json')
+            $Folder = (New-Item -ItemType Directory -Path (Join-Path $TestDrive "relative-$Name")).FullName
+            [Environment]::SetEnvironmentVariable($Variable, 'settings.json')
+            Push-Location -LiteralPath $Folder
+            try {
+                & "Set-${Name}UserSetting" -Values @{ Theme = 'Dark' }
+                (& "Get-${Name}UserSetting").Theme | Should -Be 'Dark'
+                # Another location than one of the file system: the current folder, as before.
+                Set-Location -LiteralPath 'Env:'
+                (& "Get-${Name}UserSetting").Theme | Should -Be 'Dark'
+                [Environment]::SetEnvironmentVariable($Variable, '~/hmad-test-settings.json')
+                & "Get-${Name}UserSettingPath" | Should -Be (Join-Path (Get-PSProvider -PSProvider FileSystem).Home 'hmad-test-settings.json')
+            } finally { Pop-Location }
+            Join-Path $Folder 'settings.json' | Should -Exist
+            foreach ($Path in (Join-Path $TestDrive 'a[1].json'), (Join-Path $TestDrive 'no such' '*.json')) {
+                [Environment]::SetEnvironmentVariable($Variable, $Path)
+                & "Get-${Name}UserSettingPath" | Should -Be $Path
+            }
+        }
+
         It 'Keeps the settings of the other side, and leaves no other file' {
             Set-PSGPOUserSetting -Values @{ Theme = 'Dark'; CentralStoreDeclined = @('contoso.com', 'fabrikam.com') }
             Set-OADUCUserSetting -Values @{ ManagedOnly = $true }
@@ -392,7 +417,7 @@ Invoke-HMADFolderTakeOver
             Set-TestFile 'data/HMAD/UpdateCheck.json' '{}'
             Set-TestFile 'config/HMAD/settings.json' '{}'
             Set-TestFile 'data/PSGPOTools/Logs/hgpm-2026-12-31.log' 'x'
-            Mock Get-Item { [pscustomobject]@{ UnixStat = [pscustomobject]@{ UserId = 0 } } } -ParameterFilter { "$LiteralPath" -like '*HMAD' }
+            Mock Test-HMADRootOwner { $Path -like '*HMAD' }
             try {
                 foreach ($Folder in 'data/HMAD', 'config/HMAD') { Set-TestMode $Folder '555' }
                 # A command that says no warning asks first, as Show-PolicyAnalyzerAvalonia does.
@@ -412,6 +437,31 @@ Invoke-HMADFolderTakeOver
             $env:OADUC_LOG_PATH = $null
             Start-TestSession 3>&1 | Should -BeNullOrEmpty
             Get-TestFile 'data/HMAD/Logs/hgpm-2026-12-31.log' | Should -Be 'x'
+        }
+
+        It 'Names the former folders root made too: nothing of them can be taken over (<Owned>)' -Skip:($IsWindows -or [Environment]::IsPrivilegedProcess) -ForEach @(
+            @{ Owned = 'data/PSGPOTools' }
+            @{ Owned = 'data/PSGPOTools/Logs' }
+        ) {
+            Set-TestFile 'data/PSGPOTools/Logs/audit-waiting.jsonl' '{"Folder":"/x","Name":"a.jsonl","Line":"{}"}'
+            Set-TestFile 'data/OADUC/Logs/oaduc-2026-12-31.log' 'x'
+            $script:OwnedPath = Join-Path $env:HMAD_USER_PATH $Owned
+            Mock Test-HMADRootOwner { $Path -eq $script:OwnedPath }
+            try {
+                foreach ($Folder in 'data/PSGPOTools/Logs', 'data/PSGPOTools') { Set-TestMode $Folder '555' }
+                $Said = @(Start-TestSession 3>&1)
+                $Said.Count | Should -Be 1
+                $Former = Join-Path $env:HMAD_USER_PATH 'data' 'PSGPOTools'
+                "$Said" | Should -BeLike "$Former is root's: HMAD cannot take over what a former version left in $Former (*changes that wait for the audit log*sudo chown -R '$([Environment]::UserName)' '$Former'"
+                @(Invoke-HMADFolderTakeOver 3>&1) | Should -BeNullOrEmpty -Because 'it is said once in the session'
+                Test-TestFolder 'data/OADUC' | Should -BeFalse -Because 'the folder of the user is taken over'
+            } finally {
+                foreach ($Folder in 'data/PSGPOTools', 'data/PSGPOTools/Logs') { if (Test-TestFolder $Folder) { Set-TestMode $Folder '755' } }
+            }
+            # Root's, but this account can write there: taken over by the next session, and nothing to say.
+            Start-TestSession 3>&1 | Should -BeNullOrEmpty
+            Test-TestFolder 'data/PSGPOTools' | Should -BeFalse
+            @(Read-PSGPOAuditSpool).Count | Should -Be 1
         }
 
         It 'Leaves a file another process has open where it is, and takes the others over' -Skip:(-not $IsWindows) {

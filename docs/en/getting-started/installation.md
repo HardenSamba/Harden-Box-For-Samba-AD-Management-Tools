@@ -176,9 +176,10 @@ stays, and a log or an audit file that differs is kept under another name. A fil
 is tried again in the next session.
 
 On Linux and macOS, root has folders of its own, in its own home folder, even in a session that keeps yours
-(`sudo -E`): only its backups go to your documents. When such a session made a folder `HMAD` in your home
-folder before this version, HMAD cannot write there: a warning names it, and gives the command that gives it
-back to you (`sudo chown -R`).
+(`sudo -E`): only its backups go to your documents. When such a session made a folder `HMAD`, `PSGPOTools` or
+`OADUC` in your home folder before this version, HMAD can neither write there nor take it over: a warning
+names it, and gives the command that gives it back to you (`sudo chown -R`). Run it, then open a new session:
+the changes of the audit log that waited there are written with the next change.
 
 **What does not change**: the folder of the backups (`PSGPOTools Backups` stays in use when it is there; a
 new one is named `HMAD Backups`), the central shares, the names of the log files (`hgpm-*.log`,
@@ -535,7 +536,7 @@ GitHub:
 
 ```text
 PS> Import-Module HMAD
-HMAD 1.0.0-preview5
+HMAD 1.0.0-preview4
 HMAD 1.0.0-preview5 is available: sudo apt update && sudo apt install hmad, then open a new PowerShell session. (Test-PSGPOUpdate for the details; PSGPOTOOLS_SKIP_UPDATE_CHECK=1 skips this check.)
 ```
 
@@ -559,7 +560,7 @@ loaded is one (or with `-Prerelease`). `Test-OADUCUpdate` gives the same answer.
 ```powershell
 Test-PSGPOUpdate
 # Name             : HMAD
-# InstalledVersion : 1.0.0-preview5
+# InstalledVersion : 1.0.0-preview4
 # LatestVersion    : 1.0.0-preview5
 # UpdateAvailable  : True
 # Repository       : GitHub

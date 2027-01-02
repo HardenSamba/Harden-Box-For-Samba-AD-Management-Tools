@@ -294,12 +294,48 @@ InModuleScope -ModuleName HMAD {
             }
             Mock Get-PSGPOLdapAccount { 'CORP\admin' }
             Mock Read-PSGPODomainPasswordPolicy { }
+            Mock Use-PSGPODomainConfiguration { $script:Asked.Add("configuration of $($Directory.DomainName) on $($Directory.Server)") }
         }
 
         It 'Reads the policies from a domain controller the DNS gives, and knows the PDC emulator' {
             $Store = Connect-PSGPOPasswordPolicyStore -DomainName 'corp.contoso.com.' -Credential ([pscredential]::new('CORP\admin', [securestring]::new())) -UseSsl
+            # Not the configuration of the domain: it is in SYSVOL, and only a change needs it.
             $script:Asked | Should -Be @('corp.contoso.com 0 True True', 'dc2.corp.contoso.com')
             "$($Store.DomainName) $($Store.Server) $($Store.Directory.PdcEmulator)" | Should -Be 'corp.contoso.com dc2.corp.contoso.com dc1.corp.contoso.com'
+        }
+
+        It 'Writes a change in the central audit log, in the folder of the tier of the account (<Tier>)' -ForEach @(
+            @{ Administrator = $true; Tier = 'Tier0' }
+            @{ Administrator = $false; Tier = 'Tier1' }
+        ) {
+            $script:Administrator = $Administrator
+            Mock Get-PSGPOConfigurationData { @{ Audit = @{ Path = '\\files.corp.contoso.com\audit'; Enabled = $true } } }
+            Mock New-PSGPODirectoryConnection { [pscustomobject]@{} | Add-Member -MemberType ScriptMethod -Name Dispose -Value {} -PassThru }
+            Mock Test-PSGPODomainAdministrator { $script:Administrator }
+            Mock Get-PSGPOAccountGroupSid { 'S-1-5-21-1-2-3-1105', 'S-1-5-21-1-2-3-513' }
+            Mock Get-PSGPOAuditAccountTier { 'Tier1' }
+            Mock New-PSGPODomainPasswordPolicy { $script:Asked.Add('change') }
+            Mock Write-PSGPOAuditEntry { $script:Asked.Add("$Action $($Directory.AuditTier) $($Directory.AccountSid) $(Get-PSGPOAuditFileName -Directory $Directory -Time ([datetime]::new(2027, 1, 2)))") }
+            $Store = Connect-PSGPOPasswordPolicyStore -DomainName 'corp.contoso.com'
+            $script:Asked.Clear()
+            $Policy = [GPOToolsPasswordPolicy]::new()
+            $Store.SaveNewPolicy($Policy)
+            $script:Asked.Count | Should -Be 3
+            $script:Asked[0, 1] | Should -Be @('configuration of corp.contoso.com on dc2.corp.contoso.com', 'change') -Because 'where the change is written is read before it'
+            $script:Asked[2] | Should -BeLike "NewPasswordPolicy $Tier S-1-5-21-1-2-3-1105 $Tier\corp.contoso.com-2027-01-CORP_admin-*.jsonl"
+            # Once for the domain.
+            $Store.SaveNewPolicy($Policy)
+            Should -Invoke New-PSGPODirectoryConnection -Times 1 -Exactly
+        }
+
+        It 'Asks nothing more of a domain without a central audit log' {
+            Mock Get-PSGPOConfigurationData { @{ Audit = @{ Path = ''; Enabled = $true } } }
+            Mock New-PSGPODirectoryConnection { }
+            Mock Remove-PSGPODomainPasswordPolicy { }
+            Mock Write-PSGPOAuditEntry { }
+            (Connect-PSGPOPasswordPolicyStore -DomainName 'corp.contoso.com').SaveRemovedPolicy([GPOToolsPasswordPolicy]::new())
+            Should -Invoke Write-PSGPOAuditEntry -Times 1 -Exactly
+            Should -Invoke New-PSGPODirectoryConnection -Times 0 -Exactly
         }
 
         It 'Reads no other domain than this one' {

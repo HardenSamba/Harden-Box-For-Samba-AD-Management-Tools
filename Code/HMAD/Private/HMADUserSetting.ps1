@@ -5,6 +5,22 @@
     a time, then replaced at once.
 #>
 
+# The file a variable names, as PowerShell reads a path: ~ is the home folder, a relative path is below
+# the current folder (the one of the file system when the current location is not in it). .NET reads
+# neither so.
+function Resolve-HMADSettingPath {
+    [CmdletBinding()]
+    [OutputType([string])]
+    param([Parameter(Mandatory)] [string]$Path)
+
+    try {
+        $location = $PSCmdlet.SessionState.Path
+        if ($Path -match '^~(?:[\\/]+(.*))?$') { [System.IO.Path]::Combine((Get-PSProvider -PSProvider FileSystem).Home, "$($Matches[1])") }
+        elseif ($Path -match '^[^\\/:]+(?:[\\/]|$)') { [System.IO.Path]::GetFullPath($Path, $location.CurrentFileSystemLocation.ProviderPath) }
+        else { $location.GetUnresolvedProviderPathFromPSPath($Path) }
+    } catch { $Path }
+}
+
 # A file of settings: State (Read, Missing, Invalid, Unreadable), Values and Problem. One that cannot
 # be read is not a missing one: it is not written over.
 function Read-HMADSettingFile {

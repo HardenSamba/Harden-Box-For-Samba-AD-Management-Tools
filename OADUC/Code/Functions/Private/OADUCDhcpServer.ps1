@@ -7,7 +7,7 @@
     written: given to the commands, or asked by the console, they are kept for the session only.
 #>
 
-# The secrets of the DHCP servers given in this session, by the name of the server.
+# The secrets of the DHCP servers given in this session, by their address (Get-OADUCDhcpCredentialKey).
 $script:OADUCDhcpCredential = @{}
 
 # The keys of an entry of Dhcp.Servers.
@@ -239,6 +239,19 @@ function Save-OADUCDhcpServerEntry {
     Save-OADUCDomainConfiguration -Directory $Directory -Values $values -Confirm:$false
 }
 
+# The address a secret was given for, never the name of the server: two domains can each have a server of
+# the same name, and the secret of one is not sent to the other.
+function Get-OADUCDhcpCredentialKey {
+    [CmdletBinding()]
+    [OutputType([string])]
+    param([Parameter(Mandatory)] [OADUCDhcpServer]$DhcpServer)
+
+    $address = if ($DhcpServer -is [OADUCKeaDhcpServer]) { "$($DhcpServer.Uri)".Trim().TrimEnd('/') }
+    elseif ($DhcpServer -is [OADUCIscDhcpServer]) { "$($DhcpServer.OmapiHost)".Trim() + ":$($DhcpServer.OmapiPort)" }
+    else { $DhcpServer.Name }
+    "$($DhcpServer.Kind) $address".ToLowerInvariant()
+}
+
 # The DHCP server of an entry of Dhcp.Servers, with its secret when given (or given before in the
 # session).
 function New-OADUCDhcpServerFromEntry {
@@ -247,17 +260,16 @@ function New-OADUCDhcpServerFromEntry {
     [OutputType([OADUCDhcpServer])]
     param([Parameter(Mandatory)] [System.Collections.IDictionary]$Entry, [AllowNull()] [OADUCDirectory]$Directory, [AllowNull()] [pscredential]$Credential)
 
-    $name = "$($Entry['Name'])".Trim()
-    if ($Credential) { $script:OADUCDhcpCredential[$name] = $Credential }
-    elseif ($script:OADUCDhcpCredential.ContainsKey($name)) { $Credential = $script:OADUCDhcpCredential[$name] }
     $server = if ("$($Entry['Kind'])" -eq 'Kea') {
         [OADUCKeaDhcpServer]::new("$($Entry['Uri'])", $Credential)
     } else {
         $port = if ($Entry['Port']) { [int]$Entry['Port'] } else { 7911 }
         [OADUCIscDhcpServer]::new("$($Entry['Host'])", $port, $Credential, "$($Entry['ConfigurationPath'])", "$($Entry['LeasesPath'])")
     }
-    $server.Name = $name
+    $server.Name = "$($Entry['Name'])".Trim()
     $server.Directory = $Directory
+    if (-not $Credential) { $Credential = $script:OADUCDhcpCredential[(Get-OADUCDhcpCredentialKey -DhcpServer $server)] }
+    if ($Credential) { Set-OADUCDhcpServerCredential -DhcpServer $server -Credential $Credential }
     $server
 }
 
@@ -274,13 +286,13 @@ function Get-OADUCDhcpMissingCredential {
     ''
 }
 
-# The secret of a DHCP server given for the session: kept by its name, set on the server.
+# The secret of a DHCP server given for the session: kept by its address, set on the server.
 function Set-OADUCDhcpServerCredential {
     [CmdletBinding()]
     [Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSUseShouldProcessForStateChangingFunctions', '', Justification = 'The session only.')]
     param([Parameter(Mandatory)] [OADUCDhcpServer]$DhcpServer, [Parameter(Mandatory)] [pscredential]$Credential)
 
-    $script:OADUCDhcpCredential[$DhcpServer.Name] = $Credential
+    $script:OADUCDhcpCredential[(Get-OADUCDhcpCredentialKey -DhcpServer $DhcpServer)] = $Credential
     if ($DhcpServer -is [OADUCKeaDhcpServer]) { $DhcpServer.Credential = $Credential; $DhcpServer.Configuration = $null }
     elseif ($DhcpServer -is [OADUCIscDhcpServer]) { $DhcpServer.OmapiKey = $Credential }
 }

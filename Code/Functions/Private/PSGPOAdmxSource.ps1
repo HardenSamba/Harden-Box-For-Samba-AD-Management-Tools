@@ -313,7 +313,7 @@ function Get-PSGPOUserSettingPath {
     [OutputType([string])]
     param()
 
-    if ($env:PSGPOTOOLS_SETTINGS_PATH) { return $env:PSGPOTOOLS_SETTINGS_PATH }
+    if ($env:PSGPOTOOLS_SETTINGS_PATH) { return Resolve-HMADSettingPath -Path $env:PSGPOTOOLS_SETTINGS_PATH }
     Join-Path (Get-HMADUserFolder -Kind Config) 'settings.json'
 }
 

@@ -78,7 +78,7 @@ A Forms.json of this computer, used instead of the one of the domain: to try it 
 
 ### -FormCommand
 
-Whether the commands of Forms.json run: Auto (by default: only those of the domain of this computer or of the account of the session, and those of -FormPath), Always (those of the domain of -Server or -DomainName too, which you trust) or Never (the forms are used without what their commands give).
+Whether the commands of Forms.json run: Auto (by default: only those of the domain of this computer or of the account of the session, and those of -FormPath), Always (those of the domain of -Server or -DomainName too, which you trust, but not those of a domain chosen later with Change...) or Never (the forms are used without what their commands give).
 
 | Type | Required | Position | Default value | Accepts pipeline input |
 |---|---|---|---|---|
