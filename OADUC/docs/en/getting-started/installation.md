@@ -66,9 +66,9 @@ variables of their own:
 |---|---|---|
 | Forbids the download (offline computers: the [offline archives](offline.md) of each release have the runtime) | `PSGPOTOOLS_AVALONIA_NO_DOWNLOAD=1` | `OADUC_AVALONIA_NO_DOWNLOAD=1` |
 | Takes the packages from an internal NuGet feed, or a folder of `.nupkg` files ([offline installation](offline.md#internal-nuget-feed)) | `PSGPOTOOLS_NUGET_SOURCE` | `OADUC_NUGET_SOURCE` |
-| The data folder of the user, when the module folder cannot be written to | `PSGPOTools/Avalonia` | `OADUC/Avalonia` |
 
-The data folder is in `%LOCALAPPDATA%` on Windows, `~/.local/share` on Linux. The pinned hashes apply
+When the module folder cannot be written to, both install the runtime in the data folder of the user:
+`%LOCALAPPDATA%\HMAD\Avalonia` on Windows, `~/.local/share/HMAD/Avalonia` on Linux. The pinned hashes apply
 whatever the source. A download is tried three times, two minutes each.
 
 The commands that do not open a window (`Get-OADUCDirectory`, `Get-OADUCAuditLog`,
@@ -81,7 +81,7 @@ The commands that do not open a window (`Get-OADUCDirectory`, `Get-OADUCAuditLog
 | A domain account | HMAD reads the domain with the identity of the session (Kerberos) | log on with it, or give `-Credential` |
 
 Nothing else: LDAP goes through the library of Windows (a signed and sealed session), SYSVOL and
-the share of the audit log through their UNC path (`\\dc\SYSVOL\domain\OADUC`), with the identity
+the share of the audit log through their UNC path (`\\dc\SYSVOL\domain\HMAD`), with the identity
 of the session.
 
 !!! warning "A session opened by SSH with a key"

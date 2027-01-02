@@ -29,7 +29,7 @@ The `gPCFileSysPath` attribute of a GPO says where its folder is in SYSVOL
 While a GPO waits for its approval, its creator owns it, with full control: it can write this
 attribute, outside the console (`ldapmodify`, ADSI Edit), and point it at any folder:
 
-- the configuration of the console (`SYSVOL\<domain>\PSGPOTools`), the folder of another GPO, or
+- the configuration of the console (`SYSVOL\<domain>\HMAD`), the folder of another GPO, or
   another share of a domain controller (`C$`);
 - at the approval, the approver, Tier 0, gives that folder the owner and the permissions of an
   approved GPO, with its own rights: with *Edit settings*, the groups of creators could then
@@ -91,7 +91,7 @@ On both labs, with a decoy folder `SYSVOL\<domain>\HGPM-decoy` (one file):
 
 ### The threat
 
-The configuration of the domain (`SYSVOL\<domain>\PSGPOTools\Configuration.psd1`) sets the
+The configuration of the domain (`SYSVOL\<domain>\HMAD\GroupPolicy.psd1`) sets the
 approval workflow, the roles, the central audit log and the backups of Tier 0. Without it, the
 defaults apply, and the default of `Workflow.Enabled` is `$false`: no GPO waits for an approval.
 The domain still delegates the creation of GPOs to the creators (`Initialize-PSGPOWorkflow`), so a
@@ -290,7 +290,7 @@ The audit log is evidence, written by the accounts it watches. Up to 0.1.14:
 [A log you can trust](../features/audit-log.md#a-log-you-can-trust) says it all: append only
 (`0x12019d`), chained lines (`Seq`, `PrevHash`), a **Check** of each entry when read (*Verified*,
 *Altered*, *Tier differs*, *Owner differs*, *Not chained*), the log of the system first, the
-changes that wait in `audit-waiting.jsonl`, a file of a new name when its name is taken,
+changes that wait in `hgpm-audit-waiting.jsonl`, a file of a new name when its name is taken,
 `Unassigned` for Domain Users only, and the imported lines marked `ImportedBy`.
 
 ### Tested

@@ -22,9 +22,10 @@ stratégies de groupe de HMAD : ses fondations ont été copiées de HGPM, renom
 objets de l'annuaire. Le fichier `NOTICE` du module dit lesquelles. Tous sont sous licence
 Apache 2.0.
 
-Les commandes gardent le préfixe `OADUC`, comme les noms qu'un domaine a déjà : le dossier `OADUC` de
-SYSVOL, la source `OADUC` du journal d'événements, les fichiers du journal d'audit. Un domaine géré
-avec OADUC se gère avec HMAD sans migration. L'annuaire et les stratégies de groupe écrivent chacun
+Les commandes gardent le préfixe `OADUC`, comme les noms qu'un domaine a déjà : la source `OADUC` du
+journal d'événements, les fichiers du journal d'audit. HMAD lit la configuration d'un domaine géré avec
+OADUC, dans le dossier `OADUC` de SYSVOL, jusqu'à ce que `Move-HMADConfiguration` la déplace dans le dossier
+`HMAD` ([mise à jour](https://hardensamba.github.io/Harden-Box-For-Samba-AD-Management-Tools/fr/getting-started/installation/#update-from-older)). L'annuaire et les stratégies de groupe écrivent chacun
 un journal d'audit ; les deux peuvent être sur le même partage ([à côté du journal d'audit des stratégies de
 groupe](features/audit-log.md#a-cote-de-hgpm)).
 
@@ -87,7 +88,7 @@ groupe](features/audit-log.md#a-cote-de-hgpm)).
 - **La configuration du domaine**
 
     Une configuration pour toutes les consoles du domaine, dans son SYSVOL
-    (`SYSVOL\<domaine>\OADUC\Configuration.psd1`) : seuls ses administrateurs l'écrivent, et elle
+    (`SYSVOL\<domaine>\HMAD\Directory.psd1`) : seuls ses administrateurs l'écrivent, et elle
     est lue comme des données, jamais exécutée ; modifiée dans une fenêtre, les groupes du tiers 1
     qui ne voient que ce qu'ils gèrent parmi ses paramètres.
     [Configuration](reference/configuration.md#fenetre-configuration)

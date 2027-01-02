@@ -1,8 +1,8 @@
 # Sauvegardes et historique
 
 HMAD garde l'historique de chaque GPO sous forme de sauvegardes, dans un dossier de votre
-choix (par défaut `PSGPOTools Backups` dans vos documents). L'onglet **History** d'une GPO les
-montre en frise.
+choix (par défaut `HMAD Backups` dans vos documents, ou `PSGPOTools Backups`, son nom jusqu'à
+1.0.0-preview4, quand il est là). L'onglet **History** d'une GPO les montre en frise.
 
 ![L'onglet History](../assets/screenshots/04-history.fr.png)
 
@@ -177,7 +177,7 @@ les sauvegardes sont gardées.
 
 ```powershell
 $central = '\\fichiers.contoso.com\gpo-backups'               # Linux : là où il est monté
-Get-ChildItem "$HOME\Documents\PSGPOTools Backups" -Directory -Exclude Audit |
+Get-ChildItem "$HOME\Documents\HMAD Backups" -Directory -Exclude Audit |
     Copy-Item -Destination $central -Recurse
 ```
 

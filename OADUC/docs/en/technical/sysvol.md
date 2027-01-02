@@ -1,7 +1,7 @@
 # SYSVOL
 
 The directory part of HMAD keeps one file in SYSVOL: the configuration of the domain,
-`SYSVOL\<domain>\OADUC\Configuration.psd1` (`\\<dc>\SYSVOL\<domain>\OADUC\Configuration.psd1`),
+`SYSVOL\<domain>\HMAD\Directory.psd1` (`\\<dc>\SYSVOL\<domain>\HMAD\Directory.psd1`),
 read and written **on the domain controller the directory was read from**: Samba does not
 replicate SYSVOL between domain controllers. That is why `Get-OADUCDirectory` reads the domain from
 its PDC emulator ([LDAP](ldap.md#the-domain-controller)).
@@ -49,7 +49,10 @@ The configuration of the domain holds only the settings it changes; the others h
 - **Written** by `Save-OADUCAddOnConfiguration` in this version: checked first, written as UTF-8
   without BOM after a comment that says who wrote it, and read back before it replaces the file. A
   setting of a newer console is kept as it is. `WriteConfigurationFile` given no bytes deletes the
-  file.
+  file, or writes an empty configuration when a former file is there, which would be read again.
+- **Until 1.0.0-preview4**, the file was `SYSVOL\<domain>\OADUC\Configuration.psd1`: it is read while the
+  new one is not there, and never written. `Move-HMADConfiguration` moves it
+  ([update](https://hardensamba.github.io/Harden-Box-For-Samba-AD-Management-Tools/en/getting-started/installation/#update-from-older)).
 - **A change of the directory**: refused for a directory read only, asked to the add-ons
   (`BeforeChange`) before anything is written, then written to the audit log (`SaveConfiguration`).
 - **Permissions**: HMAD sets none. SYSVOL lets Authenticated Users read the file and only the

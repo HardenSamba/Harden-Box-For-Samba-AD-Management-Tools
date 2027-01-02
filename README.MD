@@ -83,8 +83,9 @@ is in [Installation](docs/en/getting-started/installation.md).
 When the domain has no central store of the administrative templates (ADMX), the console proposes to
 create it, with the files of Windows and of the products you choose, from their publishers.
 
-**Coming from HGPM or OADUC?** Nothing to migrate: HMAD reads the same configurations, backups and
-logs. Uninstall the two modules, which have commands of the same names:
+**Coming from HGPM or OADUC, or from HMAD 1.0.0-preview4?** HMAD reads the same configurations, backups
+and logs. Uninstall the two modules, which have commands of the same names, and once every console is
+updated, move the configuration of the domain to its new folder:
 [what changes](docs/en/getting-started/installation.md#coming-from-hgpm-or-oaduc).
 
 ## Documentation

@@ -1,7 +1,7 @@
 # Configuration reference
 
 Every setting of the directory part of HMAD, with its default, as `OADUC/Resources/Configuration.psd1`
-of the module has it. The configuration of the domain, `SYSVOL\<domain>\OADUC\Configuration.psd1` on
+of the module has it. The configuration of the domain, `SYSVOL\<domain>\HMAD\Directory.psd1` on
 the domain controller the domain is read from ([SYSVOL](../technical/sysvol.md)), holds only those it
 changes: the same for every console of the domain, written by the administrators of the domain only.
 There is no configuration of the user. `Get-OADUCConfiguration` shows where it is and the values in
@@ -12,7 +12,7 @@ that cannot be read, holds a wrong value or needs a newer console (`Console.Mini
 reported and left out: the defaults apply.
 
 The Group Policy part of HMAD has a configuration of its own,
-`SYSVOL\<domain>\PSGPOTools\Configuration.psd1`: its settings are on
+`SYSVOL\<domain>\HMAD\GroupPolicy.psd1`: its settings are on
 [its page](https://hardensamba.github.io/Harden-Box-For-Samba-AD-Management-Tools/en/reference/configuration/) of the main site.
 
 ## The window of the configuration { #configuration-window }
@@ -44,7 +44,7 @@ domain, one line, appended only and chained to the previous one.
 | Setting | Default | |
 |---|---|---|
 | `Audit.Enabled` | `$true` | the changes are written to the audit log; `$false`: they are not (the changes are still made) |
-| `Audit.Path` | empty | the central audit log, the same for every console: a share of a file server (`\\server\ad-audit`), not SYSVOL, prepared by `Initialize-OADUCAuditShare`; empty: the folder `Audit` of the data of the account (`%LOCALAPPDATA%\OADUC\Audit`, `~/.local/share/OADUC/Audit`), which only its console sees |
+| `Audit.Path` | empty | the central audit log, the same for every console: a share of a file server (`\\server\ad-audit`), not SYSVOL, prepared by `Initialize-OADUCAuditShare`; empty: the folder `Audit` of the data of the account (`%LOCALAPPDATA%\HMAD\Audit`, `~/.local/share/HMAD/Audit`), which only its console sees |
 | `Audit.Tiers.Tier1` | empty | groups of Tier 1, separated by commas: they write in the folder `Tier1` of the central log and read the changes of their tier |
 | `Audit.Tiers.Tier2` | empty | groups of Tier 2: the folder `Tier2` |
 | `Audit.Readers` | empty | groups that read every tier without writing (auditors) |
@@ -68,7 +68,7 @@ it is left out with a warning.
 
 | Setting | Default | |
 |---|---|---|
-| `Log.Level` | `Warning` | what the technical log of each console keeps (`%LOCALAPPDATA%\OADUC\Logs`, `~/.local/share/OADUC/Logs`, a file `oaduc-<yyyy-MM-dd>.log` per day): `Error`, `Warning`, `Information` (the commands that fail), `Verbose` (every command) |
+| `Log.Level` | `Warning` | what the technical log of each console keeps (`%LOCALAPPDATA%\HMAD\Logs`, `~/.local/share/HMAD/Logs`, a file `oaduc-<yyyy-MM-dd>.log` per day): `Error`, `Warning`, `Information` (the commands that fail), `Verbose` (every command) |
 | `Log.RetentionDays` | `30` | days the files of the technical log are kept; `0` keeps them |
 | `Log.SystemLog` | `$true` | the changes of the audit log and the errors sent to the log of the system, for a SIEM: the Windows event log (Application, source OADUC, registered by `Register-OADUCEventSource`) or syslog/journald (tag `oaduc`) |
 
@@ -179,7 +179,7 @@ AddOns = @{
 ## Example
 
 ```powershell
-# \\dc.hardenbox.labo\SYSVOL\hardenbox.labo\OADUC\Configuration.psd1
+# \\dc.hardenbox.labo\SYSVOL\hardenbox.labo\HMAD\Directory.psd1
 @{
     Audit = @{
         Path = '\\files.hardenbox.labo\ad-audit'

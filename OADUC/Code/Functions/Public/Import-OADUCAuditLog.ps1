@@ -30,9 +30,9 @@ function Import-OADUCAuditLog {
     .PARAMETER Credential
         Account to read the domain with, instead of the current identity.
     .EXAMPLE
-        Import-OADUCAuditLog -Path "$HOME/.local/share/OADUC/Audit" -WhatIf
+        Import-OADUCAuditLog -Path "$HOME/.local/share/HMAD/Audit" -WhatIf
     .EXAMPLE
-        Import-OADUCAuditLog -Path "$env:LOCALAPPDATA\OADUC\Audit" -Server dc.contoso.com -Remove
+        Import-OADUCAuditLog -Path "$env:LOCALAPPDATA\HMAD\Audit" -Server dc.contoso.com -Remove
     .OUTPUTS
         OADUC.AuditImport
     .LINK

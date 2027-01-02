@@ -68,9 +68,9 @@ leurs variables :
 |---|---|---|
 | Interdit le téléchargement (ordinateurs hors ligne : les [archives hors ligne](offline.md) de chaque release ont le runtime) | `PSGPOTOOLS_AVALONIA_NO_DOWNLOAD=1` | `OADUC_AVALONIA_NO_DOWNLOAD=1` |
 | Prend les paquets dans un flux NuGet interne, ou un dossier de fichiers `.nupkg` ([installation hors ligne](offline.md#un-flux-nuget-interne)) | `PSGPOTOOLS_NUGET_SOURCE` | `OADUC_NUGET_SOURCE` |
-| Le dossier de données de l'utilisateur, quand on ne peut pas écrire dans celui du module | `PSGPOTools/Avalonia` | `OADUC/Avalonia` |
 
-Le dossier de données est dans `%LOCALAPPDATA%` sous Windows, `~/.local/share` sous Linux. Les
+Quand on ne peut pas écrire dans le dossier du module, les deux installent le runtime dans le dossier de
+données de l'utilisateur : `%LOCALAPPDATA%\HMAD\Avalonia` sous Windows, `~/.local/share/HMAD/Avalonia` sous Linux. Les
 empreintes épinglées s'appliquent quelle que soit la source. Un téléchargement est essayé trois fois,
 deux minutes chacune.
 
@@ -84,7 +84,7 @@ Les commandes qui n'ouvrent pas de fenêtre (`Get-OADUCDirectory`, `Get-OADUCAud
 | Un compte du domaine | HMAD lit le domaine avec l'identité de la session (Kerberos) | ouvrez une session avec, ou donnez `-Credential` |
 
 Rien d'autre : LDAP passe par la bibliothèque de Windows (une session signée et chiffrée), SYSVOL et
-le partage du journal d'audit par leur chemin UNC (`\\dc\SYSVOL\domaine\OADUC`), avec l'identité de
+le partage du journal d'audit par leur chemin UNC (`\\dc\SYSVOL\domaine\HMAD`), avec l'identité de
 la session.
 
 !!! warning "Une session ouverte en SSH avec une clé"

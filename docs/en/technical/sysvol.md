@@ -56,5 +56,5 @@ ACEs and removes duplicates, and `samba-tool gpo aclcheck` compares the ACLs as 
 
 ## The configuration of the domain
 
-`SYSVOL\<domain>\PSGPOTools\Configuration.psd1`, read and written the same way, by its path from
+`SYSVOL\<domain>\HMAD\GroupPolicy.psd1`, read and written the same way, by its path from
 the root of the share ([configuration](../features/configuration.md)).

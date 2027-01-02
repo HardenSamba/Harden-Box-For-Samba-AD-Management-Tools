@@ -84,13 +84,13 @@ Account to read the domain with, instead of the current identity.
 ### Example 1
 
 ```powershell
-Import-PSGPOAuditLog -Path "$HOME/PSGPOTools Backups/Audit" -WhatIf
+Import-PSGPOAuditLog -Path "$HOME/HMAD Backups/Audit" -WhatIf
 ```
 
 ### Example 2
 
 ```powershell
-Import-PSGPOAuditLog -Path "$HOME/PSGPOTools Backups/Audit" -Server dc.hardenbox.labo -Remove
+Import-PSGPOAuditLog -Path "$HOME/HMAD Backups/Audit" -Server dc.hardenbox.labo -Remove
 ```
 
 ## Outputs

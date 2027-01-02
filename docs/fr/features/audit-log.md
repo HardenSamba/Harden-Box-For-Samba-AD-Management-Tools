@@ -169,8 +169,8 @@ Les modifications que les consoles écrivaient avant, dans le dossier `Audit` de
 compte :
 
 ```powershell
-Import-PSGPOAuditLog -Path "$HOME/PSGPOTools Backups/Audit" -WhatIf
-Import-PSGPOAuditLog -Path "$HOME/PSGPOTools Backups/Audit" -Remove
+Import-PSGPOAuditLog -Path "$HOME/HMAD Backups/Audit" -WhatIf
+Import-PSGPOAuditLog -Path "$HOME/HMAD Backups/Audit" -Remove
 ```
 
 Chaque modification va dans le fichier de son compte, de son ordinateur et de son mois, dans le
@@ -197,7 +197,7 @@ autre.
   (`AccountSid`, *Propriétaire différent* sinon), ou au compte qui l'a importée (`ImportedBy`). Les
   lignes écrites avant 0.1.15 sont *Non chaînées*.
 - **Rien de perdu** : la modification part d'abord au [journal du système](#le-journal-du-systeme-pour-un-siem),
-  puis au partage. Un partage injoignable garde la modification dans `audit-waiting.jsonl`, dans le
+  puis au partage. Un partage injoignable garde la modification dans `hgpm-audit-waiting.jsonl`, dans le
   dossier du [journal technique](#le-journal-technique), écrite avec la modification suivante (un
   avertissement dit combien attendent).
 - **Un fichier de son nom créé par quelqu'un d'autre** (un technicien du même tier peut créer un
@@ -330,7 +330,7 @@ C'est le journal de l'ordinateur et de son utilisateur, pas du domaine :
 
 | | |
 |---|---|
-| Où | `%LOCALAPPDATA%\PSGPOTools\Logs` (Windows), `~/.local/share/PSGPOTools/Logs` (Linux) |
+| Où | `%LOCALAPPDATA%\HMAD\Logs` (Windows), `~/.local/share/HMAD/Logs` (Linux) |
 | Fichiers | `hgpm-<aaaa-MM-jj>.log`, une entrée par ligne, ses détails en retrait dessous |
 | Quoi | `Log.Level` : `Error`, `Warning` (par défaut), `Information` (les commandes qui échouent), `Verbose` (chaque commande) |
 | Combien de temps | `Log.RetentionDays` jours (30), supprimés quand la console y écrit la première fois |

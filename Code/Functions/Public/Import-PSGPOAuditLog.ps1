@@ -30,9 +30,9 @@ function Import-PSGPOAuditLog {
     .PARAMETER Credential
         Account to read the domain with, instead of the current identity.
     .EXAMPLE
-        Import-PSGPOAuditLog -Path "$HOME/PSGPOTools Backups/Audit" -WhatIf
+        Import-PSGPOAuditLog -Path "$HOME/HMAD Backups/Audit" -WhatIf
     .EXAMPLE
-        Import-PSGPOAuditLog -Path "$HOME/PSGPOTools Backups/Audit" -Server dc.hardenbox.labo -Remove
+        Import-PSGPOAuditLog -Path "$HOME/HMAD Backups/Audit" -Server dc.hardenbox.labo -Remove
     .OUTPUTS
         PSGPOTools.AuditImport
     .LINK

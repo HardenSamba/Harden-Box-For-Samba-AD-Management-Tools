@@ -183,8 +183,8 @@ Import-OADUCDirectory -Path (Join-Path (Split-Path (Get-Module HMAD).Path) 'OADU
 
 ## La configuration du domaine
 
-Lire le domaine lit aussi sa configuration pour l'annuaire : `Configuration.psd1` dans
-`SYSVOL\<domaine>\OADUC`, la même pour toutes les consoles du domaine, écrite par ses
+Lire le domaine lit aussi sa configuration pour l'annuaire : `Directory.psd1` dans
+`SYSVOL\<domaine>\HMAD`, la même pour toutes les consoles du domaine, écrite par ses
 administrateurs seulement. Elle ne contient que les paramètres qu'elle change ; les autres gardent
 les valeurs par défaut du module. `Get-OADUCConfiguration` dit où elle est, si elle existe, et les
 valeurs utilisées.

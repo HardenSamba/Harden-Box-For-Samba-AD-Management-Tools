@@ -17,7 +17,7 @@ HMAD has one folder in SYSVOL, SYSVOL\<domain>\HMAD. Until 1.0.0-preview4, its c
 - PSGPOTools\Configuration.psd1, of the GPO console, becomes HMAD\GroupPolicy.psd1.
 - OADUC\Configuration.psd1, of the AD editor, becomes HMAD\Directory.psd1.
 
-Update every console of the domain first: an older one does not read the new files, it would have the defaults (no approval workflow, no central audit log). Then run this command once, as an administrator of the domain, before the next change of the configuration.
+Update every console of the domain first: an older one does not read the new files, it would have the defaults (no approval workflow, no central audit log). Then run this command once, as an administrator of the domain, before the next change of the configuration. An older console of an administrator makes an empty PSGPOTools\Configuration.psd1 again when it starts: once it is updated, run the command again, which deletes a former file that holds no setting.
 
 Each file is copied as it is, read back and compared, and only then the former one is deleted, with its folder when nothing else is in it. A new file that is already there with another content is the one in use: nothing is changed (Conflict). Compare both, then delete the former one, or replace the new one with it (-Force). The permissions of the former folders are not copied: the commands of Forms.json, in the same folder, run in the session of administrators, and a right given on a former folder must not apply to them.
 
@@ -85,7 +85,7 @@ Get-ADDomainController -Filter * | Where-Object { -not $_.IsReadOnly } | ForEach
 ## Sorties
 
 - `HMAD.ConfigurationMove: an object by file, with Name, Server, From, To, State and Message. State:
-Moved; AlreadyThere (the new file has it already); None (the domain has none); Conflict (both
+Moved; AlreadyThere (the new file is there, and the former one is not needed); None (the domain has none); Conflict (both
 files are there and differ: nothing is changed); Copied (the new file is there, the former one
 could not be deleted); Skipped (-WhatIf, or not confirmed); Failed.`
 

@@ -4,7 +4,7 @@ La configuration des stratégies de groupe dans HMAD est **celle du domaine**, l
 consoles du domaine :
 
 ```text
-\\<contrôleur de domaine>\SYSVOL\<domaine>\PSGPOTools\Configuration.psd1
+\\<contrôleur de domaine>\SYSVOL\<domaine>\HMAD\GroupPolicy.psd1
 ```
 
 - Seuls les **administrateurs du domaine** peuvent l'écrire : SYSVOL laisse Authenticated Users la
@@ -21,8 +21,10 @@ consoles du domaine :
   langue du contrôleur de domaine, ou Administrateurs.
 - Elle est lue comme des données (`Import-PowerShellDataFile`), jamais exécutée. Un fichier
   illisible ou qui contient une valeur fausse est signalé, et les valeurs par défaut s'appliquent.
+- Jusqu'à 1.0.0-preview4, c'était `SYSVOL\<domaine>\PSGPOTools\Configuration.psd1`, toujours lu tant que le
+  nouveau fichier n'est pas là : [`Move-HMADConfiguration`](../getting-started/installation.md#update-from-older) le déplace.
 
-Les outils de l'annuaire ont leur propre configuration (`SYSVOL\<domaine>\OADUC`), lue et modifiée dans
+Les outils de l'annuaire ont leur propre configuration, `Directory.psd1` dans le même dossier, lue et modifiée dans
 l'outil **Configuration** de [Start-HMAD](start-hmad.md) : voir
 [ses réglages](https://hardensamba.github.io/Harden-Box-For-Samba-AD-Management-Tools/directory/fr/reference/configuration/).
 

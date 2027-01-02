@@ -13,8 +13,8 @@ Function Initialize-PSGPOAdmx {
         loaded. A load that fails, or where no file can be read, loads nothing.
 
         The files of a folder are parsed once: what is loaded is kept in a cache of the user
-        (%LOCALAPPDATA%\PSGPOTools\Admx on Windows; $XDG_CACHE_HOME/PSGPOTools/Admx, else
-        ~/.cache/PSGPOTools/Admx elsewhere), read instead of the files while they keep their
+        (%LOCALAPPDATA%\HMAD\Admx on Windows; $XDG_CACHE_HOME/HMAD/Admx, else
+        ~/.cache/HMAD/Admx elsewhere), read instead of the files while they keep their
         names, sizes and dates. A load with an error, or with a file left out for a reason that may
         pass (the network, the rights), is not cached. -NoCache parses the files.
     .PARAMETER Path

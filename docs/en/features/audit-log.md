@@ -164,8 +164,8 @@ Initialize-PSGPOAuditShare -Path //files.contoso.com/gpo-audit -Server dc.contos
 The changes the consoles wrote before, in the folder `Audit` of the backups of their account:
 
 ```powershell
-Import-PSGPOAuditLog -Path "$HOME/PSGPOTools Backups/Audit" -WhatIf
-Import-PSGPOAuditLog -Path "$HOME/PSGPOTools Backups/Audit" -Remove
+Import-PSGPOAuditLog -Path "$HOME/HMAD Backups/Audit" -WhatIf
+Import-PSGPOAuditLog -Path "$HOME/HMAD Backups/Audit" -Remove
 ```
 
 Each change goes to the file of its account, computer and month, in the folder of the tier of its
@@ -190,7 +190,7 @@ The log is evidence: a technician must not change what it did, nor write in the 
   are *Not chained*.
 - **Nothing lost**: the change goes to the [log of the system](#the-log-of-the-system-for-a-siem)
   first, then to the share. A share that cannot be reached keeps the change in
-  `audit-waiting.jsonl`, in the folder of the [technical log](#the-technical-log), written with the
+  `hgpm-audit-waiting.jsonl`, in the folder of the [technical log](#the-technical-log), written with the
   next change (a warning says how many wait).
 - **A file of its name someone else made** (a technician of the same tier can create a file in its
   folder): the change goes to a file of a new name next to it, and a warning says so.
@@ -317,7 +317,7 @@ of the computer and of its user, not of the domain:
 
 | | |
 |---|---|
-| Where | `%LOCALAPPDATA%\PSGPOTools\Logs` (Windows), `~/.local/share/PSGPOTools/Logs` (Linux) |
+| Where | `%LOCALAPPDATA%\HMAD\Logs` (Windows), `~/.local/share/HMAD/Logs` (Linux) |
 | Files | `hgpm-<yyyy-MM-dd>.log`, an entry per line, its details indented below it |
 | What | `Log.Level`: `Error`, `Warning` (by default), `Information` (the commands that fail), `Verbose` (every command) |
 | How long | `Log.RetentionDays` days (30), deleted when the console first writes there |

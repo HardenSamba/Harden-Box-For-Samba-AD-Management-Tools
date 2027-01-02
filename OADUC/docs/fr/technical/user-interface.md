@@ -25,7 +25,7 @@ de chaque plateforme avec son SHA-256 ([formats de fichiers](file-formats.md#ava
 À la première ouverture d'une fenêtre, la console télécharge depuis nuget.org les paquets du
 runtime de l'ordinateur, vérifie chacun avant d'extraire quoi que ce soit, vérifie chaque fichier,
 les prépare, puis les met en place d'un coup : dans `Avalonia/bin/<rid>` du module quand on peut y
-écrire, sinon dans `OADUC/Avalonia/<version>/<rid>` du dossier de données de l'utilisateur. À
+écrire, sinon dans `HMAD/Avalonia/<version>/<rid>` du dossier de données de l'utilisateur. À
 chaque chargement, le runtime est vérifié à nouveau : ses fichiers épinglés, et aucune autre
 bibliothèque à côté.
 
@@ -34,9 +34,8 @@ bibliothèque à côté.
 installe le runtime à l'avance, ou pour une autre plateforme.
 
 `Start-HMAD` charge le runtime avec la fonction des stratégies de groupe
-(`Initialize-PSGPOAvaloniaRuntime`) : les mêmes paquets et les mêmes vérifications, avec les variables
-`PSGPOTOOLS_NUGET_SOURCE` et `PSGPOTOOLS_AVALONIA_NO_DOWNLOAD`, et
-`PSGPOTools/Avalonia/<version>/<rid>` comme dossier de l'utilisateur.
+(`Initialize-PSGPOAvaloniaRuntime`) : les mêmes paquets, les mêmes vérifications et les mêmes dossiers,
+avec les variables `PSGPOTOOLS_NUGET_SOURCE` et `PSGPOTOOLS_AVALONIA_NO_DOWNLOAD`.
 
 ## Les textes des fenêtres
 
@@ -57,7 +56,7 @@ Les fenêtres démarrent sur le thème du système. Le bouton **Mode sombre** / 
 n'importe quelle fenêtre (celle de `Start-HMAD`, une console ouverte seule) change toutes les fenêtres
 ouvertes, le texte et l'icône de leur bouton aussi ; une fenêtre ouverte plus tard démarre dessus. Le
 thème est celui de HMAD, pour les stratégies de groupe comme pour l'annuaire : le choix est gardé dans
-les paramètres de l'utilisateur (`Theme`, dans `PSGPOTools/settings.json`), et tant qu'un processus a
+les paramètres de l'utilisateur (`Theme`, dans `HMAD/settings.json`), et tant qu'un processus a
 une fenêtre, il les regarde une fois par seconde, pour que ses fenêtres suivent un thème choisi dans
 un autre processus.
 

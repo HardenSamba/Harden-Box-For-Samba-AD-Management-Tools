@@ -25,7 +25,7 @@ sequenceDiagram
 
 Dans la console, en administrateur du domaine (le bouton **Paramètres** est grisé pour les autres
 comptes), **Paramètres** ouvre la configuration du domaine, dans
-`SYSVOL\<domaine>\PSGPOTools\Configuration.psd1`, la même pour toutes les consoles du domaine :
+`SYSVOL\<domaine>\HMAD\GroupPolicy.psd1`, la même pour toutes les consoles du domaine :
 
 1. Dans **Paramètre**, choisissez `Workflow.Enabled` ; dans **Valeur**, `True` ; **Définir la valeur**.
 2. Dans **Paramètre**, choisissez `Workflow.Creators` ; dans **Valeur**, les groupes des créateurs,

@@ -1,7 +1,7 @@
 # SYSVOL
 
 La partie annuaire de HMAD garde un seul fichier dans SYSVOL : la configuration du domaine,
-`SYSVOL\<domaine>\OADUC\Configuration.psd1` (`\\<dc>\SYSVOL\<domaine>\OADUC\Configuration.psd1`),
+`SYSVOL\<domaine>\HMAD\Directory.psd1` (`\\<dc>\SYSVOL\<domaine>\HMAD\Directory.psd1`),
 lu et écrit **sur le contrôleur de domaine depuis lequel l'annuaire a été lu** : Samba ne
 réplique pas SYSVOL entre contrôleurs de domaine. C'est pourquoi `Get-OADUCDirectory` lit le
 domaine depuis son émulateur PDC ([LDAP](ldap.md#le-controleur-de-domaine)).
@@ -50,7 +50,11 @@ valeur par défaut de `Resources/Configuration.psd1` du module
 - **Écrite** par `Save-OADUCAddOnConfiguration` dans cette version : vérifiée d'abord, écrite en
   UTF-8 sans BOM après un commentaire qui dit qui l'a écrite, et relue avant de remplacer le
   fichier. Un paramètre d'une console plus récente est conservé tel quel. `WriteConfigurationFile`
-  sans octets supprime le fichier.
+  sans octets supprime le fichier, ou écrit une configuration vide quand un ancien fichier est là, qui
+  serait lu de nouveau.
+- **Jusqu'à 1.0.0-preview4**, le fichier était `SYSVOL\<domaine>\OADUC\Configuration.psd1` : il est lu tant
+  que le nouveau n'est pas là, et jamais écrit. `Move-HMADConfiguration` le déplace
+  ([mise à jour](https://hardensamba.github.io/Harden-Box-For-Samba-AD-Management-Tools/fr/getting-started/installation/#update-from-older)).
 - **Une modification de l'annuaire** : refusée pour un annuaire en lecture seule, demandée aux
   add-ons (`BeforeChange`) avant que rien ne soit écrit, puis écrite dans le journal d'audit
   (`SaveConfiguration`).

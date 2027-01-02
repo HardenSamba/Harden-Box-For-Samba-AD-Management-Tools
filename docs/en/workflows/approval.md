@@ -25,7 +25,7 @@ sequenceDiagram
 
 In the console, as a domain administrator (the **Settings** button is greyed for the other
 accounts), **Settings** opens the configuration of the domain, in
-`SYSVOL\<domain>\PSGPOTools\Configuration.psd1`, the same for every console of the domain:
+`SYSVOL\<domain>\HMAD\GroupPolicy.psd1`, the same for every console of the domain:
 
 1. In **Setting**, choose `Workflow.Enabled`; in **Value**, `True`; **Set the value**.
 2. In **Setting**, choose `Workflow.Creators`; in **Value**, the groups of the creators, separated

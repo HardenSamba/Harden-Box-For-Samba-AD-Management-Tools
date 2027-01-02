@@ -1,7 +1,7 @@
 # Référence de la configuration
 
 Chaque réglage de la partie annuaire de HMAD, avec sa valeur par défaut, tel que le donne
-`OADUC/Resources/Configuration.psd1` du module. La configuration du domaine, `SYSVOL\<domaine>\OADUC\Configuration.psd1` sur le contrôleur de
+`OADUC/Resources/Configuration.psd1` du module. La configuration du domaine, `SYSVOL\<domaine>\HMAD\Directory.psd1` sur le contrôleur de
 domaine où le domaine est lu ([SYSVOL](../technical/sysvol.md)), ne contient que ceux qu'elle
 change : la même pour toutes les consoles du domaine, écrite par les administrateurs du domaine
 seulement. Il n'y a pas de configuration de l'utilisateur. `Get-OADUCConfiguration` montre où elle
@@ -12,7 +12,7 @@ configuration du domaine illisible, qui contient une valeur fausse ou qui demand
 récente (`Console.MinimumVersion`) est signalée et ignorée : les valeurs par défaut s'appliquent.
 
 La partie stratégies de groupe de HMAD a sa propre configuration,
-`SYSVOL\<domaine>\PSGPOTools\Configuration.psd1` : ses réglages sont sur
+`SYSVOL\<domaine>\HMAD\GroupPolicy.psd1` : ses réglages sont sur
 [sa page](https://hardensamba.github.io/Harden-Box-For-Samba-AD-Management-Tools/fr/reference/configuration/) du site principal.
 
 ## La fenêtre de la configuration { #fenetre-configuration }
@@ -46,7 +46,7 @@ commandes font dans le domaine, une ligne, ajoutée seulement et chaînée à la
 | Réglage | Par défaut | |
 |---|---|---|
 | `Audit.Enabled` | `$true` | les modifications sont écrites dans le journal d'audit ; `$false` : elles ne le sont pas (les modifications sont toujours faites) |
-| `Audit.Path` | vide | le journal d'audit central, le même pour toutes les consoles : un partage d'un serveur de fichiers (`\\serveur\ad-audit`), pas SYSVOL, préparé par `Initialize-OADUCAuditShare` ; vide : le dossier `Audit` des données du compte (`%LOCALAPPDATA%\OADUC\Audit`, `~/.local/share/OADUC/Audit`), que seule sa console voit |
+| `Audit.Path` | vide | le journal d'audit central, le même pour toutes les consoles : un partage d'un serveur de fichiers (`\\serveur\ad-audit`), pas SYSVOL, préparé par `Initialize-OADUCAuditShare` ; vide : le dossier `Audit` des données du compte (`%LOCALAPPDATA%\HMAD\Audit`, `~/.local/share/HMAD/Audit`), que seule sa console voit |
 | `Audit.Tiers.Tier1` | vide | groupes du Tier 1, séparés par des virgules : ils écrivent dans le dossier `Tier1` du journal central et lisent les modifications de leur tier |
 | `Audit.Tiers.Tier2` | vide | groupes du Tier 2 : le dossier `Tier2` |
 | `Audit.Readers` | vide | groupes qui lisent tous les tiers sans écrire (auditeurs) |
@@ -71,7 +71,7 @@ tier d'un compte, il est ignoré avec un avertissement.
 
 | Réglage | Par défaut | |
 |---|---|---|
-| `Log.Level` | `Warning` | ce que garde le journal technique de chaque console (`%LOCALAPPDATA%\OADUC\Logs`, `~/.local/share/OADUC/Logs`, un fichier `oaduc-<aaaa-MM-jj>.log` par jour) : `Error`, `Warning`, `Information` (les commandes qui échouent), `Verbose` (chaque commande) |
+| `Log.Level` | `Warning` | ce que garde le journal technique de chaque console (`%LOCALAPPDATA%\HMAD\Logs`, `~/.local/share/HMAD/Logs`, un fichier `oaduc-<aaaa-MM-jj>.log` par jour) : `Error`, `Warning`, `Information` (les commandes qui échouent), `Verbose` (chaque commande) |
 | `Log.RetentionDays` | `30` | jours pendant lesquels les fichiers du journal technique sont gardés ; `0` les garde |
 | `Log.SystemLog` | `$true` | les modifications du journal d'audit et les erreurs envoyées au journal du système, pour un SIEM : le journal des événements Windows (Application, source OADUC, enregistrée par `Register-OADUCEventSource`) ou syslog/journald (étiquette `oaduc`) |
 
@@ -183,7 +183,7 @@ AddOns = @{
 ## Exemple
 
 ```powershell
-# \\dc.hardenbox.labo\SYSVOL\hardenbox.labo\OADUC\Configuration.psd1
+# \\dc.hardenbox.labo\SYSVOL\hardenbox.labo\HMAD\Directory.psd1
 @{
     Audit = @{
         Path = '\\files.hardenbox.labo\ad-audit'

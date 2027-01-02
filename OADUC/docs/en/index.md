@@ -21,9 +21,10 @@ Users and Computers), by JM2K69, imported with its history. OADUC is itself deri
 Policy part of HMAD: its foundation was copied from HGPM, renamed, and changed for the objects of the
 directory. The file `NOTICE` of the module says what. All are under the Apache License 2.0.
 
-The commands keep the prefix `OADUC`, and so do the names a domain already has: the folder `OADUC` of
-SYSVOL, the source `OADUC` of the event log, the files of the audit log. A domain managed with OADUC
-is managed with HMAD without a migration. The directory and the Group Policy each write an audit log,
+The commands keep the prefix `OADUC`, and so do the names a domain already has: the source `OADUC` of the
+event log, the files of the audit log. HMAD reads the configuration of a domain managed with OADUC, in the
+folder `OADUC` of SYSVOL, until `Move-HMADConfiguration` moves it to the folder `HMAD`
+([update](https://hardensamba.github.io/Harden-Box-For-Samba-AD-Management-Tools/en/getting-started/installation/#update-from-older)). The directory and the Group Policy each write an audit log,
 which can be on the same share ([beside the audit log of the Group
 Policy](features/audit-log.md#beside-hgpm)).
 
@@ -86,7 +87,7 @@ Policy](features/audit-log.md#beside-hgpm)).
 - **The configuration of the domain**
 
     One configuration for every console of the domain, in its SYSVOL
-    (`SYSVOL\<domain>\OADUC\Configuration.psd1`): only its administrators write it, and it is
+    (`SYSVOL\<domain>\HMAD\Directory.psd1`): only its administrators write it, and it is
     read as data, never run; changed in a window, the groups of Tier 1 that see only what they
     manage among its settings.
     [Configuration](reference/configuration.md#configuration-window)

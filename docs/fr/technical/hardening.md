@@ -31,7 +31,7 @@ GPO. Tant qu'une GPO attend son approbation, son créateur en est propriétaire,
 total : il peut écrire cet attribut, hors de la console (`ldapmodify`, ADSI Edit), et le faire
 pointer vers n'importe quel dossier :
 
-- la configuration de la console (`SYSVOL\<domaine>\PSGPOTools`), le dossier d'une autre GPO, ou
+- la configuration de la console (`SYSVOL\<domaine>\HMAD`), le dossier d'une autre GPO, ou
   un autre partage d'un contrôleur de domaine (`C$`) ;
 - à l'approbation, l'approbateur, Tier 0, donne à ce dossier le propriétaire et les permissions
   d'une GPO approuvée, avec ses propres droits : en *Modifier les paramètres*, les groupes de
@@ -94,7 +94,7 @@ Sur les deux labs, avec un dossier leurre `SYSVOL\<domaine>\HGPM-decoy` (un fich
 
 ### La menace
 
-La configuration du domaine (`SYSVOL\<domaine>\PSGPOTools\Configuration.psd1`) règle le circuit
+La configuration du domaine (`SYSVOL\<domaine>\HMAD\GroupPolicy.psd1`) règle le circuit
 d'approbation, les rôles, le journal d'audit central et les sauvegardes du Tier 0. Sans elle, les
 valeurs par défaut s'appliquent, et celle de `Workflow.Enabled` est `$false` : aucune GPO n'attend
 d'approbation. Le domaine délègue pourtant toujours la création de GPO aux créateurs
@@ -302,7 +302,7 @@ Le journal d'audit est une preuve, écrite par les comptes qu'il surveille. Jusq
 [Un journal fiable](../features/audit-log.md#un-journal-fiable) dit tout : ajout seul
 (`0x12019d`), des lignes chaînées (`Seq`, `PrevHash`), une **Vérification** de chaque entrée à la
 lecture (*Vérifiée*, *Altérée*, *Tier différent*, *Propriétaire différent*, *Non chaînée*), le
-journal du système d'abord, les modifications qui attendent dans `audit-waiting.jsonl`, un fichier
+journal du système d'abord, les modifications qui attendent dans `hgpm-audit-waiting.jsonl`, un fichier
 d'un nouveau nom quand son nom est pris, `Unassigned` pour Domain Users seulement, et les lignes
 importées marquées `ImportedBy`.
 

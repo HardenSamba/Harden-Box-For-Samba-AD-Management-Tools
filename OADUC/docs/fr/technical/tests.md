@@ -68,6 +68,8 @@ les mêmes variables `PSGPOTOOLS_*` pour les stratégies de groupe) :
 | `OADUC_NO_ADDON=1` | aucun add-on installé n'est chargé : `OADUC.AddOn.tests.ps1` a les siens |
 | `OADUC_LOG_PATH`, `OADUC_SKIP_SYSTEM_LOG=1` | les erreurs que les tests font exprès vont dans un journal technique à eux, pas dans le journal du système |
 | `OADUC_SETTINGS_PATH` | les paramètres des tests, pas ceux de l'utilisateur |
+| `OADUC_DATA_PATH` | les données des tests (le journal d'audit local), pas celles de l'utilisateur |
+| `HMAD_USER_PATH` | un dossier qui tient lieu de tous ceux de l'utilisateur (paramètres, données, cache, documents) : un test sans les variables ci-dessus ne lit ni ne déplace ceux de la personne qui le lance |
 
 Les tests de l'interface ont besoin du runtime Avalonia : `./HMAD/Avalonia/Get-AvaloniaBinaries.ps1`
 l'installe dans le module. Sans lui, ils sont sautés, avec un avertissement.

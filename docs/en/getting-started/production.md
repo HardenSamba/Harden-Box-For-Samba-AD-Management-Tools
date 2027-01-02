@@ -7,7 +7,7 @@ the approvers), **Tier 1** and **Tier 2** (the technicians, who create GPOs that
 approval).
 
 The steps below are those of the Group Policy. The tools of the directory have their own configuration
-(`SYSVOL\<domain>\OADUC`), their own audit log and their own roles: the
+(`SYSVOL\<domain>\HMAD\Directory.psd1`), their own audit log and their own roles: the
 [documentation of the directory](https://hardensamba.github.io/Harden-Box-For-Samba-AD-Management-Tools/directory/en/).
 
 ## Before you start
@@ -30,7 +30,7 @@ of a newer one is left out by an older one.
 |---|---|---|---|---|
 | 1 | Install the module on each admin workstation, HGPM and OADUC uninstalled | an administrator of the workstation | the archive of the release, checked, in the folder of modules of all the users ([offline installation](offline.md)) | `Get-Module HMAD, HGPM, OADUC -ListAvailable`: HMAD only |
 | 2 | The ADMX files: the central store of the domain (before step 5: a creator could create it), or a copy next to the module | Tier 0 | the console [proposes the central store](installation.md#central-store-proposed) when it opens (step 3), or `Install-PSGPOAdmx -CentralStore`; a copy: `Install-PSGPOAdmx` | the console lists the policies |
-| 3 | The configuration of the domain: open the console once | a Domain Admin | `Start-HMAD`: its Group Policy tool creates `SYSVOL\<domain>\PSGPOTools\Configuration.psd1` | `Get-PSGPOConfiguration` |
+| 3 | The configuration of the domain: open the console once | a Domain Admin | `Start-HMAD`: its Group Policy tool creates `SYSVOL\<domain>\HMAD\GroupPolicy.psd1` | `Get-PSGPOConfiguration` |
 | 4 | The roles of the workflow | a Domain Admin | **Settings**: `Workflow.Enabled`, `Workflow.Approvers`, `Workflow.Creators`, `Workflow.ApprovedOwner`, `Workflow.CreatorRights` | `Get-PSGPOConfiguration`: no problem; a role in both lists is refused |
 | 5 | The creation of GPOs for the creators | a Domain Admin | `Initialize-PSGPOWorkflow -Apply` | `Initialize-PSGPOWorkflow`: every right `Present`, the central store owned by Tier 0 |
 | 6 | The links of each tier on its OUs | a Domain Admin | the Delegation tab of the OUs, as GPMC (the lab script `Grant-PSGPOTierDelegation.ps1` is an example) | a technician sees its OUs, the others greyed |
@@ -88,9 +88,10 @@ Before the technicians use it, as in the [lab](lab.md#3-the-console-as-a-technic
 
 ## Hardening the deployment
 
-- Only Tier 0 writes `SYSVOL\<domain>\PSGPOTools`: the configuration decides the roles.
-- Only Tier 0 writes `SYSVOL\<domain>\HMAD`: the commands of [the forms](../features/forms.md#security) run in
-  the session of each administrator.
+- Only Tier 0 writes `SYSVOL\<domain>\HMAD`: the configuration decides the roles, and the commands of
+  [the forms](../features/forms.md#security) run in the session of each administrator. The same for the
+  former folders `PSGPOTools` and `OADUC`, until [`Move-HMADConfiguration`](installation.md#update-from-older)
+  has emptied them.
 - Keep `Workflow.Creators` and `Workflow.Approvers` apart; never a group of every account.
 - Give the approvers, Domain Admins and the purgers no other use: they are Tier 0.
 - Plan with a gMSA or a dedicated account and its keytab (mode 600), never the password of a
@@ -107,11 +108,11 @@ Before the technicians use it, as in the [lab](lab.md#3-the-console-as-a-technic
 | To remove | How |
 |---|---|
 | The workflow | **Settings**: `Workflow.Enabled` = `False`; then remove the rights `Initialize-PSGPOWorkflow -Apply` added: the right to create `groupPolicyContainer` objects on `CN=Policies,CN=System` and the right to create folders in `SYSVOL\<domain>\Policies`, for each group of creators (`dsacls` on Windows, `samba-tool dsacl` and `smbcacls` on Samba). While they are there, a console without the configuration creates no GPO ([fails closed](../technical/hardening.md#configuration-fails-closed)) |
-| The configuration of the domain | delete `SYSVOL\<domain>\PSGPOTools`, once the delegation is removed |
-| The forms of the domain | `Remove-HMADForm`, or delete `SYSVOL\<domain>\HMAD` |
+| The configuration of the domain | delete `GroupPolicy.psd1` and `Directory.psd1` in `SYSVOL\<domain>\HMAD`, not the folder, where the forms are too; then the former folders `PSGPOTools` and `OADUC` of `SYSVOL\<domain>` when they are there; once the delegation is removed |
+| The forms of the domain | `Remove-HMADForm`, or delete `Forms.json` in `SYSVOL\<domain>\HMAD`, not the folder, where the configuration is too |
 | The audit log and the backups | keep the shares as long as the company keeps its evidence, then delete them |
 | The log of the system | `Remove-EventLog -Source HGPM`, on each Windows workstation |
-| The module | delete its folder `HMAD` in the folder of modules; the data of each account: the folders `PSGPOTools`, `OADUC` and `HMAD` of `%LOCALAPPDATA%` and `%APPDATA%`, or of `~/.local/share`, `~/.config` and `~/.cache` |
+| The module | delete its folder `HMAD` in the folder of modules; the data of each account: the folder `HMAD` of `%LOCALAPPDATA%` and `%APPDATA%`, or of `~/.local/share`, `~/.config` and `~/.cache` (and `PSGPOTools` and `OADUC`, those of 1.0.0-preview4 and before) |
 
 The GPOs, their links and their approvals stay as they are: they are the domain's, as GPMC leaves
 them.

@@ -84,8 +84,9 @@ Linux) est dans [Installation](docs/fr/getting-started/installation.md).
 Quand le domaine n'a pas de magasin central des modèles d'administration (ADMX), la console propose de le
 créer, avec les fichiers de Windows et des produits que vous choisissez, depuis leurs éditeurs.
 
-**Vous venez de HGPM ou d'OADUC ?** Rien à migrer : HMAD lit les mêmes configurations, sauvegardes et
-journaux. Désinstallez les deux modules, qui ont des commandes de mêmes noms :
+**Vous venez de HGPM ou d'OADUC, ou de HMAD 1.0.0-preview4 ?** HMAD lit les mêmes configurations,
+sauvegardes et journaux. Désinstallez les deux modules, qui ont des commandes de mêmes noms, et une fois
+toutes les consoles à jour, déplacez la configuration du domaine dans son nouveau dossier :
 [ce qui change](docs/fr/getting-started/installation.md#venir-de-hgpm-ou-doaduc).
 
 ## Documentation

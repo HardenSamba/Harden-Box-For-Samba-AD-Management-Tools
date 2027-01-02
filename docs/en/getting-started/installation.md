@@ -100,10 +100,11 @@ A company that runs a repository of PSResourceGet can publish the folder `HMAD` 
 
 ### Coming from HGPM or OADUC
 
-HMAD replaces both modules. Nothing is migrated: the configurations of the domain in SYSVOL
-(`PSGPOTools` and `OADUC`), the settings of the user, the audit logs, the backups, the event sources
-`HGPM` and `OADUC` and the variables `PSGPOTOOLS_*` and `OADUC_*` are the same, and the commands
-`*-PSGPO*` and `*-OADUC*` keep their names.
+HMAD replaces both modules, and goes on with what they have: it reads their configurations of the domain
+in SYSVOL, takes over the settings and the logs of the user, and keeps the audit logs, the backups, the
+event sources `HGPM` and `OADUC`, the variables `PSGPOTOOLS_*` and `OADUC_*` and the names of the
+commands `*-PSGPO*` and `*-OADUC*`. Its own files are in folders named `HMAD`:
+[update](#update-from-older) says what moves, and when.
 
 1. **Uninstall HGPM and OADUC.** The three modules have commands of the same names: PowerShell would
    load them from whichever module it finds first. The add-ons that require them go first.
@@ -120,8 +121,68 @@ HMAD replaces both modules. Nothing is migrated: the configurations of the domai
 
 `Start-HGPM` and `Start-OADUC` open [the window of HMAD](../features/start-hmad.md). During the
 change, a console of HGPM and one of HMAD can work on the same domain: they read the same
-configuration. Once every computer has HMAD, `Console.MinimumVersion` = `1.0.0` in the
-[configuration of the domain](../reference/configuration.md#console) stops the consoles of HGPM left.
+configuration as long as nobody changes it with HMAD, nor moves it.
+
+### Update from 1.0.0-preview4 or older, from HGPM or OADUC { #update-from-older }
+
+Until 1.0.0-preview4, HMAD kept its files in the folders of HGPM (`PSGPOTools`) and of OADUC (`OADUC`).
+They are now in folders named `HMAD`.
+
+**The configuration of the domain**, in SYSVOL:
+
+| Until 1.0.0-preview4 | Now |
+|---|---|
+| `SYSVOL\<domain>\PSGPOTools\Configuration.psd1` | `SYSVOL\<domain>\HMAD\GroupPolicy.psd1` |
+| `SYSVOL\<domain>\OADUC\Configuration.psd1` | `SYSVOL\<domain>\HMAD\Directory.psd1` |
+
+HMAD reads a former file as long as the new one is not there, and writes the new one only. An older
+console does not read the new files. Without the former ones, it has the defaults: no approval
+workflow, no central audit log. So, in this order:
+
+1. **Update every console first**: each computer, each scheduled task. Until then, do not change the
+   configuration of the domain with HMAD.
+2. **Move the files**, as an administrator of the domain:
+
+    ```powershell
+    Move-HMADConfiguration -WhatIf
+    Move-HMADConfiguration
+    ```
+
+    It works on the PDC emulator. It deletes a former file only once it has read the new one back, and
+    replaces nothing: when both are there and differ, it says `Conflict`, and the new one stays in use.
+3. **The other domain controllers**: Samba does not replicate SYSVOL by itself. When your copy of SYSVOL
+   does not delete files, run the command on each of them (`-Server dc2.contoso.com`).
+4. **What names the former folders outside HMAD**: a copy script, a monitoring rule. The permissions
+   given on the former folders are not carried to the folder `HMAD`: it also holds
+   [the forms](../features/forms.md#security), whose commands run in the session of administrators.
+
+The console of an administrator left in an older version makes an empty
+`PSGPOTools\Configuration.psd1` again when it starts. Update it, then run `Move-HMADConfiguration` once
+more: it deletes a former file that holds no setting. To go back to an older version, copy the two
+files to their former places.
+
+**The files of the user**:
+
+| | Windows | Linux |
+|---|---|---|
+| The settings (`settings.json`, one file for the whole of HMAD) | `%APPDATA%\HMAD` | `~/.config/HMAD` |
+| `Logs`, `Audit`, `PolicyDefinitions`, `Avalonia` | `%LOCALAPPDATA%\HMAD` | `~/.local/share/HMAD` |
+| The cache: `Admx`, `CentralStore` | `%LOCALAPPDATA%\HMAD` | `~/.cache/HMAD` |
+
+There is nothing to do: the first session takes over what the folders `PSGPOTools` and `OADUC` hold,
+then deletes them once empty. Nothing is replaced: when both folders have a file, the one of `HMAD`
+stays, and a log or an audit file that differs is kept under another name. A file that cannot be moved
+(another console has it open, no right to write) stays where it is, is still read when HMAD needs it, and
+is tried again in the next session.
+
+**What does not change**: the folder of the backups (`PSGPOTools Backups` stays in use when it is there; a
+new one is named `HMAD Backups`), the central shares, the names of the log files (`hgpm-*.log`,
+`oaduc-*.log`), the event sources `HGPM` and `OADUC` and their event numbers. What a variable gives
+(`PSGPOTOOLS_LOG_PATH`, `OADUC_DATA_PATH`...) is left where it is.
+
+Once every computer is updated, `Console.MinimumVersion` in the
+[configuration of the domain](../reference/configuration.md#console) tells a console that reads this
+configuration which version it needs.
 
 ### Beside RSAT or SambaAD { #beside-rsat }
 
@@ -177,8 +238,8 @@ SYSVOL share mounted, else copied through SMB: [the central store on Linux](#cen
 folder chosen in its window is read when there is no central store. **Administrative Templates** in the
 tree of the editor says where they come from: its folder is blue when they come from the central store,
 and its tooltip and its details give the folder. `Initialize-PSGPOAdmx` without `-Path` takes the central
-store too. The files of a folder are parsed once, then read from a cache of the user while they keep their names, sizes and dates (`%LOCALAPPDATA%\PSGPOTools\Admx`
-on Windows; `$XDG_CACHE_HOME/PSGPOTools/Admx`, else `~/.cache/PSGPOTools/Admx` elsewhere;
+store too. The files of a folder are parsed once, then read from a cache of the user while they keep their names, sizes and dates (`%LOCALAPPDATA%\HMAD\Admx`
+on Windows; `$XDG_CACHE_HOME/HMAD/Admx`, else `~/.cache/HMAD/Admx` elsewhere;
 `-NoCache` parses them). Where there are none (a
 Linux computer, a domain without a central store), `Install-PSGPOAdmx` installs those of Windows
 from the package of Microsoft, *Administrative Templates (.admx) for Windows 11* (an `.msi` of
@@ -199,7 +260,7 @@ Install-PSGPOAdmx -MsiPath './Administrative Templates (.admx) for Windows 11 Se
 ```
 
 Without `-Path`, the files go next to the module when it can be written to, else into the data
-folder of the user (`PSGPOTools/PolicyDefinitions`): the console finds them there. With
+folder of the user (`HMAD/PolicyDefinitions`): the console finds them there. With
 `-CentralStore`, they go into `SYSVOL\<domain>\Policies\PolicyDefinitions` of the domain
 controller (an account allowed to write SYSVOL: a domain administrator), as for GPMC: every
 console of the domain then reads them. The ADMX files already there are kept, those of the same
@@ -306,8 +367,8 @@ share. HMAD reads the central store, in this order:
   `BUILTIN\Administrators` only;
 - else **through SMB**, as it reads the GPOs: `smbclient` and the Kerberos ticket of the session
   copy the store into the cache of the user
-  (`$XDG_CACHE_HOME/PSGPOTools/CentralStore/<domain>/Policies/PolicyDefinitions`, else
-  `~/.cache/PSGPOTools/CentralStore/...`). Each start of the console lists the store and copies
+  (`$XDG_CACHE_HOME/HMAD/CentralStore/<domain>/Policies/PolicyDefinitions`, else
+  `~/.cache/HMAD/CentralStore/...`). Each start of the console lists the store and copies
   again only the files changed, deleting the files gone; a store emptied takes its copy with it.
 
 Nothing to mount and no root: a central store created from Linux is read at once by every console,
@@ -372,8 +433,8 @@ fr-FR) takes about 3 seconds, each start after it half a second.
 
 Parsing a `PolicyDefinitions` folder takes a few seconds, and each PowerShell session would do it
 again: what a load reads is kept in a cache of the user, one file for each folder
-and language (`%LOCALAPPDATA%\PSGPOTools\Admx` on Windows; `$XDG_CACHE_HOME/PSGPOTools/Admx`, else
-`~/.cache/PSGPOTools/Admx` elsewhere).
+and language (`%LOCALAPPDATA%\HMAD\Admx` on Windows; `$XDG_CACHE_HOME/HMAD/Admx`, else
+`~/.cache/HMAD/Admx` elsewhere).
 
 - **When it is written**: the first time a folder is loaded in a language, by whatever loads it:
   the GPO console the first time it needs the policies (the editor, the **Settings** and
@@ -392,8 +453,8 @@ and language (`%LOCALAPPDATA%\PSGPOTools\Admx` on Windows; `$XDG_CACHE_HOME/PSGP
 - **Clearing it**: delete its folder, nothing else is lost; the next load writes it again.
 
 ```powershell
-Remove-Item -Recurse -Force "$env:LOCALAPPDATA\PSGPOTools\Admx"   # Windows
-Remove-Item -Recurse -Force ~/.cache/PSGPOTools/Admx              # Linux, without XDG_CACHE_HOME
+Remove-Item -Recurse -Force "$env:LOCALAPPDATA\HMAD\Admx"   # Windows
+Remove-Item -Recurse -Force ~/.cache/HMAD/Admx              # Linux, without XDG_CACHE_HOME
 ```
 
 ## Windows

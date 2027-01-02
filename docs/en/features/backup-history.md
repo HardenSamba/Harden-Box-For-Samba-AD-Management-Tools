@@ -1,7 +1,8 @@
 # Backups and history
 
 HMAD keeps the history of each GPO as backups, in a folder you choose (by default
-`PSGPOTools Backups` in your documents). The **History** tab of a GPO shows them as a timeline.
+`HMAD Backups` in your documents, or `PSGPOTools Backups`, its name until 1.0.0-preview4, when it is
+there). The **History** tab of a GPO shows them as a timeline.
 
 ![The History tab](../assets/screenshots/04-history.png)
 
@@ -171,7 +172,7 @@ the approvers (change); nobody else. Again when the approvers change: the backup
 
 ```powershell
 $central = '\\files.contoso.com\gpo-backups'                  # Linux: where it is mounted
-Get-ChildItem "$HOME\Documents\PSGPOTools Backups" -Directory -Exclude Audit |
+Get-ChildItem "$HOME\Documents\HMAD Backups" -Directory -Exclude Audit |
     Copy-Item -Destination $central -Recurse
 ```
 

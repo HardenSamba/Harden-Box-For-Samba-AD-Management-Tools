@@ -58,5 +58,5 @@ les ACL telles qu'écrites.
 
 ## La configuration du domaine
 
-`SYSVOL\<domaine>\PSGPOTools\Configuration.psd1`, lu et écrit de la même façon, par son chemin depuis
+`SYSVOL\<domaine>\HMAD\GroupPolicy.psd1`, lu et écrit de la même façon, par son chemin depuis
 la racine du partage ([configuration](../features/configuration.md)).

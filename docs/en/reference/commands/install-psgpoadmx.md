@@ -18,7 +18,7 @@ The module does not ship ADMX files: the console reads those of the central stor
 The module pins the package (Resources/PolicyDefinitions.json): a download whose size or SHA-256 differs is refused, and so are extracted files that are not those pinned, set by set (the .admx files, each language), before anything is written.
 
 - Without -CentralStore, the files go into -Path, by default next to the module when it can
-be written to, else into the data folder of the user (PSGPOTools/PolicyDefinitions),
+be written to, else into the data folder of the user (HMAD/PolicyDefinitions),
 where the console and Initialize-PSGPOAdmx find them.
 - With -CentralStore, they go into the central store of the domain,
 SYSVOL\<domain>\Policies\PolicyDefinitions on the domain controller the directory comes
