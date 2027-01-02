@@ -33,7 +33,8 @@ function Import-HMADForm {
     .EXAMPLE
         Import-HMADForm -Path ./Forms.json -Directory (Get-OADUCDirectory -DomainName fabrikam.com -Credential (Get-Credential) -UseSsl)
 
-        Gives it to another domain, with an account of that domain.
+        Gives it to another domain, with an account of that domain, from Windows. On Linux, SYSVOL is
+        reached with Kerberos only: run kinit admin@FABRIKAM.COM first, and leave out -Credential and -UseSsl.
     .LINK
         https://github.com/HardenSamba/Harden-Box-For-Samba-AD-Management-Tools/blob/master/docs/en/reference/commands/import-hmadform.md
     .LINK
@@ -47,7 +48,7 @@ function Import-HMADForm {
 
         [OADUCDirectory]$Directory,
 
-        [object]$Server
+        [ValidateNotNullOrEmpty()] [object]$Server
     )
 
     $file = Get-HMADFormFile -Path $Path

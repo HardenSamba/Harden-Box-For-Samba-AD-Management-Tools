@@ -93,6 +93,15 @@ InModuleScope -ModuleName HMAD {
             Get-TestServer | Should -Be 'dc2'
         }
 
+        It 'Import-HMADForm says to run kinit, not to try another domain controller, for a directory read with a password' -Skip:$IsWindows {
+            Mock Read-OADUCSysvolItem { Assert-OADUCKerberosOnly -Directory $Directory }
+            $Directory = New-TestDirectory -Server 'dc2.contoso.com'
+            $Directory.Credential = [pscredential]::new('admin@contoso.com', [securestring]::new())
+            $Problem = try { Import-HMADForm -Path $script:FormFile -Directory $Directory -Confirm:$false } catch { $_.Exception.Message }
+            $Problem | Should -BeLike '*run kinit admin@contoso.com, then read the domain without -Credential. Nothing is written.'
+            $Problem | Should -Not -BeLike '*-Server*' -Because 'it would be refused there too'
+        }
+
         It 'Import-HMADForm shows the path it writes' {
             $Shown = & { Import-HMADForm -Path $script:FormFile -Directory (New-TestDirectory -Server 'dc2.contoso.com') -WhatIf } *>&1
             $script:Sysvol.Count | Should -Be 0
@@ -140,6 +149,56 @@ InModuleScope -ModuleName HMAD {
             Get-Content -LiteralPath $Path -Raw | Should -BeLike '*dc2*'
             { Export-HMADForm -Server 'dc3.contoso.com' -Path $Path -Force } | Should -Throw -ExpectedMessage '*has no Forms.json (\\dc3.contoso.com\SYSVOL\contoso.com\HMAD\Forms.json)*'
             { Export-HMADForm -Name NewUser -Server 'dc2.contoso.com' -Path $Path -Force } | Should -Throw
+        }
+
+        It 'Refuses a domain controller of another domain' {
+            $Directory = New-TestDirectory
+            $Directory.ReplicationTopology.Servers += [OADUCReplicationServer]@{ Name = 'CHILD1'; DnsHostName = 'child1.emea.contoso.com'; IsDomainController = $true; Computer = 'CN=CHILD1,OU=Domain Controllers,DC=emea,DC=contoso,DC=com' }
+            foreach ($Name in 'child1.emea.contoso.com', 'dc9.fabrikam.com') {
+                { Import-HMADForm -Path $script:FormFile -Directory $Directory -Server $Name -Confirm:$false 3>$null } | Should -Throw -ExpectedMessage "$Name*not*contoso.com*"
+            }
+            $script:Sysvol.Count | Should -Be 0
+        }
+
+        It 'Takes a short name as one of the domain, whatever the other domains of the forest have' {
+            $Directory = New-TestDirectory
+            $Other = [OADUCReplicationServer]@{ Name = 'DC2'; DnsHostName = 'dc2.emea.contoso.com'; IsDomainController = $true; Computer = 'CN=DC2,OU=Domain Controllers,DC=emea,DC=contoso,DC=com' }
+            $Directory.ReplicationTopology.Servers = @($Other) + $Directory.ReplicationTopology.Servers
+            Import-HMADForm -Path $script:FormFile -Directory $Directory -Server 'dc2' -Confirm:$false -WarningAction SilentlyContinue
+            @($script:Sysvol.Keys) | Should -Be 'dc2.contoso.com|contoso.com\HMAD\Forms.json'
+        }
+
+        It 'Takes a domain controller of the domain whose name has another suffix, by <Given>' -ForEach @(@{ Given = 'dc5' }, @{ Given = 'DC5.servers.example' }) {
+            $Directory = New-TestDirectory
+            $Directory.ReplicationTopology.Servers += [OADUCReplicationServer]@{ Name = 'DC5'; DnsHostName = 'dc5.servers.example'; IsDomainController = $true; Computer = 'CN=DC5,OU=Domain Controllers,DC=contoso,DC=com' }
+            Import-HMADForm -Path $script:FormFile -Directory $Directory -Server $Given -Confirm:$false -WarningAction SilentlyContinue
+            @($script:Sysvol.Keys) | Should -Be 'dc5.servers.example|contoso.com\HMAD\Forms.json'
+        }
+
+        It 'Takes a name of the domain as it is when the domain controllers of the forest cannot be read' {
+            $Directory = New-TestDirectory
+            $Directory.ReplicationTopology.Servers = @()
+            Import-HMADForm -Path $script:FormFile -Directory $Directory -Server 'dc8' -Confirm:$false -WarningAction SilentlyContinue
+            @($script:Sysvol.Keys) | Should -Be 'dc8.contoso.com|contoso.com\HMAD\Forms.json'
+        }
+
+        It 'Refuses the name of the domain: the domain controller written would not be known' {
+            { Import-HMADForm -Path $script:FormFile -Directory (New-TestDirectory) -Server 'contoso.com' -Confirm:$false 3>$null } | Should -Throw -ExpectedMessage 'contoso.com is the domain*'
+            $script:Sysvol.Count | Should -Be 0
+        }
+
+        It '<Command> refuses an empty -Server, rather than work on the PDC emulator' -ForEach @(
+            @{ Command = 'Import-HMADForm' }, @{ Command = 'Remove-HMADForm' }, @{ Command = 'Export-HMADForm' }, @{ Command = 'Move-HMADConfiguration' }
+        ) {
+            Set-TestForm 'dc1'
+            $script:Sysvol['dc1.contoso.com|contoso.com\OADUC\Configuration.psd1'] = [System.Text.Encoding]::UTF8.GetBytes("@{ Log = @{ Level = 'Error' } }")
+            Mock Remove-OADUCSysvolFolder { $true }
+            $Before = @($script:Sysvol.Keys | Sort-Object)
+            $Parameters = @{ Directory = New-TestDirectory; WarningAction = 'SilentlyContinue' }
+            if ($Command -eq 'Import-HMADForm') { $Parameters.Path = $script:FormFile }
+            if ($Command -eq 'Export-HMADForm') { $Parameters.Path = Join-Path $TestDrive 'Empty.json'; $Parameters.Force = $true } else { $Parameters.Confirm = $false }
+            foreach ($Empty in $null, '') { { & $Command @Parameters -Server $Empty } | Should -Throw }
+            @($script:Sysvol.Keys | Sort-Object) | Should -Be $Before
         }
 
         It 'Move-HMADConfiguration -Server needs no domain of the computer' {

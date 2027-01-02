@@ -138,6 +138,19 @@ InModuleScope -ModuleName HMAD {
             (Get-TestData $Elsewhere).Log.Level | Should -Be 'Error' -Because 'SYSVOL is not replicated there yet'
         }
 
+        It 'Keeps what each page has when another one of the same domain controller cannot read it' {
+            $Logs = Join-Path $TestDrive "logs-$([guid]::NewGuid())"
+            Set-TestFile "@{ Audit = @{ Path = '$Logs' } }"
+            Use-TestConfiguration $First
+            $Page = New-TestDirectory -Prefix $Prefix
+            Mock "Read-${Prefix}SysvolItem" { throw 'smbclient failed: NT_STATUS_IO_TIMEOUT' }
+            Use-TestConfiguration $Page 3>$null
+            (& "Get-${Prefix}ConfigurationState" -Directory $Page).Problem | Should -BeLike '*NT_STATUS_IO_TIMEOUT*'
+            Use-TestConfiguration $First
+            (& "Get-${Prefix}ConfigurationState" -Directory $First).Problem | Should -BeNullOrEmpty
+            (Get-TestData $First).Audit.Path | Should -Be $Logs -Because 'its changes go to the audit log of the domain'
+        }
+
         It 'Frees the configuration with its directory' {
             # In a function: nothing of this test keeps the directory. In memory: the mocks of SYSVOL
             # would keep it (the calls they had).

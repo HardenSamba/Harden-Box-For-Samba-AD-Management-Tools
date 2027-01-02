@@ -506,6 +506,27 @@ InModuleScope -ModuleName HMAD {
             }
         }
 
+        It 'Says in the language of the window why <Console> does not connect, and what to choose there' -ForEach @(
+            @{ Console = 'DNS'; Start = 'Start-OADUCDnsManagerWindow'; Side = 'OADUC' }
+            @{ Console = 'Group Policy Management'; Start = 'Start-PSGPOManagerWindow'; Side = 'PSGPO' }
+        ) {
+            # The real search of the locator, without any DNS server.
+            Set-TestCommand -Name 'Find-HMADDomainController' -Body { }
+            Set-TestCommand -Name 'Get-HMADDnsServer' -Body { }
+            Set-TestCommand -Name "Get-${Side}Directory" -Body { param($DomainName, $Server) Resolve-HMADDomainServer -DomainName $DomainName }
+            & $Start -Directory (New-TestConsoleDirectory $Side) -Language 'fr-FR' -OnShown {
+                param($Ui)
+                $Bar = Get-HMADConnectionBar -Window $Ui.Window
+                $Message = $Bar.Ui.connectionMessageTextBlock
+                Connect-TestConsole $Bar -DomainName 'nothing.example'
+                $Message.Text | Should -Be ("Aucun contrôleur de domaine de nothing.example n'est trouvé. " +
+                    'Vérifiez le nom, et que les serveurs DNS de cet ordinateur connaissent ce domaine. ' +
+                    'Pour utiliser un contrôleur de domaine que vous connaissez, choisissez « Un autre, par son nom ».')
+                Connect-TestConsole $Bar -DomainName '10.0.0.1'
+                $Message.Text | Should -BeLike '« 10.0.0.1 » est une adresse : *'
+            }
+        }
+
         It 'Uses the account given at the start for the domain typed, and says so' {
             $Credential = [pscredential]::new('CORP\operator', [securestring]::new())
             Start-OADUCDnsManagerWindow -DirectoryError 'No answer.' -DomainParameters @{ Server = 'dc1.corp.contoso.com'; Credential = $Credential; UseSsl = $true } -OnShown {
@@ -597,6 +618,24 @@ InModuleScope -ModuleName HMAD {
                 $Bar.Worker | Should -BeNullOrEmpty
                 $Bar.Ui.connectionTextBlock.Text | Should -Be 'corp.fabrikam.com - dc4.corp.fabrikam.com'
                 $Bar.Parameters.Server | Should -BeNullOrEmpty -Because 'the PDC emulator was asked for, whichever it is'
+            }
+        }
+
+        It 'Gives its worker the language of a window of the GPOs, which sets the one of their texts only' {
+            $null = Set-OADUCLanguage -Language 'en-US'
+            Start-PSGPOManagerWindow -DirectoryError 'No answer.' -DomainParameters @{ Server = 'dc1.corp.contoso.com' } -Language 'fr-FR' -OnShown {
+                param($Ui)
+                $Bar = Get-HMADConnectionBar -Window $Ui.Window
+                $Bar.Inline = $false
+                Open-HMADConnectionBar -Bar $Bar
+                $script:Ready = $false
+                Start-OADUCWindowOperation -Worker $Bar.Worker -ScriptBlock {
+                    Set-Item -LiteralPath 'function:script:Find-HMADConnectionServer' -Value { throw (Get-OADUCText 'The user name or the password is wrong.') }
+                } -Done { $script:Ready = $true } -Failed { param($Problem) throw $Problem }
+                Invoke-UiLoop -Until { $script:Ready } -TimeoutMilliseconds 60000
+                $Bar.Ui.connectionDomainTextBox.Text = 'corp.fabrikam.com'
+                Invoke-UiLoop -Until { $Bar.Ui.connectionMessageTextBlock.Text -like 'Les contrôleurs du domaine ne peuvent pas*' }
+                $Bar.Ui.connectionMessageTextBlock.Text | Should -BeLike "*Le nom d'utilisateur ou le mot de passe est incorrect."
             }
         }
 

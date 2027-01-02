@@ -91,13 +91,13 @@ function Get-PSGPODirectory {
         $rootDse = Invoke-PSGPOLdapSearch -Connection $connection -SearchBase '' -Scope Base -Attribute 'defaultNamingContext', 'dnsHostName', 'vendorName', 'vendorVersion', 'configurationNamingContext'
         $domainDN = Get-PSGPOLdapValue $rootDse 'defaultNamingContext'
         $dnsHostName = Get-PSGPOLdapValue $rootDse 'dnsHostName'
-        if (-not $domainDN) { throw "$Server did not give its default naming context: is it a domain controller?" }
+        if (-not $domainDN) { throw (Get-PSGPOText '{0} did not give its default naming context: is it a domain controller?' $Server) }
         $reached = if ($dnsHostName) { $dnsHostName } else { $Server }
         if ($DomainName) { Assert-HMADDomainName -DomainName $DomainName -DistinguishedName $domainDN -Server $reached }
 
         # allowedAttributesEffective: the attributes the account may write, for its rights (RBAC).
         $domain = Invoke-PSGPOLdapSearch -Connection $connection -SearchBase $domainDN -Scope Base -Attribute 'gPLink', 'gPOptions', 'wellKnownObjects', 'allowedAttributesEffective', 'fSMORoleOwner'
-        if (-not $domain) { throw "The domain object $domainDN cannot be read: the account has no access to the directory (anonymous bind?)." }
+        if (-not $domain) { throw (Get-PSGPOText 'The domain object {0} cannot be read: the account has no access to the directory (anonymous bind?).' $domainDN) }
         $pdc = Get-PSGPOPdcEmulator -Connection $connection -DomainEntry $domain
         # Found by another domain controller: read from it (below).
         if (-not $chosen -and $pdc -and -not [string]::Equals($pdc, $reached, [System.StringComparison]::OrdinalIgnoreCase)) {
@@ -159,13 +159,15 @@ function Get-PSGPODirectory {
             return Get-PSGPODirectory -Server $retarget @again
         } catch {
             Write-Warning "The PDC emulator of the domain, $retarget, cannot be read ($($_.Exception.GetBaseException().Message)): the domain is read from $reached."
-            return Get-PSGPODirectory -Server $reached @again
+            $script:PSGPOPdcEmulatorUnread = $true
+            try { return Get-PSGPODirectory -Server $reached @again } finally { $script:PSGPOPdcEmulatorUnread = $false }
         }
     }
     # A domain controller given that is not the PDC emulator: GPMC changes the GPOs on the PDC
-    # emulator, which the other domain controllers replicate from.
+    # emulator, which the other domain controllers replicate from. Not said of the one read in place of
+    # a PDC emulator that does not answer, or cannot be read: nobody gave it.
     $directory.PdcEmulator = $pdc
-    if ($pdc -and -not $directory.IsPdcEmulator()) {
+    if ($pdc -and $chosen -and -not $script:PSGPOPdcEmulatorUnread -and -not $directory.IsPdcEmulator()) {
         Write-Warning "$reached is not the PDC emulator of $($directory.DomainName) ($pdc): GPMC changes the GPOs on the PDC emulator, which the other domain controllers replicate from (Samba does not replicate SYSVOL). Give -Server $pdc, or no -Server."
     }
     # The changes connect again as the directory was read.

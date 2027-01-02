@@ -63,12 +63,57 @@ InModuleScope -ModuleName HMAD {
         }
     }
 
+    Describe 'A server that listens' {
+        It 'Is found by its address as by its name, and its connections are closed' {
+            $Listener = [System.Net.Sockets.TcpListener]::new([ipaddress]::Loopback, 0)
+            $Listener.Start()
+            try {
+                $Port = $Listener.LocalEndpoint.Port
+                foreach ($Name in '127.0.0.1', 'localhost') {
+                    Select-HMADListeningServer -Name $Name -Port $Port | Should -Be $Name
+                    $Client = $Listener.AcceptTcpClient()
+                    try {
+                        $Client.ReceiveTimeout = 5000
+                        $Client.GetStream().ReadByte() | Should -Be -1 -Because 'the other side closed it'
+                    } finally { $Client.Dispose() }
+                }
+            } finally { $Listener.Stop() }
+            Select-HMADListeningServer -Name '127.0.0.1' -Port $Port | Should -BeNullOrEmpty
+        }
+
+        It 'Leaves no error that nobody reads' {
+            if (-not ('HmadTestUnobserved' -as [type])) {
+                Add-Type -TypeDefinition @'
+public static class HmadTestUnobserved {
+    public static int Count;
+    static HmadTestUnobserved() { System.Threading.Tasks.TaskScheduler.UnobservedTaskException += (sender, e) => System.Threading.Interlocked.Increment(ref Count); }
+    public static void Collect() { for (int i = 0; i < 5; i++) { System.GC.Collect(); System.GC.WaitForPendingFinalizers(); } }
+}
+'@
+            }
+            [HmadTestUnobserved]::Collect()
+            [HmadTestUnobserved]::Count = 0
+            # A port nobody listens on, and a name that has no address.
+            Mock Start-HMADNameResolution {
+                $Source = [System.Threading.Tasks.TaskCompletionSource[ipaddress[]]]::new()
+                if ($Server -eq 'nothing.contoso.com') { $Source.SetException([System.Net.Sockets.SocketException]::new(11001)) } else { $Source.SetResult([ipaddress[]]@($Server)) }
+                $Source.Task
+            }
+            foreach ($Number in 1..5) { Select-HMADListeningServer -Name '127.0.0.1', 'nothing.contoso.com' -Port 1 | Should -BeNullOrEmpty }
+            [HmadTestUnobserved]::Collect()
+            [HmadTestUnobserved]::Count | Should -Be 0
+        }
+    }
+
     Describe 'The locator' {
         BeforeEach {
             $script:Servers = [System.Collections.Generic.List[object]]::new()
             $script:Listeners = [System.Collections.Generic.List[object]]::new()
-            # By name, the port of 127.0.0.1 that stands for a domain controller; none: nobody listens there.
+            # By name or address, the port of 127.0.0.1 that stands for a domain controller; none: nobody
+            # listens there.
             $script:Ports = @{}
+            # The addresses of the names, made when they are asked (192.0.2.1, 192.0.2.2...), or given.
+            $script:Addresses = @{}
             function New-TestServer { $Server = New-TestDnsServer; $script:Servers.Add($Server); $Server }
             # A port that accepts connections, for a domain controller that answers.
             function Add-TestListener {
@@ -79,17 +124,36 @@ InModuleScope -ModuleName HMAD {
                 $script:Ports[$Name] = $Listener.LocalEndpoint.Port
             }
             Mock Get-HMADDnsServer { $script:Servers | ForEach-Object EndPoint }
+            Mock Start-HMADNameResolution {
+                if (-not $script:Addresses[$Server]) { $script:Addresses[$Server] = "192.0.2.$($script:Addresses.Count + 1)" }
+                [System.Threading.Tasks.Task]::FromResult([ipaddress[]]@($script:Addresses[$Server]))
+            }
             Mock Start-HMADTcpConnection {
+                $Of = "$Address"
+                $Port = $script:Ports[$Of] ?? $script:Ports["$(@($script:Addresses.Keys | Where-Object { $script:Addresses[$_] -contains $Of })[0])"]
                 $Client = [System.Net.Sockets.TcpClient]::new()
                 # Never answers: a connection that is not opened, as through a firewall.
-                if ($script:Ports[$Server] -eq 'silent') { return @{ Client = $Client; Task = [System.Threading.Tasks.TaskCompletionSource]::new().Task } }
+                if ($Port -eq 'silent') { return @{ Client = $Client; Task = [System.Threading.Tasks.TaskCompletionSource]::new().Task } }
                 # A port nobody listens on is refused at once.
-                @{ Client = $Client; Task = $Client.ConnectAsync([ipaddress]::Loopback, $(if ($script:Ports[$Server]) { $script:Ports[$Server] } else { 1 })) }
+                @{ Client = $Client; Task = $Client.ConnectAsync([ipaddress]::Loopback, $(if ($Port) { $Port } else { 1 })) }
+            }
+            # A name the system gives the address of after some time, as with a DNS server that does not
+            # answer before the one that does.
+            function Set-TestSlowName {
+                param([string]$Name, [int]$Milliseconds)
+                $Source = [System.Threading.Tasks.TaskCompletionSource[ipaddress[]]]::new()
+                if ($script:Slow) { $script:Slow.Shell.Dispose() }
+                $script:Slow = @{ Task = $Source.Task; Shell = [powershell]::Create() }
+                $script:Addresses[$Name] = '192.0.2.200'
+                Mock Start-HMADNameResolution { $script:Slow.Task } -ParameterFilter ([scriptblock]::Create("`$Server -eq '$Name'"))
+                $null = $script:Slow.Shell.AddScript('param($Source, $Time) Start-Sleep -Milliseconds $Time; $Source.SetResult([ipaddress[]]@("192.0.2.200"))').AddArgument($Source).AddArgument($Milliseconds)
+                $null = $script:Slow.Shell.BeginInvoke()
             }
         }
         AfterEach {
             foreach ($Server in $script:Servers) { $Server.Dispose() }
             foreach ($Listener in $script:Listeners) { $Listener.Stop() }
+            if ($script:Slow) { $script:Slow.Shell.Dispose(); $script:Slow = $null }
         }
 
         Context 'The domain controllers of a domain, from its name' {
@@ -252,6 +316,54 @@ InModuleScope -ModuleName HMAD {
                 $Clock.Elapsed.TotalSeconds | Should -BeLessThan 3 -Because 'they are tried together'
             }
 
+            It 'Is the one whose connection opens between two looks at it' {
+                Mock Start-HMADTcpConnection {
+                    $Source = [System.Threading.Tasks.TaskCompletionSource]::new()
+                    $Task = $Source.Task
+                    # Each look says how it was, then the connection is open.
+                    foreach ($Property in 'IsCompleted', 'IsCompletedSuccessfully') {
+                        $Task | Add-Member -Force -MemberType ScriptProperty -Name $Property -Value { $Was = $this.psbase.$Property; [void]$Source.TrySetResult(); $Was }.GetNewClosure()
+                    }
+                    @{ Client = [System.Net.Sockets.TcpClient]::new(); Task = $Task }
+                }
+                Select-HMADListeningServer -Name 'dc1.contoso.com' -Port 389 | Should -Be 'dc1.contoso.com'
+                Select-HMADListeningServer -Name 'dc1.contoso.com', 'dc2.contoso.com' -Port 389 | Should -Be 'dc1.contoso.com' -Because 'it is the PDC emulator'
+            }
+
+            It 'Is found when its address takes longer to be known than a connection has to be opened' {
+                Set-TestSlowName 'dc1.contoso.com' -Milliseconds 1500
+                # Open after 200 ms.
+                Mock Start-HMADTcpConnection { @{ Client = [System.Net.Sockets.TcpClient]::new(); Task = [System.Threading.Tasks.Task]::Delay(200) } }
+                Select-HMADListeningServer -Name 'dc1.contoso.com' -Port 389 -TimeoutMilliseconds 500 | Should -Be 'dc1.contoso.com'
+            }
+
+            It 'Is found at any of its addresses, one that does not answer first' {
+                $script:Addresses['dc1.contoso.com'] = '192.0.2.101', '192.0.2.102', '192.0.2.103'
+                $script:Ports['192.0.2.101'] = 'silent'
+                Add-TestListener '192.0.2.103'
+                Add-TestListener 'dc2.contoso.com'
+                $Clock = [System.Diagnostics.Stopwatch]::StartNew()
+                Select-HMADListeningServer -Name 'dc1.contoso.com', 'dc2.contoso.com' -Port 389 | Should -Be 'dc1.contoso.com'
+                $Clock.Elapsed.TotalSeconds | Should -BeLessThan 2 -Because 'its addresses are tried together'
+            }
+
+            It 'Is the first one in their order, which the others wait for: not longer than a connection takes' {
+                foreach ($Name in 'dc1', 'dc2') { Add-TestListener "$Name.contoso.com" }
+                Set-TestSlowName 'dc1.contoso.com' -Milliseconds 700
+                Select-HMADListeningServer -Name 'dc1.contoso.com', 'dc2.contoso.com' -Port 389 | Should -Be 'dc1.contoso.com'
+                Set-TestSlowName 'dc1.contoso.com' -Milliseconds 20000
+                $Clock = [System.Diagnostics.Stopwatch]::StartNew()
+                Select-HMADListeningServer -Name 'dc1.contoso.com', 'dc2.contoso.com' -Port 389 -TimeoutMilliseconds 700 | Should -Be 'dc2.contoso.com'
+                $Clock.Elapsed.TotalSeconds | Should -BeGreaterOrEqual 0.7
+                $Clock.Elapsed.TotalSeconds | Should -BeLessThan 4 -Because 'the DNS has more time than that only while nobody answers'
+            }
+
+            It 'Is none when its address is not known in time' {
+                Set-TestSlowName 'dc1.contoso.com' -Milliseconds 20000
+                Select-HMADListeningServer -Name 'dc1.contoso.com' -Port 389 -NameTimeoutMilliseconds 300 | Should -BeNullOrEmpty
+                Should -Invoke Start-HMADTcpConnection -Times 0 -Exactly
+            }
+
             It 'Is none when no domain controller answers: the error names them and -Server' {
                 Add-TestDnsAnswer $Dns $Pdc -Code 3
                 { Resolve-HMADDomainServer -DomainName 'contoso.com' -UseSsl } | Should -Throw -ExpectedMessage 'No domain controller of contoso.com answers on port 636: dc1.contoso.com, dc2.contoso.com, dc3.contoso.com.*-Server*'
@@ -290,6 +402,28 @@ InModuleScope -ModuleName HMAD {
                 Assert-HMADDomainName -DomainName 'Contoso.com' -DistinguishedName 'DC=contoso,DC=com' -Server 'dc1.contoso.com'
                 { Assert-HMADDomainName -DomainName 'contoso.com' -DistinguishedName 'DC=CORP,DC=contoso,DC=com' -Server 'dc1.corp.contoso.com' } |
                     Should -Throw -ExpectedMessage 'dc1.corp.contoso.com is a domain controller of corp.contoso.com, not of contoso.com*'
+            }
+
+            It 'Is refused, or not found, in the language of the window' {
+                Add-TestDnsAnswer $Dns '_ldap._tcp.dc._msdcs.nothing.example' -Code 3
+                Add-TestDnsAnswer $Dns '_ldap._tcp.dc._msdcs.CONTOSO' -Code 3
+                Add-TestDnsAnswer $Dns '_ldap._tcp.dc._msdcs.other.example' '0 100 389 dc1.evil.example'
+                Add-TestDnsAnswer $Dns '_ldap._tcp.pdc._msdcs.other.example' -Code 3
+                Add-TestDnsAnswer $Dns $Pdc -Code 3
+                $Advice = 'Pour utiliser un contrôleur de domaine que vous connaissez, donnez-le avec -Server.'
+                try {
+                    $null = Set-PSGPOLanguage -Language 'fr-FR'
+                    { Resolve-HMADDomainServer -DomainName 'nothing.example' } | Should -Throw -ExpectedMessage "Aucun contrôleur de domaine de nothing.example n'est trouvé. Vérifiez le nom, et que les serveurs DNS de cet ordinateur (127.0.0.1) connaissent ce domaine. $Advice"
+                    { Resolve-HMADDomainServer -DomainName 'CONTOSO' } | Should -Throw -ExpectedMessage "*Donnez son nom DNS (corp.contoso.com), pas son nom court (CORP). $Advice"
+                    { Resolve-HMADDomainServer -DomainName 'contoso.com' } | Should -Throw -ExpectedMessage "Aucun contrôleur de domaine de contoso.com ne répond sur le port 389 : dc1.contoso.com, *. Vérifiez le réseau et le pare-feu. $Advice"
+                    { Resolve-HMADDomainServer -DomainName 'other.example' -WithCredential } | Should -Throw -ExpectedMessage "Le DNS donne dc1.evil.example pour other.example, *. $Advice"
+                    { Assert-HMADDomainName -DomainName 'contoso.com' -DistinguishedName 'DC=fabrikam,DC=com' -Server 'dc1.fabrikam.com' } |
+                        Should -Throw -ExpectedMessage "dc1.fabrikam.com est un contrôleur de domaine de fabrikam.com, pas de contoso.com : le domaine n'est pas lu."
+                    { Resolve-HMADDnsName -Name '10.0.0.1' } | Should -Throw -ExpectedMessage '« 10.0.0.1 » est une adresse : donnez le nom DNS du domaine (corp.contoso.com)*'
+                    { Resolve-HMADDnsName -Name '10.0.0.1' -Kind 'domain controller' } | Should -Throw -ExpectedMessage '« 10.0.0.1 » est une adresse : donnez le nom DNS du contrôleur de domaine*'
+                    { Resolve-HMADDnsName -Name 'two words' } | Should -Throw -ExpectedMessage "« two words » n'est pas le nom DNS d'un domaine*"
+                    { Resolve-HMADDnsName -Name 'two words' -Kind 'domain controller' } | Should -Throw -ExpectedMessage "« two words » n'est pas le nom DNS d'un contrôleur de domaine*"
+                } finally { $null = Set-PSGPOLanguage -Language 'en-US' }
             }
         }
     }

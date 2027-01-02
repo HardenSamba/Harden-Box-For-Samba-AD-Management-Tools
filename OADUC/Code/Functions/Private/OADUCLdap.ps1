@@ -16,7 +16,7 @@ function Resolve-OADUCDomainServer {
     param([string]$Server)
 
     $platform = Get-OADUCPlatform
-    if (-not $platform.LdapAvailable) { throw $platform.LdapUnavailableReason }
+    if (-not $platform.LdapAvailable) { throw (Get-OADUCText $platform.LdapUnavailableReason) }
     if ($Server) { return $Server }
     $Server = if ($platform.DomainControllerName) {
         $platform.DomainControllerName
@@ -94,7 +94,7 @@ function New-OADUCLdapConnection {
     if (-not $Port) { $Port = if ($UseSsl) { 636 } else { 389 } }
 
     if ($Credential -and -not $UseSsl -and -not $IsWindows) {
-        throw "A password is only sent over LDAPS outside Windows: add -UseSsl, or authenticate with Kerberos (kinit $($Credential.UserName)) and omit -Credential."
+        throw (Get-OADUCText 'A password is only sent over LDAPS outside Windows: add -UseSsl, or authenticate with Kerberos (kinit {0}) and omit -Credential.' $Credential.UserName)
     }
 
     $identifier = [System.DirectoryServices.Protocols.LdapDirectoryIdentifier]::new($Server, $Port, $false, $false)
@@ -148,18 +148,18 @@ function Get-OADUCLdapErrorMessage {
 
     $base = $Exception.GetBaseException()
     $code = if ($base.PSObject.Properties['ErrorCode']) { [int]$base.ErrorCode } else { 0 }
-    $message = "LDAP connection to ${Server}:$Port failed: $($base.Message)"
+    $message = Get-OADUCText 'LDAP connection to {0}:{1} failed: {2}' $Server $Port $base.Message
     $hint = switch ($code) {
-        49 { 'The user name or the password is wrong.' }
-        81 { "The server cannot be reached: check the name ($Server), the DNS and that port $Port is open." }
-        8 { 'The server requires a stronger authentication: use Kerberos (without -Credential) or -UseSsl.' }
+        49 { Get-OADUCText 'The user name or the password is wrong.' }
+        81 { Get-OADUCText 'The server cannot be reached: check the name ({0}), the DNS and that port {1} is open.' $Server $Port }
+        8 { Get-OADUCText 'The server requires a stronger authentication: use Kerberos (without -Credential) or -UseSsl.' }
         default { $null }
     }
     if (-not $hint -and -not $IsWindows -and -not $WithCredential) {
-        $hint = 'Kerberos needs a ticket (kinit user@REALM, see klist) and the SASL GSSAPI module (Debian/Ubuntu: apt install libsasl2-modules-gssapi-mit; RHEL/Fedora: dnf install cyrus-sasl-gssapi). Use the domain controller name, not an IP address.'
+        $hint = Get-OADUCText 'Kerberos needs a ticket (kinit user@REALM, see klist) and the SASL GSSAPI module (Debian/Ubuntu: apt install libsasl2-modules-gssapi-mit; RHEL/Fedora: dnf install cyrus-sasl-gssapi). Use the domain controller name, not an IP address.'
     }
     if (-not $hint -and $UseSsl) {
-        $hint = 'With -UseSsl, the certificate of the server must be trusted by the system (Linux: TLS_CACERT in /etc/ldap/ldap.conf).'
+        $hint = Get-OADUCText 'With -UseSsl, the certificate of the server must be trusted by the system (Linux: TLS_CACERT in /etc/ldap/ldap.conf).'
     }
     if ($hint) { "$message $hint" } else { $message }
 }

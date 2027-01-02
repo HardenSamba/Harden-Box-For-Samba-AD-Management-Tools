@@ -61,7 +61,7 @@ function Move-HMADConfiguration {
     param(
         [Parameter(Position = 0)] [OADUCDirectory]$Directory,
 
-        [object]$Server,
+        [ValidateNotNullOrEmpty()] [object]$Server,
 
         [switch]$Force
     )

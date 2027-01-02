@@ -50,18 +50,27 @@ function Get-HMADTargetDirectory {
         $name = $Directory.PdcEmulator
         if (-not $name) { throw "The PDC emulator of $($Directory.DomainName) is not known: give the domain controller with -Server." }
     } else {
-        $readOnly = $false
+        $domain = $Directory.DomainName
+        if ($name -eq $domain) { throw "$name is the domain, not a domain controller: give the DNS name of one with -Server, or no -Server for the PDC emulator." }
+        $known = @()
         try {
-            $found = @($Directory.GetReplicationTopology().Servers | Where-Object { $_.IsDomainController -and ($_.DnsHostName -eq $name -or ($_.Name -eq $name -and $_.DnsHostName -like "*.$($Directory.DomainName)")) })[0]
-            if ($found) {
-                $name = $found.DnsHostName
-                $readOnly = $found.IsReadOnly
-            }
+            $known = @($Directory.GetReplicationTopology().Servers | Where-Object { $_.IsDomainController -and $_.DnsHostName })
         } catch {
             Write-Verbose "The domain controllers of the forest are not read: $($_.Exception.GetBaseException().Message)"
         }
-        if ($readOnly) { throw "$name is a read-only domain controller: nothing is written there." }
-        if (-not $name.Contains('.')) { $name = "$name.$($Directory.DomainName)" }
+        # A short name is one of this domain: another domain of the forest can have the same.
+        $short = -not $name.Contains('.')
+        $full = if ($short) { "$name.$domain" } else { $name }
+        $found = @($known | Where-Object DnsHostName -EQ $full)[0]
+        # One whose name has another suffix than its domain: its account says the domain.
+        $domainOf = { param($Each) if ($Each.Computer) { ConvertTo-OADUCDomainName -DistinguishedName $Each.Computer } }
+        if (-not $found -and $short) { $found = @($known | Where-Object { $_.Name -eq $name -and (& $domainOf $_) -eq $domain })[0] }
+        $name = if ($found) { $found.DnsHostName } else { $full }
+        # What is written in the SYSVOL of another domain is read by no console of this one.
+        $of = & $domainOf $found
+        if ($of -and $of -ne $domain) { throw "$name is a domain controller of $($of.ToLowerInvariant()), not of ${domain}: nothing is done there." }
+        if (-not $of -and $known.Count -and $name -notlike "*.$domain") { throw "$name is not a domain controller of ${domain}: nothing is done there." }
+        if ($found.IsReadOnly) { throw "$name is a read-only domain controller: nothing is written there." }
     }
     if ($name -eq $Directory.Server) { return $Directory }
     $target = Copy-OADUCWorkerDirectory -Directory $Directory
@@ -97,9 +106,10 @@ function Read-HMADTargetFormFile {
             $problem = $_.Exception.GetBaseException().Message
         }
     }
+    # On Linux, a directory read with a password reaches no SYSVOL, whichever the domain controller.
+    $advice = if ($IsWindows -or -not $Target.Credential) { " Give another domain controller with -Server$(if ($Target.Server -ne $Directory.Server) { ", for example -Server $($Directory.Server)" })." }
     $role = if ($Target.Server -eq $Directory.PdcEmulator) { ", the PDC emulator of $($Directory.DomainName)," } else { '' }
-    $other = if ($Target.Server -ne $Directory.Server) { ", for example -Server $($Directory.Server)" } else { '' }
-    throw "The SYSVOL of $($Target.Server)$role cannot be read: $problem. $Consequence Give another domain controller with -Server$other."
+    throw "The SYSVOL of $($Target.Server)$role cannot be read: $($problem.TrimEnd('.')). $Consequence$advice"
 }
 
 # After a change of Forms.json: SYSVOL has it on one domain controller. Nothing to say when it is the

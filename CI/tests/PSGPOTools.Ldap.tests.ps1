@@ -354,6 +354,10 @@ InModuleScope -ModuleName HMAD {
             $Read = Get-PSGPODirectory -WarningVariable Warnings 3>$null
             $Read.Server | Should -Be 'dc2.hardenbox.labo'
             @($Warnings | Where-Object { "$_" -like 'The PDC emulator*' }) | Should -BeLike 'The PDC emulator of the domain, dc1.hardenbox.labo, cannot be read (*unavailable*): the domain is read from dc2.hardenbox.labo.'
+            "$Warnings" | Should -Not -BeLike '*Give -Server*' -Because 'nobody chose dc2, and dc1 cannot be read'
+            # Chosen afterwards: said as before.
+            $null = Get-PSGPODirectory -Server 'dc2.hardenbox.labo' -WarningVariable Warnings 3>$null
+            "$Warnings" | Should -BeLike '*Give -Server dc1.hardenbox.labo*'
         }
 
         It 'Reads the domain of -DomainName from the domain controller the DNS gives, without another wait for a PDC emulator that does not answer' {
@@ -377,6 +381,14 @@ InModuleScope -ModuleName HMAD {
             $null = Get-PSGPODirectory -DomainName 'hardenbox.labo' -Credential $Secret -UseSsl 3>$null
             $script:Found.WithCredential | Should -BeTrue -Because 'a password only goes to a name of this domain'
             $script:Found.UseSsl | Should -BeTrue
+        }
+
+        It 'Does not advise a PDC emulator that does not answer' {
+            Mock Resolve-HMADDomainServer { 'dc2.hardenbox.labo' }
+            Mock Select-HMADListeningServer { }
+            $null = Get-PSGPODirectory -DomainName 'hardenbox.labo' -WarningVariable Warnings 3>$null
+            "$Warnings" | Should -BeLike '*dc1.hardenbox.labo, does not answer*'
+            "$Warnings" | Should -Not -BeLike '*Give -Server dc1.hardenbox.labo*'
         }
 
         It 'Never reads another domain than the one of -DomainName' {
@@ -788,6 +800,9 @@ InModuleScope -ModuleName HMAD {
     }
 
     Describe 'LDAP errors' {
+        # The console shown by the tests above took the language of the session.
+        BeforeAll { $null = Set-PSGPOLanguage -Language 'en-US' }
+
         It 'Explains <Case>' -ForEach @(
             @{ Case = 'wrong credentials'; Code = 49; Expected = '*user name or the password is wrong*' }
             @{ Case = 'an unreachable server'; Code = 81; Expected = '*cannot be reached*dc.test*port 389*' }
@@ -796,6 +811,20 @@ InModuleScope -ModuleName HMAD {
             Add-Type -AssemblyName System.DirectoryServices.Protocols
             $Exception = [System.DirectoryServices.Protocols.LdapException]::new($Code, 'server message')
             Get-PSGPOLdapErrorMessage -Exception $Exception -Server 'dc.test' -Port 389 | Should -BeLike "LDAP connection to dc.test:389 failed: server message $Expected"
+        }
+
+        It 'Explains them in the language of the window' {
+            Add-Type -AssemblyName System.DirectoryServices.Protocols
+            $Exception = [System.DirectoryServices.Protocols.LdapException]::new(81, 'server message')
+            try {
+                $null = Set-PSGPOLanguage -Language 'fr-FR'
+                Get-PSGPOLdapErrorMessage -Exception $Exception -Server 'dc.test' -Port 389 |
+                    Should -Be 'Échec de la connexion LDAP à dc.test:389 : server message Le serveur est injoignable : vérifiez le nom (dc.test), le DNS et que le port 389 est ouvert.'
+                if (-not $IsWindows) {
+                    $Credential = [pscredential]::new('administrator', [securestring]::new())
+                    { New-PSGPOLdapConnection -Server 'dc.test' -Credential $Credential } | Should -Throw -ExpectedMessage '*par LDAPS : ajoutez -UseSsl*kinit administrator*'
+                }
+            } finally { $null = Set-PSGPOLanguage -Language 'en-US' }
         }
 
         It 'Refuses to send a password over plain LDAP outside Windows' -Skip:$IsWindows {

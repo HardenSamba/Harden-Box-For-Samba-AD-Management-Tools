@@ -29,7 +29,7 @@ function Remove-HMADForm {
     param(
         [Parameter(Position = 0)] [OADUCDirectory]$Directory,
 
-        [object]$Server
+        [ValidateNotNullOrEmpty()] [object]$Server
     )
 
     if (-not $Directory) { $Directory = Get-HMADCommandDirectory -Server $Server }

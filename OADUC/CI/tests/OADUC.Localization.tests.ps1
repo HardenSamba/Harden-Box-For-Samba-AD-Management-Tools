@@ -23,6 +23,9 @@ InModuleScope -ModuleName HMAD {
             foreach ($Key in $script:OADUCObjectClassText.Values) { [void]$Keys.Add($Key) }
             foreach ($Key in $script:OADUCServerRpcErrorText.Values) { [void]$Keys.Add($Key) }
             [void]$Keys.Add('Unassigned')
+            # Why LDAP is not available.
+            $Platform = Get-Content -Raw -LiteralPath (Join-Path $PSScriptRoot '..' '..' 'Code' 'Functions' 'Private' 'Get-OADUCPlatform.ps1')
+            [void]$Keys.Add([regex]::Match($Platform, "(?m)^    '(The OpenLDAP client library .+)'").Groups[1].Value)
             # The DHCP: the columns of each kind of node, the states of a scope, the levels and
             # names of the options.
             foreach ($Kind in 'Root', 'Server', 'Scope', 'Pool', 'Leases', 'Reservations', 'Policies', 'Definitions', 'Classes', 'Options') { foreach ($Key in (Get-OADUCDhcpColumn -Kind $Kind)) { if ($Key) { [void]$Keys.Add($Key) } } }

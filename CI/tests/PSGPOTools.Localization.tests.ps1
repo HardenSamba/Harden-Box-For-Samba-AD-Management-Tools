@@ -27,6 +27,9 @@ InModuleScope -ModuleName HMAD {
                 'Number', 'Boolean', 'Accounts', 'Audit', 'Text', 'Choice', 'MultiText', 'Bitmask', 'RegistryValue') {
                 [void]$Keys.Add($Key)
             }
+            # Why LDAP is not available.
+            $Platform = Get-Content -Raw -LiteralPath (Join-Path $PSScriptRoot '..' '..' 'Code' 'Functions' 'Private' 'Get-PSGPOPlatform.ps1')
+            [void]$Keys.Add([regex]::Match($Platform, "(?m)^    '(The OpenLDAP client library .+)'").Groups[1].Value)
         }
         AfterAll { $null = Set-PSGPOLanguage -Language 'en-US' }
 

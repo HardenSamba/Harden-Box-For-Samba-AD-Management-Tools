@@ -34,12 +34,28 @@ function Resolve-HMADDnsName {
 
     $text = $Name.Trim()
     if ($text.EndsWith('.')) { $text = $text.Substring(0, $text.Length - 1) }
-    $example = if ($Kind -eq 'domain') { 'corp.contoso.com' } else { 'dc1.corp.contoso.com' }
     $address = $null
     # An address, with or without the brackets of a URL.
-    if ([ipaddress]::TryParse($text.Trim('[', ']'), [ref]$address)) { throw "'$text' is an address: give the DNS name of the $Kind ($example), which Kerberos and the certificates need." }
-    if ($text.Length -gt 253 -or $text -notmatch '^[A-Za-z0-9_](?:[A-Za-z0-9_-]{0,61}[A-Za-z0-9_])?(?:\.[A-Za-z0-9_](?:[A-Za-z0-9_-]{0,61}[A-Za-z0-9_])?)*\z') { throw "'$text' is not the DNS name of a $Kind ($example)." }
+    if ([ipaddress]::TryParse($text.Trim('[', ']'), [ref]$address)) {
+        if ($Kind -eq 'domain') { throw (Get-PSGPOText "'{0}' is an address: give the DNS name of the domain (corp.contoso.com), which Kerberos and the certificates need." $text) }
+        throw (Get-PSGPOText "'{0}' is an address: give the DNS name of the domain controller (dc1.corp.contoso.com), which Kerberos and the certificates need." $text)
+    }
+    if ($text.Length -gt 253 -or $text -notmatch '^[A-Za-z0-9_](?:[A-Za-z0-9_-]{0,61}[A-Za-z0-9_])?(?:\.[A-Za-z0-9_](?:[A-Za-z0-9_-]{0,61}[A-Za-z0-9_])?)*\z') {
+        if ($Kind -eq 'domain') { throw (Get-PSGPOText "'{0}' is not the DNS name of a domain (corp.contoso.com)." $text) }
+        throw (Get-PSGPOText "'{0}' is not the DNS name of a domain controller (dc1.corp.contoso.com)." $text)
+    }
     $text
+}
+
+# The end of an error: a domain controller can be given by its name. With -Server, or in the bar of the
+# connection (-InBar), which has a choice for it and puts this text in place of the other.
+function Get-HMADServerAdvice {
+    [CmdletBinding()]
+    [OutputType([string])]
+    param([switch]$InBar)
+
+    if ($InBar) { return Get-PSGPOText "To use a domain controller you know, choose '{0}'." (Get-PSGPOText 'Another one, by its name') }
+    Get-PSGPOText 'To use a domain controller you know, give it with -Server.'
 }
 
 # The DNS servers of the computer: those of its network interfaces on Windows, of resolv.conf elsewhere.
@@ -376,48 +392,108 @@ function Find-HMADDomainController {
     }
 }
 
-# A TCP connection being opened: Client, and Task, which ends when it is.
+# The addresses of a name, or of an address itself, asked to the system: a task.
+function Start-HMADNameResolution {
+    [CmdletBinding()]
+    [OutputType([System.Threading.Tasks.Task])]
+    param([Parameter(Mandatory)] [string]$Server)
+
+    [System.Net.Dns]::GetHostAddressesAsync($Server)
+}
+
+# A TCP connection being opened: Client, and Task, which ends when it is. To an address: given a name,
+# .NET would ask it to the system again, and try its addresses one after the other.
 function Start-HMADTcpConnection {
     [CmdletBinding()]
     [OutputType([hashtable])]
-    param([Parameter(Mandatory)] [string]$Server, [Parameter(Mandatory)] [int]$Port)
+    param([Parameter(Mandatory)] [ipaddress]$Address, [Parameter(Mandatory)] [int]$Port)
 
-    $client = [System.Net.Sockets.TcpClient]::new()
-    @{ Client = $client; Task = $client.ConnectAsync($Server, $Port) }
+    $client = [System.Net.Sockets.TcpClient]::new($Address.AddressFamily)
+    try {
+        @{ Client = $client; Task = $client.ConnectAsync($Address, $Port) }
+    } catch {
+        $client.Dispose()
+        throw
+    }
 }
 
 # The first of these servers that accepts a connection on a port, in their order; $null when none
-# does. All are tried at once: one that does not answer costs the timeout once, whatever their number.
+# does. All are tried at once, each at all its addresses (one may be of a network this computer does
+# not reach): one that does not answer costs the timeout once, whatever their number. This time starts
+# once the addresses are known: Linux waits 5 s for a DNS server that does not answer before it asks
+# the next one.
 function Select-HMADListeningServer {
     [CmdletBinding()]
     [OutputType([string])]
     param(
         [Parameter(Mandatory)] [AllowEmptyCollection()] [string[]]$Name,
         [Parameter(Mandatory)] [int]$Port,
-        [int]$TimeoutMilliseconds = $script:HMADLocatorTimeout
+        [int]$TimeoutMilliseconds = $script:HMADLocatorTimeout,
+        # Of the system, to give the addresses of the names: two DNS servers that do not answer.
+        [int]$NameTimeoutMilliseconds = 12000
     )
 
     $probes = [System.Collections.Generic.List[hashtable]]::new()
+    $clock = [System.Diagnostics.Stopwatch]::StartNew()
+    # Once one answers, those before it have the time of a connection, no more: a name the DNS is slow
+    # to give does not hold it.
+    $last = [long]::MaxValue
     try {
         foreach ($each in @($Name | Select-Object -First 16)) {
-            $probe = Start-HMADTcpConnection -Server $each -Port $Port
-            $probe.Name = $each
-            $probes.Add($probe)
+            $lookup = Start-HMADNameResolution -Server $each
+            $probes.Add(@{ Name = $each; Lookup = $lookup; Connections = $null; End = [long]$NameTimeoutMilliseconds })
         }
-        $clock = [System.Diagnostics.Stopwatch]::StartNew()
         while ($true) {
-            $left = [int]($TimeoutMilliseconds - $clock.ElapsedMilliseconds)
+            $now = $clock.ElapsedMilliseconds
             $waiting = [System.Collections.Generic.List[System.Threading.Tasks.Task]]::new()
             foreach ($probe in $probes) {
-                # The one before it has until the end to answer.
-                if ($probe.Task.IsCompletedSuccessfully) { if (-not $waiting.Count -or $left -le 0) { return $probe.Name } }
-                elseif (-not $probe.Task.IsCompleted) { $waiting.Add($probe.Task) }
+                # Whether a task ended is read once in each look: it can end at any time.
+                $open = $false
+                $pending = [System.Collections.Generic.List[System.Threading.Tasks.Task]]::new()
+                if (-not $probe.Lookup.IsCompleted) {
+                    $pending.Add($probe.Lookup)
+                } else {
+                    if ($null -eq $probe.Connections) {
+                        $probe.Connections = [System.Collections.Generic.List[hashtable]]::new()
+                        $addresses = if ($probe.Lookup.IsCompletedSuccessfully) { $probe.Lookup.Result | Select-Object -First 16 }
+                        foreach ($address in $addresses) {
+                            try {
+                                $probe.Connections.Add((Start-HMADTcpConnection -Address $address -Port $Port))
+                            } catch {
+                                Write-Verbose "The address $address of $($probe.Name) is not tried: $($_.Exception.GetBaseException().Message)"
+                            }
+                        }
+                        $probe.End = $now + $TimeoutMilliseconds
+                    }
+                    foreach ($connection in $probe.Connections) {
+                        if (-not $connection.Task.IsCompleted) { $pending.Add($connection.Task) }
+                        elseif ($connection.Task.IsCompletedSuccessfully) { $open = $true }
+                    }
+                }
+                if ($open) {
+                    if (-not $waiting.Count) { return $probe.Name }
+                    $last = [Math]::Min($last, $now + $TimeoutMilliseconds)
+                    break
+                }
+                if ($now -lt $probe.End -and $now -lt $last) { $waiting.AddRange($pending) }
             }
-            if (-not $waiting.Count -or $left -le 0) { return }
-            [void][System.Threading.Tasks.Task]::WaitAny($waiting.ToArray(), $left)
+            if (-not $waiting.Count) { return }
+            # Not the whole time left: the time of one may end before, and PowerShell is stopped between
+            # two commands only.
+            [void][System.Threading.Tasks.Task]::WaitAny($waiting.ToArray(), 50)
         }
     } finally {
-        foreach ($probe in $probes) { $probe.Client.Dispose() }
+        # The error of a task is read once it ends, now or later, or .NET reports that nobody did: by a
+        # method, as a block of PowerShell does not run on the threads of .NET.
+        $type = [System.Func[System.Threading.Tasks.Task, System.AggregateException]]
+        $readError = [System.Delegate]::CreateDelegate($type, [System.Threading.Tasks.Task].GetProperty('Exception').GetMethod)
+        foreach ($probe in $probes) {
+            $null = $probe.Lookup.ContinueWith($readError)
+            foreach ($connection in $probe.Connections) {
+                $connection.Client.Dispose()
+                $null = $connection.Task.ContinueWith($readError)
+            }
+        }
     }
 }
 
@@ -439,19 +515,27 @@ function Resolve-HMADDomainServer {
     if (-not $Port) { $Port = if ($UseSsl) { 636 } else { 389 } }
     $found = @(Find-HMADDomainController -DomainName $DomainName -Port $Port -UseSsl:$UseSsl | ForEach-Object { $_.Name })
     if (-not $found.Count) {
-        $hint = if ($DomainName.Contains('.')) { 'Check the name' } else { 'Give its DNS name (corp.contoso.com), not its short name (CORP)' }
         $servers = @(Get-HMADDnsServer | ForEach-Object { "$($_.Address)" }) -join ', '
-        throw "No domain controller of $DomainName is found. $hint, and that the DNS servers of this computer$(if ($servers) { " ($servers)" }) know this domain; or give a domain controller with -Server."
+        $hint = if (-not $DomainName.Contains('.')) { Get-PSGPOText 'Give its DNS name (corp.contoso.com), not its short name (CORP).' }
+        elseif ($servers) { Get-PSGPOText 'Check the name, and that the DNS servers of this computer ({0}) know this domain.' $servers }
+        else { Get-PSGPOText 'Check the name, and that the DNS servers of this computer know this domain.' }
+        throw "$(Get-PSGPOText 'No domain controller of {0} is found.' $DomainName) $hint $(Get-HMADServerAdvice)"
     }
     if ($WithCredential) {
         # The DNS can be forged, and the certificate of another domain can be a valid one: a password only
         # goes to a name of the domain typed.
         $outside = @($found | Where-Object { $_ -notlike "*.$DomainName" })
         $found = @($found | Where-Object { $_ -like "*.$DomainName" })
-        if (-not $found.Count) { throw "The DNS gives $($outside -join ', ') for $DomainName, whose name is not in this domain: a password is not sent there. If it is the right domain controller, give it with -Server." }
+        if (-not $found.Count) {
+            $problem = Get-PSGPOText 'The DNS gives {0} for {1}, whose name is not in this domain: a password is not sent there.' ($outside -join ', ') $DomainName
+            throw "$problem $(Get-HMADServerAdvice)"
+        }
     }
     $server = Select-HMADListeningServer -Name $found -Port $Port
-    if (-not $server) { throw "No domain controller of $DomainName answers on port ${Port}: $($found -join ', '). Check the network and the firewall, or give another one with -Server." }
+    if (-not $server) {
+        $problem = Get-PSGPOText 'No domain controller of {0} answers on port {1}: {2}. Check the network and the firewall.' $DomainName $Port ($found -join ', ')
+        throw "$problem $(Get-HMADServerAdvice)"
+    }
     Write-Verbose "Domain controller of ${DomainName}: $server"
     $server
 }
@@ -468,5 +552,5 @@ function Assert-HMADDomainName {
     )
 
     $read = @([regex]::Matches($DistinguishedName, '(?i)(?:^|,)\s*DC=([^,]+)') | ForEach-Object { $_.Groups[1].Value }) -join '.'
-    if ($read -ne $DomainName) { throw "$Server is a domain controller of $($read.ToLowerInvariant()), not of ${DomainName}: the domain is not read." }
+    if ($read -ne $DomainName) { throw (Get-PSGPOText '{0} is a domain controller of {1}, not of {2}: the domain is not read.' $Server $read.ToLowerInvariant() $DomainName) }
 }
