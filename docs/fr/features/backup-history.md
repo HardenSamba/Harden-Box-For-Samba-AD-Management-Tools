@@ -175,9 +175,15 @@ les sauvegardes sont gardées.
 
 ### 3. Les sauvegardes des consoles, copiées dedans
 
+Les sauvegardes d'un compte sont dans ses documents, dans `HMAD Backups` ou dans `PSGPOTools Backups`, le nom
+jusqu'à 1.0.0-preview4 :
+
 ```powershell
 $central = '\\fichiers.contoso.com\gpo-backups'               # Linux : là où il est monté
-Get-ChildItem "$HOME\Documents\HMAD Backups" -Directory -Exclude Audit |
+$documents = [Environment]::GetFolderPath('MyDocuments')
+if (-not $documents) { $documents = $HOME }                   # Linux, un compte sans dossier Documents
+Get-Item "$documents/HMAD Backups", "$documents/PSGPOTools Backups" -ErrorAction Ignore |
+    Get-ChildItem -Directory -Exclude Audit |
     Copy-Item -Destination $central -Recurse
 ```
 

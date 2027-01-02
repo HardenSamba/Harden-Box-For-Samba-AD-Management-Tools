@@ -92,6 +92,30 @@ InModuleScope -ModuleName HMAD {
             Set-TestFile 'documents/HMAD Backups/x' ''
             Get-PSGPOLocalBackupPath | Should -Be (Join-Path $env:HMAD_USER_PATH 'documents' 'HMAD Backups')
         }
+
+        It 'Has commands in the documentation that find the backups in the folder in use: <Folder>' -Skip:(-not $IsLinux) -ForEach @(
+            @{ Folder = 'Documents/PSGPOTools Backups' }
+            @{ Folder = 'Documents/HMAD Backups' }
+            # An account without a folder Documents.
+            @{ Folder = 'HMAD Backups' }
+        ) {
+            Set-TestFile "home/$Folder/Audit/contoso.com-2026-12.jsonl" '{}'
+            Set-TestFile "home/$Folder/GPO {1}/manifest.json" '{}'
+            # The blocks of both languages, run without a domain nor a share: what each command gets.
+            $Blocks = foreach ($Language in 'en', 'fr') {
+                foreach ($Page in @{ Name = 'audit-log'; Command = 'Import-PSGPOAuditLog' }, @{ Name = 'backup-history'; Command = 'Copy-Item' }) {
+                    $Text = Get-Content -Raw -LiteralPath (Join-Path $PSScriptRoot '..' '..' 'docs' $Language 'features' "$($Page.Name).md")
+                    @([regex]::Matches($Text, '(?s)```powershell\r?\n(.*?)```') | ForEach-Object { $_.Groups[1].Value } | Where-Object { $_ -match "$($Page.Command) -" })[0]
+                }
+            }
+            $Script = Join-Path $TestDrive 'docs.ps1'
+            Set-Content -LiteralPath $Script -Value (@(
+                    'function Import-PSGPOAuditLog { param([string]$Path, [switch]$WhatIf, [switch]$Remove) if ($Remove) { $Path } }'
+                    'function Copy-Item { param([Parameter(ValueFromPipeline)]$InputObject, $Destination, [switch]$Recurse) process { "$InputObject" } }') + $Blocks)
+            $User = Join-Path $env:HMAD_USER_PATH 'home'
+            $Found = @(env -u XDG_CONFIG_HOME "HOME=$User" pwsh -NoProfile -NonInteractive -File $Script)
+            $Found | Should -Be @("$User/$Folder/Audit", "$User/$Folder/GPO {1}", "$User/$Folder/Audit", "$User/$Folder/GPO {1}")
+        }
     }
 
     Describe 'The settings of both sides in one file' {

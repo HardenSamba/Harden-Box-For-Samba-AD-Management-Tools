@@ -194,7 +194,8 @@ s'écrit elle-même dans le journal (*Partage du journal d'audit préparé*).
 ### 4. Les journaux des consoles, déplacés dedans
 
 Les modifications que les consoles écrivaient avant, dans le dossier `Audit` des données de leur
-compte :
+compte. Un compte qui utilisait HMAD jusqu'à 1.0.0-preview4 ou OADUC ouvre d'abord `Start-HMAD` une fois :
+l'ancien dossier y est déplacé.
 
 ```powershell
 Import-OADUCAuditLog -Path "$env:LOCALAPPDATA\HMAD\Audit" -WhatIf      # Windows
