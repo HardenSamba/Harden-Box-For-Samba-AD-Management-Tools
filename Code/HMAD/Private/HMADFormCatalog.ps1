@@ -17,6 +17,8 @@
         Needed     the form cannot do without a value: hidden only with a default
         Filled     the window fills it from the others (the full name, the logon name before
                    Windows 2000): hidden or read only, it still has a value
+        Page       the tab it is on, by its English name (HMADFormTab.ps1): General unless the field
+                   says another one; none in a window of one question, which has no tab
 
     Kind: Text, Number, Check, Choice (a drop-down list), Radio, Password (never given to a
     command), Reference (an object chosen, its DN), Date, Values (an attribute of several values, one
@@ -56,24 +58,24 @@ function Get-HMADFormPasswordSettingField {
     param([string]$Prefix)
 
     $of = { param([string]$Control) if ($Prefix) { $Prefix + $Control.Substring(0, 1).ToUpperInvariant() + $Control.Substring(1) } else { $Control } }
-    New-HMADFormField name 'Name' Text (& $of 'nameTextBox') @{ Needed = $true }
-    New-HMADFormField precedence 'Precedence' Number (& $of 'precedenceUpDown') @{ Needed = $true }
-    New-HMADFormField enforceLength 'Enforce minimum password length' Check (& $of 'enforceLengthCheckBox')
-    New-HMADFormField minimumLength 'Minimum password length (characters)' Number (& $of 'minLengthUpDown')
-    New-HMADFormField enforceHistory 'Enforce password history' Check (& $of 'enforceHistoryCheckBox')
-    New-HMADFormField historyCount 'Number of passwords remembered' Number (& $of 'historyUpDown')
-    New-HMADFormField complexity 'Password must meet complexity requirements' Check (& $of 'complexityCheckBox')
-    New-HMADFormField reversibleEncryption 'Store password using reversible encryption' Check (& $of 'reversibleCheckBox')
-    New-HMADFormField protected 'Protect from accidental deletion' Check (& $of 'protectCheckBox')
-    New-HMADFormField description 'Description' Text (& $of 'descriptionTextBox')
-    New-HMADFormField enforceMinimumAge 'Enforce minimum password age' Check (& $of 'enforceMinAgeCheckBox')
-    New-HMADFormField minimumAge 'User cannot change the password within (days)' Number (& $of 'minAgeUpDown')
-    New-HMADFormField enforceMaximumAge 'Enforce maximum password age' Check (& $of 'enforceMaxAgeCheckBox')
-    New-HMADFormField maximumAge 'User must change the password after (days)' Number (& $of 'maxAgeUpDown')
-    New-HMADFormField enforceLockout 'Enforce account lockout policy' Check (& $of 'enforceLockoutCheckBox')
-    New-HMADFormField lockoutThreshold 'Number of failed logon attempts allowed' Number (& $of 'thresholdUpDown')
-    New-HMADFormField lockoutObservation 'Reset failed logon attempts count after (mins)' Number (& $of 'observationUpDown')
-    New-HMADFormField lockoutDuration 'For a duration of (mins)' Number (& $of 'durationUpDown') @{ LabelName = (& $of 'lockForDurationRadio'); With = @((& $of 'lockForDurationRadio'), (& $of 'lockUntilUnlockRadio')) }
+    New-HMADFormField name 'Name' Text (& $of 'nameTextBox') @{ Page = 'Password Settings'; Needed = $true }
+    New-HMADFormField precedence 'Precedence' Number (& $of 'precedenceUpDown') @{ Page = 'Password Settings'; Needed = $true }
+    New-HMADFormField enforceLength 'Enforce minimum password length' Check (& $of 'enforceLengthCheckBox') @{ Page = 'Password Settings' }
+    New-HMADFormField minimumLength 'Minimum password length (characters)' Number (& $of 'minLengthUpDown') @{ Page = 'Password Settings' }
+    New-HMADFormField enforceHistory 'Enforce password history' Check (& $of 'enforceHistoryCheckBox') @{ Page = 'Password Settings' }
+    New-HMADFormField historyCount 'Number of passwords remembered' Number (& $of 'historyUpDown') @{ Page = 'Password Settings' }
+    New-HMADFormField complexity 'Password must meet complexity requirements' Check (& $of 'complexityCheckBox') @{ Page = 'Password Settings' }
+    New-HMADFormField reversibleEncryption 'Store password using reversible encryption' Check (& $of 'reversibleCheckBox') @{ Page = 'Password Settings' }
+    New-HMADFormField protected 'Protect from accidental deletion' Check (& $of 'protectCheckBox') @{ Page = 'Password Settings' }
+    New-HMADFormField description 'Description' Text (& $of 'descriptionTextBox') @{ Page = 'Password Settings' }
+    New-HMADFormField enforceMinimumAge 'Enforce minimum password age' Check (& $of 'enforceMinAgeCheckBox') @{ Page = 'Password age' }
+    New-HMADFormField minimumAge 'User cannot change the password within (days)' Number (& $of 'minAgeUpDown') @{ Page = 'Password age' }
+    New-HMADFormField enforceMaximumAge 'Enforce maximum password age' Check (& $of 'enforceMaxAgeCheckBox') @{ Page = 'Password age' }
+    New-HMADFormField maximumAge 'User must change the password after (days)' Number (& $of 'maxAgeUpDown') @{ Page = 'Password age' }
+    New-HMADFormField enforceLockout 'Enforce account lockout policy' Check (& $of 'enforceLockoutCheckBox') @{ Page = 'Account lockout' }
+    New-HMADFormField lockoutThreshold 'Number of failed logon attempts allowed' Number (& $of 'thresholdUpDown') @{ Page = 'Account lockout' }
+    New-HMADFormField lockoutObservation 'Reset failed logon attempts count after (mins)' Number (& $of 'observationUpDown') @{ Page = 'Account lockout' }
+    New-HMADFormField lockoutDuration 'For a duration of (mins)' Number (& $of 'durationUpDown') @{ Page = 'Account lockout'; LabelName = (& $of 'lockForDurationRadio'); With = @((& $of 'lockForDurationRadio'), (& $of 'lockUntilUnlockRadio')) }
 }
 
 # The conditions of a policy of the DHCP, as its window names them.
@@ -138,21 +140,22 @@ function Get-HMADFormPreferenceCatalog {
             if (-not $type.Properties -or $type.IsCollection -or -not $seen.Add("$($type.Element)")) { continue }
             $fields = @(foreach ($property in @($type.Properties)) {
                     $label = "$($property.Label)"
+                    $page = if ($property.Tab) { $property.Tab } else { 'General' }
                     switch ($property.Type) {
-                        'Action' { New-HMADFormField $property.Name $label Choice $property.Name @{ Values = @('Create', 'Replace', 'Update', 'Delete') } }
-                        'Bool' { New-HMADFormField $property.Name $label Check $property.Name }
+                        'Action' { New-HMADFormField $property.Name $label Choice $property.Name @{ Page = $page; Values = @('Create', 'Replace', 'Update', 'Delete') } }
+                        'Bool' { New-HMADFormField $property.Name $label Check $property.Name @{ Page = $page } }
                         # The names of the file, whatever the language; (none) is the empty one.
-                        'Choice' { New-HMADFormField $property.Name $label Choice $property.Name @{ Values = [string[]]@($property.Choices | ForEach-Object { if ($_) { $_ } else { '(none)' } }) } }
+                        'Choice' { New-HMADFormField $property.Name $label Choice $property.Name @{ Page = $page; Values = [string[]]@($property.Choices | ForEach-Object { if ($_) { $_ } else { '(none)' } }) } }
                         'Password' { }
-                        'Xml' { New-HMADFormField $property.Name $label Other $property.Name }
-                        'Members' { New-HMADFormField $property.Name $label Other $property.Name @{ With = @("$($property.Name)Picker", "$($property.Name)Add") } }
-                        default { New-HMADFormField $property.Name $label Text $property.Name @{ Needed = [bool]$property.Required } }
+                        'Xml' { New-HMADFormField $property.Name $label Other $property.Name @{ Page = $page } }
+                        'Members' { New-HMADFormField $property.Name $label Other $property.Name @{ Page = $page; With = @("$($property.Name)Picker", "$($property.Name)Add") } }
+                        default { New-HMADFormField $property.Name $label Text $property.Name @{ Page = $page; Needed = [bool]$property.Required } }
                     }
                 }
-                New-HMADFormField bypassErrors 'Continue processing the other items of this type after an error' Check 'bypassErrors'
-                New-HMADFormField userContext "Run in the logged-on user's security context" Check 'userContext'
-                New-HMADFormField removePolicy 'Remove this item when it is no longer applied' Check 'removePolicy'
-                New-HMADFormField desc 'Description' Text 'desc')
+                New-HMADFormField bypassErrors 'Continue processing the other items of this type after an error' Check 'bypassErrors' @{ Page = 'Common' }
+                New-HMADFormField userContext "Run in the logged-on user's security context" Check 'userContext' @{ Page = 'Common' }
+                New-HMADFormField removePolicy 'Remove this item when it is no longer applied' Check 'removePolicy' @{ Page = 'Common' }
+                New-HMADFormField desc 'Description' Text 'desc' @{ Page = 'Common' })
             @{ Name = "Preference$($type.Element)"; Title = "Preferences - $($type.Label)"; Mode = 'Both'; Class = ''; Fields = $fields }
         }
     }
@@ -166,13 +169,16 @@ function Get-HMADFormCatalog {
 
     if ($script:HMADFormCatalog) { return $script:HMADFormCatalog }
     $catalog = [System.Collections.Specialized.OrderedDictionary]::new([System.StringComparer]::OrdinalIgnoreCase)
+    # The windows of one question have no tab, as those of Microsoft; the others have one at least.
+    $question = 'ResetPassword', 'RenameObject', 'DhcpExclusion', 'DhcpServer', 'ApproveGpo', 'RenameGpo', 'CopyGpo', 'ImportGpo', 'ImportWmiFilter', 'ExportWmiFilter'
     $add = {
         param([string]$Name, [string]$Title, [string]$Mode, [string]$Class, [object[]]$Fields)
+        if ($Name -notin $question) { foreach ($field in $Fields) { if (-not $field.Page) { $field.Page = 'General' } } }
         $catalog[$Name] = @{ Name = $Name; Title = $Title; Mode = $Mode; Class = $Class; Fields = [hashtable[]]@($Fields) }
     }
 
     # The users and computers.
-    $password = @{ With = @('newConfirmTextBox', 'newPasswordButtonPanel') }
+    $password = @{ Page = 'Account'; With = @('newConfirmTextBox', 'newPasswordButtonPanel') }
     & $add 'NewUser' 'New Object - User' 'New' 'user' @(
         New-HMADFormField givenName 'First name' Text 'newFirstNameTextBox' -Attribute
         New-HMADFormField sn 'Last name' Text 'newLastNameTextBox' -Attribute
@@ -180,9 +186,9 @@ function Get-HMADFormCatalog {
         New-HMADFormField userPrincipalName 'User logon name' Text 'newLogonTextBox' @{ With = @('newSuffixTextBlock') } -Attribute
         New-HMADFormField sAMAccountName 'User logon name (pre-Windows 2000)' Text 'newSamTextBox' @{ Filled = $true; LabelName = 'newSamLabel'; With = @('newSamPrefixTextBlock') } -Attribute
         New-HMADFormField password 'Password' Password 'newPasswordTextBox' $password
-        New-HMADFormField mustChangePassword 'User must change password at next logon' Check 'newMustChangeCheckBox'
-        New-HMADFormField passwordNeverExpires 'Password never expires' Check 'newNeverExpiresCheckBox'
-        New-HMADFormField accountDisabled 'Account is disabled' Check 'newDisabledCheckBox'
+        New-HMADFormField mustChangePassword 'User must change password at next logon' Check 'newMustChangeCheckBox' @{ Page = 'Account' }
+        New-HMADFormField passwordNeverExpires 'Password never expires' Check 'newNeverExpiresCheckBox' @{ Page = 'Account' }
+        New-HMADFormField accountDisabled 'Account is disabled' Check 'newDisabledCheckBox' @{ Page = 'Account' }
     )
     & $add 'NewGroup' 'New Object - Group' 'New' 'group' @(
         New-HMADFormField cn 'Group name' Text 'newGroupNameTextBox' @{ Needed = $true } -Attribute
@@ -249,12 +255,12 @@ function Get-HMADFormCatalog {
         New-HMADFormField aging 'Scavenge stale resource records' Check 'zoneAgingCheckBox' $later
         New-HMADFormField noRefreshInterval 'No-refresh interval (hours)' Number 'zoneNoRefreshUpDown' $later
         New-HMADFormField refreshInterval 'Refresh interval (hours)' Number 'zoneRefreshIntervalUpDown' $later
-        New-HMADFormField primaryServer 'Primary server' Text 'zonePrimaryTextBox' $later
-        New-HMADFormField responsiblePerson 'Responsible person' Text 'zoneResponsibleTextBox' $later
-        New-HMADFormField soaRefresh 'Refresh interval (seconds)' Number 'zoneSoaRefreshUpDown' $later
-        New-HMADFormField soaRetry 'Retry interval (seconds)' Number 'zoneSoaRetryUpDown' $later
-        New-HMADFormField soaExpire 'Expires after (seconds)' Number 'zoneSoaExpireUpDown' $later
-        New-HMADFormField soaMinimum 'Minimum (default) TTL (seconds)' Number 'zoneSoaMinimumUpDown' $later
+        New-HMADFormField primaryServer 'Primary server' Text 'zonePrimaryTextBox' (@{ Page = 'Start of Authority (SOA)' } + $later)
+        New-HMADFormField responsiblePerson 'Responsible person' Text 'zoneResponsibleTextBox' (@{ Page = 'Start of Authority (SOA)' } + $later)
+        New-HMADFormField soaRefresh 'Refresh interval (seconds)' Number 'zoneSoaRefreshUpDown' (@{ Page = 'Start of Authority (SOA)' } + $later)
+        New-HMADFormField soaRetry 'Retry interval (seconds)' Number 'zoneSoaRetryUpDown' (@{ Page = 'Start of Authority (SOA)' } + $later)
+        New-HMADFormField soaExpire 'Expires after (seconds)' Number 'zoneSoaExpireUpDown' (@{ Page = 'Start of Authority (SOA)' } + $later)
+        New-HMADFormField soaMinimum 'Minimum (default) TTL (seconds)' Number 'zoneSoaMinimumUpDown' (@{ Page = 'Start of Authority (SOA)' } + $later)
     )
 
     # The DHCP.
@@ -264,10 +270,10 @@ function Get-HMADFormCatalog {
         New-HMADFormField startAddress 'Start IP address' Text 'scopeStartTextBox' @{ Needed = $true }
         New-HMADFormField endAddress 'End IP address' Text 'scopeEndTextBox' @{ Needed = $true }
         New-HMADFormField prefixLength 'Length' Number 'scopeLengthUpDown'
-        New-HMADFormField exclusions 'Excluded addresses (one range a line: 192.168.250.150 - 192.168.250.159)' Text 'scopeExclusionTextBox'
-        New-HMADFormField leaseDays 'Days' Number 'scopeDaysUpDown'
-        New-HMADFormField leaseHours 'Hours' Number 'scopeHoursUpDown'
-        New-HMADFormField leaseMinutes 'Minutes' Number 'scopeMinutesUpDown'
+        New-HMADFormField exclusions 'Excluded addresses (one range a line: 192.168.250.150 - 192.168.250.159)' Text 'scopeExclusionTextBox' @{ Page = 'Exclusions' }
+        New-HMADFormField leaseDays 'Days' Number 'scopeDaysUpDown' @{ Page = 'Lease' }
+        New-HMADFormField leaseHours 'Hours' Number 'scopeHoursUpDown' @{ Page = 'Lease' }
+        New-HMADFormField leaseMinutes 'Minutes' Number 'scopeMinutesUpDown' @{ Page = 'Lease' }
         New-HMADFormField active 'Activate this scope' Check 'scopeActiveCheckBox'
     )
     & $add 'DhcpReservation' 'DHCP - Reservation' 'Both' '' @(
@@ -286,8 +292,8 @@ function Get-HMADFormCatalog {
         New-HMADFormField address 'IP address' Text 'fieldSecondTextBox' @{ LabelName = 'fieldSecondTextBlock' }
     )
     & $add 'DhcpOption' 'DHCP - Option' 'Both' '' @(
-        New-HMADFormField vendorClass 'Vendor class' Choice 'optionVendorComboBox'
-        New-HMADFormField userClass 'User class' Choice 'optionUserComboBox'
+        New-HMADFormField vendorClass 'Vendor class' Choice 'optionVendorComboBox' @{ Page = 'Advanced' }
+        New-HMADFormField userClass 'User class' Choice 'optionUserComboBox' @{ Page = 'Advanced' }
         New-HMADFormField option 'Option' Choice 'optionComboBox' @{ Needed = $true }
         New-HMADFormField value 'Values (one per line)' Text 'optionValueTextBox' @{ Needed = $true; Filled = $true }
     )
@@ -295,15 +301,15 @@ function Get-HMADFormCatalog {
         New-HMADFormField name 'Policy name' Text 'policyNameTextBox' @{ Needed = $true }
         New-HMADFormField description 'Description' Text 'policyDescriptionTextBox'
         New-HMADFormField enabled 'Enable this policy' Check 'policyEnabledCheckBox'
-        New-HMADFormField condition 'Conditions' Choice 'policyConditionComboBox' @{ Values = @('And', 'Or') }
+        New-HMADFormField condition 'Conditions' Choice 'policyConditionComboBox' @{ Page = 'Conditions'; Values = @('And', 'Or') }
         foreach ($type in $script:OADUCDhcpPolicyConditionType.Keys) {
-            New-HMADFormField ($type.Substring(0, 1).ToLowerInvariant() + $type.Substring(1)) $script:HMADFormPolicyLabel[$type] Text "policy$($type)TextBox" @{ LabelName = "policy$($type)Label"; With = @("policy$($type)OperatorComboBox") }
+            New-HMADFormField ($type.Substring(0, 1).ToLowerInvariant() + $type.Substring(1)) $script:HMADFormPolicyLabel[$type] Text "policy$($type)TextBox" @{ Page = 'Conditions'; LabelName = "policy$($type)Label"; With = @("policy$($type)OperatorComboBox") }
         }
-        New-HMADFormField ranges 'Address ranges of the policy (one range a line: 192.168.250.120 - 192.168.250.129)' Text 'policyRangeTextBox'
-        New-HMADFormField setLease 'Set the lease duration for the clients of this policy' Check 'policyLeaseCheckBox'
-        New-HMADFormField leaseDays 'Days' Number 'policyDaysUpDown'
-        New-HMADFormField leaseHours 'Hours' Number 'policyHoursUpDown'
-        New-HMADFormField leaseMinutes 'Minutes' Number 'policyMinutesUpDown'
+        New-HMADFormField ranges 'Address ranges of the policy (one range a line: 192.168.250.120 - 192.168.250.129)' Text 'policyRangeTextBox' @{ Page = 'IP Address Range' }
+        New-HMADFormField setLease 'Set the lease duration for the clients of this policy' Check 'policyLeaseCheckBox' @{ Page = 'Lease' }
+        New-HMADFormField leaseDays 'Days' Number 'policyDaysUpDown' @{ Page = 'Lease' }
+        New-HMADFormField leaseHours 'Hours' Number 'policyHoursUpDown' @{ Page = 'Lease' }
+        New-HMADFormField leaseMinutes 'Minutes' Number 'policyMinutesUpDown' @{ Page = 'Lease' }
     )
     & $add 'DhcpClass' 'DHCP - Class' 'Both' '' @(
         New-HMADFormField name 'Display name' Text 'classNameTextBox' @{ Needed = $true }
@@ -344,8 +350,8 @@ function Get-HMADFormCatalog {
         New-HMADFormField name 'Name' Text 'newGpoNameTextBox' @{ NoLabel = $true; Needed = $true }
         New-HMADFormField status 'GPO status' Choice 'newGpoStatusComboBox' @{ Values = @('Enabled', 'ComputerOnly', 'UserOnly') }
         New-HMADFormField template 'Start from' Choice 'newGpoTemplateComboBox'
-        New-HMADFormField createGroups 'Create the security filtering groups' Check 'newGpoGroupsCheckBox'
-        New-HMADFormField groupContainer 'Groups in' Choice 'newGpoGroupsContainerComboBox'
+        New-HMADFormField createGroups 'Create the security filtering groups' Check 'newGpoGroupsCheckBox' @{ Page = 'Security Filtering' }
+        New-HMADFormField groupContainer 'Groups in' Choice 'newGpoGroupsContainerComboBox' @{ Page = 'Security Filtering' }
     )
     & $add 'ApproveGpo' 'Group Policy - Approve' 'Action' '' @(
         New-HMADFormField creatorRights 'The creators' Choice 'approveGpoRightsComboBox' @{ Values = @('ReadOnly', 'EditSettings') }
@@ -371,8 +377,8 @@ function Get-HMADFormCatalog {
     & $add 'NewWmiFilter' 'Group Policy - New WMI filter, Edit' 'Both' '' @(
         New-HMADFormField name 'Name' Text 'newWmiFilterNameTextBox' @{ Needed = $true }
         New-HMADFormField description 'Description' Text 'newWmiFilterDescriptionTextBox'
-        New-HMADFormField namespace 'Namespace' Text 'newWmiFilterNamespaceTextBox'
-        New-HMADFormField queries 'WQL queries, one per line (namespace: query for another namespace)' Text 'newWmiFilterQueryTextBox' @{ Needed = $true }
+        New-HMADFormField namespace 'Namespace' Text 'newWmiFilterNamespaceTextBox' @{ Page = 'Queries' }
+        New-HMADFormField queries 'WQL queries, one per line (namespace: query for another namespace)' Text 'newWmiFilterQueryTextBox' @{ Page = 'Queries'; Needed = $true }
     )
     & $add 'ImportWmiFilter' 'Group Policy - Import a WMI filter' 'New' '' @(
         New-HMADFormField path 'File (.mof) exported by GPMC or HMAD' Text 'importWmiFilterPathTextBox' @{ With = @('importWmiFilterBrowseButton') }

@@ -314,7 +314,8 @@ InModuleScope -ModuleName HMAD {
         It 'Takes the keyboard away from a check box that becomes read only' {
             $Directory = New-TestDirectory -Form 'NewUser' -Fields '{ "field": "accountDisabled", "readOnly": { "command": "$Request.sn -eq ''Locked''" } }'
             $State = Show-TestNewObject -Directory $Directory
-            $null = $State.Ui.newDisabledCheckBox.Focus()
+            # On the tab Account.
+            Show-HMADFormControl -Control $State.Ui.newDisabledCheckBox
             $State.Ui.newDisabledCheckBox.IsFocused | Should -BeTrue
             $State.Ui.newLastNameTextBox.Text = 'Locked'
             $State.Ui.newDisabledCheckBox.IsFocused | Should -BeFalse
