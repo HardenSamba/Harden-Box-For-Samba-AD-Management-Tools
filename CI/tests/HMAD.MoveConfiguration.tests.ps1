@@ -104,6 +104,24 @@ InModuleScope -ModuleName HMAD {
             Get-TestFile 'PSGPOTools\Configuration.psd1' | Should -BeNullOrEmpty
         }
 
+        It 'Deletes a former file without any setting, which an older console made again, and never puts it over the new one: <Name>' -ForEach @(
+            @{ Name = 'the one a console creates'; Text = "# HMAD: configuration of the domain`n@{`n}`n" }
+            @{ Name = 'an empty file'; Text = '' }
+        ) {
+            Set-TestFile 'PSGPOTools\Configuration.psd1' $Text
+            Set-TestFile 'HMAD\GroupPolicy.psd1' $GroupPolicy
+            (Move-HMADConfiguration -Directory $Directory -Force -Confirm:$false)[0].State | Should -Be 'AlreadyThere'
+            Get-TestFile 'HMAD\GroupPolicy.psd1' | Should -Be $GroupPolicy
+            $script:Calls | Should -Be @('delete dc1.contoso.com contoso.com\PSGPOTools\Configuration.psd1', 'rmdir dc1.contoso.com contoso.com\PSGPOTools')
+        }
+
+        It 'Takes a former file it cannot use for what it is, not for an empty one' {
+            Set-TestFile 'PSGPOTools\Configuration.psd1' '@{ Workflow = '
+            Set-TestFile 'HMAD\GroupPolicy.psd1' $GroupPolicy
+            (Move-HMADConfiguration -Directory $Directory -Confirm:$false)[0].State | Should -Be 'Conflict'
+            Get-TestFile 'PSGPOTools\Configuration.psd1' | Should -Be '@{ Workflow = '
+        }
+
         It 'Takes an empty new file for none, as the consoles do' {
             Set-TestFile 'PSGPOTools\Configuration.psd1' $GroupPolicy
             Set-TestFile 'HMAD\GroupPolicy.psd1' ''

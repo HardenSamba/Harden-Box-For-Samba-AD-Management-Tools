@@ -11,7 +11,7 @@ $script:HMADFormerConfiguration = @(
 
 # What is to be done for a file on the domain controller of $Directory: Result (the object of the
 # command, its State as it is when nothing is done), Action (what to ask, empty when there is nothing
-# to do), Bytes (of the former file) and Same (the new file has them already).
+# to do), Bytes (of the former file) and Same (the new file has all they hold already).
 function Get-HMADConfigurationMove {
     [CmdletBinding()]
     [OutputType([hashtable])]
@@ -45,13 +45,17 @@ function Get-HMADConfigurationMove {
         return $plan
     }
     $plan.Same = Test-HMADSameByte -First $there -Second $plan.Bytes
+    # The console of an administrator that was not updated makes an empty one again when it starts.
+    $empty = $exists -and -not $plan.Same -and (Test-HMADEmptyConfiguration -Bytes $plan.Bytes)
+    if ($empty) { $plan.Same = $true }
     if ($exists -and -not $plan.Same -and -not $Force) {
         $result.State = 'Conflict'
         $result.Message = 'The new file is there already, with another content: it is the one in use. Compare them, then delete the former one, or replace the new one with -Force.'
         return $plan
     }
     $result.State = 'Skipped'
-    $plan.Action = if ($plan.Same) { 'Delete this former file of the configuration, already in the folder HMAD' }
+    $plan.Action = if ($empty) { 'Delete this former file of the configuration, which holds no setting' }
+        elseif ($plan.Same) { 'Delete this former file of the configuration, already in the folder HMAD' }
         elseif ($exists) { "Replace $($result.To), which has another content, with this former file of the configuration" }
         else { "Move this file of the configuration to $($result.To)" }
     $plan
@@ -101,6 +105,16 @@ function Set-HMADConfigurationMoveFailure {
     $Result.State = 'Failed'
     $Result.Message = $ErrorRecord.Exception.GetBaseException().Message
     Write-Error -Message "$($Result.From) is not moved: $($Result.Message)" -Category WriteError -TargetObject $Result.From
+}
+
+# A configuration without any setting. One that cannot be read is not empty.
+function Test-HMADEmptyConfiguration {
+    [CmdletBinding()]
+    [OutputType([bool])]
+    param([Parameter(Mandatory)] [AllowEmptyCollection()] [byte[]]$Bytes)
+
+    if (-not $Bytes.Length) { return $true }
+    try { (ConvertFrom-OADUCConfigurationByte -Bytes $Bytes -Name 'Configuration.psd1').Count -eq 0 } catch { $false }
 }
 
 # The same bytes; a file that is not there ($null) is the same as nothing.
