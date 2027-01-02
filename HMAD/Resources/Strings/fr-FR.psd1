@@ -983,7 +983,7 @@
     'GPOs and security baselines compared setting by setting - {0}' = 'GPO et baselines de sécurité comparées paramètre par paramètre - {0}'
     'GPOs and the security baselines of Microsoft compared setting by setting, as in the Security Compliance Toolkit' = 'Les GPO et les baselines de sécurité de Microsoft comparées paramètre par paramètre, comme dans le Security Compliance Toolkit'
     'No ADMX file loaded: the registry values are shown by their key, not by their policy (-PolicyDefinitions).' = 'Aucun fichier ADMX chargé : les valeurs de registre sont montrées par leur clé, pas par leur stratégie (-PolicyDefinitions).'
-    'No domain: this computer is not in a domain. Choose one with Change..., at the top.' = 'Pas de domaine : cet ordinateur n''est pas dans un domaine. Choisissez-en un avec Changer..., en haut.'
+    'No domain: this computer is not in a domain. Choose one with Change..., at the top.' = 'Pas de domaine : cet ordinateur n''est pas dans un domaine. Choisissez-en un avec Modifier..., en haut.'
     'The domain could not be read: {0}' = 'Le domaine n''a pas pu être lu : {0}'
     # Writing a rule set in a GPO (Import-PSGPOPolicyRuleSet)
     'Write in a GPO...' = 'Écrire dans une GPO...'
@@ -1147,7 +1147,7 @@
     'WMI filter ''{0}'' opened from {1}.' = 'Filtre WMI « {0} » ouvert depuis {1}.'
     'Click New again to clear the filter: its queries are not kept.' = 'Cliquez de nouveau sur Nouveau pour vider le filtre : ses requêtes ne sont pas conservées.'
     'Creates the filter in {0}, with the rights of the account, as New... on WMI Filters.' = 'Crée le filtre dans {0}, avec les droits du compte, comme Nouveau... sur Filtres WMI.'
-    'No domain discovered: choose one with Change..., at the top, to create the filter in it, or export it.' = 'Aucun domaine découvert : choisissez-en un avec Changer..., en haut, pour y créer le filtre, ou exportez-le.'
+    'No domain discovered: choose one with Change..., at the top, to create the filter in it, or export it.' = 'Aucun domaine découvert : choisissez-en un avec Modifier..., en haut, pour y créer le filtre, ou exportez-le.'
     'The account {0} cannot create WMI filters in {1}.' = 'Le compte {0} ne peut pas créer de filtres WMI dans {1}.'
     'The WMI filter is not created: {0}' = 'Le filtre WMI n''est pas créé : {0}'
     'WMI filter ''{0}'' created in {1}: link a GPO to it in Group Policy Management.' = 'Filtre WMI « {0} » créé dans {1} : liez-lui une GPO dans Gestion de stratégie de groupe.'

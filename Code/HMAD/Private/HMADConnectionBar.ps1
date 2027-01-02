@@ -57,7 +57,7 @@ function Get-HMADConnectionBarXaml {
                     <TextBlock Text='Domain' FontSize='12' Foreground='{DynamicResource SecondaryTextBrush}'/>
                     <TextBox Name='connectionDomainTextBox' Watermark='corp.contoso.com'/>
                 </StackPanel>
-                <StackPanel Spacing='3' Margin='0,0,10,6' Width='300'>
+                <StackPanel Spacing='3' Margin='0,0,10,6' Width='280'>
                     <TextBlock Text='Domain controller' FontSize='12' Foreground='{DynamicResource SecondaryTextBrush}'/>
                     <ComboBox Name='connectionServerComboBox' HorizontalAlignment='Stretch' MaxDropDownHeight='320'/>
                 </StackPanel>

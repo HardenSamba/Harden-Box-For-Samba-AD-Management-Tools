@@ -64,6 +64,7 @@ function New-TestMemoryDirectory {
     $Directory = $script:TestMemoryClass::new($DomainName, 'DC=' + ($DomainName -replace '\.', ',DC='), $Server, $Memory)
     $Directory.PdcEmulator = "dc1.$DomainName"
     $Directory.Account = 'CORP\admin'
+    $Directory.AuditTier = 'Tier0'
     $Directory
 }
 
@@ -79,6 +80,7 @@ function New-TestGpoDirectory {
     $Directory = ConvertTo-PSGPOLdapDirectory -Server $Server -VendorName 'Samba Team (https://www.samba.org)' -DomainEntry $Set.Domain -OrganizationalUnitEntry $Set.Ous -GpoEntry $Set.Gpos 3>$null
     $Directory.PdcEmulator = "dc1.$DomainName"
     $Directory.Account = 'CORP\admin'
+    $Directory.AuditTier = 'Tier0'
     $Directory.IsDomainAdministrator = $true
     # No Forms.json in its SYSVOL: the windows ask no domain controller for it.
     $HMADFormStateTable.AddOrUpdate($Directory, (New-HMADFormState))
@@ -91,7 +93,8 @@ function Set-TestCommand {
     param([string]$Name, [scriptblock]$Body)
     if (-not $script:TestCommands) { $script:TestCommands = @{} }
     if (-not $script:TestCommands[$Name]) { $script:TestCommands[$Name] = (Get-Item -LiteralPath "function:$Name").ScriptBlock }
-    Set-Item -LiteralPath "function:script:$Name" -Value $Body
+    # Of the module, as the function it replaces: the pages take the functions of HMAD only.
+    Set-Item -LiteralPath "function:script:$Name" -Value $ExecutionContext.SessionState.Module.NewBoundScriptBlock($Body)
 }
 
 function Restore-TestCommand {

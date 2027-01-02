@@ -337,18 +337,16 @@ InModuleScope -ModuleName HMAD {
             try {
                 $Port = ([System.Net.IPEndPoint]$Listener.LocalEndpoint).Port
                 Restore-TestCommand
-                Start-OADUCUsersWindow -Directory (New-TestMemoryDirectory) -OnShown {
+                # Not read, without the name of a domain: nothing else is asked, of the DNS neither.
+                Start-OADUCUsersWindow -DirectoryError 'No answer.' -DomainParameters @{ Server = 'localhost'; Port = $Port; UseSsl = $true } -OnShown {
                     param($Ui)
                     $Bar = Get-HMADConnectionBar -Window $Ui.Window
                     # As its user has it: in the worker of the bar.
                     $Bar.Inline = $false
-                    $console.Directory.Port = $Port
-                    $console.Directory.UseSsl = $true
                     Open-HMADConnectionBar -Bar $Bar
                     $Bar.Worker | Should -Not -BeNullOrEmpty
-                    $Bar.Ui.connectionDomainTextBox.Text = ''
-                    $Bar.Ui.connectionServerComboBox.SelectedIndex = @($Bar.Ui.connectionServerComboBox.ItemsSource).Count - 1
-                    $Bar.Ui.connectionServerTextBox.Text = 'localhost'
+                    $Bar.Ui.connectionServerPanel.IsVisible | Should -BeTrue -Because 'it was opened by the name of this domain controller'
+                    $Bar.Ui.connectionServerTextBox.Text | Should -Be 'localhost'
                     $Ticks = [System.Collections.Generic.List[double]]::new()
                     $Clock = [System.Diagnostics.Stopwatch]::StartNew()
                     $Beat = [Avalonia.Threading.DispatcherTimer]::new()
@@ -371,9 +369,253 @@ InModuleScope -ModuleName HMAD {
                     $Bar.Ui.connectionPanel.IsVisible | Should -BeFalse
                     $Bar.Connecting | Should -BeFalse
                     $Bar.Worker | Should -BeNullOrEmpty
-                    $console.Directory.DomainName | Should -Be 'corp.contoso.com'
+                    $Bar.Ui.connectionTextBlock.Text | Should -Be 'localhost: not connected'
                 }
             } finally { $Listener.Stop() }
+        }
+
+        It 'Connects while the list is still being read, in the worker of the bar' {
+            Start-OADUCUsersWindow -DirectoryError 'No answer.' -DomainParameters @{ Server = 'dc1.corp.contoso.com' } -OnShown {
+                param($Ui)
+                $Bar = Get-HMADConnectionBar -Window $Ui.Window
+                $Bar.Inline = $false
+                Open-HMADConnectionBar -Bar $Bar
+                # The worker has its own copy of HMAD: a slow DNS, and a domain controller, in it.
+                Start-OADUCWindowOperation -Worker $Bar.Worker -ScriptBlock {
+                    Set-Item -LiteralPath 'function:script:Find-HMADConnectionServer' -Value { foreach ($Number in 1..200) { Start-Sleep -Milliseconds 50 }; @{ Names = @('late'); PdcEmulator = ''; Server = '' } }
+                    Set-Item -LiteralPath 'function:script:Read-HMADConnectionTarget' -Value { param($DomainParameters) @{ DomainName = $DomainParameters.DomainName; Server = "dc4.$($DomainParameters.DomainName)"; PdcEmulator = '' } }
+                } -Done { $script:Ready = $true } -Failed { param($Problem) throw $Problem }
+                Invoke-UiLoop -Until { $script:Ready } -TimeoutMilliseconds 60000
+                $Bar.Ui.connectionServerTextBox.Text = ''
+                $Bar.Ui.connectionDomainTextBox.Text = 'corp.fabrikam.com'
+                Invoke-UiLoop -Until { $Bar.Worker.Operation }
+                $Bar.Ui.connectionMessageTextBlock.Text | Should -Be 'Looking for the domain controllers of corp.fabrikam.com...'
+                $Bar.Ui.connectionServerComboBox.SelectedIndex = 0
+                Invoke-Click $Bar.Ui.connectionConnectButton
+                Invoke-UiLoop -Until { -not $Bar.Connecting }
+                $console.Directory.Server | Should -Be 'dc4.corp.fabrikam.com' -Because 'the console reads the one the bar found'
+                $Bar.Servers | Should -Not -Contain 'late'
+                $Bar.Worker | Should -BeNullOrEmpty
+                $Bar.Ui.connectionTextBlock.Text | Should -Be 'corp.fabrikam.com - dc4.corp.fabrikam.com'
+                $Bar.Parameters.Server | Should -BeNullOrEmpty -Because 'the PDC emulator was asked for, whichever it is'
+            }
+        }
+
+        It 'Takes the ADMX files of the central store of the domain chosen, unless they were given' {
+            Mock Get-PSGPOAdmxStartSource { @{ Path = "\\$Server\SYSVOL\$DomainName\Policies\PolicyDefinitions"; UICulture = 'en-US'; CentralStore = @("\\$DomainName"); StoreProblem = $null } }
+            foreach ($Given in $false, $true) {
+                $script:Used = [System.Collections.Generic.List[string]]::new()
+                Start-PSGPOManagerWindow -Directory (New-TestGpoDirectory) -AdmxGiven:$Given -OnShown {
+                    param($Ui)
+                    function Use-CentralStoreSource { param($Source) $script:Used.Add($Source.Path) }
+                    Connect-TestConsole $Ui.Connection -DomainName 'corp.contoso.com' -Server 'dc2.corp.contoso.com'
+                    $Directory.Server | Should -Be 'dc2.corp.contoso.com'
+                    $script:Used.Count | Should -Be 0 -Because 'it is the same domain'
+                    Connect-TestConsole $Ui.Connection -DomainName 'corp.fabrikam.com'
+                    $Directory.DomainName | Should -Be 'corp.fabrikam.com'
+                }
+                @($script:Used) | Should -Be @(if (-not $Given) { '\\dc1.corp.fabrikam.com\SYSVOL\corp.fabrikam.com\Policies\PolicyDefinitions' })
+            }
+        }
+
+        It 'Is not there for what is of no domain: a folder of an audit log, the DHCP servers given' {
+            foreach ($Start in 'Start-OADUCAuditLogWindow', 'Start-PSGPOAuditLogWindow') {
+                & $Start -Path $TestDrive -OnShown { param($Ui) (Get-HMADConnectionBar -Window $Ui.Window).Ui.connectionBar.IsVisible | Should -BeFalse -Because $Start }
+            }
+        }
+    }
+
+    Describe 'The connection of each tool in the window of Start-HMAD' -Skip:$AvaloniaMissing {
+        BeforeAll {
+            # Shows a page as a click on the navigation bar does, and waits for its console.
+            function Open-TestPage {
+                param($Ui, [string]$Name)
+                & $Ui.ShowPage -Name $Name
+                Invoke-UiLoop -Until { $Ui.State.Page.State -ne 'Opening' }
+                if ($Ui.State.Page.Error) { throw $Ui.State.Page.Error }
+                # The GPO console reads in its worker, which is not for these tests.
+                $Operation = Get-TestVariable $Ui.State.Page 'consoleOperation'
+                if ($Operation -and $Operation.Worker) { Remove-PSGPOWindowWorker -Worker $Operation.Worker; $Operation.Worker = $null }
+                Get-HMADConnectionBar -Window $Ui.Window -Page $Ui.State.Page
+            }
+            function Get-TestVariable { param($Page, [string]$Name) $Page.Module.SessionState.PSVariable.GetValue($Name) }
+            function Select-TestLanguage { param($Ui, [string]$Name) $Ui.hmadLanguageComboBox.SelectedItem = @($Ui.hmadLanguageComboBox.Items | Where-Object Tag -EQ $Name)[0] }
+            Mock Get-HMADDnsPartitionAdvice { }
+            Mock Set-PSGPOUserSetting { }
+        }
+        BeforeEach { Set-TestDirectoryCommand }
+        AfterEach { Restore-TestCommand; Use-OADUCDomainConfiguration -Directory $null; Use-PSGPODomainConfiguration -Directory $null }
+
+        It 'Keeps two tools on two domains: each shows its own, and writes in its own, with its configuration and its audit log' {
+            $script:TestLogs = Join-Path $TestDrive 'logs'
+            $null = New-Item -ItemType Directory -Path $script:TestLogs
+            Start-HMADWindow -View 'Editor' -DomainParameters @{ DomainName = 'corp.contoso.com' } -OnShown {
+                param($Ui)
+                $null = Open-TestPage $Ui 'Editor'
+                $Ui.hmadDomainTextBlock.Text | Should -Be 'corp.contoso.com - dc1.corp.contoso.com (PDC emulator)'
+                $Ui.Window.Title | Should -Be 'HMAD - corp.contoso.com - dc1.corp.contoso.com (PDC emulator)'
+
+                # Opened from a tool, on its connection; then on another domain.
+                $Bar = Open-TestPage $Ui 'Sites'
+                $script:TestAsked[-1].DomainName | Should -Be 'corp.contoso.com'
+                Connect-TestConsole $Bar -DomainName 'corp.fabrikam.com' -Server 'dc2.corp.fabrikam.com'
+                $Bar.Ui.connectionMessageTextBlock.Text | Should -BeNullOrEmpty
+                $Ui.hmadDomainTextBlock.Text | Should -Be 'corp.fabrikam.com - dc2.corp.fabrikam.com'
+                $Ui.Window.Title | Should -Be 'HMAD - corp.fabrikam.com - dc2.corp.fabrikam.com'
+                Get-TestConfigurationInUse OADUC | Should -Be "$script:TestLogs/corp.fabrikam.com"
+
+                # The first one is where it was, and its configuration is in use again.
+                $null = Open-TestPage $Ui 'Editor'
+                $Ui.hmadDomainTextBlock.Text | Should -Be 'corp.contoso.com - dc1.corp.contoso.com (PDC emulator)'
+                Get-TestConfigurationInUse OADUC | Should -Be "$script:TestLogs/corp.contoso.com"
+                $Directories = @{ contoso = (Get-TestVariable $Ui.State.Pages.Editor 'editor').Directory; fabrikam = (Get-TestVariable $Ui.State.Pages.Sites 'sites').Directory }
+                foreach ($Name in 'fabrikam', 'contoso', 'fabrikam') {
+                    $Dn = "CN=Sites,CN=Configuration,DC=corp,DC=$Name,DC=com"
+                    $Directories[$Name].DomainName | Should -Be "corp.$Name.com"
+                    $Directories[$Name].ChangeEntries('SetAttributes', $Dn, 'sitesContainer', 'Sites', [hashtable[]]@(New-OADUCEntryChange -Kind Modify -DistinguishedName $Dn -Replace @{ description = "changed in $Name" }), [ordered]@{})
+                }
+                foreach ($Name in 'contoso', 'fabrikam') {
+                    $Log = "$(Get-ChildItem -LiteralPath "$script:TestLogs/corp.$Name.com" -Recurse -File -Filter '*.jsonl' | Get-Content -Raw)"
+                    $Log | Should -Match "CN=Configuration,DC=corp,DC=$Name,DC=com"
+                    $Log | Should -Not -Match "DC=corp,DC=$(if ($Name -eq 'contoso') { 'fabrikam' } else { 'contoso' }),DC=com"
+                }
+
+                # A tool opened now starts on the connection of the tool shown: its domain controller too.
+                $null = Open-TestPage $Ui 'Sites'
+                $script:TestAsked.Clear()
+                $Bar = Open-TestPage $Ui 'Delegation'
+                $script:TestAsked[0].Server | Should -Be 'dc2.corp.fabrikam.com'
+                $script:TestAsked[0].DomainName | Should -Be 'corp.fabrikam.com'
+                $Bar.Ui.connectionTextBlock.Text | Should -Be 'corp.fabrikam.com - dc2.corp.fabrikam.com'
+            }
+        }
+
+        It 'Changes the domain of the GPO console without opening it again' {
+            Mock Get-PSGPOAdmxStartSource { @{ Path = (Join-Path $PSScriptRoot '..' '..' 'sources' 'PolicyDefinitions'); UICulture = 'en-US'; CentralStore = @(); StoreProblem = $null } }
+            Start-HMADWindow -View 'GpoManager' -OnShown {
+                param($Ui)
+                $Bar = Open-TestPage $Ui 'GpoManager'
+                $Module = $Ui.State.Page.Module
+                $Ui.hmadDomainTextBlock.Text | Should -Be 'No domain: the sample directory'
+                Connect-TestConsole $Bar -DomainName 'corp.fabrikam.com'
+                $Bar.Ui.connectionMessageTextBlock.Text | Should -BeNullOrEmpty
+                [object]::ReferenceEquals($Ui.State.Page.Module, $Module) | Should -BeTrue
+                $Shown = Get-TestVariable $Ui.State.Page 'Directory'
+                $Shown.DomainName | Should -Be 'corp.fabrikam.com'
+                @((Get-TestVariable $Ui.State.Page 'domainTreeView').ItemsSource)[0].Header | Should -Be 'corp.fabrikam.com'
+                (Get-TestVariable $Ui.State.Page 'demoBanner').IsVisible | Should -BeFalse
+                (Get-TestVariable $Ui.State.Page 'refreshButton').IsVisible | Should -BeTrue
+                $Ui.hmadDomainTextBlock.Text | Should -Be 'corp.fabrikam.com - dc1.corp.fabrikam.com (PDC emulator)'
+                Get-TestConfigurationInUse PSGPO | Should -Be '/logs/corp.fabrikam.com'
+                # The accounts suggested while typing are those of the domain shown.
+                foreach ($Box in (Get-TestVariable $Ui.State.Page 'accountBoxes').Name) { [object]::ReferenceEquals($Box.Tag.Directory, $Shown) | Should -BeTrue }
+
+                # Refresh: the same object, the same domain controller.
+                $Before = $script:TestAsked.Count
+                Invoke-Click (Get-TestVariable $Ui.State.Page 'refreshButton')
+                Invoke-UiLoop -Until { $script:TestAsked.Count -gt $Before -and -not (Get-TestVariable $Ui.State.Page 'consoleOperation').Running }
+                $script:TestAsked[-1].Server | Should -Be 'dc1.corp.fabrikam.com'
+                [object]::ReferenceEquals((Get-TestVariable $Ui.State.Page 'Directory'), $Shown) | Should -BeTrue
+            }
+        }
+
+        It 'Opens the window again in another language on the tool shown and its connection' {
+            $script:Seen = [System.Collections.Generic.List[string]]::new()
+            Start-HMADWindow -View 'Sites' -DomainParameters @{ Server = 'dc1.corp.contoso.com' } -OnShown {
+                param($Ui)
+                $Bar = Open-TestPage $Ui $Ui.State.Page.Name
+                if ($script:Seen.Count -eq 0) { Connect-TestConsole $Bar -DomainName 'corp.fabrikam.com' -Server 'dc2.corp.fabrikam.com' }
+                $script:Seen.Add("$($Ui.State.Language) $($Ui.State.Page.Name) $($Bar.Ui.connectionTextBlock.Text) $($Bar.Ui.connectionChangeButton.Content)")
+                if ($script:Seen.Count -eq 1) {
+                    Select-TestLanguage $Ui 'fr-FR'
+                    Invoke-Click $Ui.hmadLanguageNowButton
+                }
+            }
+            $script:Seen | Should -Be @('en-US Sites corp.fabrikam.com - dc2.corp.fabrikam.com Change...', 'fr-FR Sites corp.fabrikam.com - dc2.corp.fabrikam.com Modifier...')
+        }
+
+        It 'Advises on the DNS partitions of the domain shown only, each one read once' {
+            Mock Get-HMADDnsPartitionAdvice { if ($DomainParameters.DomainName -eq 'corp.fabrikam.com') { @{ DomainName = 'corp.fabrikam.com'; Partitions = @('DomainDnsZones'); Command = 'Repair-OADUCDnsPartition -Server dc1.corp.fabrikam.com' } } }
+            Start-HMADWindow -View 'Sites' -DomainParameters @{ DomainName = 'corp.contoso.com' } -OnShown {
+                param($Ui)
+                $null = Open-TestPage $Ui 'Sites'
+                $Ui.hmadDnsBanner.IsVisible | Should -BeFalse
+                $Bar = Open-TestPage $Ui 'Delegation'
+                Connect-TestConsole $Bar -DomainName 'corp.fabrikam.com'
+                Invoke-UiLoop -Until { $Ui.hmadDnsBanner.IsVisible }
+                $Ui.hmadDnsBanner.IsVisible | Should -BeTrue
+                $Ui.hmadDnsTextBlock.Text | Should -BeLike '*corp.fabrikam.com (DomainDnsZones)*'
+                $null = Open-TestPage $Ui 'Sites'
+                $Ui.hmadDnsBanner.IsVisible | Should -BeFalse
+                $null = Open-TestPage $Ui 'Delegation'
+                $Ui.hmadDnsBanner.IsVisible | Should -BeTrue
+                Invoke-Click $Ui.hmadDnsLaterButton
+                $null = Open-TestPage $Ui 'Sites'
+                $null = Open-TestPage $Ui 'Delegation'
+                $Ui.hmadDnsBanner.IsVisible | Should -BeFalse -Because 'Later is for this domain, until HMAD is closed'
+            }
+            Should -Invoke Get-HMADDnsPartitionAdvice -Times 2 -Exactly
+        }
+
+        It 'Refuses for the windows a tool opened, not for those of another one' {
+            Start-HMADWindow -View 'Sites' -DomainParameters @{ DomainName = 'corp.contoso.com' } -OnShown {
+                param($Ui)
+                $Sites = Open-TestPage $Ui 'Sites'
+                $Opened = [Avalonia.Controls.Window]::new()
+                $Opened.Title = 'Paris Properties'
+                $Opened.Show($Ui.Window)
+                Connect-TestConsole $Sites -DomainName 'corp.fabrikam.com'
+                $Sites.Ui.connectionMessageTextBlock.Text | Should -Be 'Close the windows opened from this tool first: Paris Properties.'
+                $Bar = Open-TestPage $Ui 'Delegation'
+                Connect-TestConsole $Bar -DomainName 'corp.fabrikam.com'
+                $Bar.Ui.connectionTextBlock.Text | Should -BeLike 'corp.fabrikam.com - *'
+                $null = Open-TestPage $Ui 'Sites'
+                Connect-TestConsole $Sites -DomainName 'corp.fabrikam.com'
+                $Sites.Ui.connectionMessageTextBlock.Text | Should -BeLike 'Close the windows*'
+                $Opened.Close()
+                Connect-TestConsole $Sites -DomainName 'corp.fabrikam.com'
+                $Sites.Ui.connectionTextBlock.Text | Should -BeLike 'corp.fabrikam.com - *'
+            }
+        }
+
+        It 'Gives the bar to a tool that did not open, which opens on the domain chosen there' {
+            $script:Sites = ${function:Show-OADUCSitesAndServices}
+            Mock Show-OADUCSitesAndServices { if ($Server -or $DomainName -eq 'corp.contoso.com') { throw 'No domain controller answers.' }; & $script:Sites @PesterBoundParameters }
+            Mock Write-PSGPOLogEntry { }
+            Start-HMADWindow -View 'Sites' -DomainParameters @{ DomainName = 'corp.contoso.com' } -OnShown {
+                param($Ui)
+                Invoke-UiLoop -Until { $Ui.State.Page.State -ne 'Opening' }
+                $Ui.State.Page.State | Should -Be 'New'
+                $Bar = Get-HMADConnectionBar -Window $Ui.Window -Page $Ui.State.Page
+                $Bar.Ui.connectionBar.IsVisible | Should -BeTrue
+                $Bar.Ui.connectionTextBlock.Text | Should -Be 'corp.contoso.com'
+                $Ui.hmadDomainTextBlock.Text | Should -Be 'corp.contoso.com'
+                Connect-TestConsole $Bar -DomainName 'corp.fabrikam.com'
+                Invoke-UiLoop -Until { $Ui.State.Page.State -ne 'Opening' }
+                $Ui.State.Page.State | Should -Be 'Open'
+                $Ui.hmadDomainTextBlock.Text | Should -Be 'corp.fabrikam.com - dc1.corp.fabrikam.com (PDC emulator)'
+            }
+        }
+
+        It 'Leaves nothing in memory of a window closed while its bar was open' {
+            $script:TestClosed = [System.Collections.Generic.List[hashtable]]::new()
+            foreach ($Number in 1..3) {
+                Start-HMADWindow -View 'Sites' -DomainParameters @{ DomainName = 'corp.contoso.com' } -OnShown {
+                    param($Ui)
+                    $Bar = Open-TestPage $Ui 'Sites'
+                    Connect-TestConsole $Bar -DomainName 'corp.fabrikam.com'
+                    Invoke-Click $Bar.Ui.connectionChangeButton
+                    $script:TestClosed.Add(@{ Window = [System.WeakReference]::new($Ui.Window); Page = [System.WeakReference]::new($Ui.State.Page.Module); Directory = [System.WeakReference]::new((& $Bar.Contract.Directory)) })
+                }
+            }
+            # The first one: PowerShell itself can hold the last one until its next command.
+            $First = $script:TestClosed[0]
+            for ($Attempt = 0; $Attempt -lt 20 -and @($First.Values | Where-Object IsAlive).Count; $Attempt++) {
+                [GC]::Collect()
+                [GC]::WaitForPendingFinalizers()
+                Start-Sleep -Milliseconds 50
+            }
+            foreach ($Name in 'Window', 'Page', 'Directory') { $First[$Name].IsAlive | Should -BeFalse -Because "$Name of a window closed" }
         }
     }
 }
