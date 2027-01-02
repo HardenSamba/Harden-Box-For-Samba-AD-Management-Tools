@@ -423,7 +423,9 @@ function Start-HMADWaitingOperation {
     $context = $Bar.Waiting
     if (-not $context) { return }
     $Bar.Waiting = $null
-    Start-OADUCWindowOperation -Worker $Bar.Worker -ScriptBlock $context.ScriptBlock -ArgumentList $context.ArgumentList -Context $context -Done {
+    # The language of the window: a console of the GPOs alone has set its own only.
+    Start-OADUCWindowOperation -Worker $Bar.Worker -Language $script:PSGPOLanguage -Context $context `
+        -ScriptBlock $context.ScriptBlock -ArgumentList $context.ArgumentList -Done {
         param($Result, $Context)
         if ($Context.Number -eq $Context.Bar.Operation) { & $Context.Done $Result $Context } else { Start-HMADWaitingOperation -Bar $Context.Bar }
     } -Failed {
@@ -591,7 +593,8 @@ function Complete-HMADConnectionChange {
     Use-HMADShownConfiguration -Bar $Bar
     if ($Problem) {
         Set-HMADConnectionEnabled -Bar $Bar
-        Set-HMADConnectionMessage -Bar $Bar -Text $Problem -Problem
+        # -Server is for the commands: the bar has a choice for it.
+        Set-HMADConnectionMessage -Bar $Bar -Text $Problem.Replace((Get-HMADServerAdvice), (Get-HMADServerAdvice -InBar)) -Problem
         Update-HMADConnectionBar -Bar $Bar
         return
     }

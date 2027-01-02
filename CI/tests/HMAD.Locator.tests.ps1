@@ -403,6 +403,28 @@ public static class HmadTestUnobserved {
                 { Assert-HMADDomainName -DomainName 'contoso.com' -DistinguishedName 'DC=CORP,DC=contoso,DC=com' -Server 'dc1.corp.contoso.com' } |
                     Should -Throw -ExpectedMessage 'dc1.corp.contoso.com is a domain controller of corp.contoso.com, not of contoso.com*'
             }
+
+            It 'Is refused, or not found, in the language of the window' {
+                Add-TestDnsAnswer $Dns '_ldap._tcp.dc._msdcs.nothing.example' -Code 3
+                Add-TestDnsAnswer $Dns '_ldap._tcp.dc._msdcs.CONTOSO' -Code 3
+                Add-TestDnsAnswer $Dns '_ldap._tcp.dc._msdcs.other.example' '0 100 389 dc1.evil.example'
+                Add-TestDnsAnswer $Dns '_ldap._tcp.pdc._msdcs.other.example' -Code 3
+                Add-TestDnsAnswer $Dns $Pdc -Code 3
+                $Advice = 'Pour utiliser un contrôleur de domaine que vous connaissez, donnez-le avec -Server.'
+                try {
+                    $null = Set-PSGPOLanguage -Language 'fr-FR'
+                    { Resolve-HMADDomainServer -DomainName 'nothing.example' } | Should -Throw -ExpectedMessage "Aucun contrôleur de domaine de nothing.example n'est trouvé. Vérifiez le nom, et que les serveurs DNS de cet ordinateur (127.0.0.1) connaissent ce domaine. $Advice"
+                    { Resolve-HMADDomainServer -DomainName 'CONTOSO' } | Should -Throw -ExpectedMessage "*Donnez son nom DNS (corp.contoso.com), pas son nom court (CORP). $Advice"
+                    { Resolve-HMADDomainServer -DomainName 'contoso.com' } | Should -Throw -ExpectedMessage "Aucun contrôleur de domaine de contoso.com ne répond sur le port 389 : dc1.contoso.com, *. Vérifiez le réseau et le pare-feu. $Advice"
+                    { Resolve-HMADDomainServer -DomainName 'other.example' -WithCredential } | Should -Throw -ExpectedMessage "Le DNS donne dc1.evil.example pour other.example, *. $Advice"
+                    { Assert-HMADDomainName -DomainName 'contoso.com' -DistinguishedName 'DC=fabrikam,DC=com' -Server 'dc1.fabrikam.com' } |
+                        Should -Throw -ExpectedMessage "dc1.fabrikam.com est un contrôleur de domaine de fabrikam.com, pas de contoso.com : le domaine n'est pas lu."
+                    { Resolve-HMADDnsName -Name '10.0.0.1' } | Should -Throw -ExpectedMessage '« 10.0.0.1 » est une adresse : donnez le nom DNS du domaine (corp.contoso.com)*'
+                    { Resolve-HMADDnsName -Name '10.0.0.1' -Kind 'domain controller' } | Should -Throw -ExpectedMessage '« 10.0.0.1 » est une adresse : donnez le nom DNS du contrôleur de domaine*'
+                    { Resolve-HMADDnsName -Name 'two words' } | Should -Throw -ExpectedMessage "« two words » n'est pas le nom DNS d'un domaine*"
+                    { Resolve-HMADDnsName -Name 'two words' -Kind 'domain controller' } | Should -Throw -ExpectedMessage "« two words » n'est pas le nom DNS d'un contrôleur de domaine*"
+                } finally { $null = Set-PSGPOLanguage -Language 'en-US' }
+            }
         }
     }
 }

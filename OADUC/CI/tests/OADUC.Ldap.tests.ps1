@@ -386,6 +386,20 @@ InModuleScope -ModuleName HMAD {
             Get-OADUCLdapErrorMessage -Exception $Exception -Server 'dc.test' -Port 389 | Should -BeLike "LDAP connection to dc.test:389 failed: server message $Expected"
         }
 
+        It 'Explains them in the language of the window' {
+            Add-Type -AssemblyName System.DirectoryServices.Protocols
+            $Exception = [System.DirectoryServices.Protocols.LdapException]::new(81, 'server message')
+            try {
+                $null = Set-OADUCLanguage -Language 'fr-FR'
+                Get-OADUCLdapErrorMessage -Exception $Exception -Server 'dc.test' -Port 389 |
+                    Should -Be 'Échec de la connexion LDAP à dc.test:389 : server message Le serveur est injoignable : vérifiez le nom (dc.test), le DNS et que le port 389 est ouvert.'
+                if (-not $IsWindows) {
+                    $Credential = [pscredential]::new('administrator', [securestring]::new())
+                    { New-OADUCLdapConnection -Server 'dc.test' -Credential $Credential } | Should -Throw -ExpectedMessage '*par LDAPS : ajoutez -UseSsl*kinit administrator*'
+                }
+            } finally { $null = Set-OADUCLanguage -Language 'en-US' }
+        }
+
         It 'Refuses to send a password over plain LDAP outside Windows' -Skip:$IsWindows {
             $Credential = [pscredential]::new('administrator', (ConvertTo-SecureString 'not-used' -AsPlainText -Force))
             { New-OADUCLdapConnection -Server 'dc.test' -Credential $Credential } | Should -Throw -ExpectedMessage '*only sent over LDAPS*-UseSsl*kinit administrator*'

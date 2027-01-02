@@ -87,13 +87,13 @@ function Get-OADUCDirectory {
         $rootDse = Invoke-OADUCLdapSearch -Connection $connection -SearchBase '' -Scope Base -Attribute 'defaultNamingContext', 'dnsHostName', 'vendorName', 'vendorVersion', 'configurationNamingContext'
         $domainDN = Get-OADUCLdapValue $rootDse 'defaultNamingContext'
         $dnsHostName = Get-OADUCLdapValue $rootDse 'dnsHostName'
-        if (-not $domainDN) { throw "$Server did not give its default naming context: is it a domain controller?" }
+        if (-not $domainDN) { throw (Get-OADUCText '{0} did not give its default naming context: is it a domain controller?' $Server) }
         $reached = if ($dnsHostName) { $dnsHostName } else { $Server }
         if ($DomainName) { Assert-HMADDomainName -DomainName $DomainName -DistinguishedName $domainDN -Server $reached }
 
         # allowedChildClassesEffective: what the account may create there, for its rights.
         $domain = Invoke-OADUCLdapSearch -Connection $connection -SearchBase $domainDN -Scope Base -Attribute 'description', 'wellKnownObjects', 'allowedChildClassesEffective', 'fSMORoleOwner'
-        if (-not $domain) { throw "The domain object $domainDN cannot be read: the account has no access to the directory (anonymous bind?)." }
+        if (-not $domain) { throw (Get-OADUCText 'The domain object {0} cannot be read: the account has no access to the directory (anonymous bind?).' $domainDN) }
         $pdc = Get-OADUCRoleOwner -Connection $connection -Entry $domain
         # Found by another domain controller: read from it (below).
         if (-not $chosen -and $pdc -and -not [string]::Equals($pdc, $reached, [System.StringComparison]::OrdinalIgnoreCase)) {

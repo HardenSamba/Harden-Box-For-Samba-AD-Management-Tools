@@ -34,12 +34,28 @@ function Resolve-HMADDnsName {
 
     $text = $Name.Trim()
     if ($text.EndsWith('.')) { $text = $text.Substring(0, $text.Length - 1) }
-    $example = if ($Kind -eq 'domain') { 'corp.contoso.com' } else { 'dc1.corp.contoso.com' }
     $address = $null
     # An address, with or without the brackets of a URL.
-    if ([ipaddress]::TryParse($text.Trim('[', ']'), [ref]$address)) { throw "'$text' is an address: give the DNS name of the $Kind ($example), which Kerberos and the certificates need." }
-    if ($text.Length -gt 253 -or $text -notmatch '^[A-Za-z0-9_](?:[A-Za-z0-9_-]{0,61}[A-Za-z0-9_])?(?:\.[A-Za-z0-9_](?:[A-Za-z0-9_-]{0,61}[A-Za-z0-9_])?)*\z') { throw "'$text' is not the DNS name of a $Kind ($example)." }
+    if ([ipaddress]::TryParse($text.Trim('[', ']'), [ref]$address)) {
+        if ($Kind -eq 'domain') { throw (Get-PSGPOText "'{0}' is an address: give the DNS name of the domain (corp.contoso.com), which Kerberos and the certificates need." $text) }
+        throw (Get-PSGPOText "'{0}' is an address: give the DNS name of the domain controller (dc1.corp.contoso.com), which Kerberos and the certificates need." $text)
+    }
+    if ($text.Length -gt 253 -or $text -notmatch '^[A-Za-z0-9_](?:[A-Za-z0-9_-]{0,61}[A-Za-z0-9_])?(?:\.[A-Za-z0-9_](?:[A-Za-z0-9_-]{0,61}[A-Za-z0-9_])?)*\z') {
+        if ($Kind -eq 'domain') { throw (Get-PSGPOText "'{0}' is not the DNS name of a domain (corp.contoso.com)." $text) }
+        throw (Get-PSGPOText "'{0}' is not the DNS name of a domain controller (dc1.corp.contoso.com)." $text)
+    }
     $text
+}
+
+# The end of an error: a domain controller can be given by its name. With -Server, or in the bar of the
+# connection (-InBar), which has a choice for it and puts this text in place of the other.
+function Get-HMADServerAdvice {
+    [CmdletBinding()]
+    [OutputType([string])]
+    param([switch]$InBar)
+
+    if ($InBar) { return Get-PSGPOText "To use a domain controller you know, choose '{0}'." (Get-PSGPOText 'Another one, by its name') }
+    Get-PSGPOText 'To use a domain controller you know, give it with -Server.'
 }
 
 # The DNS servers of the computer: those of its network interfaces on Windows, of resolv.conf elsewhere.
@@ -499,19 +515,27 @@ function Resolve-HMADDomainServer {
     if (-not $Port) { $Port = if ($UseSsl) { 636 } else { 389 } }
     $found = @(Find-HMADDomainController -DomainName $DomainName -Port $Port -UseSsl:$UseSsl | ForEach-Object { $_.Name })
     if (-not $found.Count) {
-        $hint = if ($DomainName.Contains('.')) { 'Check the name' } else { 'Give its DNS name (corp.contoso.com), not its short name (CORP)' }
         $servers = @(Get-HMADDnsServer | ForEach-Object { "$($_.Address)" }) -join ', '
-        throw "No domain controller of $DomainName is found. $hint, and that the DNS servers of this computer$(if ($servers) { " ($servers)" }) know this domain; or give a domain controller with -Server."
+        $hint = if (-not $DomainName.Contains('.')) { Get-PSGPOText 'Give its DNS name (corp.contoso.com), not its short name (CORP).' }
+        elseif ($servers) { Get-PSGPOText 'Check the name, and that the DNS servers of this computer ({0}) know this domain.' $servers }
+        else { Get-PSGPOText 'Check the name, and that the DNS servers of this computer know this domain.' }
+        throw "$(Get-PSGPOText 'No domain controller of {0} is found.' $DomainName) $hint $(Get-HMADServerAdvice)"
     }
     if ($WithCredential) {
         # The DNS can be forged, and the certificate of another domain can be a valid one: a password only
         # goes to a name of the domain typed.
         $outside = @($found | Where-Object { $_ -notlike "*.$DomainName" })
         $found = @($found | Where-Object { $_ -like "*.$DomainName" })
-        if (-not $found.Count) { throw "The DNS gives $($outside -join ', ') for $DomainName, whose name is not in this domain: a password is not sent there. If it is the right domain controller, give it with -Server." }
+        if (-not $found.Count) {
+            $problem = Get-PSGPOText 'The DNS gives {0} for {1}, whose name is not in this domain: a password is not sent there.' ($outside -join ', ') $DomainName
+            throw "$problem $(Get-HMADServerAdvice)"
+        }
     }
     $server = Select-HMADListeningServer -Name $found -Port $Port
-    if (-not $server) { throw "No domain controller of $DomainName answers on port ${Port}: $($found -join ', '). Check the network and the firewall, or give another one with -Server." }
+    if (-not $server) {
+        $problem = Get-PSGPOText 'No domain controller of {0} answers on port {1}: {2}. Check the network and the firewall.' $DomainName $Port ($found -join ', ')
+        throw "$problem $(Get-HMADServerAdvice)"
+    }
     Write-Verbose "Domain controller of ${DomainName}: $server"
     $server
 }
@@ -528,5 +552,5 @@ function Assert-HMADDomainName {
     )
 
     $read = @([regex]::Matches($DistinguishedName, '(?i)(?:^|,)\s*DC=([^,]+)') | ForEach-Object { $_.Groups[1].Value }) -join '.'
-    if ($read -ne $DomainName) { throw "$Server is a domain controller of $($read.ToLowerInvariant()), not of ${DomainName}: the domain is not read." }
+    if ($read -ne $DomainName) { throw (Get-PSGPOText '{0} is a domain controller of {1}, not of {2}: the domain is not read.' $Server $read.ToLowerInvariant() $DomainName) }
 }
