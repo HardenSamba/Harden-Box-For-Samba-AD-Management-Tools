@@ -27,7 +27,7 @@ function Get-OADUCConfiguration {
         Get-OADUCConfiguration -Server dc1.contoso.com
     .EXAMPLE
         # An administrator of the domain: the central audit log on a share
-        $Path = (Get-OADUCConfiguration).DomainPath
+        $Path = (Get-OADUCConfiguration -Server dc1.contoso.com).DomainPath
         Set-Content -Path $Path -Value "@{ Audit = @{ Path = '\\files\ad-audit' } }"
     .LINK
         https://github.com/HardenSamba/Harden-Box-For-Samba-AD-Management-Tools/blob/master/OADUC/docs/en/reference/commands/get-oaducconfiguration.md

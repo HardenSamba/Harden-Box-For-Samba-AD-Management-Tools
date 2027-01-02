@@ -182,7 +182,8 @@ new one is named `HMAD Backups`), the central shares, the names of the log files
 
 Once every computer is updated, `Console.MinimumVersion` in the
 [configuration of the domain](../reference/configuration.md#console) tells a console that reads this
-configuration which version it needs.
+configuration which version it needs. It compares `1.0.0` only: every preview of 1.0.0 is the same version for
+it, so check the version of each computer (`Get-Module HMAD -ListAvailable`) before you run `Move-HMADConfiguration`.
 
 ### Beside RSAT or SambaAD { #beside-rsat }
 

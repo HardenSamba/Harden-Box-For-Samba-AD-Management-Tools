@@ -185,7 +185,9 @@ qu'une variable donne (`PSGPOTOOLS_LOG_PATH`, `OADUC_DATA_PATH`...) reste où il
 
 Une fois tous les ordinateurs à jour, `Console.MinimumVersion` dans la
 [configuration du domaine](../reference/configuration.md#console) dit à une console qui lit cette
-configuration quelle version il lui faut.
+configuration quelle version il lui faut. Il ne compare que `1.0.0` : toutes les préversions de 1.0.0 sont pour
+lui la même version. Vérifiez donc la version de chaque ordinateur (`Get-Module HMAD -ListAvailable`) avant de
+lancer `Move-HMADConfiguration`.
 
 ### À côté de RSAT ou de SambaAD { #a-cote-de-rsat }
 

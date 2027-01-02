@@ -48,7 +48,7 @@ Get-PSGPOConfiguration -Server dc1.contoso.com
 
 ```powershell
 # An administrator of the domain: the groups of the new GPOs in OU=GPO,OU=Groups
-$Path = (Get-PSGPOConfiguration).DomainPath
+$Path = (Get-PSGPOConfiguration -Server dc1.contoso.com).DomainPath
 Set-Content -Path $Path -Value "@{ NewGpo = @{ SecurityFilteringGroups = @{ Create = `$true; Container = 'OU=GPO,OU=Groups' } } }"
 ```
 

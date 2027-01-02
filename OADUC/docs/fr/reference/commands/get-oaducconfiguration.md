@@ -48,7 +48,7 @@ Get-OADUCConfiguration -Server dc1.contoso.com
 
 ```powershell
 # An administrator of the domain: the central audit log on a share
-$Path = (Get-OADUCConfiguration).DomainPath
+$Path = (Get-OADUCConfiguration -Server dc1.contoso.com).DomainPath
 Set-Content -Path $Path -Value "@{ Audit = @{ Path = '\\files\ad-audit' } }"
 ```
 
