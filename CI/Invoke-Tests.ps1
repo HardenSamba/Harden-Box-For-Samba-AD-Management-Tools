@@ -53,9 +53,12 @@ if ($NoBuild) {
     & (Join-Path $PSScriptRoot '03_Build.ps1')
 }
 # The ADMX files of Windows many tests of CI/tests read (none of OADUC/CI/tests): not in the
-# repository, the files of Microsoft.
+# repository, the files of Microsoft. HMAD.TwoControllers.tests.ps1 reads none: the CI job that runs it
+# does not install them.
 $ownTests = (Resolve-Path -LiteralPath (Join-Path $PSScriptRoot 'tests')).Path
-$readsAdmx = @($Path | Where-Object { (Resolve-Path -LiteralPath $_).Path.StartsWith($ownTests, [System.StringComparison]::OrdinalIgnoreCase) }).Count -gt 0
+$readsAdmx = @($Path | ForEach-Object { (Resolve-Path -LiteralPath $_).Path } | Where-Object {
+        $_.StartsWith($ownTests, [System.StringComparison]::OrdinalIgnoreCase) -and (Split-Path -Leaf $_) -ne 'HMAD.TwoControllers.tests.ps1'
+    }).Count -gt 0
 if ($readsAdmx -and -not (Get-ChildItem -LiteralPath (Join-Path $PSScriptRoot '..' 'sources' 'PolicyDefinitions') -File -Filter '*.admx' -ErrorAction SilentlyContinue | Select-Object -First 1)) {
     throw 'No ADMX file in sources/PolicyDefinitions: run CI/Get-AdmxSource.ps1 once (it installs those of the package of Microsoft).'
 }

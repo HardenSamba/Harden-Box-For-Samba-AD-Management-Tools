@@ -6,16 +6,19 @@ BeforeDiscovery {
     $ModuleManifest = Join-Path $PSScriptRoot '..' '..' 'HMAD' 'HMAD.psd1'
     Get-Module HMAD | Remove-Module -Force
     Import-Module $ModuleManifest -Force
-
-    # An account that is root in a namespace of its own: the files of the real root are those of another one there.
-    $NoNamespace = $true
-    if ($IsLinux -and -not [Environment]::IsPrivilegedProcess -and (Get-Command -Name 'unshare' -CommandType Application -ErrorAction Ignore)) {
-        $null = unshare --map-root-user true 2>&1
-        $NoNamespace = $LASTEXITCODE -ne 0
-    }
 }
 
 InModuleScope -ModuleName HMAD {
+    BeforeDiscovery {
+        # An account that is root in a namespace of its own: the files of the real root are those of
+        # another one there. Refused on some systems (Ubuntu). Set here: -Skip is read in the module.
+        $NoNamespace = $true
+        if ($IsLinux -and -not [Environment]::IsPrivilegedProcess -and (Get-Command -Name 'unshare' -CommandType Application -ErrorAction Ignore)) {
+            $null = unshare --map-root-user true 2>&1
+            $NoNamespace = $LASTEXITCODE -ne 0
+        }
+    }
+
     BeforeAll {
         # Every path HMAD finds by itself, by name.
         function Get-TestUserPath {
