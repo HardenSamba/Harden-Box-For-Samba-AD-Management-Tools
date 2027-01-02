@@ -1,12 +1,14 @@
 # HMAD Release History
 
-## Unreleased
+## 1.0.0 - preview5
+
+To update a preview extracted from an archive, delete its folder `HMAD` first, then extract the archive or install the Debian package ([updates](https://hardensamba.github.io/Harden-Box-For-Samba-AD-Management-Tools/en/getting-started/installation/#update-hmad)): all have the version 1.0.0 for PowerShell, which would load the first one it finds. `apt` updates the Debian package of the previews 2 to 4.
 
 Update every console of the domain first, then run `Move-HMADConfiguration` once: an older console does not read the configuration in the folder `HMAD` ([update](https://hardensamba.github.io/Harden-Box-For-Samba-AD-Management-Tools/en/getting-started/installation/#update-from-older)). Until then the former files are read, but any setting saved by this version goes to the new files, which an older console does not read: change no setting before every console is updated. A console of the preview 4 does not use a `Forms.json` with `tab` or `tabs`, and says it is not valid.
 
 ### Added
 
-* A bar at the top of every console, alone and in the window of HMAD, says which domain and which domain controller it works on. **Change...** connects it to another domain, by its name, or to another domain controller, chosen in a list or typed, without opening the console again. It names the account given with `-Credential`, which is used for the other domain too.
+* A bar at the top of every console, alone and in the window of HMAD, says which domain and which domain controller it works on. **Change...** connects it to another domain, by its name, or to another domain controller, chosen in a list or typed, without opening the console again. It names the account given with `-Credential`, which is used for the other domain too. `Start-HMAD -FormCommand Always` is for the domain HMAD is started on, not for one chosen there, and the secret given for a DHCP server is used for the address of this server only.
 * In the window of HMAD each tool has its own connection: two tools can work on two domains, each with the configuration and the audit log of its own. A tool opened later starts on the connection of the tool shown, and a tool that cannot open can be connected to another domain from its page.
 * `Start-HMAD`, `Get-OADUCDirectory`, `Get-PSGPODirectory` and the commands that open a tool take `-DomainName`: the domain controllers of this domain are found in the DNS, the PDC emulator first, on Windows and Linux. A domain controller of another domain is refused.
 * `Import-HMADForm`, `Remove-HMADForm` and `Export-HMADForm` take `-Server`, the DNS name of a domain controller or an object of `Get-ADDomainController`. It is one of the domain: one of another domain is refused.
@@ -27,12 +29,13 @@ Update every console of the domain first, then run `Move-HMADConfiguration` once
 * `page`, the key of `Forms.json` of the preview 4, is now `tab`; `page` is still read. A page named `Attribute Editor` in a file of the preview 4 is now the tab of HMAD, where no field goes: give it another name. In the result of `Get-HMADForm`, `Change.Page` is now `Change.Tab`. A label or a tab written as HMAD has it counts as not written.
 * **Change Domain Controller...** of Group Policy Management opens the bar of the connection. After a change of domain, it takes the ADMX files of the central store of the new domain when it has one, unless `-PolicyDefinitions` gave a folder.
 * When the PDC emulator does not answer, the domain is read from another domain controller after a few seconds, with a warning that names both. Every address of a domain controller is tried, and every DNS server of the computer on Linux.
-* On Linux and macOS, a session of root that keeps the home folder of the user (`sudo -E`) has folders of its own (`/root`, `/var/root`) for the settings, the logs and the local audit log: the user could not write in those it made. A folder `HMAD` of the user that already belongs to root is named in a warning, with the command that gives it back.
+* On Linux and macOS, a session of root that keeps the home folder of the user (`sudo -E`) has folders of its own (`/root`, `/var/root`) for the settings, the logs and the local audit log: the user could not write in those it made. A folder `HMAD`, `PSGPOTools` or `OADUC` of the user that already belongs to root is named in a warning, with the command that gives it back.
 * A window of HMAD is no larger than the screen when it opens.
 * `Test-PSGPOSecurityPosture` checks the folder `HMAD` of SYSVOL for the configuration and the forms, and the former folders while they exist. Group Policy Creator Owners is accepted only in `Policies`.
 
 ### Fixed
 
+* The changes of the password policies made in a window of their own (`Show-PSOManagerAvalonia`) and by the commands of the PSOs were not written to the central audit log of the domain (`Audit.Path`) in a session that had read nothing else of it.
 * With directories of two domains in one session, each keeps the configuration of its own domain (audit log, workflow, settings), not that of the domain read last.
 * The operation that followed a cancelled one in the background of a console lost its result without an error.
 * The settings of the user that could not be read were replaced by the next change; they are left as they are.

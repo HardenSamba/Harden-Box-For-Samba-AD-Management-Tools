@@ -317,7 +317,8 @@ vidé.
   Tier 0. SYSVOL laisse les administrateurs du domaine y écrire, personne d'autre : gardez-le ainsi.
   `Test-PSGPOSecurityPosture` vérifie ce dossier avec les autres de HMAD.
 - HMAD n'exécute que les commandes du domaine de l'ordinateur, ou du compte de la session. Connecté à un autre domaine, il en utilise les formulaires
-  sans leurs commandes et le dit ; `Start-HMAD -FormCommand Always` les exécute, pour un domaine de confiance. Le nom du
+  sans leurs commandes et le dit ; `Start-HMAD -FormCommand Always` les exécute, pour un domaine de confiance : celui
+  sur lequel HMAD est démarré, pas un domaine choisi ensuite avec **Modifier...**. Le nom du
   contrôleur de domaine où le fichier est lu doit aussi être dans le domaine (`dc1.corp.contoso.com` pour
   `corp.contoso.com`) : un serveur dit lui-même de quel domaine il est. Sous Linux, le compte est celui du ticket Kerberos.
   `-FormCommand Never` n'en exécute aucune.

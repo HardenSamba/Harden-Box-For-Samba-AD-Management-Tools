@@ -59,7 +59,8 @@ function Start-HMAD {
     .PARAMETER FormCommand
         Whether the commands of Forms.json run: Auto (by default: only those of the domain of this
         computer or of the account of the session, and those of -FormPath), Always (those of the domain of -Server or
-        -DomainName too, which you trust) or Never (the forms are used without what their commands give).
+        -DomainName too, which you trust, but not those of a domain chosen later with Change...) or Never
+        (the forms are used without what their commands give).
     .EXAMPLE
         Start-HMAD
 
@@ -136,9 +137,11 @@ function Start-HMAD {
         $script:HMADFormPath = $file.FullName
     }
     $script:HMADFormCommandMode = $FormCommand
+    $script:HMADFormCommandStart = $null
     Clear-HMADFormState
     try { Start-HMADWindow -View $View -DomainParameters $parameters -Language $Language } finally {
         $script:HMADFormPath = ''
         $script:HMADFormCommandMode = 'Auto'
+        $script:HMADFormCommandStart = $null
     }
 }

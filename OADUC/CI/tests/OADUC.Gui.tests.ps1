@@ -3015,7 +3015,7 @@ InModuleScope -ModuleName HMAD {
                 }
                 $Isc.OmapiKey.UserName | Should -Be 'omapi_key'
                 $Isc.OmapiKey.GetNetworkCredential().Password | Should -Be 'c2VjcmV0LW9mLW9hZHVjLXRlc3Rz'
-            } finally { $script:OADUCDhcpCredential.Remove('127.0.0.1') }
+            } finally { $script:OADUCDhcpCredential.Remove('isc 127.0.0.1:7911') }
         }
 
         It 'Speaks French, and says when the domain has no DHCP server' {

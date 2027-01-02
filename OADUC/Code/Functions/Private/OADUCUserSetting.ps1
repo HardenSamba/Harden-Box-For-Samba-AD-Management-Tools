@@ -10,7 +10,7 @@ function Get-OADUCUserSettingPath {
     [OutputType([string])]
     param()
 
-    if ($env:OADUC_SETTINGS_PATH) { return $env:OADUC_SETTINGS_PATH }
+    if ($env:OADUC_SETTINGS_PATH) { return Resolve-HMADSettingPath -Path $env:OADUC_SETTINGS_PATH }
     Join-Path (Get-HMADUserFolder -Kind Config) 'settings.json'
 }
 

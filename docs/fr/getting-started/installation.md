@@ -70,13 +70,13 @@ PowerShell Gallery : un module nommé HMAD n'y serait pas celui-ci.
 
     ```powershell
     # Windows ; pour tous les utilisateurs, en administrateur : $env:ProgramFiles\PowerShell\Modules
-    Unblock-File ./HMAD-1.0.0-preview4.zip
-    Expand-Archive ./HMAD-1.0.0-preview4.zip -DestinationPath "$HOME\Documents\PowerShell\Modules"
+    Unblock-File ./HMAD-1.0.0-preview5.zip
+    Expand-Archive ./HMAD-1.0.0-preview5.zip -DestinationPath "$HOME\Documents\PowerShell\Modules"
     ```
 
     ```powershell
     # Linux ; pour tous les utilisateurs, en root : /usr/local/share/powershell/Modules
-    Expand-Archive ./HMAD-1.0.0-preview4.zip -DestinationPath ~/.local/share/powershell/Modules
+    Expand-Archive ./HMAD-1.0.0-preview5.zip -DestinationPath ~/.local/share/powershell/Modules
     ```
 
     ```powershell
@@ -181,8 +181,10 @@ est toujours lu quand HMAD en a besoin, et la session suivante essaie de nouveau
 
 Sous Linux et macOS, root a ses propres dossiers, dans son dossier personnel, même dans une session qui garde
 le vôtre (`sudo -E`) : seules ses sauvegardes vont dans vos documents. Quand une telle session a créé un
-dossier `HMAD` dans votre dossier personnel avant cette version, HMAD ne peut pas y écrire : un avertissement
-le nomme et donne la commande qui vous le rend (`sudo chown -R`).
+dossier `HMAD`, `PSGPOTools` ou `OADUC` dans votre dossier personnel avant cette version, HMAD ne peut ni y
+écrire ni le reprendre : un avertissement le nomme et donne la commande qui vous le rend (`sudo chown -R`).
+Lancez-la, puis ouvrez une nouvelle session : les changements du journal d'audit qui y attendaient sont
+écrits avec le changement suivant.
 
 **Ce qui ne change pas** : le dossier des sauvegardes (`PSGPOTools Backups` reste utilisé quand il est là ;
 un nouveau s'appelle `HMAD Backups`), les partages centraux, les noms des fichiers de journaux

@@ -316,7 +316,8 @@ cannot be emptied.
   administrators of the domain write it, nobody else: keep it so. `Test-PSGPOSecurityPosture` checks the
   folder with the others of HMAD.
 - HMAD runs only the commands of the domain of the computer, or of the account of the session. Connected to another domain, it uses its forms without
-  their commands and says it; `Start-HMAD -FormCommand Always` runs them, for a domain you trust. The name of the
+  their commands and says it; `Start-HMAD -FormCommand Always` runs them, for a domain you trust: the one
+  HMAD is started on, not one chosen later with **Change...**. The name of the
   domain controller the file is read from must be in the domain too (`dc1.corp.contoso.com` for `corp.contoso.com`): a server
   says itself of which domain it is. On Linux, the account is the one of the Kerberos ticket.
   `-FormCommand Never` runs none.

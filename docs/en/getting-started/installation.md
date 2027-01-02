@@ -70,13 +70,13 @@ yet: a module named HMAD there would not be this one.
 
     ```powershell
     # Windows; for all the users, as an administrator: $env:ProgramFiles\PowerShell\Modules
-    Unblock-File ./HMAD-1.0.0-preview4.zip
-    Expand-Archive ./HMAD-1.0.0-preview4.zip -DestinationPath "$HOME\Documents\PowerShell\Modules"
+    Unblock-File ./HMAD-1.0.0-preview5.zip
+    Expand-Archive ./HMAD-1.0.0-preview5.zip -DestinationPath "$HOME\Documents\PowerShell\Modules"
     ```
 
     ```powershell
     # Linux; for all the users, as root: /usr/local/share/powershell/Modules
-    Expand-Archive ./HMAD-1.0.0-preview4.zip -DestinationPath ~/.local/share/powershell/Modules
+    Expand-Archive ./HMAD-1.0.0-preview5.zip -DestinationPath ~/.local/share/powershell/Modules
     ```
 
     ```powershell
@@ -176,9 +176,10 @@ stays, and a log or an audit file that differs is kept under another name. A fil
 is tried again in the next session.
 
 On Linux and macOS, root has folders of its own, in its own home folder, even in a session that keeps yours
-(`sudo -E`): only its backups go to your documents. When such a session made a folder `HMAD` in your home
-folder before this version, HMAD cannot write there: a warning names it, and gives the command that gives it
-back to you (`sudo chown -R`).
+(`sudo -E`): only its backups go to your documents. When such a session made a folder `HMAD`, `PSGPOTools` or
+`OADUC` in your home folder before this version, HMAD can neither write there nor take it over: a warning
+names it, and gives the command that gives it back to you (`sudo chown -R`). Run it, then open a new session:
+the changes of the audit log that waited there are written with the next change.
 
 **What does not change**: the folder of the backups (`PSGPOTools Backups` stays in use when it is there; a
 new one is named `HMAD Backups`), the central shares, the names of the log files (`hgpm-*.log`,

@@ -150,13 +150,13 @@ function Get-OADUCDhcpServer {
                 if ($KeaUri.Scheme -notin 'http', 'https') { throw "The address of the API of Kea is http:// or https://, not $KeaUri." }
                 $server = [OADUCKeaDhcpServer]::new("$KeaUri", $KeaCredential)
                 $server.Directory = $Directory
-                if ($KeaCredential) { $script:OADUCDhcpCredential[$server.Name] = $KeaCredential }
+                if ($KeaCredential) { Set-OADUCDhcpServerCredential -DhcpServer $server -Credential $KeaCredential }
                 return $server
             }
             'Isc' {
                 $server = [OADUCIscDhcpServer]::new($OmapiHost.Trim(), $OmapiPort, $OmapiKey, $ConfigurationPath, $LeasesPath)
                 $server.Directory = $Directory
-                if ($OmapiKey) { $script:OADUCDhcpCredential[$server.Name] = $OmapiKey }
+                if ($OmapiKey) { Set-OADUCDhcpServerCredential -DhcpServer $server -Credential $OmapiKey }
                 return $server
             }
         }

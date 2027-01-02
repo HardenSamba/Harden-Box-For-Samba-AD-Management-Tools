@@ -1140,8 +1140,9 @@ function Initialize-HMADForm {
     $allowed = Test-HMADFormCommandAllowed -Directory $Directory
     if (-not $allowed -and @($changes.Values | Where-Object { $_.Rules.Count -or ($_.List -and $_.List.Command) }).Count) {
         $problems.Add($(if ($script:HMADFormCommandMode -eq 'Never') { Get-PSGPOText 'The commands of this form are not run: HMAD was started without them.' }
-                elseif (-not (Test-HMADFormServerName -Directory $Directory)) { Get-PSGPOText 'The commands of this form are not run: the name of the server {0} is not in the domain {1}. Start-HMAD -FormCommand Always runs them.' $Directory.Server $Directory.DomainName }
-                else { Get-PSGPOText 'The commands of this form are not run: {0} is not the domain of this computer nor of this account. Start-HMAD -FormCommand Always runs them.' $Directory.DomainName }))
+                elseif ($script:HMADFormCommandMode -eq 'Always' -and $script:HMADFormCommandStart.DomainName -and $script:HMADFormCommandStart.DomainName -ne "$($Directory.DomainName)") { Get-PSGPOText 'The commands of this form are not run: HMAD was started on {0}, which Always is for, not on {1}. Start-HMAD -DomainName {1} -FormCommand Always runs them.' $script:HMADFormCommandStart.DomainName $Directory.DomainName }
+                elseif (-not (Test-HMADFormServerName -Directory $Directory)) { Get-PSGPOText 'The commands of this form are not run: the name of the server {0} is not in the domain {1}. Start-HMAD -DomainName {1} -FormCommand Always runs them.' $Directory.Server $Directory.DomainName }
+                else { Get-PSGPOText 'The commands of this form are not run: {0} is not the domain of this computer nor of this account. Start-HMAD -DomainName {0} -FormCommand Always runs them.' $Directory.DomainName }))
     }
     $make = {
         param([hashtable]$Spec, [AllowNull()] $Change, [hashtable]$Given)
