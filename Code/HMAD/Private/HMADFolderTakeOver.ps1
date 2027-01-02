@@ -77,10 +77,17 @@ function Invoke-HMADFolderTakeOver {
         [System.Threading.Monitor]::Exit($gate)
     }
     if ($closed.Count) {
-        $command = "sudo chown -R '$([Environment]::UserName)' $(@($closed | ForEach-Object { "'$_'" }) -join ' ')"
-        $former = @($closed | Where-Object { [System.IO.Path]::GetFileName($_) -in $script:HMADFormerFolderName })
+        $folders = @($closed | Where-Object { [System.IO.Path]::GetFileName($_) -in @('HMAD') + $script:HMADFormerFolderName })
+        $former = @($folders | Where-Object { [System.IO.Path]::GetFileName($_) -ne 'HMAD' })
+        # A place of the system itself: given back alone, without what the others have in it.
+        $above = @($closed | Where-Object { $_ -notin $folders })
+        $command = @(
+            if ($above.Count) { "sudo chown '$([Environment]::UserName)' $(@($above | ForEach-Object { "'$_'" }) -join ' ')" }
+            if ($folders.Count) { "sudo chown -R '$([Environment]::UserName)' $(@($folders | ForEach-Object { "'$_'" }) -join ' ')" }
+        ) -join ' && '
         $effect = @(
-            if ($former.Count -lt $closed.Count) { 'HMAD can keep neither your settings, nor its logs, nor the audit log of your account there' }
+            if ($above.Count) { "HMAD cannot make its folder in $($above -join ', ')" }
+            if ($former.Count -lt $folders.Count) { 'HMAD can keep neither your settings, nor its logs, nor the audit log of your account there' }
             if ($former.Count) { "HMAD cannot take over what a former version left in $($former -join ', ') (settings, changes that wait for the audit log)" }
         ) -join '; '
         Write-Warning "$($closed -join ', ') is root's: $effect. Give it back to your account, then open a new session: $command"
@@ -110,8 +117,8 @@ function Test-HMADFolderWrite {
 }
 
 # The folders root made in those of the user (sudo with the home folder of the user, until
-# 1.0.0-preview4), where this account cannot write: the folder HMAD, and the former folders still there
-# because they, or a folder in them, are root's.
+# 1.0.0-preview4), where this account cannot write: the folder HMAD, the former folders still there because
+# they, or a folder in them, are root's, and then their place when the folder HMAD cannot be made in it.
 function Get-HMADRootFolder {
     [CmdletBinding()]
     [OutputType([string])]
@@ -124,9 +131,11 @@ function Get-HMADRootFolder {
             $lock = Open-HMADFolderLock -Folder $folder
             if ($lock) { $lock.Dispose() } else { $folder }
         }
+        $above = -not [System.IO.Directory]::Exists($folder) -and (Test-HMADRootOwner -Path $place) -and -not (Test-HMADFolderWrite -Path $place)
         foreach ($name in $script:HMADFormerFolderName) {
             $folder = [System.IO.Path]::Combine($place, $name)
             if (-not [System.IO.Directory]::Exists($folder)) { continue }
+            if ($above) { $place; $above = $false }
             foreach ($each in @($folder) + @(Get-ChildItem -LiteralPath $folder -Directory -Force -ErrorAction Ignore | ForEach-Object { $_.FullName })) {
                 if ((Test-HMADRootOwner -Path $each) -and -not (Test-HMADFolderWrite -Path $each)) { $folder; break }
             }
@@ -324,6 +333,8 @@ function Get-HMADPathOwner {
         $value = [Environment]::GetEnvironmentVariable($variable)
         if (-not $value) { continue }
         if ("$Former/$Relative" -in $script:HMADPathVariable[$variable]) { return 'Variable' }
+        # Read as HMAD reads it: ~ is the home folder.
+        if ($variable -like '*_SETTINGS_PATH') { $value = Resolve-HMADSettingPath -Path $value }
         try { $value = [System.IO.Path]::TrimEndingDirectorySeparator([System.IO.Path]::GetFullPath($value)) } catch { continue }
         if ("$Path$separator".StartsWith("$value$separator", $comparison)) { return 'Variable' }
         if ("$value$separator".StartsWith("$Path$separator", $comparison)) { $inside = 'Inside' }

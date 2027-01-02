@@ -430,8 +430,10 @@ InModuleScope -ModuleName HMAD {
             @{ Case = 'a domain read'; Read = 'dc1.fabrikam.com'; Asked = @{}; Allowed = $true }
             @{ Case = 'a domain read from a domain controller of another name'; Read = 'dc1.ad.example'; Asked = @{ Server = 'dc1.ad.example' }; Allowed = $true }
             @{ Case = 'a domain by its name, not read'; Read = ''; Asked = @{ DomainName = 'fabrikam.com.' }; Allowed = $true }
-            @{ Case = 'a domain controller, not read'; Read = ''; Asked = @{ Server = 'dc1.fabrikam.com' }; Allowed = $true }
-            @{ Case = 'a domain controller by a short name, not read'; Read = ''; Asked = @{ Server = 'dc1' }; Allowed = $false }
+            @{ Case = 'a domain controller, not read, then read'; Read = ''; Asked = @{ Server = 'dc2.fabrikam.com' }; Allowed = $true }
+            @{ Case = 'a domain controller, not read, then another one'; Read = ''; Asked = @{ Server = 'dc1.fabrikam.com' }; Allowed = $false }
+            @{ Case = 'a domain below given as a domain controller, not read'; Read = ''; Asked = @{ Server = 'corp.fabrikam.com' }; Allowed = $false }
+            @{ Case = 'an address, not read'; Read = ''; Asked = @{ Server = '10.0.0.5' }; Allowed = $false }
             @{ Case = 'nothing, on a computer in no domain'; Read = ''; Asked = @{}; Allowed = $false }
         ) {
             $script:Platform.DomainName = ''

@@ -464,6 +464,25 @@ Invoke-HMADFolderTakeOver
             @(Read-PSGPOAuditSpool).Count | Should -Be 1
         }
 
+        It 'Names the folder above too when root made it: without it, the folder HMAD cannot be made (<Former> root''s)' -Skip:($IsWindows -or [Environment]::IsPrivilegedProcess) -ForEach @(
+            @{ Former = 'The former folder is' }
+            @{ Former = 'The former folder is not' }
+        ) {
+            Set-TestFile 'data/PSGPOTools/Logs/audit-waiting.jsonl' '{"Folder":"/x","Name":"a.jsonl","Line":"{}"}'
+            $Place = Join-Path $env:HMAD_USER_PATH 'data'
+            $script:OwnedPath = @($Place) + @(if ($Former -notlike '*not') { Join-Path $Place 'PSGPOTools' })
+            Mock Test-HMADRootOwner { $Path -in $script:OwnedPath }
+            $User = [Environment]::UserName
+            try {
+                foreach ($Folder in 'data/PSGPOTools', 'data') { Set-TestMode $Folder '555' }
+                $Said = @(Start-TestSession 3>&1)
+                $Said.Count | Should -Be 1
+                "$Said" | Should -BeLike "*HMAD cannot make its folder in $Place*open a new session: sudo chown '$User' '$Place'$(if ($Former -notlike '*not') { " && sudo chown -R '$User' '$(Join-Path $Place 'PSGPOTools')'" })"
+            } finally { foreach ($Folder in 'data', 'data/PSGPOTools') { Set-TestMode $Folder '755' } }
+            Start-TestSession 3>&1 | Should -BeNullOrEmpty
+            @(Read-PSGPOAuditSpool).Count | Should -Be 1
+        }
+
         It 'Leaves a file another process has open where it is, and takes the others over' -Skip:(-not $IsWindows) {
             Set-TestFile 'data/PSGPOTools/Logs/hgpm-2026-12-31.log' 'open'
             Set-TestFile 'data/PSGPOTools/Logs/hgpm-2026-12-30.log' 'closed'
@@ -501,6 +520,21 @@ Invoke-HMADFolderTakeOver
             @(Get-TestTree | Where-Object { $_ -like '*/HMAD/*' }).Count | Should -Be $Taken
             Test-Path -LiteralPath $Other | Should -BeFalse
             if ($Variable -eq 'PSGPOTOOLS_SETTINGS_PATH') { (Get-PSGPOUserSetting).Theme | Should -BeNullOrEmpty -Because 'the file of the variable only' }
+        }
+
+        It 'Leaves a file of settings a variable names in a former folder with ~ (<Variable>)' -ForEach @(
+            @{ Variable = 'PSGPOTOOLS_SETTINGS_PATH'; Name = 'PSGPO' }
+            @{ Variable = 'OADUC_SETTINGS_PATH'; Name = 'OADUC' }
+        ) {
+            Set-TestFile 'config/PSGPOTools/server1.json' '{"Theme":"Dark"}'
+            # The home folder is not the one of the tests: the path above it, then down.
+            $HomeFolder = (Get-PSProvider -PSProvider FileSystem).Home
+            $Relative = [System.IO.Path]::GetRelativePath($HomeFolder, (Join-Path $env:HMAD_USER_PATH 'config' 'PSGPOTools' 'server1.json'))
+            if ([System.IO.Path]::IsPathFullyQualified($Relative)) { Set-ItResult -Skipped -Because 'the home folder is on another drive'; return }
+            [Environment]::SetEnvironmentVariable($Variable, "~/$($Relative.Replace('\', '/'))")
+            Start-TestSession
+            Get-TestTree 'config' | Should -Be 'config/PSGPOTools/server1.json'
+            (& "Get-${Name}UserSetting").Theme | Should -Be 'Dark'
         }
 
         It 'Leaves a path a variable names inside a former folder' {

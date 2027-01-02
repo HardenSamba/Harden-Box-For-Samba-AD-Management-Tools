@@ -32,7 +32,8 @@ $script:HMADFormWaveLimit = 8
 # The commands of the forms: Auto (those of the domain of the computer or of the account), Always, Never.
 $script:HMADFormCommandMode = 'Auto'
 # The domain HMAD was started on, which Always is for: $null until a console is connected to another one, then
-# DomainName ('' when it is not known) and Servers, the domain controllers read until then.
+# DomainName ('' when it is not known) and Servers, the domain controllers read until then, or the one asked
+# for when none was read.
 $script:HMADFormCommandStart = $null
 
 # What runs in the worker.
@@ -68,7 +69,7 @@ function Test-HMADFormCommandAllowed {
 
 # What Always is for: every domain until a console is connected to another one, then the domain HMAD was started
 # on. A domain controller read after that must have a name in this domain, as for Auto: it says itself of
-# which domain it is.
+# which domain it is. When this domain is not known (a server that did not answer), this server only.
 function Test-HMADFormCommandStart {
     [CmdletBinding()]
     [OutputType([bool])]
@@ -76,11 +77,14 @@ function Test-HMADFormCommandStart {
 
     $start = $script:HMADFormCommandStart
     if ($null -eq $start) { return $true }
-    $start.DomainName -and "$($Directory.DomainName)" -eq $start.DomainName -and ("$($Directory.Server)" -in $start.Servers -or (Test-HMADFormServerName -Directory $Directory))
+    $known = "$($Directory.Server)" -in $start.Servers
+    if (-not $start.DomainName) { return $known }
+    "$($Directory.DomainName)" -eq $start.DomainName -and ($known -or (Test-HMADFormServerName -Directory $Directory))
 }
 
 # Keeps the domain HMAD was started on, before the bar of a console connects it to another one the first time:
-# the one a console has read, else the one HMAD was asked for and could not read.
+# the one a console has read, else what HMAD was asked for and could not read. No domain is guessed from the
+# name of a server: it could be the one of another domain.
 function Save-HMADFormCommandStart {
     [CmdletBinding()]
     param([Parameter(Mandatory)] [hashtable]$Bar)
@@ -89,11 +93,9 @@ function Save-HMADFormCommandStart {
     $bars = @($Bar) + @(if ($script:HMADHost) { foreach ($page in @($script:HMADHost.State.Pages.Values)) { Get-HMADConnectionBar -Window $script:HMADHost.Window -Page $page } })
     $read = @(foreach ($each in $bars) { if ($each.Contract) { & $each.Contract.Directory | Where-Object { $_ -is [OADUCLdapDirectory] -or $_ -is [GPOToolsLdapDirectory] } } })
     $asked = if ($Bar.Parameters) { $Bar.Parameters } else { @{} }
-    $name = if ($read.Count) { "$($read[0].DomainName)" }
-    # A domain controller has the name of its domain after its own.
-    elseif (-not $asked.DomainName -and $asked.Server) { "$($asked.Server)".Trim().TrimEnd('.') -replace '^[^.]*\.?' }
-    else { Get-HMADConnectionName -DomainParameters $asked }
-    $script:HMADFormCommandStart = @{ DomainName = $name; Servers = [string[]]@($read | Where-Object { "$($_.DomainName)" -eq $name } | ForEach-Object { "$($_.Server)" }) }
+    $server = if (-not $read.Count -and -not $asked.DomainName) { "$($asked.Server)".Trim().TrimEnd('.') }
+    $name = if ($read.Count) { "$($read[0].DomainName)" } elseif (-not $server) { Get-HMADConnectionName -DomainParameters $asked }
+    $script:HMADFormCommandStart = @{ DomainName = "$name"; Servers = [string[]]@(if ($server) { $server } else { $read | Where-Object { "$($_.DomainName)" -eq $name } | ForEach-Object { "$($_.Server)" } }) }
 }
 
 # The server says itself of which domain it is: one of another domain could name ours, and have its commands
