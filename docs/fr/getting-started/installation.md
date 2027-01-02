@@ -70,13 +70,13 @@ PowerShell Gallery : un module nommé HMAD n'y serait pas celui-ci.
 
     ```powershell
     # Windows ; pour tous les utilisateurs, en administrateur : $env:ProgramFiles\PowerShell\Modules
-    Unblock-File ./HMAD-1.0.0-preview4.zip
-    Expand-Archive ./HMAD-1.0.0-preview4.zip -DestinationPath "$HOME\Documents\PowerShell\Modules"
+    Unblock-File ./HMAD-1.0.0-preview5.zip
+    Expand-Archive ./HMAD-1.0.0-preview5.zip -DestinationPath "$HOME\Documents\PowerShell\Modules"
     ```
 
     ```powershell
     # Linux ; pour tous les utilisateurs, en root : /usr/local/share/powershell/Modules
-    Expand-Archive ./HMAD-1.0.0-preview4.zip -DestinationPath ~/.local/share/powershell/Modules
+    Expand-Archive ./HMAD-1.0.0-preview5.zip -DestinationPath ~/.local/share/powershell/Modules
     ```
 
     ```powershell
@@ -553,7 +553,7 @@ dans les releases de GitHub :
 
 ```text
 PS> Import-Module HMAD
-HMAD 1.0.0-preview4
+HMAD 1.0.0-preview5
 HMAD 1.0.0-preview5 is available: sudo apt update && sudo apt install hmad, then open a new PowerShell session. (Test-PSGPOUpdate for the details; PSGPOTOOLS_SKIP_UPDATE_CHECK=1 skips this check.)
 ```
 
@@ -578,7 +578,7 @@ chargée en est une (ou avec `-Prerelease`). `Test-OADUCUpdate` donne la même r
 ```powershell
 Test-PSGPOUpdate
 # Name             : HMAD
-# InstalledVersion : 1.0.0-preview4
+# InstalledVersion : 1.0.0-preview5
 # LatestVersion    : 1.0.0-preview5
 # UpdateAvailable  : True
 # Repository       : GitHub

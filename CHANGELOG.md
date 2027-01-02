@@ -1,6 +1,8 @@
 # HMAD Release History
 
-## Unreleased
+## 1.0.0 - preview5
+
+To update a preview extracted from an archive, delete its folder `HMAD` first, then extract the archive or install the Debian package ([updates](https://hardensamba.github.io/Harden-Box-For-Samba-AD-Management-Tools/en/getting-started/installation/#update-hmad)): all have the version 1.0.0 for PowerShell, which would load the first one it finds. `apt` updates the Debian package of the previews 2 to 4.
 
 Update every console of the domain first, then run `Move-HMADConfiguration` once: an older console does not read the configuration in the folder `HMAD` ([update](https://hardensamba.github.io/Harden-Box-For-Samba-AD-Management-Tools/en/getting-started/installation/#update-from-older)). Until then the former files are read, but any setting saved by this version goes to the new files, which an older console does not read: change no setting before every console is updated. A console of the preview 4 does not use a `Forms.json` with `tab` or `tabs`, and says it is not valid.
 
