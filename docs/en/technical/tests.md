@@ -44,7 +44,8 @@ Invoke-Pester -Configuration $Config
 | `HMAD.FormTarget.tests.ps1` | the domain controller `Import-HMADForm`, `Remove-HMADForm` and `Export-HMADForm` work on: the PDC emulator, or the one of `-Server`, nothing written when it does not answer |
 | `HMAD.UserFolder.tests.ps1`, `HMAD.FolderTakeOver.tests.ps1` | the folders of the user: no test in those of the person who runs them, the former folders taken over (both there, no right to write, several consoles at once, the variables) |
 | `HMAD.LdapReferral.tests.ps1` | a domain controller that refers a change to another one: an error and nothing in the audit log, for each kind of change; no request that writes sent without `Send-HMADLdapChange` |
-| `HMAD.Ldap.tests.ps1` | the commands named after the modules GroupPolicy and ActiveDirectory, called as the scripts written for these modules call them, against a domain controller only |
+| `HMAD.Ldap.tests.ps1` | the commands named after the modules GroupPolicy and ActiveDirectory, called as the scripts written for these modules call them, and the files of the folder `HMAD` of SYSVOL, against a domain controller only |
+| `HMAD.TwoControllers.tests.ps1` | which domain controller HMAD works on, and which one gets the forms and the configuration, between two domain controllers only (`CI/Start-SambaReplicationLab.sh`) |
 | `HMAD.Release.tests.ps1` | the build reproducible, the package of a release (SHA256SUMS, signature, catalog), the rules of the workflows |
 | `PSGPOTools.Public.tests.ps1` | the commands exported |
 | `PSGPOTools.Update.tests.ps1` | the versions of HMAD and `Test-PSGPOUpdate` (the releases of GitHub mocked) |
@@ -69,7 +70,8 @@ renamed, applied directly and through the groups, a change made meanwhile refuse
 console finds compared with `msDS-ResultantPSO`; then they delete them. The commands named after
 GroupPolicy and ActiveDirectory (`HMAD.Ldap.tests.ps1`) write in units and GPOs named `HMAD Tests ...`,
 deleted at the end: at the root of the domain, or below the unit whose distinguished name is in
-`HMAD_TEST_OU`.
+`HMAD_TEST_OU`. They also write and delete the files of the folder `HMAD` of SYSVOL, in a domain that
+has none of them only.
 
 With `PSGPOTOOLS_TEST_LAB_SCRIPTS=1` too (Linux), they run the Linux scripts of the
 [lab](../getting-started/lab.md), `New-PSGPOTierLab.ps1` and `Grant-PSGPOTierDelegation.ps1`, twice

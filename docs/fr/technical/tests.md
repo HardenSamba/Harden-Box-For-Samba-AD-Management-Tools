@@ -44,7 +44,8 @@ Invoke-Pester -Configuration $Config
 | `HMAD.FormTarget.tests.ps1` | le contrôleur de domaine où travaillent `Import-HMADForm`, `Remove-HMADForm` et `Export-HMADForm` : l'émulateur PDC, ou celui de `-Server`, rien d'écrit quand il ne répond pas |
 | `HMAD.UserFolder.tests.ps1`, `HMAD.FolderTakeOver.tests.ps1` | les dossiers de l'utilisateur : aucun test dans ceux de la personne qui les lance, les anciens dossiers repris (les deux présents, pas le droit d'écrire, plusieurs consoles à la fois, les variables) |
 | `HMAD.LdapReferral.tests.ps1` | un contrôleur de domaine qui renvoie une modification vers un autre : une erreur et rien dans le journal d'audit, pour chaque sorte de modification ; aucune requête qui écrit envoyée sans `Send-HMADLdapChange` |
-| `HMAD.Ldap.tests.ps1` | les commandes aux noms de celles des modules GroupPolicy et ActiveDirectory, appelées comme les appellent les scripts écrits pour ces modules, contre un contrôleur de domaine seulement |
+| `HMAD.Ldap.tests.ps1` | les commandes aux noms de celles des modules GroupPolicy et ActiveDirectory, appelées comme les appellent les scripts écrits pour ces modules, et les fichiers du dossier `HMAD` de SYSVOL, contre un contrôleur de domaine seulement |
+| `HMAD.TwoControllers.tests.ps1` | le contrôleur de domaine sur lequel HMAD travaille, et celui qui reçoit les formulaires et la configuration, entre deux contrôleurs seulement (`CI/Start-SambaReplicationLab.sh`) |
 | `HMAD.Release.tests.ps1` | la construction reproductible, le paquet d'une release (SHA256SUMS, signature, catalogue), les règles des workflows |
 | `PSGPOTools.Public.tests.ps1` | les commandes exportées |
 | `PSGPOTools.Update.tests.ps1` | les versions de HMAD et `Test-PSGPOUpdate` (les releases de GitHub simulées) |
@@ -70,7 +71,8 @@ par les groupes, une modification faite entre-temps refusée, le PSO trouvé par
 `msDS-ResultantPSO` ; puis ils les suppriment. Les commandes aux noms de celles de GroupPolicy et
 d'ActiveDirectory (`HMAD.Ldap.tests.ps1`) écrivent dans des unités et des GPO nommées
 `HMAD Tests ...`, supprimées à la fin : à la racine du domaine, ou sous l'unité dont le nom distinctif
-est dans `HMAD_TEST_OU`.
+est dans `HMAD_TEST_OU`. Ils écrivent et suppriment aussi les fichiers du dossier `HMAD` de SYSVOL,
+seulement dans un domaine qui n'en a aucun.
 
 Avec aussi `PSGPOTOOLS_TEST_LAB_SCRIPTS=1` (Linux), ils lancent les scripts Linux du
 [labo](../getting-started/lab.md), `New-PSGPOTierLab.ps1` et `Grant-PSGPOTierDelegation.ps1`, deux fois
